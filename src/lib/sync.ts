@@ -24,8 +24,8 @@ export function setReadOnly(v: boolean) { readOnly = v }
 export const isReadOnly = () => readOnly
 
 /** Save a row locally and queue it for the server. */
-export async function write<T extends object>(table: SyncTable, row: T) {
-  if (readOnly) return
+export async function write<T extends object>(table: SyncTable, row: T, opts: { force?: boolean } = {}) {
+  if (readOnly && !opts.force) return
   await db.transaction('rw', db.table(table), db.outbox, async () => {
     await db.table(table).put(row)
     if (supabase) await db.outbox.add({ table, row: row as Record<string, unknown> })

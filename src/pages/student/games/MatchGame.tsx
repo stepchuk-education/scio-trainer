@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useSession } from '../../../app/session'
-import { useSettings } from '../../../lib/hooks'
+import { useAccess, useSettings } from '../../../lib/hooks'
 import { saveGame } from '../../../lib/repo'
 import { shuffle } from '../../../lib/words'
 import type { Word } from '../../../lib/types'
@@ -14,7 +14,8 @@ export default function MatchGame() {
   const { profile } = useSession()
   const sid = profile!.id
   const settings = useSettings(sid)
-  const pool = useGamePool(sid, settings.attempt2)
+  const access = useAccess(sid, profile!.role === 'teacher')
+  const pool = useGamePool(sid, settings.attempt2, access.isOpen)
   const [seed, setSeed] = useState(0)
   const words = useMemo(() => (pool ? shuffle(pool.slice(0, 30)).slice(0, ROUNDS * PAIRS) : null), [pool === null, seed]) // eslint-disable-line react-hooks/exhaustive-deps
   if (!words) return null

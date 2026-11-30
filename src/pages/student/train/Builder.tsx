@@ -5,6 +5,7 @@ import { WF_ITEMS, WF_GROUPS, type WfGroup, type WfItem } from '../../../content
 import { saveGame } from '../../../lib/repo'
 import { shuffle } from '../../../lib/words'
 import { Ua } from '../../../ui/kit'
+import { Gate } from '../../../ui/Gate'
 
 const FAMILIES: Record<WfGroup, string[][]> = {
   noun: [['-tion', '-sion', '-ation'], ['-ment'], ['-ness'], ['-ity'], ['-ance', '-ence']],
@@ -36,6 +37,12 @@ const glue = (item: WfItem, affix: string) => (affix.endsWith('-') ? `${affix.sl
 const N = 12
 
 export default function Builder() {
+  const [params0] = useSearchParams()
+  const g0 = (params0.get('group') ?? 'noun') as WfGroup
+  return <Gate week={WF_GROUPS[g0].week}><BuilderInner /></Gate>
+}
+
+function BuilderInner() {
   const { profile } = useSession()
   const nav = useNavigate()
   const [params] = useSearchParams()

@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import { useSession } from '../../app/session'
-import { useAllWords, useAttempts, useGames, useLocalWeekStatus, useLogs, useProgressMap, useSettings, useToday } from '../../lib/hooks'
+import { useAccess, useAllWords, useAttempts, useGames, useLocalWeekStatus, useLogs, useProgressMap, useSettings, useToday } from '../../lib/hooks'
 import { WF_GROUPS, type WfGroup } from '../../content/wordFormation'
 import { GRAMMAR } from '../../content/grammar'
 import { mcqByType, wfById } from '../../lib/items'
@@ -25,6 +25,7 @@ export default function Today() {
   const games = useGames(sid)
   const weekStatus = useLocalWeekStatus(sid)
   const attempts = useAttempts(sid) ?? []
+  const access = useAccess(sid, profile!.role === 'teacher')
 
   const weeks = getWeeks(settings.attempt2)
   const week = currentWeek(today, settings.attempt2)
@@ -33,7 +34,7 @@ export default function Today() {
   const stats = wordStats(words, map, today)
   const { pace, goal } = paceInfo(stats, today)
   const newToday = newWordsOn(logs, today)
-  const queue = buildQueue({ set: 'today', words, map, today, weekN: week?.n ?? null, newLeftToday: goal - newToday })
+  const queue = buildQueue({ set: 'today', words, map, today, weekN: week?.n ?? null, newLeftToday: goal - newToday, isOpen: access.isOpen })
   const reviewsDue = queue.filter((q) => q.kind !== 'new').length
   const newLeft = queue.filter((q) => q.kind === 'new').length
   const streak = streakOf(logs, games, today, attempts)

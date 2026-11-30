@@ -60,7 +60,7 @@ async function teacherWrite(table: SyncTable, row: object) {
     const { error } = await supabase.from(table).upsert(clean)
     if (error) throw error
   } else {
-    await write(table, row)
+    await write(table, row, { force: true })
   }
 }
 

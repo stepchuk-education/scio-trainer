@@ -209,7 +209,7 @@ function ProgramTab({ data, sid, today, onSaved }: { data: StudentData; sid: str
         </div>
       </Card>
       {weeks.map((w) => <WeekRow key={w.n} w={w} sid={sid} today={today} status={data.weeks.find((x) => x.week_n === w.n)} data={data} onSaved={onSaved} />)}
-      <p className="text-xs text-muted">Редагування самої програми (тижні, завдання, фаза 2) — етап 4.</p>
+      <p className="text-xs text-muted">Майбутні тижні відкриваються учню автоматично в день початку. «Відкрити учню раніше» — відкриває весь матеріал тижня (слова, словотвір, граматику, завдання) вже зараз. Ви самі бачите все завжди — через меню «Тренажери».</p>
     </div>
   )
 }
@@ -225,9 +225,9 @@ function WeekRow({ w, sid, today, status, data, onSaved }: { w: ReturnType<typeo
   const map = new Map(data.progress.map((p) => [p.word_id, p]))
   const packDone = pack ? pack.words.filter((x) => ['known', 'learned'].includes(map.get(x.id)?.status ?? '')).length : 0
 
-  const save = async (patch: { done?: boolean; comment?: string }) => {
+  const save = async (patch: { done?: boolean; comment?: string; unlocked?: boolean }) => {
     setSaving(true)
-    await saveWeekStatus({ student_id: sid, week_n: w.n, done: status?.done ?? false, comment: status?.comment ?? '', updated_at: '', ...patch })
+    await saveWeekStatus({ student_id: sid, week_n: w.n, done: status?.done ?? false, comment: status?.comment ?? '', unlocked: status?.unlocked ?? false, updated_at: '', ...patch })
     setSaving(false); onSaved()
   }
 
@@ -239,6 +239,7 @@ function WeekRow({ w, sid, today, status, data, onSaved }: { w: ReturnType<typeo
           <span className="text-sm font-semibold opacity-75">{fmtUa(w.start)} – {fmtUa(w.end)}</span>
           {isNow && <Pill>зараз</Pill>}
           {status?.done && <Pill>пройдено ✓</Pill>}
+          {!isNow && !past && w.phase === 1 && <Pill tone={status?.unlocked ? 'matcha' : 'line'}>{status?.unlocked ? 'відкрито раніше' : '🔒 для учня'}</Pill>}
         </div>
         <ul className="mt-2 space-y-0.5 text-sm">
           <li><b>Граматика:</b> {w.grammar.ua}</li>
@@ -256,6 +257,9 @@ function WeekRow({ w, sid, today, status, data, onSaved }: { w: ReturnType<typeo
         <div className="flex flex-wrap gap-2">
           <button className="btn btn-dark !min-h-9 text-sm" disabled={saving || comment === (status?.comment ?? '')} onClick={() => void save({ comment })}>Зберегти коментар</button>
           <button className="btn btn-ghost !min-h-9 text-sm" disabled={saving} onClick={() => void save({ done: !status?.done })}>{status?.done ? 'Зняти позначку' : 'Позначити пройденим'}</button>
+          {!isNow && !past && w.phase === 1 && (
+            <button className={`btn !min-h-9 text-sm ${status?.unlocked ? 'btn-ghost' : 'btn-matcha'}`} disabled={saving} onClick={() => void save({ unlocked: !status?.unlocked })}>{status?.unlocked ? 'Закрити до дати' : 'Відкрити учню раніше'}</button>
+          )}
         </div>
       </div>
     </Card>

@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { useSession } from '../../../app/session'
-import { useAttempts, useSettings, useToday } from '../../../lib/hooks'
+import { useAccess, useAttempts, useSettings, useToday } from '../../../lib/hooks'
+import { OpensPill } from '../../../ui/Gate'
 import { WF_ITEMS, WF_GROUPS, type WfGroup } from '../../../content/wordFormation'
 import { GRAMMAR } from '../../../content/grammar'
 import { MCQ_ITEMS, mcqByType } from '../../../lib/items'
@@ -18,13 +19,14 @@ export default function Train() {
   const today = useToday()
   const settings = useSettings(sid)
   const attempts = useAttempts(sid) ?? []
+  const acc = useAccess(sid, profile!.role === 'teacher')
   const week = currentWeek(today, settings.attempt2)
   const weeks = getWeeks(settings.attempt2)
   const last = latestByItem(attempts)
   const wnow = week?.n ?? 1
   const opens = (n: number) => weeks.find((w) => w.n === n)?.start
-  const gpWf = growthPoints(WF_ITEMS, attempts).length
-  const gpMcq = growthPoints(MCQ_ITEMS, attempts).length
+  const gpWf = growthPoints(WF_ITEMS.filter((i) => acc.isOpen(i.week)), attempts).length
+  const gpMcq = growthPoints(MCQ_ITEMS.filter((i) => acc.isOpen(i.week)), attempts).length
 
   const progress = (ids: string[]) => {
     const seen = ids.filter((id) => last.has(id))
@@ -50,16 +52,16 @@ export default function Train() {
           const pr = progress(WF_ITEMS.filter((w) => w.group === g).map((w) => w.id))
           const isNow = meta.week === wnow
           return (
-            <Card key={g} tone={isNow ? 'orange' : 'card'} className="flex flex-col gap-3">
+            <Card key={g} tone={isNow ? 'orange' : 'card'} className={`flex flex-col gap-3 ${acc.isOpen(meta.week) ? '' : 'opacity-60'}`}>
               <div className="flex items-start justify-between gap-2">
                 <div><div className="text-xs font-bold uppercase tracking-wider opacity-70">Week {meta.week}</div><div className="h-title text-xl">{meta.en}</div><div className="text-sm opacity-80" lang="uk">{meta.ua}</div></div>
-                {isNow ? <Pill>this week</Pill> : meta.week > wnow && opens(meta.week) ? <Pill>from {fmtEn(opens(meta.week)!)}</Pill> : null}
+                {isNow ? <Pill>this week</Pill> : <OpensPill week={meta.week} />}
               </div>
               <div className="text-sm font-semibold">{pr.right}/{pr.total} mastered · {pr.seen} tried</div>
-              <div className="flex flex-wrap gap-2">
+              {acc.isOpen(meta.week) && <div className="flex flex-wrap gap-2">
                 <Link to={`/train/wf?group=${g}`} className={`btn ${isNow ? 'btn-dark' : 'btn-primary'}`}>8 gaps</Link>
                 <Link to={`/train/builder?group=${g}`} className="btn btn-ghost">Builder</Link>
-              </div>
+              </div>}
             </Card>
           )
         })}
@@ -74,9 +76,9 @@ export default function Train() {
           const pr = progress(g.items.map((i) => i.id))
           const isNow = g.week === wnow
           return (
-            <Link key={g.id} to={`/train/grammar/${g.id}`}>
-              <Card tone={isNow ? 'orange' : 'card'} className="flex h-full flex-col gap-3 transition-transform hover:-translate-y-0.5">
-                <div className="flex items-start justify-between gap-2"><div className="text-xs font-bold uppercase tracking-wider opacity-70">Week {g.week}</div>{isNow && <Pill>this week</Pill>}</div>
+            <Link key={g.id} to={acc.isOpen(g.week) ? `/train/grammar/${g.id}` : '#'} onClick={(e) => { if (!acc.isOpen(g.week)) e.preventDefault() }}>
+              <Card tone={isNow ? 'orange' : 'card'} className={`flex h-full flex-col gap-3 transition-transform ${acc.isOpen(g.week) ? 'hover:-translate-y-0.5' : 'opacity-60'}`}>
+                <div className="flex items-start justify-between gap-2"><div className="text-xs font-bold uppercase tracking-wider opacity-70">Week {g.week}</div>{isNow ? <Pill>this week</Pill> : <OpensPill week={g.week} />}</div>
                 <div><div className="h-title text-xl">{g.title}</div><div className="text-sm opacity-80" lang="uk">{g.ua}</div></div>
                 <div className="mt-auto text-sm font-semibold">{pr.right}/{pr.total} mastered</div>
               </Card>

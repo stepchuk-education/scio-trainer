@@ -5,6 +5,7 @@ import { getSync, onSync } from './sync'
 import { defaultSettings } from './repo'
 import { allWords } from './words'
 import { isoDay } from './dates'
+import { openWeeks, isWeekOpen } from './access'
 import type { WordProgress, CustomWord, StudentSettings, ReviewLog, GameSession, TestResult, WeekStatus, ItemAttempt } from './types'
 
 export function useProgressMap(sid: string) {
@@ -70,4 +71,13 @@ export function useMediaQuery(q: string) {
 
 export function useAttempts(sid: string): ItemAttempt[] | undefined {
   return useLiveQuery(() => db.item_attempts.where('student_id').equals(sid).toArray(), [sid])?.filter((a) => !a.deleted)
+}
+
+/** Access to program weeks for the signed-in user (teacher: everything open). */
+export function useAccess(sid: string, teacher: boolean) {
+  const today = useToday()
+  const settings = useSettings(sid)
+  const statuses = useLocalWeekStatus(sid)
+  const a = openWeeks(today, settings.attempt2, statuses)
+  return { ...a, teacher, isOpen: (week: number) => isWeekOpen(week, a, teacher), attempt2: settings.attempt2 }
 }

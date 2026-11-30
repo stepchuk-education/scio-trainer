@@ -18,7 +18,8 @@ import GrammarTopic from './pages/student/train/GrammarTopic'
 import Review from './pages/student/train/Review'
 import Builder from './pages/student/train/Builder'
 import Sorter from './pages/student/train/Sorter'
-import { WfRoute, GrammarPracticeRoute, DrillRoute, ReviewRoute } from './pages/student/train/routes'
+import { WfRoute, GrammarPracticeRoute, DrillRoute, ReviewRoute, ItemRoute } from './pages/student/train/routes'
+import ContentEditor from './pages/teacher/ContentEditor'
 import Settings from './pages/Settings'
 import TeacherHome from './pages/teacher/TeacherHome'
 import StudentDetail from './pages/teacher/StudentDetail'
@@ -39,6 +40,8 @@ export default function App() {
           <Route path="/" element={<TeacherHome />} />
           <Route path="/s/:id" element={<StudentDetail />} />
           <Route path="/settings" element={<Settings />} />
+          <Route path="/content" element={<ContentEditor />} />
+          <Route path="/train/item/:id" element={<ItemRoute />} />
           {/* preview of the student side: same screens, nothing is saved */}
           <Route path="/today" element={<Today />} />
           {studentRoutes}

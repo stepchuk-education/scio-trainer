@@ -6,10 +6,10 @@ export type QueueSet = 'today' | 'pack' | 'review' | 'mine'
 
 export interface QueueItem { word: Word; kind: 'new' | 'again' | 'review' }
 
-/** Packs open for learning: up to the current program week (pack 1 before the program starts). */
-export function unlockedPacks(weekN: number | null): number[] {
+/** Packs open for learning: up to the current program week (pack 1 before the program starts), or by a custom rule. */
+export function unlockedPacks(weekN: number | null, isOpen?: (week: number) => boolean): number[] {
   const n = Math.max(1, weekN ?? 1)
-  return PACKS.filter((p) => p.week <= n).map((p) => p.pack)
+  return PACKS.filter((p) => (isOpen ? isOpen(p.week) : p.week <= n)).map((p) => p.pack)
 }
 
 function kindOf(p: WordProgress | undefined, today: string): QueueItem['kind'] | null {
@@ -28,6 +28,7 @@ export function buildQueue(opts: {
   pack?: number
   weekN: number | null
   newLeftToday: number
+  isOpen?: (week: number) => boolean
 }): QueueItem[] {
   const { set, words, map, today } = opts
   if (set === 'pack' || set === 'mine') {
@@ -48,7 +49,7 @@ export function buildQueue(opts: {
   const reviews: QueueItem[] = []
   const again: QueueItem[] = []
   const fresh: QueueItem[] = []
-  const open = new Set<number | 'mine'>([...unlockedPacks(opts.weekN), 'mine'])
+  const open = new Set<number | 'mine'>([...unlockedPacks(opts.weekN, opts.isOpen), 'mine'])
   for (const w of words) {
     const p = map.get(w.id)
     const k = kindOf(p, today)

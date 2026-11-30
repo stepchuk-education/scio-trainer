@@ -3,8 +3,8 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useSession } from '../../app/session'
 import { db } from '../../lib/db'
-import { useLogs, useSettings, useToday } from '../../lib/hooks'
-import { allWords } from '../../lib/words'
+import { useAccess, useLogs, useSettings, useToday } from '../../lib/hooks'
+import { allWords, PACKS } from '../../lib/words'
 import { buildQueue, type QueueItem, type QueueSet } from '../../lib/queue'
 import { currentWeek } from '../../lib/program'
 import { wordStats, paceInfo, newWordsOn } from '../../lib/stats'
@@ -29,6 +29,7 @@ export default function Study() {
   const custom = useLiveQuery(() => db.custom_words.where('student_id').equals(sid).toArray(), [sid])
   const [mode, setMode] = useCardMode()
   const nav = useNavigate()
+  const access = useAccess(sid, profile!.role === 'teacher')
 
   const [deck, setDeck] = useState<QueueItem[] | null>(null)
   const [i, setI] = useState(0)
@@ -46,7 +47,9 @@ export default function Study() {
     const words = allWords(custom)
     const week = currentWeek(today, settings.attempt2)
     const { goal } = paceInfo(wordStats(words, map, today), today)
-    setDeck(buildQueue({ set, words, map, today, pack, weekN: week?.n ?? null, newLeftToday: goal - newWordsOn(logs, today) }))
+    const packWeek = pack ? PACKS.find((p) => p.pack === pack)?.week ?? 1 : 1
+    if (set === 'pack' && !access.isOpen(packWeek)) { setDeck([]); return }
+    setDeck(buildQueue({ set, words, map, today, pack, weekN: week?.n ?? null, newLeftToday: goal - newWordsOn(logs, today), isOpen: access.isOpen }))
   }, [rows, custom, deck, set, pack, today, settings.attempt2, logs])
 
   // keep progress snapshot fresh (for undo / prev state)

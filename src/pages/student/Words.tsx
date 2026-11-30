@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useSession } from '../../app/session'
-import { useAllWords, useCustomWords, useProgressMap, useSettings, useToday } from '../../lib/hooks'
+import { useAccess, useAllWords, useCustomWords, useProgressMap, useSettings, useToday } from '../../lib/hooks'
 import { PACKS } from '../../lib/words'
 import { currentWeek, getWeeks } from '../../lib/program'
 import { fmtEn } from '../../lib/dates'
@@ -24,6 +24,7 @@ export default function Words() {
   const week = currentWeek(today, settings.attempt2)
   const weeks = getWeeks(settings.attempt2)
   const mine = words.filter((w) => w.pack === 'mine')
+  const access = useAccess(sid, profile!.role === 'teacher')
 
   return (
     <div>
@@ -38,16 +39,17 @@ export default function Words() {
           const s = wordStats(ws, map, today)
           const wk = weeks.find((w) => w.n === p.week)
           const isNow = week?.n === p.week
-          const locked = !week ? p.week > 1 : p.week > week.n
+          const locked = !access.isOpen(p.week)
+          const studentLocked = !(p.week <= access.cur || access.unlocked.has(p.week))
           return (
-            <Card key={p.pack} tone={isNow ? 'orange' : 'card'} className="flex flex-col gap-4">
+            <Card key={p.pack} tone={isNow ? 'orange' : 'card'} className={`flex flex-col gap-4 ${locked ? 'opacity-60' : ''}`}>
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <div className="text-xs font-bold uppercase tracking-wider opacity-70">Pack {p.pack} · {p.weekLabel}</div>
                   <div className="h-title mt-1 text-2xl">{p.title}</div>
                   <div className="text-sm font-semibold opacity-80">{p.why}</div>
                 </div>
-                {isNow ? <Pill tone="line">this week</Pill> : locked && wk ? <Pill>opens {fmtEn(wk.start)}</Pill> : null}
+                {isNow ? <Pill tone="line">this week</Pill> : studentLocked && wk ? <Pill>{access.teacher ? `у учня з ${wk.start.slice(8)}.${wk.start.slice(5, 7)}` : `🔒 ${fmtEn(wk.start)}`}</Pill> : null}
               </div>
               <Bar parts={[
                 { value: s.known, color: 'var(--color-ink-700)' },
@@ -56,11 +58,12 @@ export default function Words() {
                 { value: s.fresh, color: 'transparent' },
               ]} />
               <div className="text-sm font-semibold">{s.known + s.learned}/{s.total} done · {s.notYet} not yet · {s.due} to review</div>
-              <div className="flex flex-wrap gap-2">
+              {!locked && <div className="flex flex-wrap gap-2">
                 {s.remaining + s.due > 0 && <Link className={`btn ${isNow ? 'btn-dark' : 'btn-primary'}`} to={`/study?set=pack&pack=${p.pack}`}>{s.known + s.learned === 0 ? 'Start' : 'Continue'}</Link>}
                 {s.learned > 0 && <Link className="btn btn-ghost" to={`/study?set=review&pack=${p.pack}`}>Review learned</Link>}
                 <button className="btn" onClick={() => setOpen(open === p.pack ? null : p.pack)}>{open === p.pack ? 'Hide list' : 'List'}</button>
-              </div>
+              </div>}
+              {locked && <div className="text-sm font-semibold" lang="uk">Відкриється за програмою{wk ? ` ${fmtEn(wk.start)}` : ''}.</div>}
               {open === p.pack && <WordList words={ws} map={map} sid={sid} />}
             </Card>
           )

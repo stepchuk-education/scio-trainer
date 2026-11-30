@@ -3,26 +3,27 @@ import { NavLink, useLocation } from 'react-router-dom'
 import { useSyncState } from '../lib/hooks'
 import { useSession } from './session'
 
-const STUDENT_NAV: Array<{ to: string; label: string; icon: string; short?: string }> = [
+const STUDENT_NAV: Array<{ to: string; label: string; icon: string; short?: string; desktopOnly?: boolean }> = [
   { to: '/', label: 'Today', icon: '◐' },
   { to: '/words', label: 'Words', icon: '▤' },
   { to: '/train', label: 'Train', icon: '◆' },
   { to: '/play', label: 'Play', icon: '▶' },
   { to: '/add', label: 'Add', icon: '+' },
 ]
-const TEACHER_NAV: Array<{ to: string; label: string; icon: string; short?: string }> = [
+const TEACHER_NAV: Array<{ to: string; label: string; icon: string; short?: string; desktopOnly?: boolean }> = [
   { to: '/', label: 'Учні', icon: '◐' },
+  { to: '/content', label: 'Контент', icon: '✎' },
   { to: '/train', label: 'Тренажери', icon: '◆' },
   { to: '/words', label: 'Слова', icon: '▤' },
-  { to: '/play', label: 'Ігри', icon: '▶' },
+  { to: '/play', label: 'Ігри', icon: '▶', desktopOnly: true },
   { to: '/settings', label: 'Налаштування', short: 'Опції', icon: '⚙' },
 ]
-const TEACHER_PAGES = /^\/($|s\/|settings)/
+const TEACHER_PAGES = /^\/($|s\/|settings|content)/
 
 export default function Layout({ role, children }: { role: 'student' | 'teacher'; children: ReactNode }) {
   const nav = role === 'student' ? STUDENT_NAV : TEACHER_NAV
   const loc = useLocation()
-  const focus = loc.pathname === '/study' || loc.pathname.startsWith('/play/') || /^\/train\/(wf|builder|sorter|drill|review\/go|grammar\/[^/]+\/practice)/.test(loc.pathname)
+  const focus = loc.pathname === '/study' || loc.pathname.startsWith('/play/') || /^\/train\/(wf|builder|sorter|drill|item|review\/go|grammar\/[^/]+\/practice)/.test(loc.pathname)
 
   return (
     <div className="min-h-screen md:flex">
@@ -72,7 +73,7 @@ export default function Layout({ role, children }: { role: 'student' | 'teacher'
       {!focus && (
         <nav className="safe-bottom fixed inset-x-0 bottom-0 z-20 border-t border-line bg-bg/95 backdrop-blur md:hidden">
           <div className="flex">
-            {nav.map((n) => (
+            {nav.filter((n) => !n.desktopOnly).map((n) => (
               <NavLink key={n.to} to={n.to} end={n.to === '/'}
                 className={({ isActive }) => `flex flex-1 flex-col items-center gap-0.5 py-2.5 text-[11px] font-bold ${isActive ? 'text-fg' : 'text-muted'}`}>
                 {({ isActive }) => (<>

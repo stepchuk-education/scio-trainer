@@ -1,12 +1,14 @@
 import { Link, useParams } from 'react-router-dom'
 import { grammarById } from '../../../content/grammar'
 import { Card, PageHead } from '../../../ui/kit'
+import { Gate } from '../../../ui/Gate'
 
 export default function GrammarTopic() {
   const { id = '' } = useParams()
   const topic = grammarById(id)
   if (!topic) return <p>Topic not found. <Link to="/train" className="underline">Back</Link></p>
   return (
+    <Gate week={topic.week}>
     <div className="mx-auto max-w-3xl">
       <Link to="/train" className="text-sm font-bold underline">← Train</Link>
       <PageHead eyebrow={`Grammar · week ${topic.week}`} title={<>{topic.title}<span className="text-orange">.</span></>} ua={topic.ua} />
@@ -23,5 +25,6 @@ export default function GrammarTopic() {
         <Link to={`/train/grammar/${id}/practice`} className="btn btn-primary w-full !min-h-14 text-lg md:w-auto md:!px-10">Practise · 10 questions →</Link>
       </div>
     </div>
+    </Gate>
   )
 }

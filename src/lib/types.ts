@@ -83,6 +83,8 @@ export interface WeekStatus {
   week_n: number
   done: boolean
   comment: string
+  /** teacher opened this week early for the student */
+  unlocked?: boolean
   updated_at: string
 }
 

@@ -1,7 +1,11 @@
 -- ============================================================
--- SCIO Trainer · міграція 002: відповіді на вправи (Етап 2)
--- Supabase → SQL Editor → вставити → Run. Можна запускати повторно.
+-- SCIO Trainer · SQL етапу 2 — ОДИН файл, запустити один раз.
+-- Supabase → SQL Editor → New query → вставити все → Run.
+-- Повторний запуск безпечний (нічого не видаляє).
+-- Містить: відповіді на вправи · «відкрити тиждень раніше» · правки контенту викладачем
 -- ============================================================
+
+-- ---------- 1. Відповіді на вправи ----------
 create table if not exists public.item_attempts (
   id uuid primary key,
   student_id uuid not null references public.profiles (id) on delete cascade,
@@ -48,3 +52,23 @@ language sql stable security definer set search_path = public as $$
 $$;
 revoke execute on function public.my_students() from public, anon;
 grant execute on function public.my_students() to authenticated;
+
+-- ---------- 2. «Відкрити тиждень учню раніше» ----------
+alter table public.week_status add column if not exists unlocked boolean not null default false;
+
+-- ---------- 3. Правки контенту викладачем ----------
+create table if not exists public.content_overrides (
+  item_id text primary key,
+  kind text not null check (kind in ('mcq', 'wf')),
+  data jsonb not null default '{}',
+  hidden boolean not null default false,
+  is_new boolean not null default false,
+  updated_by uuid references public.profiles (id) on delete set null default auth.uid(),
+  updated_at timestamptz not null default now()
+);
+alter table public.content_overrides enable row level security;
+drop policy if exists "everyone reads content" on public.content_overrides;
+create policy "everyone reads content" on public.content_overrides for select using (auth.uid() is not null);
+drop policy if exists "teachers edit content" on public.content_overrides;
+create policy "teachers edit content" on public.content_overrides for all using (public.is_teacher()) with check (public.is_teacher());
+grant select, insert, update, delete on public.content_overrides to authenticated;
