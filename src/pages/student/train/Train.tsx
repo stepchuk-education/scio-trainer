@@ -11,6 +11,7 @@ import { fmtEn } from '../../../lib/dates'
 import { TASK_TYPES } from '../../../lib/taskTypes'
 import { Card, PageHead, Pill, Ua } from '../../../ui/kit'
 import { FAMILIES } from './Builder'
+import { OFFICIAL_TESTS } from '../../../content/officialTests'
 
 
 export default function Train() {
@@ -114,13 +115,32 @@ export default function Train() {
                   {open.length ? (isNow ? <Pill>this week</Pill> : null) : <OpensPill week={firstWeek} />}
                 </div>
                 <div><div className="h-title text-xl">{t.en}</div><div className="text-sm opacity-80" lang="uk">{t.ua}</div></div>
-                <div className="text-sm font-semibold">{open.length ? <>{pr.right}/{pr.total} mastered{texts ? ` · ${texts} text${texts > 1 ? 's' : ''}` : ''}</> : 'Opens with the program'}{acc.teacher && open.length < items.length ? ` · всього ${items.length}` : ''}</div>
-                {open.length > 0 && <Link to={`/train/drill/${t.id}`} className="btn btn-dark self-start">{texts ? 'Next text' : 'Practise 8'}</Link>}
+                <div className="text-sm font-semibold">{open.length ? <>{pr.right}/{pr.total} mastered{texts ? ` · ${texts} ${t.id === 'en_listening' ? 'long recording' : 'text'}${texts > 1 ? 's' : ''}` : ''}</> : 'Opens with the program'}{acc.teacher && open.length < items.length ? ` · всього ${items.length}` : ''}</div>
+                {open.length > 0 && (
+                  <div className="flex flex-wrap gap-2">
+                    {texts > 0 && <Link to={`/train/drill/${t.id}`} className="btn btn-dark">{t.id === 'en_listening' ? 'Long recording' : 'Next text'}</Link>}
+                    {open.some((i) => !i.set) && <Link to={`/train/drill/${t.id}?mode=short`} className={`btn ${texts ? 'btn-ghost' : 'btn-dark'}`}>{t.id === 'en_listening' ? 'Short recordings' : 'Practise 8'}</Link>}
+                  </div>
+                )}
               </Card>
             )
           })}
         </Section>
       ))}
+
+      <Section title="Official Scio tests" ua="Повні тести з відкритого архіву Scio — для ознайомлення (PDF, без аудіо)">
+        {OFFICIAL_TESTS.map((t) => {
+          const open = acc.isOpen(Math.min(t.week, 9))
+          return (
+            <Card key={t.id} className={`flex flex-col gap-3 ${open ? '' : 'opacity-60'}`}>
+              <div className="flex items-start justify-between gap-2"><div className="text-xs font-bold uppercase tracking-wider text-muted">{t.note}</div>{!open && <OpensPill week={Math.min(t.week, 9)} />}</div>
+              <div className="h-title text-xl">{t.title}</div>
+              <div className="text-xs text-muted" lang="uk">60 хв · 60 завдань. Аудіо в архіві немає — частину Listening тренуй у застосунку. Результат внеси разом з Анастасією.</div>
+              {open && <a href={t.url} target="_blank" rel="noreferrer" className="btn btn-ghost self-start">Open PDF ↗</a>}
+            </Card>
+          )
+        })}
+      </Section>
 
       <div className="mt-8 flex flex-wrap gap-3">
         <Link to="/rules" className="btn btn-ghost">My 3 rules & penalty maths</Link>

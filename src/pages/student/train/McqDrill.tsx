@@ -6,6 +6,7 @@ import { LETTERS, type McqItem } from '../../../lib/items'
 import { expectedValue, round2 } from '../../../lib/scoring'
 import type { AttemptContext } from '../../../lib/types'
 import { Ua } from '../../../ui/kit'
+import AudioPanel from './AudioPanel'
 
 interface Result { item: McqItem; choice: number | null; eliminated: number; correct: boolean }
 
@@ -88,7 +89,12 @@ export default function McqDrill({ items, title, context, strategy = true, backT
         <span className="text-sm font-bold tabular-nums">{i + 1}/{items.length}</span>
       </div>
 
-      <div className={`mt-6 grid flex-1 gap-6 ${passage ? 'md:grid-cols-2' : ''}`}>
+      <div className={`mt-6 grid flex-1 gap-6 ${passage || item.audio ? 'md:grid-cols-2' : ''}`}>
+        {item.audio && (
+          <AudioPanel key={item.audio.src} item={item} checked={checked}
+            siblings={item.set ? items.filter((x) => x.set === item.set) : [item]}
+            current={item.set ? items.filter((x) => x.set === item.set).findIndex((x) => x.id === item.id) : 0} />
+        )}
         {passage && (
           <div className="max-h-[42dvh] overflow-y-auto rounded-3xl border border-line bg-card p-5 md:max-h-[70vh]">
             {passage.title && <div className="eyebrow mb-3">{passage.title}</div>}

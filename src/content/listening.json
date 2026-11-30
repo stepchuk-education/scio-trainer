@@ -1,0 +1,328 @@
+{
+  "voices": {
+    "N":  { "model": "en_GB-northern_english_male-medium" },
+    "F1": { "model": "en_GB-cori-high" },
+    "F2": { "model": "en_GB-jenny_dioco-medium" },
+    "F3": { "model": "en_GB-vctk-medium", "speaker": "p236" },
+    "F4": { "model": "en_GB-vctk-medium", "speaker": "p250" },
+    "M1": { "model": "en_GB-northern_english_male-medium" },
+    "M2": { "model": "en_GB-vctk-medium", "speaker": "p254" },
+    "M3": { "model": "en_GB-vctk-medium", "speaker": "p259" },
+    "M4": { "model": "en_GB-vctk-medium", "speaker": "p226" }
+  },
+  "items": [
+    {
+      "id": "ls-01", "week": 1, "kind": "long", "title": "Interview: a marine biologist",
+      "lines": [
+        ["F1", "Good morning and welcome to Science Today. My guest this week is Dr Mark Ellis, a marine biologist who has spent the last fifteen years studying coral reefs. Mark, thanks for coming in."],
+        ["M2", "Thanks for having me."],
+        ["F1", "So, how did you first become interested in the ocean?"],
+        ["M2", "Well, it's funny, because I actually grew up a long way from the sea, in a small town in the middle of England. But when I was about ten, my parents took me on holiday to Egypt, and I went snorkelling for the first time. I remember looking down at the reef and thinking it was like another planet. I decided there and then that I wanted to spend my life studying it."],
+        ["F1", "And what does your work involve today?"],
+        ["M2", "Most of my time is actually spent in the lab, analysing data, rather than diving, which surprises a lot of people. We go out on research trips two or three times a year, usually for about a month. During those trips we measure the temperature of the water and record the health of the corals."],
+        ["F1", "We hear a lot about reefs being in danger. How serious is the situation?"],
+        ["M2", "It's very serious. When the water gets too warm, corals lose the tiny algae that live inside them and give them their colour. This is called bleaching. A bleached coral isn't dead, but if the water doesn't cool down within a few weeks, it usually dies. In some areas we've lost more than half of the coral in the last thirty years."],
+        ["F1", "That sounds quite depressing. Is there any good news?"],
+        ["M2", "There is, actually. We've discovered that some corals are much more resistant to heat than others. Scientists are now growing these stronger corals in underwater nurseries and then planting them back on damaged reefs. It's slow work, but the early results are encouraging."],
+        ["F1", "And what can ordinary people do to help?"],
+        ["M2", "The most important thing is to reduce carbon emissions, because that's what's warming the oceans. But on a smaller scale, if you go snorkelling, never touch the coral, and choose sun creams that are labelled reef-safe. Small things really do add up."],
+        ["F1", "Dr Mark Ellis, thank you very much."]
+      ],
+      "questions": [
+        ["Where did Mark grow up?", ["Near the sea in Egypt", "In a town far from the coast", "On a small island", "In a large coastal city"], 1, "«I actually grew up a long way from the sea» — далеко від моря."],
+        ["What made Mark decide to study the ocean?", ["A book he read at school", "A documentary on television", "A snorkelling experience on holiday", "A conversation with a scientist"], 2, "Перший снорклінг на відпочинку в Єгипті."],
+        ["What surprises people about Mark's job?", ["He spends most of his time in a laboratory.", "He dives almost every day.", "He works only in winter.", "He does not like swimming."], 0, "«Most of my time is actually spent in the lab»."],
+        ["What happens to corals during bleaching?", ["They die immediately.", "They lose the algae that give them colour.", "They grow much faster.", "They move to cooler water."], 1, "Корали втрачають водорості, що дають колір; не гинуть одразу."],
+        ["What is the good news Mark mentions?", ["The ocean is getting cooler.", "Bleaching has stopped in most areas.", "Some heat-resistant corals can be grown and replanted.", "Tourists are no longer allowed near reefs."], 2, "Вирощують стійкіші корали й пересаджують."],
+        ["What does Mark say ordinary people can do?", ["Stop going on holiday abroad", "Avoid touching coral and use reef-safe sun cream", "Collect coral to protect it", "Swim only in swimming pools"], 1, "Не торкатися коралів і обирати reef-safe креми."]
+      ]
+    },
+    {
+      "id": "ls-02", "week": 1, "kind": "short", "title": "At a train station",
+      "lines": [
+        ["F2", "Excuse me, is this the right platform for the train to Brno?"],
+        ["M3", "It was, but they've just changed it. It's leaving from platform six now, not four. And it's running about ten minutes late."],
+        ["F2", "Oh, thank goodness. I thought I'd missed it. Is platform six far?"],
+        ["M3", "No, just go down the stairs and turn left. You've got plenty of time."]
+      ],
+      "questions": [["What does the man tell the woman?", ["Her train has been cancelled.", "Her train will leave from a different platform.", "She has already missed her train.", "She needs to buy a new ticket."], 1, "Платформу змінили: шоста замість четвертої."]]
+    },
+    {
+      "id": "ls-03", "week": 2, "kind": "long", "title": "Radio programme: a young inventor",
+      "lines": [
+        ["M1", "Now, in our series on young inventors, I'm joined by seventeen-year-old Priya Shah, whose invention has just won a national science competition. Priya, congratulations."],
+        ["F3", "Thank you. I still can't quite believe it."],
+        ["M1", "Tell us what you've invented."],
+        ["F3", "It's a small device that attaches to a kitchen tap and measures how much water a family uses. It shows the amount on a little screen, and it also sends the information to an app on your phone. The idea is that when people can actually see how much water they're using, they use less."],
+        ["M1", "Where did the idea come from?"],
+        ["F3", "Two summers ago, there was a drought where we live, and the council asked everyone to save water. My family tried, but we had no idea whether we were making any difference. My dad joked that someone should invent a water meter you could actually understand. So I did."],
+        ["M1", "Was it difficult to build?"],
+        ["F3", "Very. I'd never done any electronics before, so I had to teach myself from online videos. The first three versions didn't work at all. One of them leaked so badly that it flooded the kitchen floor. My mum wasn't very happy about that."],
+        ["M1", "But you didn't give up."],
+        ["F3", "No. My physics teacher helped me a lot. She let me stay after school to use the equipment in the lab, and she kept telling me that every failure was teaching me something. By the fifth version, it was finally working properly."],
+        ["M1", "And has it actually made a difference?"],
+        ["F3", "We tested it with twenty families for three months. On average, they reduced their water use by about fifteen per cent. That doesn't sound like much, but if every household in the country did the same, it would save an enormous amount."],
+        ["M1", "What's next for you?"],
+        ["F3", "A company has offered to help me produce it, which is exciting. But first I want to finish school. I'm hoping to study engineering at university."]
+      ],
+      "questions": [
+        ["What does Priya's device do?", ["It cleans tap water.", "It measures how much water a household uses.", "It turns off the tap automatically.", "It heats water more efficiently."], 1, "Вимірює, скільки води використовує родина."],
+        ["What gave Priya the idea?", ["A school project", "A drought in her area", "A television programme", "A problem with a neighbour's tap"], 1, "Посуха і заклик економити воду."],
+        ["How did Priya learn electronics?", ["She took a course at university.", "Her father taught her.", "She learned from videos online.", "She read a textbook at school."], 2, "«teach myself from online videos»."],
+        ["What happened with one of the early versions?", ["It caught fire.", "It flooded the kitchen.", "It broke the family's phone.", "It was stolen."], 1, "Один прототип залив кухню."],
+        ["How did her physics teacher help?", ["She gave Priya money for equipment.", "She let Priya use the school lab.", "She entered Priya in the competition.", "She built the final version."], 1, "Дозволяла лишатися після уроків і користуватися лабораторією."],
+        ["What are Priya's plans?", ["To start her own company immediately", "To leave school and work for a company", "To finish school and study engineering", "To travel around the world"], 2, "Спершу закінчити школу, потім інженерія."]
+      ]
+    },
+    {
+      "id": "ls-04", "week": 2, "kind": "short", "title": "A phone message",
+      "lines": [
+        ["F4", "Hi Tom, it's Kate from the dentist's. I'm calling about your appointment tomorrow at nine. Unfortunately Dr Novak is ill, so we'll have to move it. We could see you on Thursday afternoon instead, or next Monday morning. Could you call us back to let us know which suits you better? Thanks."]
+      ],
+      "questions": [["Why is Kate calling?", ["To remind Tom about his appointment", "To change Tom's appointment", "To cancel all appointments this week", "To ask Tom to pay a bill"], 1, "Лікар захворів — запис треба перенести."]]
+    },
+    {
+      "id": "ls-05", "week": 2, "kind": "short", "title": "Two friends after a film",
+      "lines": [
+        ["M4", "So, what did you think? I thought the ending was brilliant."],
+        ["F2", "Really? I found it a bit predictable, to be honest. I knew who the killer was after twenty minutes. But the acting was fantastic — especially the old detective."],
+        ["M4", "Yeah, he was great."]
+      ],
+      "questions": [["What did the woman think of the film?", ["She enjoyed everything about it.", "She liked the acting but found the story predictable.", "She thought the ending was brilliant.", "She didn't understand the plot."], 1, "Акторська гра чудова, але сюжет передбачуваний."]]
+    },
+    {
+      "id": "ls-06", "week": 3, "kind": "long", "title": "Talk: the future of food",
+      "lines": [
+        ["F1", "Good afternoon, everyone. Today I'd like to talk about how we're going to feed the world in the future. By 2050, there will be nearly ten billion people on the planet, and experts estimate that we will need to produce around fifty per cent more food than we do now. The question is how."],
+        ["F1", "One option is simply to farm more land. But that would mean cutting down forests, which would make climate change worse. So most scientists agree that we need to produce more food from the land we already use."],
+        ["F1", "One promising solution is vertical farming. Instead of growing crops in fields, vegetables are grown indoors, in tall buildings, on shelves stacked one above another. The plants don't need soil; their roots sit in water containing nutrients, and they're lit by special lamps. Vertical farms use up to ninety-five per cent less water than traditional farms, and because they're indoors, they aren't affected by the weather. The main disadvantage at the moment is the cost of electricity, which makes the vegetables quite expensive."],
+        ["F1", "Another area that's receiving a lot of attention is insects. In many parts of the world, insects are already a normal part of the diet. They're rich in protein, and producing them requires far less land and water than producing beef. In Europe, though, many people still find the idea unpleasant, so companies are experimenting with insect flour, which can be added to bread or pasta without anyone noticing."],
+        ["F1", "Finally, there's what's called cultivated meat — real meat grown from animal cells in a laboratory. The first lab-grown burger was produced in 2013, and it cost more than two hundred thousand pounds. Prices have fallen dramatically since then, but it's still not clear whether this kind of meat will ever be cheap enough for everyday shopping."],
+        ["F1", "Of course, technology is only part of the answer. Around a third of all food produced in the world is currently wasted. If we could reduce that, we would go a long way towards solving the problem without inventing anything new at all."]
+      ],
+      "questions": [
+        ["Why don't most scientists want to farm more land?", ["There is no more land available.", "It would involve destroying forests.", "Farmers are too expensive.", "The soil is too poor."], 1, "Довелося б вирубувати ліси."],
+        ["What is true about vertical farms?", ["They use much less water.", "They need large amounts of soil.", "They depend on good weather.", "They produce cheap vegetables."], 0, "До 95% менше води."],
+        ["What is the main problem with vertical farming?", ["Plants grow slowly.", "The cost of electricity", "A lack of suitable buildings", "Too much water"], 1, "Дорога електроенергія."],
+        ["Why are companies producing insect flour?", ["It tastes better than wheat flour.", "Europeans may accept insects more easily if they can't see them.", "It is cheaper to transport.", "It lasts longer than other flour."], 1, "Багато європейців не хочуть їсти комах у явному вигляді."],
+        ["What does the speaker say about cultivated meat?", ["It is now cheaper than normal meat.", "It was first produced in 2023.", "It is unclear whether it will become affordable.", "It is made from plants."], 2, "Невідомо, чи стане достатньо дешевим."],
+        ["What is the speaker's final point?", ["New technology will solve every problem.", "Reducing food waste could help a great deal.", "People should stop eating meat.", "Farmers need more support."], 1, "Третина їжі марнується; зменшення втрат дуже допомогло б."]
+      ]
+    },
+    {
+      "id": "ls-07", "week": 3, "kind": "short", "title": "At a hotel reception",
+      "lines": [
+        ["M3", "Good evening. I have a reservation under the name Horák, for two nights."],
+        ["F4", "Let me see... Yes, a double room until Sunday. Breakfast is served from seven till ten, and the swimming pool is on the top floor. I'm afraid the lift is out of order at the moment, so you'll need to use the stairs. Your room's on the second floor."],
+        ["M3", "That's fine."]
+      ],
+      "questions": [["What problem does the receptionist mention?", ["The room is not ready.", "Breakfast is not included.", "The lift is not working.", "The swimming pool is closed."], 2, "«the lift is out of order»."]]
+    },
+    {
+      "id": "ls-08", "week": 3, "kind": "short", "title": "Weather forecast",
+      "lines": [
+        ["M2", "And now the weather. After a cold and wet start to the week, things will improve from Wednesday, with sunny spells across most of the country. However, it'll stay windy in the north. Temperatures will rise to around fourteen degrees by the weekend, although we may see some showers on Sunday evening."]
+      ],
+      "questions": [["What will the weather be like from Wednesday?", ["Colder and wetter", "Mostly sunny", "Snowy in the north", "Rainy all week"], 1, "«sunny spells across most of the country»."]]
+    },
+    {
+      "id": "ls-09", "week": 4, "kind": "long", "title": "Conversation: choosing a university",
+      "lines": [
+        ["F2", "So, have you decided where to apply yet?"],
+        ["M4", "Not really. I've narrowed it down to two — Prague and Edinburgh — but I keep changing my mind."],
+        ["F2", "What's the problem? I thought you'd always wanted to study abroad."],
+        ["M4", "I have. Edinburgh has a fantastic reputation for computer science, and the course includes a year working in a company, which would be amazing. But it's really expensive. Even with a scholarship, I'd have to take out a big loan."],
+        ["F2", "And Prague?"],
+        ["M4", "Prague's much cheaper, and I could live with my aunt, which would save a lot of money. The course is good too, though maybe not quite as famous. The thing is, if I go to Prague, I'm worried I'll always wonder what would have happened if I'd chosen Edinburgh."],
+        ["F2", "Have you talked to anyone who's studied there?"],
+        ["M4", "Yes, my cousin did a master's in Edinburgh. She loved it, but she said the winters were really hard — dark by four o'clock. She also said the work-placement year was the most useful part of the whole degree."],
+        ["F2", "Well, if I were you, I'd apply to both. You don't have to decide now. Wait and see which offers you get, and how much money you could get from scholarships."],
+        ["M4", "That's true. The deadline for Edinburgh is in January, and Prague isn't until March, so I've got time."],
+        ["F2", "Exactly. And remember, whichever you choose, it's not forever. If it doesn't work out, you could always move for your master's."],
+        ["M4", "You're right. I think I've been putting too much pressure on myself."]
+      ],
+      "questions": [
+        ["What is the man's main concern about Edinburgh?", ["The course is not very good.", "It would cost him a lot of money.", "He doesn't speak the language.", "It is too far from his family."], 1, "Дуже дорого, навіть зі стипендією — кредит."],
+        ["What is one advantage of Prague?", ["It has a more famous course.", "He could stay with a relative.", "The course includes a year in a company.", "It is closer to the sea."], 1, "Можна жити з тіткою."],
+        ["What is the man worried might happen if he chooses Prague?", ["He will fail the course.", "He will regret not choosing Edinburgh.", "He will not find a job.", "He will be lonely."], 1, "Завжди думатиме, що було б в Единбурзі."],
+        ["What did his cousin say about Edinburgh?", ["The work placement was very valuable.", "The course was too difficult.", "The city was too expensive to live in.", "The weather was usually warm."], 0, "«the work-placement year was the most useful part»."],
+        ["What does the woman advise him to do?", ["Choose Prague immediately", "Apply to both universities", "Wait a year before applying", "Ask his aunt for advice"], 1, "«if I were you, I'd apply to both»."],
+        ["How does the man feel at the end?", ["More relaxed about the decision", "Angry with the woman", "Certain he will choose Edinburgh", "Worried about the deadlines"], 0, "«I've been putting too much pressure on myself» — заспокоївся."]
+      ]
+    },
+    {
+      "id": "ls-10", "week": 4, "kind": "short", "title": "A lost bag",
+      "lines": [
+        ["F3", "Hello, I think I left my bag on the bus this morning — the number twelve, around eight o'clock. It's a small black backpack with a laptop inside."],
+        ["M1", "Let me check... Yes, a black backpack was handed in about an hour ago. You can collect it from our office at the main bus station, but you'll need to bring some ID."]
+      ],
+      "questions": [["What does the woman need to do?", ["Pay a fee", "Go to the office with identification", "Wait until tomorrow", "Describe the laptop in detail"], 1, "Забрати в офісі, маючи документ (ID)."]]
+    },
+    {
+      "id": "ls-11", "week": 5, "kind": "long", "title": "Interview: a professional chef",
+      "lines": [
+        ["M3", "My guest today is Elena Moretti, head chef at one of the city's most popular restaurants. Elena, you weren't always a chef, were you?"],
+        ["F4", "No, not at all. I trained as an accountant, and I worked in an office for almost six years. I used to cook for friends at the weekend, but I never thought of it as a career."],
+        ["M3", "So what changed?"],
+        ["F4", "I was made redundant when my company closed. At first I was devastated, but a friend who owned a café asked if I could help in the kitchen for a few weeks. I loved it from the first day. After a month, I knew I'd never go back to accounting."],
+        ["M3", "Was it hard to get used to working in a kitchen?"],
+        ["F4", "Physically, yes. You're on your feet for twelve hours, it's hot, and it's very fast. In the office I was used to sitting at a desk with a cup of coffee. In the kitchen, nobody has time to sit down. But my accounting background has actually been very useful — a lot of restaurants fail because chefs don't understand the business side."],
+        ["M3", "Your restaurant is famous for not wasting food. Can you tell us about that?"],
+        ["F4", "Yes. When I started, I was shocked by how much food restaurants throw away. So we plan our menu around what's left over. If we have vegetables that aren't perfect, we turn them into soups or sauces. We also have our bread delivered from a local bakery every morning in small amounts, so nothing goes stale. We've reduced our food waste by about eighty per cent."],
+        ["M3", "What advice would you give someone who dreams of becoming a chef?"],
+        ["F4", "Work in a real kitchen before you spend money on an expensive cooking course. It's not glamorous like on television. If you still love it after a few months of washing dishes and chopping onions, then go for it."]
+      ],
+      "questions": [
+        ["What did Elena do before becoming a chef?", ["She owned a café.", "She worked as an accountant.", "She was a television presenter.", "She studied cooking abroad."], 1, "Працювала бухгалтеркою майже шість років."],
+        ["How did Elena start working in a kitchen?", ["She applied for a job in a restaurant.", "A friend asked her to help in a café.", "She took a cooking course.", "Her company sent her on training."], 1, "Подруга з кав'ярні попросила допомогти."],
+        ["What did Elena find difficult at first?", ["Learning recipes", "The physical demands of the job", "Working with other people", "Speaking to customers"], 1, "Фізично важко: 12 годин на ногах, спека, темп."],
+        ["Why has her accounting experience been useful?", ["She can manage the restaurant as a business.", "She can cook faster.", "She knows many customers.", "She can advertise the restaurant."], 0, "Багато ресторанів банкрутують через нерозуміння бізнесу."],
+        ["How does the restaurant reduce waste?", ["It buys large amounts of food at once.", "It uses imperfect vegetables in soups and sauces.", "It gives leftover food to customers.", "It only serves meat dishes."], 1, "Неідеальні овочі → супи й соуси."],
+        ["What is Elena's advice to future chefs?", ["Take an expensive course first", "Get experience in a real kitchen first", "Watch cooking programmes on TV", "Start their own restaurant immediately"], 1, "Спершу попрацювати на справжній кухні."]
+      ]
+    },
+    {
+      "id": "ls-12", "week": 5, "kind": "short", "title": "Booking a table",
+      "lines": [
+        ["M4", "Hello, I'd like to book a table for four for Saturday at eight, please."],
+        ["F2", "I'm sorry, we're fully booked at eight. We could offer you a table at half past six, or at nine fifteen."],
+        ["M4", "Half past six is a bit early. We'll take the later one."]
+      ],
+      "questions": [["When will the man eat at the restaurant?", ["At 6.30", "At 8.00", "At 9.15", "He doesn't make a booking."], 2, "«We'll take the later one» — 9.15."]]
+    },
+    {
+      "id": "ls-13", "week": 6, "kind": "long", "title": "Lecture: why we sleep",
+      "lines": [
+        ["M2", "Good morning. Today's lecture is about sleep — something we all do, but which scientists still don't fully understand. We spend roughly a third of our lives asleep. From an evolutionary point of view, that's quite strange. While an animal is asleep, it can't find food, it can't look after its young, and it's vulnerable to predators. So sleep must be extremely important — otherwise evolution would have got rid of it."],
+        ["M2", "For a long time, people thought that sleep was simply a way of resting the body. But we now know that the brain is very active during sleep. One of its most important jobs is to process memories. During the day, new information is stored temporarily in a part of the brain called the hippocampus. At night, especially during deep sleep, this information is transferred to other areas where it can be stored long-term. That's why students who sleep well after studying usually remember more than those who stay up all night."],
+        ["M2", "Sleep also seems to help the brain clean itself. In 2013, researchers discovered that, during sleep, the spaces between brain cells increase in size, allowing fluid to wash away waste products that build up during the day. Some of these waste products are linked to diseases such as Alzheimer's, although more research is needed to understand exactly how."],
+        ["M2", "So how much sleep do we actually need? For most adults, the answer is seven to nine hours. Teenagers need more — around eight to ten — but they often get much less, partly because of early school start times and partly because of screens. The light from phones and tablets can delay the release of melatonin, the hormone that makes us feel sleepy."],
+        ["M2", "The consequences of not sleeping enough are serious. In the short term, lack of sleep affects concentration and mood. In the long term, it's associated with a higher risk of heart disease, obesity and depression. In other words, sleep isn't a luxury. It's one of the most important things we can do for our health."]
+      ],
+      "questions": [
+        ["Why does the lecturer say sleep is strange from an evolutionary point of view?", ["Animals sleep more than humans.", "Sleeping animals are in danger and cannot find food.", "Sleep makes animals more aggressive.", "Only some animals need sleep."], 1, "Під час сну тварина вразлива й не шукає їжу."],
+        ["What happens to memories during deep sleep?", ["They are deleted.", "They are moved to long-term storage.", "They are stored in the hippocampus for the first time.", "They become less clear."], 1, "Інформація переноситься для довготривалого зберігання."],
+        ["What did researchers discover in 2013?", ["The brain stops working during sleep.", "Waste products are cleared from the brain during sleep.", "Sleep causes Alzheimer's disease.", "Dreams help us remember facts."], 1, "Під час сну мозок «вимиває» відходи."],
+        ["How much sleep do teenagers need, according to the lecturer?", ["Six to seven hours", "Seven to nine hours", "Eight to ten hours", "More than ten hours"], 2, "«around eight to ten»."],
+        ["How do screens affect sleep?", ["They make people feel tired earlier.", "They delay the release of a sleep hormone.", "They increase the need for sleep.", "They improve the quality of deep sleep."], 1, "Світло екранів затримує мелатонін."],
+        ["What is the lecturer's main message?", ["Sleep is mainly a way of resting the body.", "Sleep is essential for health.", "Most people sleep too much.", "Scientists fully understand sleep."], 1, "«sleep isn't a luxury»."]
+      ]
+    },
+    {
+      "id": "ls-14", "week": 6, "kind": "short", "title": "An announcement at a museum",
+      "lines": [
+        ["F1", "Good afternoon, visitors. Please note that the museum will close in thirty minutes. The gift shop on the ground floor will remain open for an extra fifteen minutes after closing time. We would also like to remind you that the special exhibition on ancient Egypt ends this Sunday."]
+      ],
+      "questions": [["What will stay open after the museum closes?", ["The café", "The gift shop", "The Egypt exhibition", "The ground-floor galleries"], 1, "Сувенірна крамниця — ще 15 хвилин."]]
+    },
+    {
+      "id": "ls-15", "week": 6, "kind": "short", "title": "Planning a weekend",
+      "lines": [
+        ["F3", "Are you still up for hiking on Saturday?"],
+        ["M1", "I'd love to, but I've just remembered it's my sister's birthday. We're having lunch with the family. How about Sunday instead?"],
+        ["F3", "Sunday's fine, as long as it doesn't rain."]
+      ],
+      "questions": [["Why can't the man go hiking on Saturday?", ["The weather will be bad.", "He has a family event.", "He has to work.", "He is ill."], 1, "День народження сестри, обід з родиною."]]
+    },
+    {
+      "id": "ls-16", "week": 7, "kind": "long", "title": "Radio discussion: tourism in a small town",
+      "lines": [
+        ["F1", "Welcome to Local Matters. Today we're discussing tourism in the historic town of Český Krumlov. With me are Pavel, who runs a guest house there, and Jana, a long-time resident. Pavel, let's start with you. How important is tourism for the town?"],
+        ["M3", "It's absolutely essential. Before tourism took off in the nineties, many of the buildings in the old town were in poor condition, and young people were leaving to find work elsewhere. Today, tourism provides hundreds of jobs, and the money has allowed the town to restore its beautiful old buildings."],
+        ["F1", "Jana, do you agree?"],
+        ["F4", "Partly. Nobody denies that tourism has brought money. But it has also changed the character of the town. In the summer, the streets are so crowded that it can take twenty minutes to walk somewhere that should take five. And many of the shops that used to sell everyday things — a bakery, a shoe repair shop — have been replaced by souvenir shops."],
+        ["F1", "Pavel, is that a fair criticism?"],
+        ["M3", "I understand the frustration. But I'd point out that the town council has introduced some measures. Tour buses can no longer park in the centre, and groups are now limited to twenty-five people."],
+        ["F4", "Those are good steps, but I'd like to see more. Many residents can't afford to live in the old town any more, because so many flats are rented to tourists for short stays. Rents have almost doubled in ten years."],
+        ["F1", "What would you suggest?"],
+        ["F4", "Other cities, like Amsterdam, have limited the number of nights a flat can be rented to tourists each year. I think we should do something similar, so that local people can stay in the centre."],
+        ["M3", "I'm not completely against that, as long as it applies only to flats, not to traditional guest houses like mine, which have always been part of the town."],
+        ["F1", "So there's some common ground. Thank you both."]
+      ],
+      "questions": [
+        ["According to Pavel, what was the situation before tourism grew?", ["The town was already very rich.", "Many buildings were in bad condition.", "There were too many hotels.", "Tourists were not allowed to visit."], 1, "Будинки були в поганому стані, молодь виїжджала."],
+        ["What is one of Jana's complaints?", ["There are not enough tourists in winter.", "Everyday shops have been replaced by souvenir shops.", "The buildings have been badly restored.", "The town council has no money."], 1, "Пекарню, ремонт взуття замінили сувенірні крамниці."],
+        ["What measure has the council introduced?", ["A tourist tax", "A limit on the size of tour groups", "A ban on souvenir shops", "Free parking for residents"], 1, "Групи обмежено до 25 осіб; автобуси не паркуються в центрі."],
+        ["What problem does Jana mention about housing?", ["New flats are badly built.", "Many locals can no longer afford to live in the centre.", "There are too few guest houses.", "Old houses are being demolished."], 1, "Багато квартир здають туристам, оренда подвоїлася."],
+        ["What does Jana suggest?", ["Closing the old town to tourists", "Limiting short-term rentals of flats", "Building more hotels outside the town", "Doubling the price of tickets"], 1, "Обмежити кількість ночей короткострокової оренди (як в Амстердамі)."],
+        ["What is Pavel's attitude to Jana's suggestion?", ["He completely rejects it.", "He supports it with one condition.", "He thinks it would be too expensive.", "He has not heard of it before."], 1, "Не проти, якщо це стосується квартир, а не гостьових будинків."]
+      ]
+    },
+    {
+      "id": "ls-17", "week": 7, "kind": "short", "title": "At the doctor's",
+      "lines": [
+        ["M2", "So, how long have you had this cough?"],
+        ["F2", "About two weeks. It's not getting any better, and I've started to feel tired all the time."],
+        ["M2", "I don't think it's anything serious, but I'd like you to have a blood test, just to be sure. Come back when you get the results."]
+      ],
+      "questions": [["What does the doctor want the woman to do?", ["Stay in bed for two weeks", "Have a blood test", "Take antibiotics immediately", "Go to hospital"], 1, "«I'd like you to have a blood test»."]]
+    },
+    {
+      "id": "ls-18", "week": 7, "kind": "short", "title": "Changing plans",
+      "lines": [
+        ["M4", "Hi, it's me. I'm really sorry, but I'm stuck in traffic and I won't make it to the cinema in time. Why don't you go in without me? I'll meet you in the café afterwards and you can tell me what I missed."]
+      ],
+      "questions": [["What does the man suggest?", ["Cancelling the evening", "Meeting after the film", "Watching a later film", "Going to a different cinema"], 1, "Зустрітися в кафе після фільму."]]
+    },
+    {
+      "id": "ls-19", "week": 8, "kind": "long", "title": "Talk: learning languages as an adult",
+      "lines": [
+        ["F3", "Hello everyone. I'm a linguist, and one question I'm asked more than any other is: is it too late to learn a language as an adult? Many people believe that children are much better language learners than adults. It's true that young children often develop a more native-like accent. But in many other ways, adults actually have important advantages."],
+        ["F3", "First, adults already understand how language works. If you know what a verb or a tense is in your own language, you can use that knowledge to learn a new one much faster. Studies have shown that, in the first year of learning, adults and teenagers usually make faster progress than young children."],
+        ["F3", "Second, adults can use strategies. They can make flashcards, plan their study time, and notice their own mistakes. Children mostly learn by being surrounded by the language for many years — something most adults simply don't have time for."],
+        ["F3", "So why do so many adults give up? In my experience, the biggest problem isn't ability — it's anxiety. Adults are used to being competent, and they find it uncomfortable to sound like a beginner. They worry about making mistakes in front of others, so they stop speaking. But making mistakes is exactly how we learn."],
+        ["F3", "My advice is this. First, practise a little every day rather than a lot once a week. Ten minutes daily is far more effective than two hours on Sunday. Second, focus on the words and phrases you'll actually need, rather than trying to learn everything. And third, find situations where you feel safe to make mistakes — a patient friend, a small class, or even talking to yourself."],
+        ["F3", "Learning a language as an adult isn't easy. But it's certainly not too late — and the brain benefits are enormous. Research suggests that learning a language can even delay the effects of ageing on memory."]
+      ],
+      "questions": [
+        ["What advantage do young children have, according to the speaker?", ["They learn grammar faster.", "They often develop a better accent.", "They use more learning strategies.", "They make fewer mistakes."], 1, "Діти частіше мають природнішу вимову."],
+        ["Why can adults learn faster in the first year?", ["They have more free time.", "They already understand how language works.", "They are less afraid of mistakes.", "They are surrounded by the language."], 1, "Знають, що таке дієслово, час тощо."],
+        ["What does the speaker say about how children learn?", ["They mainly learn by being exposed to the language for years.", "They prefer to use flashcards.", "They plan their study time carefully.", "They learn best in small classes."], 0, "Діти вчаться через тривале занурення."],
+        ["According to the speaker, why do many adults give up?", ["They lack natural ability.", "They feel anxious about making mistakes.", "They choose the wrong language.", "They study too often."], 1, "Головна проблема — тривога, а не здібності."],
+        ["Which piece of advice does the speaker give?", ["Study for two hours once a week", "Learn as many words as possible", "Practise a little every day", "Avoid speaking until you are fluent"], 2, "Десять хвилин щодня ефективніше за дві години в неділю."],
+        ["What does research suggest about learning languages?", ["It is impossible after the age of thirty.", "It can delay memory problems associated with ageing.", "It makes people less anxious.", "It is easier for men than for women."], 1, "Може відтерміновувати вплив старіння на пам'ять."]
+      ]
+    },
+    {
+      "id": "ls-20", "week": 8, "kind": "short", "title": "Returning a jacket",
+      "lines": [
+        ["F4", "Hi, I bought this jacket here last week, but the zip has broken already. I'd like to change it for another one, please."],
+        ["M3", "I'm sorry about that. Unfortunately we don't have any more in your size, but I can give you your money back, or you can choose something else."]
+      ],
+      "questions": [["What does the shop assistant offer?", ["The same jacket in another colour", "A refund or a different item", "To repair the zip", "A discount on the next purchase"], 1, "Повернути гроші або обрати щось інше."]]
+    },
+    {
+      "id": "ls-21", "week": 9, "kind": "short", "title": "A message from a teacher",
+      "lines": [
+        ["F1", "Hello everyone. Just a quick reminder that tomorrow's class will be in room fourteen, not in our usual room. Please bring your dictionaries, and don't forget that your essays are due on Friday. See you tomorrow."]
+      ],
+      "questions": [["What is different about tomorrow's class?", ["It will start later.", "It will be in another room.", "It has been cancelled.", "There will be a test."], 1, "Заняття в кімнаті 14, а не у звичайній."]]
+    },
+    {
+      "id": "ls-22", "week": 9, "kind": "short", "title": "Ordering a taxi",
+      "lines": [
+        ["M1", "City Taxis, how can I help?"],
+        ["F3", "Hi, I need a taxi from the central station to the airport, as soon as possible."],
+        ["M1", "There's a car about fifteen minutes away. Is that all right?"],
+        ["F3", "Fifteen minutes... OK, but please hurry. My flight leaves in an hour and a half."]
+      ],
+      "questions": [["Why is the woman in a hurry?", ["She is late for a meeting.", "She has a flight to catch.", "The station is closing.", "She has lost her ticket."], 1, "Рейс за півтори години."]]
+    },
+    {
+      "id": "ls-23", "week": 9, "kind": "short", "title": "Two colleagues",
+      "lines": [
+        ["M4", "Did you finish the report?"],
+        ["F2", "Almost. I just need to check the figures in the last section. I'll send it to you before lunch."],
+        ["M4", "Great. The manager wants to see it this afternoon."]
+      ],
+      "questions": [["What does the woman still need to do?", ["Write the introduction", "Check some numbers", "Meet the manager", "Print the report"], 1, "«check the figures in the last section»."]]
+    },
+    {
+      "id": "ls-24", "week": 9, "kind": "short", "title": "Good luck message",
+      "lines": [
+        ["F1", "Hi! It's me. I just wanted to say good luck for tomorrow. Remember what we practised: read the questions first, don't panic if you miss something, and if you're stuck, move on. You've worked really hard. You're ready. Get some sleep!"]
+      ],
+      "questions": [["What advice does the speaker give?", ["Stay up late to revise", "Read the questions before listening", "Answer every question, even if unsure", "Arrive at the exam very early"], 1, "«read the questions first»."]]
+    }
+  ]
+}

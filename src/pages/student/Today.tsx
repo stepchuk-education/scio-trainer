@@ -172,7 +172,7 @@ function WeekCard({ w, isCurrent, today, comment, attempts }: { w: Week; isCurre
         <ul className="grid grid-cols-2 gap-3">
           {pack && <Norm n={pack.words.length} en={`words · pack ${pack.pack}`} ua={pack.title} to="/words" />}
           {hw.wordBuilding > 0 && <Norm n={hw.wordBuilding} en="word-building" ua="вправи на словотвір" done={group ? wfDone : undefined} to={group ? `/train/wf?group=${group}` : undefined} />}
-          {hw.listening > 0 && <Norm n={hw.listening} en="listenings" ua="аудіювання" />}
+          {hw.listening > 0 && <Norm n={hw.listening} en="listenings" ua="аудіювання" done={textsDone(['en_listening'])} to="/train/drill/en_listening" />}
           {hw.reading > 0 && <Norm n={hw.reading} en="reading texts" ua="тексти для читання" done={textsDone(['en_short_texts', 'en_long_text'])} to="/train/drill/en_long_text" />}
           {hw.gapTexts > 0 && <Norm n={hw.gapTexts} en="gap texts" ua="тексти з пропусками" done={textsDone(['en_gap_text'])} to="/train/drill/en_gap_text" />}
         </ul>
@@ -190,7 +190,6 @@ function WeekCard({ w, isCurrent, today, comment, attempts }: { w: Week; isCurre
         <div className="rounded-2xl bg-matcha-100 p-3 text-sm font-semibold text-ink">
           ✦ Checkpoint: {w.checkpoint.en}
         </div>
-        {hw.listening > 0 && <p className="text-xs"><Ua>Аудіювання з'являться в застосунку найближчими днями.</Ua></p>}
       </Card>
     </section>
   )

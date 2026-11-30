@@ -45,12 +45,17 @@ export function GrammarPracticeRoute() {
 
 export function DrillRoute() {
   const { type = '' } = useParams()
+  const [params] = useSearchParams()
+  const mode = params.get('mode')
   const t = typeById(type)
   const { profile } = useSession()
   const acc = useAccess(profile!.id, profile!.role === 'teacher')
   const set = useFrozen((a) => {
     const open = mcqByType(type).filter((i) => acc.isOpen(i.week))
-    return open.some((i) => i.set) ? pickTextSet(open, a) : pickSet(open, a, 8)
+    const sets = open.filter((i) => i.set)
+    const singles = open.filter((i) => !i.set)
+    if (mode === 'short' || !sets.length) return pickSet(singles, a, type === 'en_listening' ? 6 : 8)
+    return pickTextSet(sets, a)
   })
   if (!set) return null
   if (!set.length) return <Gate week={Math.min(...mcqByType(type).map((i) => i.week))}>{null}</Gate>

@@ -3,6 +3,7 @@ import { GAP_ITEMS } from '../content/gap'
 import { WF_ITEMS, type WfItem } from '../content/wordFormation'
 import { ENGLISH_GAP_ITEMS } from '../content/englishGaps'
 import { ENGLISH_READING_ITEMS } from '../content/englishReading'
+import { LISTENING_ITEMS } from '../content/listening'
 
 /** A 4-option multiple-choice item (Scio format: one correct answer). */
 export interface McqItem {
@@ -21,10 +22,12 @@ export interface McqItem {
   set?: string
   /** gap number inside a gap text (highlighted in the passage) */
   gap?: number
+  /** listening: recording + transcript (shown after answering) */
+  audio?: { src: string; title: string; transcript: [string, string][] }
 }
 
 /** Non-grammar MCQ content (all task types). */
-const TYPE_ITEMS: McqItem[] = [...GAP_ITEMS, ...ENGLISH_GAP_ITEMS, ...ENGLISH_READING_ITEMS]
+const TYPE_ITEMS: McqItem[] = [...LISTENING_ITEMS, ...GAP_ITEMS, ...ENGLISH_GAP_ITEMS, ...ENGLISH_READING_ITEMS]
 
 /* Options are written with the key mostly in one place; shuffle them once, deterministically by id,
    so the correct letter is spread evenly (same order on every device). Fixed-order types are skipped. */
