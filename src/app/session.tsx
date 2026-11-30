@@ -7,6 +7,9 @@ import type { Profile, Role } from '../lib/types'
 interface Ctx {
   cloud: boolean
   loading: boolean
+  /** user opened a password-reset link and must set a new password */
+  recovery: boolean
+  setNewPassword: (pw: string) => Promise<void>
   session: Session | null
   profile: Profile | null
   /** local mode only: preview the other role */
@@ -35,6 +38,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null)
   const [profile, setProfile] = useState<Profile | null>(supabase ? null : localProfile())
   const [loading, setLoading] = useState(!!supabase)
+  const [recovery, setRecovery] = useState(false)
 
   useEffect(() => {
     if (!supabase) return
@@ -42,7 +46,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       setSession(data.session)
       if (!data.session) setLoading(false)
     })
-    const { data } = supabase.auth.onAuthStateChange((_e, s) => {
+    const { data } = supabase.auth.onAuthStateChange((e, s) => {
+      if (e === 'PASSWORD_RECOVERY') setRecovery(true)
       setSession(s)
       if (!s) { setProfile(null); setLoading(false) }
     })
@@ -88,12 +93,18 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     setProfile(p)
   }
 
+  const setNewPassword = async (password: string) => {
+    const { error } = await supabase!.auth.updateUser({ password })
+    if (error) throw error
+    setRecovery(false)
+  }
+
   const signOut = async () => {
     if (supabase) await supabase.auth.signOut()
   }
 
   return (
-    <SessionCtx.Provider value={{ cloud: !!supabase, loading, session, profile, setLocalRole, updateName, signOut }}>
+    <SessionCtx.Provider value={{ cloud: !!supabase, loading, recovery, setNewPassword, session, profile, setLocalRole, updateName, signOut }}>
       {children}
     </SessionCtx.Provider>
   )

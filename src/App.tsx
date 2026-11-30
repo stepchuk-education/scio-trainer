@@ -3,6 +3,7 @@ import { useSession } from './app/session'
 import Layout from './app/Layout'
 import Login from './pages/Login'
 import NameGate from './pages/NameGate'
+import NewPassword from './pages/NewPassword'
 import Today from './pages/student/Today'
 import Words from './pages/student/Words'
 import Study from './pages/student/Study'
@@ -17,10 +18,11 @@ import TeacherHome from './pages/teacher/TeacherHome'
 import StudentDetail from './pages/teacher/StudentDetail'
 
 export default function App() {
-  const { cloud, loading, session, profile } = useSession()
+  const { cloud, loading, session, profile, recovery } = useSession()
 
   if (loading) return <Splash />
   if (cloud && !session) return <Login />
+  if (recovery) return <NewPassword />
   if (!profile) return <Splash />
   if (!profile.name) return <NameGate />
 
