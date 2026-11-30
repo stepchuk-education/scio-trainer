@@ -224,5 +224,19 @@ language sql stable security definer set search_path = public as $$
   order by p.name
 $$;
 
-revoke all on function public.link_student(text) from anon;
-revoke all on function public.my_students() from anon;
+-- ---------- Права ролей (нові проєкти Supabase не видають їх автоматично) ----------
+-- Доступ мають лише залогінені користувачі; що саме їм видно — вирішують правила RLS вище.
+grant usage on schema public to authenticated;
+grant select, update on public.profiles to authenticated;
+grant select on public.teacher_students to authenticated;
+grant select, insert, update on
+  public.word_progress, public.review_log, public.game_sessions, public.custom_words,
+  public.student_settings, public.test_results, public.week_status
+to authenticated;
+
+revoke execute on function public.link_student(text) from public, anon;
+revoke execute on function public.my_students() from public, anon;
+grant execute on function public.link_student(text) to authenticated;
+grant execute on function public.my_students() to authenticated;
+grant execute on function public.is_teacher_of(uuid) to authenticated;
+grant execute on function public.is_teacher() to authenticated;
