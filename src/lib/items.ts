@@ -4,6 +4,7 @@ import { WF_ITEMS, type WfItem } from '../content/wordFormation'
 import { ENGLISH_GAP_ITEMS } from '../content/englishGaps'
 import { ENGLISH_READING_ITEMS } from '../content/englishReading'
 import { LISTENING_ITEMS } from '../content/listening'
+import { GAP_ITEMS_2, type Chart, type Grid } from '../content/gap2'
 
 /** A 4-option multiple-choice item (Scio format: one correct answer). */
 export interface McqItem {
@@ -24,14 +25,20 @@ export interface McqItem {
   gap?: number
   /** listening: recording + transcript (shown after answering) */
   audio?: { src: string; title: string; transcript: [string, string][] }
+  /** GAP synonym + antonym: second choice (E–H); scored only if both are right */
+  pair?: { options: [string, string, string, string]; answer: 0 | 1 | 2 | 3 }
+  /** GAP graphs & tables */
+  chart?: Chart
+  /** GAP logic puzzles: scratch grid */
+  grid?: Grid
 }
 
 /** Non-grammar MCQ content (all task types). */
-const TYPE_ITEMS: McqItem[] = [...LISTENING_ITEMS, ...GAP_ITEMS, ...ENGLISH_GAP_ITEMS, ...ENGLISH_READING_ITEMS]
+const TYPE_ITEMS: McqItem[] = [...LISTENING_ITEMS, ...GAP_ITEMS, ...GAP_ITEMS_2, ...ENGLISH_GAP_ITEMS, ...ENGLISH_READING_ITEMS]
 
 /* Options are written with the key mostly in one place; shuffle them once, deterministically by id,
    so the correct letter is spread evenly (same order on every device). Fixed-order types are skipped. */
-const FIXED_ORDER = new Set(['gap_odd_part', 'gap_sufficiency', 'gap_compare'])
+const FIXED_ORDER = new Set(['gap_odd_part', 'gap_sufficiency', 'gap_compare', 'gap_maths', 'gap_word_problems', 'gap_graphs'])
 function seeded(id: string) {
   let h = 2166136261
   for (let i = 0; i < id.length; i++) { h ^= id.charCodeAt(i); h = Math.imul(h, 16777619) }
@@ -44,6 +51,11 @@ export function shuffleOptions(item: McqItem): McqItem {
   for (let i = 3; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [order[i], order[j]] = [order[j], order[i]] }
   item.options = order.map((k) => item.options[k]) as McqItem['options']
   item.answer = order.indexOf(item.answer) as McqItem['answer']
+  if (item.pair) {
+    const o2 = [0, 1, 2, 3]
+    for (let i = 3; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [o2[i], o2[j]] = [o2[j], o2[i]] }
+    item.pair = { options: o2.map((k) => item.pair!.options[k]) as McqItem['options'], answer: o2.indexOf(item.pair.answer) as McqItem['answer'] }
+  }
   return item
 }
 for (const g of GRAMMAR) g.items.forEach(shuffleOptions)

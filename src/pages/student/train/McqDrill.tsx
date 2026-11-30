@@ -3,12 +3,14 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useSession } from '../../../app/session'
 import { saveAttempt } from '../../../lib/repo'
 import { LETTERS, type McqItem } from '../../../lib/items'
-import { expectedValue, round2 } from '../../../lib/scoring'
+import { expectedValue, expectedValuePair, round2 } from '../../../lib/scoring'
 import type { AttemptContext } from '../../../lib/types'
 import { Ua } from '../../../ui/kit'
 import AudioPanel from './AudioPanel'
+import { ChartView, GridScratch } from './GapVisuals'
 
-interface Result { item: McqItem; choice: number | null; eliminated: number; correct: boolean }
+interface Result { item: McqItem; choice: number | null; choice2?: number | null; eliminated: number; correct: boolean }
+const LETTERS2 = ['E', 'F', 'G', 'H'] as const
 
 /**
  * Scio-style multiple-choice practice.
@@ -25,29 +27,35 @@ export default function McqDrill({ items, title, context, strategy = true, backT
   const [i, setI] = useState(0)
   const [choice, setChoice] = useState<number | null>(null)
   const [crossed, setCrossed] = useState<Set<number>>(new Set())
+  const [choice2, setChoice2] = useState<number | null>(null)
+  const [crossed2, setCrossed2] = useState<Set<number>>(new Set())
   const [checked, setChecked] = useState(false)
   const [results, setResults] = useState<Result[]>([])
   const t0 = useRef(Date.now())
   const item = items[i]
   const done = i >= items.length
 
-  const reset = () => { setChoice(null); setCrossed(new Set()); setChecked(false); t0.current = Date.now() }
+  const reset = () => { setChoice(null); setCrossed(new Set()); setChoice2(null); setCrossed2(new Set()); setChecked(false); t0.current = Date.now() }
 
-  const toggleCross = useCallback((k: number) => {
+  const toggleCross = useCallback((k: number, second = false) => {
     if (checked) return
-    setCrossed((c) => { const n = new Set(c); if (n.has(k)) n.delete(k); else n.add(k); return n })
-    setChoice((ch) => (ch === k ? null : ch))
+    const setX = second ? setCrossed2 : setCrossed
+    setX((c) => { const n = new Set(c); if (n.has(k)) n.delete(k); else n.add(k); return n })
+    ;(second ? setChoice2 : setChoice)((ch) => (ch === k ? null : ch))
   }, [checked])
 
   const check = useCallback(async (skip = false) => {
     if (checked || !item) return
     const ch = skip ? null : choice
-    if (!skip && ch == null) return
-    const correct = ch === item.answer
+    const ch2 = skip ? null : choice2
+    if (!skip && (ch == null || (item.pair && ch2 == null))) return
+    const correct = ch === item.answer && (!item.pair || ch2 === item.pair.answer)
+    // for pairs, the weaker side decides whether it was a blind guess
+    const elim = item.pair ? Math.min(crossed.size, crossed2.size) : crossed.size
     setChecked(true)
-    setResults((r) => [...r, { item, choice: ch, eliminated: crossed.size, correct }])
-    await saveAttempt(sid, { item_id: item.id, answer: ch == null ? '' : String(ch), correct, skipped: ch == null, eliminated: crossed.size, time_ms: Date.now() - t0.current, context })
-  }, [checked, item, choice, crossed, sid, context])
+    setResults((r) => [...r, { item, choice: ch, choice2: ch2, eliminated: elim, correct }])
+    await saveAttempt(sid, { item_id: item.id, answer: ch == null ? '' : item.pair ? `${ch}|${ch2}` : String(ch), correct, skipped: ch == null, eliminated: elim, time_ms: Date.now() - t0.current, context })
+  }, [checked, item, choice, choice2, crossed, crossed2, sid, context])
 
   const next = useCallback(() => { setI((x) => x + 1); reset() }, [])
 
@@ -57,6 +65,14 @@ export default function McqDrill({ items, title, context, strategy = true, backT
       const digit = '1234'.indexOf(e.key)
       const shiftDigit = '!@#$'.indexOf(e.key)
       const letter = 'abcd'.indexOf(e.key.toLowerCase())
+      const digit2 = '5678'.indexOf(e.key)
+      const shift2 = '%^&*'.indexOf(e.key)
+      if (item?.pair && e.shiftKey && (shift2 >= 0 || digit2 >= 0)) { e.preventDefault(); toggleCross(shift2 >= 0 ? shift2 : digit2, true); return }
+      if (item?.pair && !checked && (digit2 >= 0 || 'efgh'.indexOf(e.key.toLowerCase()) >= 0) && !e.metaKey && !e.ctrlKey) {
+        const k = digit2 >= 0 ? digit2 : 'efgh'.indexOf(e.key.toLowerCase())
+        if (!crossed2.has(k)) setChoice2(k)
+        return
+      }
       if (e.shiftKey && (shiftDigit >= 0 || digit >= 0)) { e.preventDefault(); toggleCross(shiftDigit >= 0 ? shiftDigit : digit); return }
       if (!checked && (digit >= 0 || (letter >= 0 && !e.metaKey && !e.ctrlKey))) {
         const k = digit >= 0 ? digit : letter
@@ -69,7 +85,7 @@ export default function McqDrill({ items, title, context, strategy = true, backT
     }
     window.addEventListener('keydown', h)
     return () => window.removeEventListener('keydown', h)
-  }, [done, checked, crossed, toggleCross, check, next, nav, backTo])
+  }, [done, checked, crossed, crossed2, toggleCross, check, next, nav, backTo, item])
 
   if (!items.length) return <EmptyDrill title={title} backTo={backTo} />
   if (done) return <Summary results={results} title={title} strategy={strategy} backTo={backTo} />
@@ -89,7 +105,8 @@ export default function McqDrill({ items, title, context, strategy = true, backT
         <span className="text-sm font-bold tabular-nums">{i + 1}/{items.length}</span>
       </div>
 
-      <div className={`mt-6 grid flex-1 gap-6 ${passage || item.audio ? 'md:grid-cols-2' : ''}`}>
+      <div className={`mt-6 grid flex-1 gap-6 ${passage || item.audio || item.chart ? 'md:grid-cols-2' : ''}`}>
+        {item.chart && <div className="rounded-3xl border border-line bg-card p-5"><ChartView chart={item.chart} /></div>}
         {item.audio && (
           <AudioPanel key={item.audio.src} item={item} checked={checked}
             siblings={item.set ? items.filter((x) => x.set === item.set) : [item]}
@@ -108,11 +125,13 @@ export default function McqDrill({ items, title, context, strategy = true, backT
                 ))}
               </p>
             )}
+            {item.grid && <GridScratch key={item.set ?? item.id} grid={item.grid} />}
           </div>
         )}
 
         <div className="flex flex-col">
-          <p className={`font-semibold leading-snug ${passage ? 'text-lg' : 'text-xl md:text-2xl'}`}>{renderStem(item.stem)}</p>
+          <div className={`font-semibold leading-snug ${passage ? 'text-lg' : 'text-xl md:text-2xl'}`}>{renderStem(item.stem)}</div>
+          {item.pair && <div className="mt-4 text-xs font-bold uppercase tracking-wider text-muted">Synonym (A–D)</div>}
           <div className="mt-5 flex flex-col gap-2.5">
             {item.options.map((o, k) => {
               const isX = crossed.has(k)
@@ -136,17 +155,45 @@ export default function McqDrill({ items, title, context, strategy = true, backT
               )
             })}
           </div>
+          {item.pair && (
+            <>
+              <div className="mt-5 text-xs font-bold uppercase tracking-wider text-muted">Antonym (E–H)</div>
+              <div className="mt-2 flex flex-col gap-2.5">
+                {item.pair.options.map((o, k) => {
+                  const isX = crossed2.has(k)
+                  let tone = 'border-line bg-card'
+                  if (checked) {
+                    if (k === item.pair!.answer) tone = 'border-matcha bg-matcha text-ink'
+                    else if (k === choice2) tone = 'border-orange-700 bg-orange-100 text-ink'
+                    else tone = 'border-line opacity-60'
+                  } else if (choice2 === k) tone = 'border-orange bg-orange text-ink'
+                  return (
+                    <div key={k} className={`flex items-stretch overflow-hidden rounded-2xl border-2 transition-colors ${tone}`}>
+                      <button disabled={checked || isX} onClick={() => setChoice2(k)} className="flex min-h-14 flex-1 items-center gap-3 px-4 py-2 text-left font-semibold">
+                        <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full border border-current text-xs font-bold">{LETTERS2[k]}</span>
+                        <span className={isX ? 'text-muted line-through decoration-2 decoration-orange-700' : ''}>{o}</span>
+                      </button>
+                      {strategy && !checked && (
+                        <button onClick={() => toggleCross(k, true)} title="Cross out (Shift + 5–8)" aria-label={`Cross out ${LETTERS2[k]}`}
+                          className={`w-12 shrink-0 border-l border-line text-lg font-bold ${isX ? 'bg-fg text-bg' : 'text-muted hover:text-fg'}`}>✕</button>
+                      )}
+                    </div>
+                  )
+                })}
+              </div>
+            </>
+          )}
 
           {!checked ? (
             <div className="safe-bottom mt-5 flex flex-wrap items-center gap-3">
-              <button className="btn btn-primary !px-8" disabled={choice == null} onClick={() => void check()}>Check <span className="kbd hidden border-ink/30 text-ink md:inline">Enter</span></button>
+              <button className="btn btn-primary !px-8" disabled={choice == null || (!!item.pair && choice2 == null)} onClick={() => void check()}>Check <span className="kbd hidden border-ink/30 text-ink md:inline">Enter</span></button>
               <button className="btn btn-ghost" onClick={() => void check(true)}>Skip <span className="kbd hidden md:inline">S</span></button>
-              {strategy && <StrategyHint crossed={crossed.size} chosen={choice != null} />}
+              {strategy && (item.pair ? <PairHint a={crossed.size} b={crossed2.size} /> : <StrategyHint crossed={crossed.size} chosen={choice != null} />)}
             </div>
           ) : (
             <div className="pop mt-5 flex flex-col gap-3">
               <div className={`rounded-2xl p-4 ${r.correct ? 'bg-matcha-100 text-ink' : r.choice == null ? 'border border-line' : 'bg-orange-100 text-ink'}`}>
-                <div className="font-bold">{r.correct ? 'Correct ✓' : r.choice == null ? `Skipped · answer: ${LETTERS[item.answer]}` : `Growth point · answer: ${LETTERS[item.answer]}`}</div>
+                <div className="font-bold">{r.correct ? 'Correct ✓' : `${r.choice == null ? 'Skipped' : 'Growth point'} · answer: ${LETTERS[item.answer]}${item.pair ? ` + ${LETTERS2[item.pair.answer]}` : ''}`}</div>
                 <p className="mt-1 text-sm" lang="uk">{item.explain}</p>
               </div>
               {strategy && <StrategyFeedback r={r} />}
@@ -165,11 +212,22 @@ function bold(text: string) {
   return text.split(/\*\*(.+?)\*\*/g).map((t, k) => (k % 2 ? <b key={k} className="underline decoration-orange decoration-2 underline-offset-4">{t}</b> : t))
 }
 
-function renderStem(stem: string) {
-  const parts = stem.split('___')
+function renderLine(line: string) {
+  const parts = line.split('___')
   return parts.map((p, k) => (
     <span key={k}>{bold(p)}{k < parts.length - 1 && <span className="mx-1 inline-block min-w-16 border-b-2 border-fg align-baseline">&nbsp;</span>}</span>
   ))
+}
+
+function renderStem(stem: string) {
+  const lines = stem.split('\n')
+  if (lines.length === 1) return <p>{renderLine(stem)}</p>
+  return <div className="flex flex-col gap-1.5">{lines.map((l, k) => <p key={k} className={k ? 'rounded-xl border border-line bg-card px-3 py-2 text-base' : ''}>{renderLine(l)}</p>)}</div>
+}
+
+function PairHint({ a, b }: { a: number; b: number }) {
+  const ev = round2(expectedValuePair(a, b))
+  return <span className={`text-xs font-bold ${ev < 0 ? 'text-orange-700' : ''}`} lang="uk">Синонім + антонім: очікуваний бал {ev > 0 ? '+' : ''}{ev}. {ev < 0 ? 'Вигідніше пропустити.' : 'Можна відповідати.'}</span>
 }
 
 /** Text with numbered gaps “(3) ___”: current gap highlighted, solved gaps filled in. */
