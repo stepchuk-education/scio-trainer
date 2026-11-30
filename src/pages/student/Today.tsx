@@ -3,7 +3,7 @@ import { useSession } from '../../app/session'
 import { useAccess, useAllWords, useAttempts, useGames, useLocalWeekStatus, useLogs, useProgressMap, useSettings, useToday } from '../../lib/hooks'
 import { WF_GROUPS, type WfGroup } from '../../content/wordFormation'
 import { GRAMMAR } from '../../content/grammar'
-import { mcqByType, wfById } from '../../lib/items'
+import { mcqByType, wfById, typesWithItems } from '../../lib/items'
 import { attemptedBetween } from '../../lib/practice'
 import { typeById } from '../../lib/taskTypes'
 import type { ItemAttempt } from '../../lib/types'
@@ -130,8 +130,6 @@ export default function Today() {
   )
 }
 
-const GAP_BY_WEEK: Record<number, string[]> = { 1: ['gap_sentence_completion', 'gap_odd_part'] }
-
 function WeekCard({ w, isCurrent, today, comment, attempts }: { w: Week; isCurrent: boolean; today: string; comment?: string; attempts: ItemAttempt[] }) {
   const pack = w.homework.pack ? PACKS.find((p) => p.pack === w.homework.pack) : null
   const daysLeft = daysBetween(today, w.end)
@@ -139,8 +137,15 @@ function WeekCard({ w, isCurrent, today, comment, attempts }: { w: Week; isCurre
   const group = (Object.keys(WF_GROUPS) as WfGroup[]).find((g) => WF_GROUPS[g].week === w.n)
   const wfDone = attemptedBetween(attempts, w.start, w.end, (a) => !!wfById(a.item_id))
   const topics = GRAMMAR.filter((g) => g.week === w.n)
-  const drills = (GAP_BY_WEEK[w.n] ?? []).filter((t) => mcqByType(t).length)
+  const drills = typesWithItems().filter((t) => mcqByType(t).some((i) => i.week === w.n))
   const hasTrainers = !!group || topics.length > 0 || drills.length > 0
+  /** distinct texts (a short text = one item; a long/gap text = one set) worked on this week */
+  const textsDone = (types: string[]) => {
+    const ids = new Set(attempts.filter((a) => a.day >= w.start && a.day <= w.end).map((a) => a.item_id))
+    const keys = new Set<string>()
+    for (const t of types) for (const i of mcqByType(t)) if (ids.has(i.id)) keys.add(i.set ?? i.id)
+    return keys.size
+  }
   return (
     <section className="grid gap-4 md:grid-cols-[1fr_1fr]">
       <Card>
@@ -168,8 +173,8 @@ function WeekCard({ w, isCurrent, today, comment, attempts }: { w: Week; isCurre
           {pack && <Norm n={pack.words.length} en={`words · pack ${pack.pack}`} ua={pack.title} to="/words" />}
           {hw.wordBuilding > 0 && <Norm n={hw.wordBuilding} en="word-building" ua="вправи на словотвір" done={group ? wfDone : undefined} to={group ? `/train/wf?group=${group}` : undefined} />}
           {hw.listening > 0 && <Norm n={hw.listening} en="listenings" ua="аудіювання" />}
-          {hw.reading > 0 && <Norm n={hw.reading} en="reading texts" ua="тексти для читання" />}
-          {hw.gapTexts > 0 && <Norm n={hw.gapTexts} en="gap texts" ua="тексти з пропусками" />}
+          {hw.reading > 0 && <Norm n={hw.reading} en="reading texts" ua="тексти для читання" done={textsDone(['en_short_texts', 'en_long_text'])} to="/train/drill/en_long_text" />}
+          {hw.gapTexts > 0 && <Norm n={hw.gapTexts} en="gap texts" ua="тексти з пропусками" done={textsDone(['en_gap_text'])} to="/train/drill/en_gap_text" />}
         </ul>
         {hasTrainers && (
           <div className="flex flex-col gap-2">
@@ -177,7 +182,7 @@ function WeekCard({ w, isCurrent, today, comment, attempts }: { w: Week; isCurre
             <div className="flex flex-wrap gap-2">
               {group && <Link to={`/train/wf?group=${group}`} className="btn btn-primary !min-h-10 text-sm">Word formation</Link>}
               {topics.map((t) => <Link key={t.id} to={`/train/grammar/${t.id}`} className="btn btn-ghost !min-h-10 text-sm">{t.title}</Link>)}
-              {drills.map((d) => <Link key={d} to={`/train/drill/${d}`} className="btn btn-ghost !min-h-10 text-sm">GAP · {typeById(d)!.en}</Link>)}
+              {drills.map((d) => <Link key={d} to={`/train/drill/${d}`} className="btn btn-ghost !min-h-10 text-sm">{typeById(d)!.exam === 'gap' ? 'GAP' : 'English'} · {typeById(d)!.en}</Link>)}
             </div>
           </div>
         )}
@@ -185,7 +190,7 @@ function WeekCard({ w, isCurrent, today, comment, attempts }: { w: Week; isCurre
         <div className="rounded-2xl bg-matcha-100 p-3 text-sm font-semibold text-ink">
           ✦ Checkpoint: {w.checkpoint.en}
         </div>
-        {(hw.listening > 0 || hw.reading > 0 || hw.gapTexts > 0) && <p className="text-xs"><Ua>Аудіювання й тексти з'являться в застосунку найближчими днями. Поки що — за матеріалами Анастасії.</Ua></p>}
+        {hw.listening > 0 && <p className="text-xs"><Ua>Аудіювання з'являться в застосунку найближчими днями.</Ua></p>}
       </Card>
     </section>
   )

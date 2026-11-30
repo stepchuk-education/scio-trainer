@@ -8,7 +8,7 @@ import type { McqItem } from '../lib/items'
 
 type SC = [string, [string, string, string, string], 0 | 1 | 2 | 3, string]
 const SENTENCE_COMPLETION: SC[] = [
-  ['Although the new policy was meant to ___ traffic in the city centre, it actually ___ congestion on the surrounding roads.', ['reduce … increased', 'increase … reduced', 'reduce … eliminated', 'stop … prevented'], 0, '«Although» — контраст: мета (зменшити) ≠ результат (збільшила). Лише A дає протилежність.'],
+  ['Although the new policy was meant to ___ traffic in the city centre, it actually ___ congestion on the surrounding roads.', ['reduce … increased', 'increase … reduced', 'reduce … eliminated', 'stop … prevented'], 0, '«Although» — контраст: мета (зменшити) ≠ результат (збільшила). Лише пара «reduce … increased» дає протилежність.'],
   ['The scientist’s theory was at first ___ by her colleagues, but later experiments ___ it, and she eventually received a major prize for her work.', ['praised … disproved', 'rejected … confirmed', 'ignored … weakened', 'accepted … questioned'], 1, '«but» + премія наприкінці: спершу відкинули, потім експерименти підтвердили.'],
   ['Because the museum’s collection is so ___, visitors are advised to ___ their visit carefully.', ['small … cancel', 'vast … plan', 'famous … postpone', 'old … forget'], 1, '«Because» — причина-наслідок: колекція величезна → візит треба спланувати.'],
   ['Far from being ___, the decision to close the factory was the result of months of careful ___.', ['sudden … planning', 'careful … thinking', 'expected … chaos', 'popular … protest'], 0, '«Far from being X» = «зовсім не X». Не раптове, а результат планування.'],

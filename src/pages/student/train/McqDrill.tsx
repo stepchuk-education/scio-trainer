@@ -90,9 +90,9 @@ export default function McqDrill({ items, title, context, strategy = true, backT
 
       <div className={`mt-6 grid flex-1 gap-6 ${passage ? 'md:grid-cols-2' : ''}`}>
         {passage && (
-          <div className="rounded-3xl border border-line bg-card p-5 md:max-h-[70vh] md:overflow-y-auto">
+          <div className="max-h-[42dvh] overflow-y-auto rounded-3xl border border-line bg-card p-5 md:max-h-[70vh]">
             {passage.title && <div className="eyebrow mb-3">{passage.title}</div>}
-            {passage.text && <p className="whitespace-pre-line leading-relaxed">{passage.text}</p>}
+            {passage.text && <PassageText text={passage.text} current={item.gap} filled={Object.fromEntries(results.filter((x) => x.item.set && x.item.set === item.set && x.item.gap).map((x) => [x.item.gap!, { word: x.item.options[x.item.answer], ok: x.correct }]))} />}
             {passage.parts && (
               <p className="leading-relaxed">
                 {passage.parts.map((p, k) => (
@@ -154,11 +154,39 @@ export default function McqDrill({ items, title, context, strategy = true, backT
   )
 }
 
+/** **word** → bold underlined (for “closest in meaning”). */
+function bold(text: string) {
+  return text.split(/\*\*(.+?)\*\*/g).map((t, k) => (k % 2 ? <b key={k} className="underline decoration-orange decoration-2 underline-offset-4">{t}</b> : t))
+}
+
 function renderStem(stem: string) {
   const parts = stem.split('___')
   return parts.map((p, k) => (
-    <span key={k}>{p}{k < parts.length - 1 && <span className="mx-1 inline-block min-w-16 border-b-2 border-fg align-baseline">&nbsp;</span>}</span>
+    <span key={k}>{bold(p)}{k < parts.length - 1 && <span className="mx-1 inline-block min-w-16 border-b-2 border-fg align-baseline">&nbsp;</span>}</span>
   ))
+}
+
+/** Text with numbered gaps “(3) ___”: current gap highlighted, solved gaps filled in. */
+function PassageText({ text, current, filled }: { text: string; current?: number; filled: Record<number, { word: string; ok: boolean }> }) {
+  const ref = useRef<HTMLSpanElement>(null)
+  useEffect(() => { ref.current?.scrollIntoView({ block: 'center', behavior: 'smooth' }) }, [current])
+  return (
+    <div className="flex flex-col gap-3 leading-relaxed">
+      {text.split('\n').filter((p) => p.trim()).map((para, pi) => (
+        <p key={pi}>
+          {para.split(/(\(\d+\) ___)/g).map((chunk, k) => {
+            const m = /^\((\d+)\) ___$/.exec(chunk)
+            if (!m) return <span key={k}>{chunk}</span>
+            const n = Number(m[1])
+            const f = filled[n]
+            if (n === current) return <span key={k} ref={ref} className="rounded-md bg-orange px-1.5 py-0.5 font-bold text-ink">({n}) ____</span>
+            if (f) return <span key={k} className={`rounded-md px-1 font-bold ${f.ok ? 'bg-matcha-100 text-ink' : 'bg-orange-100 text-ink'}`}>{f.word}</span>
+            return <span key={k} className="font-bold text-muted">({n}) ____</span>
+          })}
+        </p>
+      ))}
+    </div>
+  )
 }
 
 function StrategyHint({ crossed, chosen }: { crossed: number; chosen: boolean }) {
@@ -209,7 +237,7 @@ function Summary({ results, title, strategy, backTo }: { results: Result[]; titl
           <ul className="space-y-3 text-sm">
             {misses.map((m) => (
               <li key={m.item.id}>
-                <div className="font-semibold">{m.item.passage?.title ? `${m.item.passage.title}: ` : ''}{m.item.passage?.parts ? `Part ${LETTERS[m.item.answer]}` : m.item.stem.replace('___', `[${m.item.options[m.item.answer]}]`)}</div>
+                <div className="font-semibold">{m.item.passage?.title ? `${m.item.passage.title}: ` : ''}{m.item.passage?.parts ? `Part ${LETTERS[m.item.answer]}` : m.item.gap ? `gap (${m.item.gap}) → ${m.item.options[m.item.answer]}` : m.item.stem.replace(/\*\*/g, '').replace('___', `[${m.item.options[m.item.answer]}]`) + (m.item.stem.includes('___') ? '' : ` → ${m.item.options[m.item.answer]}`)}</div>
                 <div className="text-muted" lang="uk">{m.item.explain}</div>
               </li>
             ))}

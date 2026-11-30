@@ -8,11 +8,10 @@ import { MCQ_ITEMS, mcqByType } from '../../../lib/items'
 import { latestByItem, growthPoints } from '../../../lib/practice'
 import { currentWeek, getWeeks } from '../../../lib/program'
 import { fmtEn } from '../../../lib/dates'
-import { typeById } from '../../../lib/taskTypes'
+import { TASK_TYPES } from '../../../lib/taskTypes'
 import { Card, PageHead, Pill, Ua } from '../../../ui/kit'
 import { FAMILIES } from './Builder'
 
-const DRILL_TYPES = ['gap_sentence_completion', 'gap_odd_part']
 
 export default function Train() {
   const { profile } = useSession()
@@ -98,22 +97,30 @@ export default function Train() {
         </Link>
       </Section>
 
-      <Section title="Task types" ua="Тренування за типами завдань · з викреслюванням варіантів">
-        {DRILL_TYPES.map((type) => {
-          const t = typeById(type)!
-          const items = mcqByType(type)
-          const pr = progress(items.map((i) => i.id))
-          return (
-            <Card key={type} tone={week?.n === 1 ? 'orange' : 'card'} className="flex flex-col gap-3">
-              <div className="text-xs font-bold uppercase tracking-wider opacity-70">GAP · Q{t.range[0]}–{t.range[1]}</div>
-              <div><div className="h-title text-xl">{t.en}</div><div className="text-sm opacity-80" lang="uk">{t.ua}</div></div>
-              <div className="text-sm font-semibold">{pr.right}/{pr.total} mastered</div>
-              <Link to={`/train/drill/${type}`} className="btn btn-dark self-start">Practise 8</Link>
-            </Card>
-          )
-        })}
-        <Card tone="line" className="text-sm text-muted"><Ua>Аудіювання, читання, аналогії, синонім + антонім та інші типи — найближчими днями, за програмою.</Ua></Card>
-      </Section>
+      {(['en', 'gap'] as const).map((exam) => (
+        <Section key={exam} title={exam === 'en' ? 'English · task types' : 'GAP · task types'} ua={exam === 'en' ? 'Англійська за типами завдань' : 'GAP за типами · з викреслюванням варіантів'}>
+          {TASK_TYPES.filter((t) => t.exam === exam && t.id !== 'en_word_formation').map((t) => {
+            const items = mcqByType(t.id)
+            if (!items.length) return null
+            const firstWeek = Math.min(...items.map((i) => i.week))
+            const open = items.filter((i) => acc.isOpen(i.week))
+            const pr = progress(open.map((i) => i.id))
+            const isNow = items.some((i) => i.week === wnow)
+            const texts = new Set(open.map((i) => i.set).filter(Boolean)).size
+            return (
+              <Card key={t.id} tone={isNow ? 'orange' : 'card'} className={`flex flex-col gap-3 ${open.length ? '' : 'opacity-60'}`}>
+                <div className="flex items-start justify-between gap-2">
+                  <div className="text-xs font-bold uppercase tracking-wider opacity-70">{exam === 'gap' ? 'GAP' : 'English'} · Q{t.range[0]}–{t.range[1]}</div>
+                  {open.length ? (isNow ? <Pill>this week</Pill> : null) : <OpensPill week={firstWeek} />}
+                </div>
+                <div><div className="h-title text-xl">{t.en}</div><div className="text-sm opacity-80" lang="uk">{t.ua}</div></div>
+                <div className="text-sm font-semibold">{open.length ? <>{pr.right}/{pr.total} mastered{texts ? ` · ${texts} text${texts > 1 ? 's' : ''}` : ''}</> : 'Opens with the program'}{acc.teacher && open.length < items.length ? ` · всього ${items.length}` : ''}</div>
+                {open.length > 0 && <Link to={`/train/drill/${t.id}`} className="btn btn-dark self-start">{texts ? 'Next text' : 'Practise 8'}</Link>}
+              </Card>
+            )
+          })}
+        </Section>
+      ))}
 
       <div className="mt-8 flex flex-wrap gap-3">
         <Link to="/rules" className="btn btn-ghost">My 3 rules & penalty maths</Link>

@@ -1,6 +1,8 @@
 import { GRAMMAR } from '../content/grammar'
 import { GAP_ITEMS } from '../content/gap'
 import { WF_ITEMS, type WfItem } from '../content/wordFormation'
+import { ENGLISH_GAP_ITEMS } from '../content/englishGaps'
+import { ENGLISH_READING_ITEMS } from '../content/englishReading'
 
 /** A 4-option multiple-choice item (Scio format: one correct answer). */
 export interface McqItem {
@@ -15,9 +17,36 @@ export interface McqItem {
   explain: string
   /** optional text shown next to the question; `parts` are labelled A–D */
   passage?: { title?: string; text?: string; parts?: string[] }
+  /** items sharing one text are practised together */
+  set?: string
+  /** gap number inside a gap text (highlighted in the passage) */
+  gap?: number
 }
 
-export const MCQ_ITEMS: McqItem[] = [...GRAMMAR.flatMap((g) => g.items), ...GAP_ITEMS]
+/** Non-grammar MCQ content (all task types). */
+const TYPE_ITEMS: McqItem[] = [...GAP_ITEMS, ...ENGLISH_GAP_ITEMS, ...ENGLISH_READING_ITEMS]
+
+/* Options are written with the key mostly in one place; shuffle them once, deterministically by id,
+   so the correct letter is spread evenly (same order on every device). Fixed-order types are skipped. */
+const FIXED_ORDER = new Set(['gap_odd_part', 'gap_sufficiency', 'gap_compare'])
+function seeded(id: string) {
+  let h = 2166136261
+  for (let i = 0; i < id.length; i++) { h ^= id.charCodeAt(i); h = Math.imul(h, 16777619) }
+  return () => { h ^= h << 13; h ^= h >>> 17; h ^= h << 5; return ((h >>> 0) % 10000) / 10000 }
+}
+export function shuffleOptions(item: McqItem): McqItem {
+  if (FIXED_ORDER.has(item.type)) return item
+  const rnd = seeded(item.id)
+  const order = [0, 1, 2, 3]
+  for (let i = 3; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [order[i], order[j]] = [order[j], order[i]] }
+  item.options = order.map((k) => item.options[k]) as McqItem['options']
+  item.answer = order.indexOf(item.answer) as McqItem['answer']
+  return item
+}
+for (const g of GRAMMAR) g.items.forEach(shuffleOptions)
+TYPE_ITEMS.forEach(shuffleOptions)
+
+export const MCQ_ITEMS: McqItem[] = [...GRAMMAR.flatMap((g) => g.items), ...TYPE_ITEMS]
 
 let mcqIndex = new Map(MCQ_ITEMS.map((i) => [i.id, i]))
 let wfIndex = new Map(WF_ITEMS.map((i) => [i.id, i]))
@@ -37,7 +66,7 @@ export interface Override {
 const clone = <T,>(x: T): T => JSON.parse(JSON.stringify(x))
 const BASE_WF = WF_ITEMS.map(clone)
 const BASE_GRAMMAR = GRAMMAR.map((g) => g.items.map(clone))
-const BASE_GAP = GAP_ITEMS.map(clone)
+const BASE_TYPES = TYPE_ITEMS.map(clone)
 let ALL_WF: WfItem[] = WF_ITEMS
 let ALL_MCQ: McqItem[] = MCQ_ITEMS
 let OVERRIDES = new Map<string, Override>()
@@ -63,9 +92,9 @@ export function applyOverrides(list: Override[]) {
     all.push(...items)
     g.items.splice(0, g.items.length, ...visible(items))
   })
-  const gap = [...patch(BASE_GAP), ...newMcq.filter((i) => i.type !== 'grammar')]
-  all.push(...gap)
-  GAP_ITEMS.splice(0, GAP_ITEMS.length, ...visible(gap))
+  const types = [...patch(BASE_TYPES), ...newMcq.filter((i) => i.type !== 'grammar')]
+  all.push(...types)
+  TYPE_ITEMS.splice(0, TYPE_ITEMS.length, ...visible(types))
   ALL_MCQ = all
   MCQ_ITEMS.splice(0, MCQ_ITEMS.length, ...visible(all))
 
@@ -81,7 +110,7 @@ export const overrideOf = (id: string) => OVERRIDES.get(id)
 /** Everything, including hidden items — for the editor. */
 export const editorItems = () => ({ wf: ALL_WF, mcq: ALL_MCQ })
 export const baseWf = (id: string) => BASE_WF.find((w) => w.id === id)
-export const baseMcq = (id: string) => [...BASE_GRAMMAR.flat(), ...BASE_GAP].find((m) => m.id === id)
+export const baseMcq = (id: string) => [...BASE_GRAMMAR.flat(), ...BASE_TYPES].find((m) => m.id === id)
 
 export const mcqById = (id: string) => mcqIndex.get(id)
 export const wfById = (id: string): WfItem | undefined => wfIndex.get(id)
@@ -98,3 +127,6 @@ export function statKey(itemId: string): string {
 }
 
 export const LETTERS = ['A', 'B', 'C', 'D'] as const
+
+/** Task types that have content, in test order. */
+export const typesWithItems = () => [...new Set(MCQ_ITEMS.filter((i) => i.type !== 'grammar').map((i) => i.type))]

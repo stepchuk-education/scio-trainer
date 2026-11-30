@@ -6,7 +6,7 @@ import { WF_ITEMS, WF_GROUPS, type WfGroup } from '../../../content/wordFormatio
 import { grammarById } from '../../../content/grammar'
 import { MCQ_ITEMS, mcqByType, mcqById, wfById } from '../../../lib/items'
 import { useContentVersion } from '../../../lib/content'
-import { pickSet, growthPoints } from '../../../lib/practice'
+import { pickSet, pickTextSet, growthPoints } from '../../../lib/practice'
 import { typeById } from '../../../lib/taskTypes'
 import type { ItemAttempt } from '../../../lib/types'
 import WfTrainer from './WfTrainer'
@@ -48,10 +48,14 @@ export function DrillRoute() {
   const t = typeById(type)
   const { profile } = useSession()
   const acc = useAccess(profile!.id, profile!.role === 'teacher')
-  const set = useFrozen((a) => pickSet(mcqByType(type).filter((i) => acc.isOpen(i.week)), a, 8))
+  const set = useFrozen((a) => {
+    const open = mcqByType(type).filter((i) => acc.isOpen(i.week))
+    return open.some((i) => i.set) ? pickTextSet(open, a) : pickSet(open, a, 8)
+  })
   if (!set) return null
   if (!set.length) return <Gate week={Math.min(...mcqByType(type).map((i) => i.week))}>{null}</Gate>
-  return <McqDrill items={set} title={t ? `${t.exam === 'gap' ? 'GAP' : 'English'} · ${t.en}` : type} context="drill" />
+  const name = t ? `${t.exam === 'gap' ? 'GAP' : 'English'} · ${t.en}` : type
+  return <McqDrill items={set} title={set[0].set && set[0].passage?.title ? `${name} · ${set[0].passage.title}` : name} context="drill" />
 }
 
 export function ReviewRoute() {

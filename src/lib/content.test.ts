@@ -49,14 +49,29 @@ describe('multiple-choice content', () => {
       expect(new Set(i.options).size, i.id).toBe(4)
       expect([0, 1, 2, 3], i.id).toContain(i.answer)
       expect(i.explain.length, i.id).toBeGreaterThan(5)
-      if (!i.passage?.parts) expect(i.stem.includes('___'), i.id).toBe(true)
-      else expect(i.passage.parts, i.id).toHaveLength(4)
+      if (i.passage?.parts) expect(i.passage.parts, i.id).toHaveLength(4)
+      else if (i.gap) expect(i.passage?.text?.includes(`(${i.gap}) ___`), i.id).toBe(true)
+      else if (i.type === 'grammar' || i.type === 'gap_sentence_completion') expect(i.stem.includes('___'), i.id).toBe(true)
     }
   })
   it('answer positions are not all the same letter', () => {
     for (const set of [...GRAMMAR.map((g) => g.items), GAP_ITEMS]) {
       expect(new Set(set.map((i) => i.answer)).size).toBeGreaterThan(1)
     }
+  })
+  it('gap texts: 8 gaps each, every marker has an item', () => {
+    const sets = new Map<string, typeof MCQ_ITEMS>()
+    for (const i of MCQ_ITEMS.filter((x) => x.type === 'en_gap_text')) sets.set(i.set!, [...(sets.get(i.set!) ?? []), i])
+    expect(sets.size).toBeGreaterThanOrEqual(15)
+    for (const [id, items] of sets) {
+      const markers = items[0].passage!.text!.match(/\(\d+\) ___/g) ?? []
+      expect(markers.length, id).toBe(items.length)
+    }
+  })
+  it('reading: 21 texts in total', () => {
+    const short = MCQ_ITEMS.filter((i) => i.type === 'en_short_texts').length
+    const long = new Set(MCQ_ITEMS.filter((i) => i.type === 'en_long_text').map((i) => i.set)).size
+    expect(short + long).toBeGreaterThanOrEqual(21)
   })
   it('stat keys', () => {
     expect(statKey('wf1-01')).toBe('en_word_formation')

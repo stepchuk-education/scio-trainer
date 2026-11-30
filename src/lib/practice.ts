@@ -33,3 +33,20 @@ export function pickSet<T extends { id: string }>(items: T[], attempts: ItemAtte
 export function attemptedBetween(attempts: ItemAttempt[], from: string, to: string, filter: (a: ItemAttempt) => boolean = () => true): number {
   return new Set(attempts.filter((a) => a.day >= from && a.day <= to && filter(a)).map((a) => a.item_id)).size
 }
+
+/**
+ * For texts with several questions (gap texts, long reading): choose one whole text.
+ * Order: a text not tried yet (earliest week first) → a text with growth points → the one tried longest ago.
+ */
+export function pickTextSet<T extends { id: string; set?: string; week: number }>(items: T[], attempts: ItemAttempt[]): T[] {
+  const last = latestByItem(attempts)
+  const sets = new Map<string, T[]>()
+  for (const i of items) if (i.set) sets.set(i.set, [...(sets.get(i.set) ?? []), i])
+  const list = [...sets.values()]
+  const fresh = list.filter((xs) => xs.every((x) => !last.has(x.id))).sort((a, b) => a[0].week - b[0].week)
+  if (fresh.length) return fresh[0]
+  const wrong = list.filter((xs) => xs.some((x) => last.has(x.id) && !last.get(x.id)!.correct))
+  if (wrong.length) return wrong[0]
+  const age = (xs: T[]) => Math.max(...xs.map((x) => Date.parse(last.get(x.id)?.created_at ?? '1970')))
+  return list.sort((a, b) => age(a) - age(b))[0] ?? []
+}
