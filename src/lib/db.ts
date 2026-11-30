@@ -1,10 +1,10 @@
 import Dexie, { type EntityTable } from 'dexie'
-import type { WordProgress, ReviewLog, GameSession, CustomWord, StudentSettings, TestResult, WeekStatus } from './types'
+import type { WordProgress, ReviewLog, GameSession, CustomWord, StudentSettings, TestResult, WeekStatus, ItemAttempt } from './types'
 
 export interface OutboxRow { seq?: number; table: SyncTable; row: Record<string, unknown> }
 export interface Meta { key: string; value: unknown }
 
-export type SyncTable = 'word_progress' | 'review_log' | 'game_sessions' | 'custom_words' | 'student_settings' | 'test_results' | 'week_status'
+export type SyncTable = 'word_progress' | 'review_log' | 'game_sessions' | 'custom_words' | 'student_settings' | 'test_results' | 'week_status' | 'item_attempts'
 
 class ScioDB extends Dexie {
   word_progress!: EntityTable<WordProgress>
@@ -14,6 +14,7 @@ class ScioDB extends Dexie {
   student_settings!: EntityTable<StudentSettings, 'student_id'>
   test_results!: EntityTable<TestResult, 'id'>
   week_status!: EntityTable<WeekStatus>
+  item_attempts!: EntityTable<ItemAttempt, 'id'>
   outbox!: EntityTable<OutboxRow, 'seq'>
   meta!: EntityTable<Meta, 'key'>
 
@@ -30,6 +31,7 @@ class ScioDB extends Dexie {
       outbox: '++seq, table',
       meta: 'key',
     })
+    this.version(2).stores({ item_attempts: 'id, student_id, day, item_id' })
   }
 }
 
@@ -43,6 +45,7 @@ export const PK: Record<SyncTable, string> = {
   student_settings: 'student_id',
   test_results: 'id',
   week_status: 'student_id,week_n',
+  item_attempts: 'id',
 }
 
 export const uid = () => crypto.randomUUID()

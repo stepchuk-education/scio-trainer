@@ -1,0 +1,108 @@
+import { useEffect, useRef, useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { useSession } from '../../../app/session'
+import { saveAttempt } from '../../../lib/repo'
+import { normalize } from '../../../lib/words'
+import type { WfItem } from '../../../content/wordFormation'
+import { Ua } from '../../../ui/kit'
+
+export function checkWf(input: string, item: WfItem): boolean {
+  const n = normalize(input)
+  return !!n && item.answers.some((a) => normalize(a) === n)
+}
+
+interface Res { item: WfItem; typed: string; correct: boolean }
+
+/** Q53–60 style: type the word formed from the CAPITALS. No penalty, ever. */
+export default function WfTrainer({ items, title, backTo = '/train', context = 'wf' as const }: { items: WfItem[]; title: string; backTo?: string; context?: 'wf' | 'review' }) {
+  const { profile } = useSession()
+  const sid = profile!.id
+  const nav = useNavigate()
+  const [i, setI] = useState(0)
+  const [val, setVal] = useState('')
+  const [state, setState] = useState<'ask' | 'ok' | 'no'>('ask')
+  const [results, setResults] = useState<Res[]>([])
+  const input = useRef<HTMLInputElement>(null)
+  const t0 = useRef(Date.now())
+  const item = items[i]
+
+  useEffect(() => { input.current?.focus() }, [i])
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (state !== 'ask') { setI(i + 1); setVal(''); setState('ask'); t0.current = Date.now(); return }
+    const typed = val.trim()
+    const correct = checkWf(typed, item)
+    setState(correct ? 'ok' : 'no')
+    setResults((r) => [...r, { item, typed, correct }])
+    await saveAttempt(sid, { item_id: item.id, answer: typed, correct, skipped: !typed, eliminated: null, time_ms: Date.now() - t0.current, context })
+  }
+
+  if (!items.length) return <div className="py-16 text-center"><div className="h-display text-5xl">All clear<span className="text-orange">.</span></div><Link to={backTo} className="btn btn-primary mt-8">Back</Link></div>
+
+  if (i >= items.length) {
+    const c = results.filter((r) => r.correct).length
+    const filled = results.filter((r) => r.typed).length
+    return (
+      <div className="pop mx-auto max-w-2xl py-6">
+        <div className="eyebrow">{title}</div>
+        <div className="mt-3 flex items-end gap-4"><div className="h-display text-8xl tabular-nums">{c}/{results.length}</div><div className="pb-3 font-bold">correct<br /><span className="text-sm text-muted">no penalty — like Q53–60</span></div></div>
+        {c === results.length && <div className="mt-6 rounded-3xl bg-matcha p-4 text-lg font-bold text-ink">{c}/{c} in word formation — that’s {c} free points on the test ✓</div>}
+        {filled === results.length && c < results.length && <p className="mt-4 font-semibold">Every gap filled — exactly right for 53–60. <Ua>Порожніх не залишила ✓</Ua></p>}
+        {results.some((r) => !r.correct) && (
+          <div className="mt-6 rounded-3xl border border-line p-4">
+            <div className="eyebrow mb-2">Growth points</div>
+            <ul className="space-y-3 text-sm">
+              {results.filter((r) => !r.correct).map((r) => (
+                <li key={r.item.id}>
+                  <div><span className="text-muted">{r.item.base} →</span> <b>{r.item.answers[0]}</b>{r.typed && <span className="text-muted"> (you: <s>{r.typed}</s>)</span>}</div>
+                  <div className="text-muted" lang="uk">{r.item.explain}</div>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+        <div className="mt-8 flex flex-wrap gap-3"><Link to={backTo} className="btn btn-dark">Done</Link><button className="btn btn-ghost" onClick={() => nav(0)}>Another set</button></div>
+      </div>
+    )
+  }
+
+  const [before, after] = item.sentence.split('___')
+  return (
+    <div className="mx-auto flex min-h-[calc(100dvh-3rem)] max-w-2xl flex-col">
+      <div className="flex items-center gap-3">
+        <button onClick={() => nav(backTo)} className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-line text-lg" aria-label="Close">✕</button>
+        <div className="min-w-0 flex-1">
+          <div className="truncate text-sm font-bold">{title}</div>
+          <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-grey-200 dark:bg-ink-800"><div className="h-full bg-orange transition-all" style={{ width: `${(i / items.length) * 100}%` }} /></div>
+        </div>
+        <span className="text-sm font-bold tabular-nums">{i + 1}/{items.length}</span>
+      </div>
+
+      <form onSubmit={submit} className="my-auto flex flex-col gap-6 py-8">
+        <div className="eyebrow">Use the word in capitals to form a word that fits the gap</div>
+        <p className="text-2xl font-semibold leading-snug md:text-3xl">
+          {before}
+          <span className={`mx-1 inline-block min-w-24 border-b-2 px-1 ${state === 'ok' ? 'border-matcha text-[#5d6b16] dark:text-matcha' : state === 'no' ? 'border-orange-700 text-accent' : 'border-fg text-accent'}`}>
+            {state === 'ask' ? (val || ' ') : item.answers[0]}
+          </span>
+          {after} <span className="whitespace-nowrap font-black text-accent">({item.base})</span>
+        </p>
+        <input ref={input} className={`field text-center text-2xl ${state === 'ok' ? '!border-matcha bg-matcha-100' : state === 'no' ? 'shake !border-orange-700' : ''}`}
+          value={val} onChange={(e) => state === 'ask' && setVal(e.target.value)} autoCapitalize="off" autoCorrect="off" autoComplete="off" spellCheck={false} placeholder="type the word" />
+        {state !== 'ask' && (
+          <div className={`pop rounded-2xl p-4 ${state === 'ok' ? 'bg-matcha-100 text-ink' : 'bg-orange-100 text-ink'}`}>
+            <div className="font-bold">
+              {state === 'ok' ? `Correct ✓ ${item.answers.length > 1 ? `· also accepted: ${item.answers.filter((a) => normalize(a) !== normalize(val)).join(', ')}` : ''}` : <>Answer: {item.answers.join(' / ')}{val.trim() && <span className="font-semibold"> · you wrote <s>{val.trim()}</s></span>}</>}
+            </div>
+            <p className="mt-1 text-sm" lang="uk">{item.explain}</p>
+          </div>
+        )}
+        <div className="flex items-center gap-3">
+          <button className="btn btn-primary !px-8">{state === 'ask' ? (val.trim() ? 'Check' : 'Skip') : 'Next →'} <span className="kbd hidden border-ink/30 text-ink md:inline">Enter</span></button>
+          {state === 'ask' && <span className="text-xs text-muted" lang="uk">Не знаєш — все одно впиши здогадку: тут штрафу немає.</span>}
+        </div>
+      </form>
+    </div>
+  )
+}

@@ -1,0 +1,78 @@
+import { describe, it, expect } from 'vitest'
+import { WF_ITEMS, WF_GROUPS, SORTER_WORDS } from '../content/wordFormation'
+import { GRAMMAR } from '../content/grammar'
+import { GAP_ITEMS } from '../content/gap'
+import { MCQ_ITEMS, statKey } from './items'
+import { checkWf } from '../pages/student/train/WfTrainer'
+import { pickSet, growthPoints } from './practice'
+import type { ItemAttempt } from './types'
+
+describe('word formation content', () => {
+  it('unique ids, one gap, valid affix', () => {
+    expect(new Set(WF_ITEMS.map((w) => w.id)).size).toBe(WF_ITEMS.length)
+    for (const w of WF_ITEMS) {
+      expect(w.sentence.split('___').length, w.id).toBe(2)
+      expect(w.answers.length, w.id).toBeGreaterThan(0)
+      expect(w.base, w.id).toBe(w.base.toUpperCase())
+      expect(w.explain.length, w.id).toBeGreaterThan(5)
+      if (w.affix) {
+        expect(WF_GROUPS[w.group].affixes, w.id).toContain(w.affix)
+        if (w.affix.endsWith('-')) expect(w.answers.some((a) => a.toLowerCase().startsWith(w.affix!.slice(0, -1))), w.id).toBe(true)
+        else { const suf = w.affix.slice(1).replace(/^at/, ''); expect(w.answers.some((a) => a.toLowerCase().endsWith(suf) || a.toLowerCase().endsWith(suf + 's')), `${w.id} ${w.affix}`).toBe(true) }
+      }
+    }
+  })
+  it('weekly norms are covered (20 / 25 / 25)', () => {
+    expect(WF_ITEMS.filter((w) => w.group === 'noun').length).toBeGreaterThanOrEqual(20)
+    expect(WF_ITEMS.filter((w) => w.group === 'adj').length).toBeGreaterThanOrEqual(25)
+    expect(WF_ITEMS.filter((w) => w.group === 'neg').length).toBeGreaterThanOrEqual(25)
+  })
+  it('answer checking', () => {
+    const f = WF_ITEMS.find((w) => w.base === 'FULFIL')!
+    expect(checkWf('Fulfilment', f)).toBe(true)
+    expect(checkWf('fulfillment', f)).toBe(true)
+    expect(checkWf('fullfilment', f)).toBe(false)
+    expect(checkWf('', f)).toBe(false)
+  })
+  it('sorter words unique', () => {
+    expect(new Set(SORTER_WORDS.map(([w]) => w)).size).toBe(SORTER_WORDS.length)
+  })
+})
+
+describe('multiple-choice content', () => {
+  it('unique ids, 4 distinct options, valid key', () => {
+    expect(new Set(MCQ_ITEMS.map((i) => i.id)).size).toBe(MCQ_ITEMS.length)
+    for (const i of MCQ_ITEMS) {
+      expect(i.options).toHaveLength(4)
+      expect(new Set(i.options).size, i.id).toBe(4)
+      expect([0, 1, 2, 3], i.id).toContain(i.answer)
+      expect(i.explain.length, i.id).toBeGreaterThan(5)
+      if (!i.passage?.parts) expect(i.stem.includes('___'), i.id).toBe(true)
+      else expect(i.passage.parts, i.id).toHaveLength(4)
+    }
+  })
+  it('answer positions are not all the same letter', () => {
+    for (const set of [...GRAMMAR.map((g) => g.items), GAP_ITEMS]) {
+      expect(new Set(set.map((i) => i.answer)).size).toBeGreaterThan(1)
+    }
+  })
+  it('stat keys', () => {
+    expect(statKey('wf1-01')).toBe('en_word_formation')
+    expect(statKey('gap-sc-01')).toBe('gap_sentence_completion')
+    expect(statKey('g-tense-map-01')).toBe('grammar:tense-map')
+  })
+})
+
+describe('practice selection', () => {
+  const at = (item_id: string, correct: boolean, t: string): ItemAttempt => ({ id: t, student_id: 's', item_id, answer: '', correct, skipped: false, eliminated: 1, time_ms: 0, context: 'wf', day: t.slice(0, 10), created_at: t, updated_at: t, deleted: false })
+  const items = [{ id: 'a' }, { id: 'b' }, { id: 'c' }, { id: 'd' }]
+  it('fresh first, then wrong, then oldest correct', () => {
+    const atts = [at('a', true, '2026-12-01T10'), at('b', false, '2026-12-01T11'), at('c', true, '2026-12-01T09')]
+    const set = pickSet(items, atts, 4).map((x) => x.id)
+    expect(set).toEqual(['d', 'b', 'c', 'a'])
+  })
+  it('growth points use the latest attempt', () => {
+    const atts = [at('a', false, '2026-12-01T10'), at('a', true, '2026-12-02T10'), at('b', false, '2026-12-02T10')]
+    expect(growthPoints(items, atts).map((x) => x.id)).toEqual(['b'])
+  })
+})

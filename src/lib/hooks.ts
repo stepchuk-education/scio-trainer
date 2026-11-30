@@ -5,7 +5,7 @@ import { getSync, onSync } from './sync'
 import { defaultSettings } from './repo'
 import { allWords } from './words'
 import { isoDay } from './dates'
-import type { WordProgress, CustomWord, StudentSettings, ReviewLog, GameSession, TestResult, WeekStatus } from './types'
+import type { WordProgress, CustomWord, StudentSettings, ReviewLog, GameSession, TestResult, WeekStatus, ItemAttempt } from './types'
 
 export function useProgressMap(sid: string) {
   const rows = useLiveQuery(() => db.word_progress.where('student_id').equals(sid).toArray(), [sid])
@@ -66,4 +66,8 @@ export function useMediaQuery(q: string) {
     return () => mq.removeEventListener('change', h)
   }, [q])
   return m
+}
+
+export function useAttempts(sid: string): ItemAttempt[] | undefined {
+  return useLiveQuery(() => db.item_attempts.where('student_id').equals(sid).toArray(), [sid])?.filter((a) => !a.deleted)
 }

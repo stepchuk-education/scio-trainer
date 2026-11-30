@@ -12,7 +12,7 @@ const emit = () => listeners.forEach((l) => l())
 export function getSync() { return { state, pending, lastError } }
 export function onSync(l: () => void) { listeners.add(l); return () => { listeners.delete(l) } }
 
-const TABLES: SyncTable[] = ['word_progress', 'review_log', 'game_sessions', 'custom_words', 'student_settings', 'test_results', 'week_status']
+const TABLES: SyncTable[] = ['word_progress', 'review_log', 'game_sessions', 'custom_words', 'student_settings', 'test_results', 'week_status', 'item_attempts']
 
 let studentId: string | null = null
 let timer: ReturnType<typeof setTimeout> | null = null
@@ -37,6 +37,8 @@ async function refreshPending() {
   pending = await db.outbox.count()
 }
 
+const missing = new Set<SyncTable>()
+
 async function push() {
   const rows = await db.outbox.orderBy('seq').toArray()
   if (!rows.length) return
@@ -51,18 +53,26 @@ async function push() {
       latest.set(keyCols.map((k) => String(clean[k])).join('|'), clean)
     }
     const { error } = await supabase!.from(table).upsert([...latest.values()], { onConflict: PK[table] })
-    if (error) throw error
+    if (error) {
+      // table not created on the server yet (new migration not run): keep the rows queued, sync the rest
+      if (error.code === 'PGRST205' || error.code === '42P01' || error.code === '42501') { missing.add(table); continue }
+      throw error
+    }
     await db.outbox.bulkDelete(items.map((i) => i.seq!))
   }
 }
 
 async function pull(sid: string) {
   for (const table of TABLES) {
+    if (missing.has(table)) continue
     const metaKey = `pulled:${sid}:${table}`
     const since = ((await db.meta.get(metaKey))?.value as string) ?? '1970-01-01T00:00:00Z'
     const { data, error } = await supabase!
       .from(table).select('*').eq('student_id', sid).gt('synced_at', since).order('synced_at').limit(5000)
-    if (error) throw error
+    if (error) {
+      if (error.code === 'PGRST205' || error.code === '42P01' || error.code === '42501') { missing.add(table); continue }
+      throw error
+    }
     if (!data?.length) continue
     await db.transaction('rw', db.table(table), db.meta, async () => {
       for (const remote of data) {
@@ -80,6 +90,7 @@ export async function syncNow() {
   if (!supabase || running) return
   if (typeof navigator !== 'undefined' && !navigator.onLine) { state = 'offline'; await refreshPending(); emit(); return }
   running = true
+  missing.clear()
   state = 'syncing'; emit()
   try {
     await push()

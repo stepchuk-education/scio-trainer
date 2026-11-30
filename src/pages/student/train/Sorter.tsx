@@ -1,0 +1,85 @@
+import { useEffect, useMemo, useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { useSession } from '../../../app/session'
+import { SORTER_WORDS, POS_LABEL, type Pos } from '../../../content/wordFormation'
+import { saveGame } from '../../../lib/repo'
+import { shuffle } from '../../../lib/words'
+
+const N = 16
+const BINS: Pos[] = ['noun', 'adj', 'verb', 'adv']
+
+/** Tap a word, then the part of speech its suffix signals. */
+export default function Sorter() {
+  const { profile } = useSession()
+  const nav = useNavigate()
+  const [seed, setSeed] = useState(0)
+  const words = useMemo(() => shuffle(SORTER_WORDS).slice(0, N), [seed])
+  const [i, setI] = useState(0)
+  const [score, setScore] = useState(0)
+  const [flash, setFlash] = useState<{ bin: Pos; ok: boolean } | null>(null)
+  const [misses, setMisses] = useState<Array<[string, Pos]>>([])
+  const [t0] = useState(Date.now())
+
+  const drop = (bin: Pos) => {
+    if (flash || i >= words.length) return
+    const [, pos] = words[i]
+    const ok = bin === pos
+    setFlash({ bin, ok })
+    if (ok) setScore((s) => s + 1); else setMisses((m) => [...m, words[i]])
+    setTimeout(() => {
+      setFlash(null)
+      if (i + 1 >= words.length) void saveGame(profile!.id, 'sorter', score + (ok ? 1 : 0), words.length, (Date.now() - t0) / 1000)
+      setI(i + 1)
+    }, ok ? 300 : 900)
+  }
+
+  useEffect(() => {
+    const h = (e: KeyboardEvent) => { const k = '1234'.indexOf(e.key); if (k >= 0) drop(BINS[k]) }
+    window.addEventListener('keydown', h)
+    return () => window.removeEventListener('keydown', h)
+  })
+
+  if (i >= words.length) {
+    return (
+      <div className="pop mx-auto max-w-xl py-10 text-center">
+        <div className="eyebrow">Suffix sorter</div>
+        <div className="h-display mt-4 text-8xl">{score}/{words.length}</div>
+        {score === words.length && <div className="mx-auto mt-6 max-w-sm rounded-3xl bg-matcha p-4 text-lg font-bold text-ink">Every word in the right box ✓</div>}
+        {misses.length > 0 && (
+          <ul className="mx-auto mt-6 max-w-sm space-y-1 rounded-3xl border border-line p-4 text-left text-sm">
+            {misses.map(([w, p]) => <li key={w}><b>{w}</b> — {POS_LABEL[p].en.toLowerCase()} <span className="text-muted" lang="uk">({POS_LABEL[p].ua})</span></li>)}
+          </ul>
+        )}
+        <div className="mt-8 flex justify-center gap-3">
+          <button className="btn btn-primary" onClick={() => { setSeed((s) => s + 1); setI(0); setScore(0); setMisses([]) }}>Again</button>
+          <Link to="/train" className="btn btn-ghost">Train</Link>
+        </div>
+      </div>
+    )
+  }
+
+  const [word, pos] = words[i]
+  return (
+    <div className="mx-auto flex min-h-[calc(100dvh-3rem)] max-w-xl flex-col">
+      <div className="flex items-center gap-3">
+        <button onClick={() => nav('/train')} className="grid h-10 w-10 place-items-center rounded-full border border-line text-lg" aria-label="Close">✕</button>
+        <div className="h-title flex-1 text-xl">Suffix sorter</div>
+        <span className="text-sm font-bold">{i + 1}/{words.length} · {score} ✓</span>
+      </div>
+      <p className="mt-2 text-sm text-muted" lang="uk">Яка це частина мови? Підказка — у закінченні слова.</p>
+      <div className="my-auto py-10 text-center">
+        <div key={i} className="pop h-title inline-block rounded-3xl border border-line bg-card px-8 py-6 text-4xl md:text-5xl">{word}</div>
+        {flash && !flash.ok && <div className="pop mt-4 font-bold">→ {POS_LABEL[pos].en} <span className="text-muted" lang="uk">({POS_LABEL[pos].ua})</span></div>}
+      </div>
+      <div className="safe-bottom grid grid-cols-2 gap-3">
+        {BINS.map((b, k) => (
+          <button key={b} onClick={() => drop(b)}
+            className={`flex min-h-24 flex-col items-center justify-center rounded-3xl border-2 p-3 transition-colors ${flash?.bin === b ? (flash.ok ? 'border-matcha bg-matcha text-ink' : 'shake border-orange-700 bg-orange-100 text-ink') : 'border-line bg-card hover:border-fg'}`}>
+            <span className="h-title text-xl">{POS_LABEL[b].en} <span className="kbd ml-1 hidden md:inline">{k + 1}</span></span>
+            <span className="text-xs text-muted">{POS_LABEL[b].hint}</span>
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}

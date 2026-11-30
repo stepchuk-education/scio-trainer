@@ -4,7 +4,7 @@ import { supabase } from './supabase'
 import { apply, blank } from './srs'
 import { isoDay } from './dates'
 import { ATTEMPT1, ATTEMPT2_DEFAULT } from './program'
-import type { WordProgress, ReviewAction, CardMode, ReviewLog, CustomWord, StudentSettings, GameSession, TestResult, WeekStatus } from './types'
+import type { WordProgress, ReviewAction, CardMode, ReviewLog, CustomWord, StudentSettings, GameSession, TestResult, WeekStatus, ItemAttempt, AttemptContext } from './types'
 
 export interface UndoToken { prev: WordProgress; logId: string; log: ReviewLog }
 
@@ -67,3 +67,13 @@ async function teacherWrite(table: SyncTable, row: object) {
 export const saveResult = (r: TestResult) => teacherWrite('test_results', { ...r, updated_at: nowTs() })
 export const saveWeekStatus = (w: WeekStatus) => teacherWrite('week_status', { ...w, updated_at: nowTs() })
 export const saveSettingsAsTeacher = (s: StudentSettings) => teacherWrite('student_settings', { ...s, updated_at: nowTs() })
+
+export async function saveAttempt(sid: string, a: { item_id: string; answer: string; correct: boolean; skipped?: boolean; eliminated?: number | null; time_ms: number; context: AttemptContext }) {
+  const ts = nowTs()
+  const row: ItemAttempt = {
+    id: uid(), student_id: sid, item_id: a.item_id, answer: a.answer, correct: a.correct, skipped: a.skipped ?? false,
+    eliminated: a.eliminated ?? null, time_ms: Math.round(a.time_ms), context: a.context, day: isoDay(), created_at: ts, updated_at: ts, deleted: false,
+  }
+  await write('item_attempts', row)
+  return row
+}

@@ -24,12 +24,13 @@ export function paceInfo(stats: WordStats, today: string) {
   return { pace: p, goal: dailyGoal(p) }
 }
 
-export function activeDays(logs: ReviewLog[], games: GameSession[]): Set<string> {
-  return new Set([...logs.map((l) => l.day), ...games.map((g) => g.day)])
+export function activeDays(logs: ReviewLog[], games: GameSession[], extra: Array<{ day: string }> = []): Set<string> {
+  return new Set([...logs.map((l) => l.day), ...games.map((g) => g.day), ...extra.map((x) => x.day)])
 }
 
-export function streakOf(logs: ReviewLog[], games: GameSession[], today: string) {
-  return streak(activeDays(logs, games), today)
+/** Streak counts any activity: cards, games, exercises. */
+export function streakOf(logs: ReviewLog[], games: GameSession[], today: string, extra: Array<{ day: string }> = []) {
+  return streak(activeDays(logs, games, extra), today)
 }
 
 /** New words (first-time decisions) made on a given day. */

@@ -31,7 +31,7 @@ export interface ReviewLog {
 export interface GameSession {
   id: string
   student_id: string
-  game: 'match' | 'speed' | 'type'
+  game: 'match' | 'speed' | 'type' | 'builder' | 'sorter'
   score: number
   total: number
   duration_s: number
@@ -100,4 +100,25 @@ export interface Word {
   example?: string
   seen?: boolean
   pack: number | 'mine'
+}
+
+export type AttemptContext = 'wf' | 'grammar' | 'drill' | 'review' | 'race' | 'mock' | 'builder' | 'sorter'
+
+/** One answer to one practice item. */
+export interface ItemAttempt {
+  id: string
+  student_id: string
+  item_id: string
+  /** answer given: option index as string, typed text, or '' for skip */
+  answer: string
+  correct: boolean
+  skipped: boolean
+  /** how many options she crossed out before answering (strategy) */
+  eliminated: number | null
+  time_ms: number
+  context: AttemptContext
+  day: string
+  created_at: string
+  updated_at: string
+  deleted: boolean
 }

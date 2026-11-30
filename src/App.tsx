@@ -13,6 +13,12 @@ import SpeedRound from './pages/student/games/SpeedRound'
 import TypeIt from './pages/student/games/TypeIt'
 import AddWord from './pages/student/AddWord'
 import Rules from './pages/student/Rules'
+import Train from './pages/student/train/Train'
+import GrammarTopic from './pages/student/train/GrammarTopic'
+import Review from './pages/student/train/Review'
+import Builder from './pages/student/train/Builder'
+import Sorter from './pages/student/train/Sorter'
+import { WfRoute, GrammarPracticeRoute, DrillRoute, ReviewRoute } from './pages/student/train/routes'
 import Settings from './pages/Settings'
 import TeacherHome from './pages/teacher/TeacherHome'
 import StudentDetail from './pages/teacher/StudentDetail'
@@ -51,6 +57,15 @@ export default function App() {
         <Route path="/play/type" element={<TypeIt />} />
         <Route path="/add" element={<AddWord />} />
         <Route path="/rules" element={<Rules />} />
+        <Route path="/train" element={<Train />} />
+        <Route path="/train/wf" element={<WfRoute />} />
+        <Route path="/train/builder" element={<Builder />} />
+        <Route path="/train/sorter" element={<Sorter />} />
+        <Route path="/train/grammar/:id" element={<GrammarTopic />} />
+        <Route path="/train/grammar/:id/practice" element={<GrammarPracticeRoute />} />
+        <Route path="/train/drill/:type" element={<DrillRoute />} />
+        <Route path="/train/review" element={<Review />} />
+        <Route path="/train/review/go" element={<ReviewRoute />} />
         <Route path="/settings" element={<Settings />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

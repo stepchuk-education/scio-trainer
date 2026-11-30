@@ -9,9 +9,10 @@ import { saveSettingsAsTeacher, saveWeekStatus } from '../../lib/repo'
 import { Bar, Card, Pill, Stat } from '../../ui/kit'
 import { useStudentData, type StudentData } from './useStudentData'
 import Results from './Results'
+import Practice from './Practice'
 import type { WordProgress } from '../../lib/types'
 
-const TABS = ['Огляд', 'Слова', 'Програма', 'Результати'] as const
+const TABS = ['Огляд', 'Вправи', 'Слова', 'Програма', 'Результати'] as const
 type Tab = (typeof TABS)[number]
 
 export default function StudentDetail() {
@@ -36,6 +37,7 @@ export default function StudentDetail() {
         ))}
       </div>
       {tab === 'Огляд' && <Overview data={data} today={today} />}
+      {tab === 'Вправи' && <Practice data={data} today={today} />}
       {tab === 'Слова' && <WordsTab data={data} today={today} />}
       {tab === 'Програма' && <ProgramTab data={data} sid={id} today={today} onSaved={reload} />}
       {tab === 'Результати' && <Results data={data} sid={id} onSaved={reload} />}
@@ -47,9 +49,9 @@ function Header({ data, today }: { data: StudentData; today: string }) {
   const words = allWords(data.custom)
   const map = new Map(data.progress.map((p) => [p.word_id, p]))
   const s = wordStats(words, map, today)
-  const streak = streakOf(data.logs, data.games, today)
+  const streak = streakOf(data.logs, data.games, today, data.attempts)
   const exam = nextExam(today, data.settings.attempt1, data.settings.attempt2)
-  const last = [...data.logs.map((l) => l.created_at), ...data.games.map((g) => g.created_at)].sort().pop()
+  const last = [...data.logs.map((l) => l.created_at), ...data.games.map((g) => g.created_at), ...data.attempts.map((a) => a.created_at)].sort().pop()
   const week = currentWeek(today, data.settings.attempt2)
   return (
     <section className="mb-6 grid gap-4 md:grid-cols-[1fr_auto] md:items-end">
@@ -79,10 +81,11 @@ function Overview({ data, today }: { data: StudentData; today: string }) {
     cards: data.logs.filter((l) => l.day === d).length,
     fresh: newWordsOn(data.logs, d),
     games: data.games.filter((g) => g.day === d).length,
+    tasks: data.attempts.filter((a) => a.day === d).length,
   }))
-  const max = Math.max(5, ...perDay.map((p) => p.cards + p.games * 5))
+  const max = Math.max(5, ...perDay.map((p) => p.cards + p.games * 5 + p.tasks))
   const weekDays = days.slice(-7)
-  const activeThisWeek = weekDays.filter((d) => perDay.find((p) => p.d === d)!.cards + perDay.find((p) => p.d === d)!.games > 0).length
+  const activeThisWeek = weekDays.filter((d) => { const p = perDay.find((x) => x.d === d)!; return p.cards + p.games + p.tasks > 0 }).length
 
   return (
     <div className="grid gap-4 md:grid-cols-3">
@@ -93,12 +96,12 @@ function Overview({ data, today }: { data: StudentData; today: string }) {
         </div>
         <div className="mt-6 flex h-40 items-end gap-1.5">
           {perDay.map((p) => {
-            const h = ((p.cards + p.games * 5) / max) * 100
+            const h = ((p.cards + p.games * 5 + p.tasks) / max) * 100
             const met = p.fresh >= goal
             return (
-              <div key={p.d} className="flex flex-1 flex-col items-center gap-1" title={`${fmtUa(p.d)}: ${p.cards} карток, ${p.fresh} нових слів, ${p.games} ігор`}>
+              <div key={p.d} className="flex flex-1 flex-col items-center gap-1" title={`${fmtUa(p.d)}: ${p.cards} карток, ${p.fresh} нових слів, ${p.games} ігор, ${p.tasks} завдань`}>
                 <div className="flex w-full flex-1 items-end">
-                  <div className={`w-full rounded-t-md ${p.cards + p.games === 0 ? 'bg-grey-200 dark:bg-ink-800' : met ? 'bg-orange' : 'bg-ink-700 dark:bg-grey-300'}`} style={{ height: `${Math.max(4, h)}%` }} />
+                  <div className={`w-full rounded-t-md ${p.cards + p.games + p.tasks === 0 ? 'bg-grey-200 dark:bg-ink-800' : met ? 'bg-orange' : 'bg-ink-700 dark:bg-grey-300'}`} style={{ height: `${Math.max(4, h)}%` }} />
                 </div>
                 <div className={`text-[10px] font-bold ${p.d === today ? 'text-accent' : 'text-muted'}`}>{p.d.slice(8)}</div>
               </div>
@@ -127,8 +130,8 @@ function Overview({ data, today }: { data: StudentData; today: string }) {
         <div className="text-sm">Нових сьогодні: <b>{newWordsOn(data.logs, today)}</b> · ігор сьогодні: <b>{data.games.filter((g) => g.day === today).length}</b></div>
       </Card>
       <Card tone="line" className="md:col-span-3">
-        <div className="h-title text-lg">Точність за типами завдань</div>
-        <p className="mt-1 text-sm text-muted">З'явиться разом із тренажерами (етапи 2–3). Стартова діагностика — у вкладці «Результати».</p>
+        <div className="h-title text-lg">Вправи</div>
+        <p className="mt-1 text-sm">Відповідей усього: <b>{data.attempts.length}</b> · сьогодні: <b>{data.attempts.filter((a) => a.day === today).length}</b>. Точність за типами й журнал помилок — у вкладці «Вправи».</p>
       </Card>
     </div>
   )
@@ -216,7 +219,7 @@ function WeekRow({ w, sid, today, status, data, onSaved }: { w: ReturnType<typeo
   const [saving, setSaving] = useState(false)
   const isNow = today >= w.start && today <= w.end
   const past = today > w.end
-  const daysActive = new Set([...data.logs, ...data.games].map((x) => x.day).filter((d) => d >= w.start && d <= w.end)).size
+  const daysActive = new Set([...data.logs, ...data.games, ...data.attempts].map((x) => x.day).filter((d) => d >= w.start && d <= w.end)).size
   const len = daysBetween(w.start, w.end) + 1
   const pack = w.homework.pack ? PACKS.find((p) => p.pack === w.homework.pack) : null
   const map = new Map(data.progress.map((p) => [p.word_id, p]))

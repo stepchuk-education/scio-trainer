@@ -6,9 +6,9 @@ import { useSession } from './session'
 const STUDENT_NAV = [
   { to: '/', label: 'Today', icon: '◐' },
   { to: '/words', label: 'Words', icon: '▤' },
+  { to: '/train', label: 'Train', icon: '◆' },
   { to: '/play', label: 'Play', icon: '▶' },
   { to: '/add', label: 'Add', icon: '+' },
-  { to: '/rules', label: 'Rules', icon: '✎' },
 ]
 const TEACHER_NAV = [
   { to: '/', label: 'Учні', icon: '◐' },
@@ -18,7 +18,7 @@ const TEACHER_NAV = [
 export default function Layout({ role, children }: { role: 'student' | 'teacher'; children: ReactNode }) {
   const nav = role === 'student' ? STUDENT_NAV : TEACHER_NAV
   const loc = useLocation()
-  const focus = loc.pathname === '/study' || loc.pathname.startsWith('/play/')
+  const focus = loc.pathname === '/study' || loc.pathname.startsWith('/play/') || /^\/train\/(wf|builder|sorter|drill|review\/go|grammar\/[^/]+\/practice)/.test(loc.pathname)
 
   return (
     <div className="min-h-screen md:flex">
@@ -33,6 +33,9 @@ export default function Layout({ role, children }: { role: 'student' | 'teacher'
               {n.label}
             </NavLink>
           ))}
+          {role === 'student' && (
+            <NavLink to="/rules" className={({ isActive }) => `rounded-full px-4 py-2 text-sm font-bold ${isActive ? 'bg-fg text-bg' : 'hover:bg-grey-200 dark:hover:bg-ink-800'}`}>Rules</NavLink>
+          )}
           {role === 'student' && (
             <NavLink to="/settings" className={({ isActive }) => `rounded-full px-4 py-2 text-sm font-bold ${isActive ? 'bg-fg text-bg' : 'hover:bg-grey-200 dark:hover:bg-ink-800'}`}>Settings</NavLink>
           )}

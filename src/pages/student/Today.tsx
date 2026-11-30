@@ -1,6 +1,12 @@
 import { Link } from 'react-router-dom'
 import { useSession } from '../../app/session'
-import { useAllWords, useGames, useLocalWeekStatus, useLogs, useProgressMap, useSettings, useToday } from '../../lib/hooks'
+import { useAllWords, useAttempts, useGames, useLocalWeekStatus, useLogs, useProgressMap, useSettings, useToday } from '../../lib/hooks'
+import { WF_GROUPS, type WfGroup } from '../../content/wordFormation'
+import { GRAMMAR } from '../../content/grammar'
+import { mcqByType, wfById } from '../../lib/items'
+import { attemptedBetween } from '../../lib/practice'
+import { typeById } from '../../lib/taskTypes'
+import type { ItemAttempt } from '../../lib/types'
 import { currentWeek, getWeeks, nextExam, programProgress, weekTitle, type Week } from '../../lib/program'
 import { fmtEn, daysBetween } from '../../lib/dates'
 import { wordStats, paceInfo, streakOf, newWordsOn, reviewsOn } from '../../lib/stats'
@@ -18,6 +24,7 @@ export default function Today() {
   const logs = useLogs(sid)
   const games = useGames(sid)
   const weekStatus = useLocalWeekStatus(sid)
+  const attempts = useAttempts(sid) ?? []
 
   const weeks = getWeeks(settings.attempt2)
   const week = currentWeek(today, settings.attempt2)
@@ -29,7 +36,7 @@ export default function Today() {
   const queue = buildQueue({ set: 'today', words, map, today, weekN: week?.n ?? null, newLeftToday: goal - newToday })
   const reviewsDue = queue.filter((q) => q.kind !== 'new').length
   const newLeft = queue.filter((q) => q.kind === 'new').length
-  const streak = streakOf(logs, games, today)
+  const streak = streakOf(logs, games, today, attempts)
   const progress = programProgress(today, settings.attempt2)
   const goalDone = newToday >= goal && reviewsDue === 0
   const comment = upcoming ? weekStatus.find((w) => w.week_n === upcoming.n)?.comment : undefined
@@ -117,15 +124,22 @@ export default function Today() {
         </Card>
       </section>
 
-      {upcoming && <WeekCard w={upcoming} isCurrent={!!week} today={today} comment={comment} />}
+      {upcoming && <WeekCard w={upcoming} isCurrent={!!week} today={today} comment={comment} attempts={attempts} />}
     </div>
   )
 }
 
-function WeekCard({ w, isCurrent, today, comment }: { w: Week; isCurrent: boolean; today: string; comment?: string }) {
+const GAP_BY_WEEK: Record<number, string[]> = { 1: ['gap_sentence_completion', 'gap_odd_part'] }
+
+function WeekCard({ w, isCurrent, today, comment, attempts }: { w: Week; isCurrent: boolean; today: string; comment?: string; attempts: ItemAttempt[] }) {
   const pack = w.homework.pack ? PACKS.find((p) => p.pack === w.homework.pack) : null
   const daysLeft = daysBetween(today, w.end)
   const hw = w.homework
+  const group = (Object.keys(WF_GROUPS) as WfGroup[]).find((g) => WF_GROUPS[g].week === w.n)
+  const wfDone = attemptedBetween(attempts, w.start, w.end, (a) => !!wfById(a.item_id))
+  const topics = GRAMMAR.filter((g) => g.week === w.n)
+  const drills = (GAP_BY_WEEK[w.n] ?? []).filter((t) => mcqByType(t).length)
+  const hasTrainers = !!group || topics.length > 0 || drills.length > 0
   return (
     <section className="grid gap-4 md:grid-cols-[1fr_1fr]">
       <Card>
@@ -150,17 +164,27 @@ function WeekCard({ w, isCurrent, today, comment }: { w: Week; isCurrent: boolea
       <Card tone="line" className="flex flex-col gap-4">
         <div className="text-xs font-bold uppercase tracking-wider text-muted">Weekly plan</div>
         <ul className="grid grid-cols-2 gap-3">
-          {pack && <Norm n={pack.words.length} en={`words · pack ${pack.pack}`} ua={pack.title} />}
+          {pack && <Norm n={pack.words.length} en={`words · pack ${pack.pack}`} ua={pack.title} to="/words" />}
+          {hw.wordBuilding > 0 && <Norm n={hw.wordBuilding} en="word-building" ua="вправи на словотвір" done={group ? wfDone : undefined} to={group ? `/train/wf?group=${group}` : undefined} />}
           {hw.listening > 0 && <Norm n={hw.listening} en="listenings" ua="аудіювання" />}
           {hw.reading > 0 && <Norm n={hw.reading} en="reading texts" ua="тексти для читання" />}
           {hw.gapTexts > 0 && <Norm n={hw.gapTexts} en="gap texts" ua="тексти з пропусками" />}
-          {hw.wordBuilding > 0 && <Norm n={hw.wordBuilding} en="word-building" ua="вправи на словотвір" />}
         </ul>
+        {hasTrainers && (
+          <div className="flex flex-col gap-2">
+            <div className="text-xs font-bold uppercase tracking-wider text-muted">Trainers for this week</div>
+            <div className="flex flex-wrap gap-2">
+              {group && <Link to={`/train/wf?group=${group}`} className="btn btn-primary !min-h-10 text-sm">Word formation</Link>}
+              {topics.map((t) => <Link key={t.id} to={`/train/grammar/${t.id}`} className="btn btn-ghost !min-h-10 text-sm">{t.title}</Link>)}
+              {drills.map((d) => <Link key={d} to={`/train/drill/${d}`} className="btn btn-ghost !min-h-10 text-sm">GAP · {typeById(d)!.en}</Link>)}
+            </div>
+          </div>
+        )}
         {hw.note && <p className="font-semibold">{hw.note.en} <Ua className="text-sm">· {hw.note.ua}</Ua></p>}
         <div className="rounded-2xl bg-matcha-100 p-3 text-sm font-semibold text-ink">
           ✦ Checkpoint: {w.checkpoint.en}
         </div>
-        <p className="text-xs"><Ua>Тренажери словотвору, граматики й типів завдань з'являться тут з наступним оновленням. Поки що ці вправи — за матеріалами Анастасії.</Ua></p>
+        {(hw.listening > 0 || hw.reading > 0 || hw.gapTexts > 0) && <p className="text-xs"><Ua>Аудіювання й тексти з'являться в застосунку найближчими днями. Поки що — за матеріалами Анастасії.</Ua></p>}
       </Card>
     </section>
   )
@@ -171,9 +195,15 @@ const Row = ({ k, en }: { k: string; en: string }) => (
     <dt className="font-bold">{k}</dt><dd className="font-semibold text-muted">{en}</dd>
   </div>
 )
-const Norm = ({ n, en, ua }: { n: number; en: string; ua: string }) => (
-  <li><div className="h-display text-3xl">{n}</div><div className="text-sm font-bold">{en}</div><div className="text-xs text-muted" lang="uk">{ua}</div></li>
-)
+const Norm = ({ n, en, ua, done, to }: { n: number; en: string; ua: string; done?: number; to?: string }) => {
+  const body = (
+    <>
+      <div className="h-display text-3xl">{done != null ? <>{Math.min(done, n)}<span className="text-muted">/{n}</span></> : n}{done != null && done >= n && <span className="ml-1 text-xl">✓</span>}</div>
+      <div className="text-sm font-bold">{en}{to && ' →'}</div><div className="text-xs text-muted" lang="uk">{ua}</div>
+    </>
+  )
+  return <li>{to ? <Link to={to} className="block hover:text-accent">{body}</Link> : body}</li>
+}
 const Dot = ({ c }: { c: string }) => <span className="mr-1.5 inline-block h-2 w-2 rounded-full border border-line align-middle" style={{ background: c }} />
 
 function greeting(streak: number, done: boolean) {

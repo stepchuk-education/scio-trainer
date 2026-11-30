@@ -1,0 +1,120 @@
+import { Link } from 'react-router-dom'
+import { useSession } from '../../../app/session'
+import { useAttempts, useSettings, useToday } from '../../../lib/hooks'
+import { WF_ITEMS, WF_GROUPS, type WfGroup } from '../../../content/wordFormation'
+import { GRAMMAR } from '../../../content/grammar'
+import { MCQ_ITEMS, mcqByType } from '../../../lib/items'
+import { latestByItem, growthPoints } from '../../../lib/practice'
+import { currentWeek, getWeeks } from '../../../lib/program'
+import { fmtEn } from '../../../lib/dates'
+import { typeById } from '../../../lib/taskTypes'
+import { Card, PageHead, Pill, Ua } from '../../../ui/kit'
+
+const DRILL_TYPES = ['gap_sentence_completion', 'gap_odd_part']
+
+export default function Train() {
+  const { profile } = useSession()
+  const sid = profile!.id
+  const today = useToday()
+  const settings = useSettings(sid)
+  const attempts = useAttempts(sid) ?? []
+  const week = currentWeek(today, settings.attempt2)
+  const weeks = getWeeks(settings.attempt2)
+  const last = latestByItem(attempts)
+  const wnow = week?.n ?? 1
+  const opens = (n: number) => weeks.find((w) => w.n === n)?.start
+  const gpWf = growthPoints(WF_ITEMS, attempts).length
+  const gpMcq = growthPoints(MCQ_ITEMS, attempts).length
+
+  const progress = (ids: string[]) => {
+    const seen = ids.filter((id) => last.has(id))
+    return { seen: seen.length, right: seen.filter((id) => last.get(id)!.correct).length, total: ids.length }
+  }
+
+  return (
+    <div>
+      <PageHead eyebrow={week ? `Week ${week.n}` : 'Program starts 1 Dec'} title={<>Train<span className="text-orange">.</span></>} ua="Тренажери за темами програми. Помилки автоматично стають «точками росту» для повторення." />
+
+      {(gpWf + gpMcq) > 0 && (
+        <Link to="/train/review" className="mb-6 block">
+          <Card tone="matcha" className="flex items-center justify-between gap-4">
+            <div><div className="h-title text-2xl">Growth points · {gpWf + gpMcq}</div><div className="text-sm font-semibold" lang="uk">Завдання, де була помилка чи пропуск. Повтори — і вони зникнуть зі списку.</div></div>
+            <span className="btn btn-dark shrink-0">Review →</span>
+          </Card>
+        </Link>
+      )}
+
+      <Section title="Word formation" ua="Словотвір · Q53–60 · без штрафу">
+        {(Object.keys(WF_GROUPS) as WfGroup[]).map((g) => {
+          const meta = WF_GROUPS[g]
+          const pr = progress(WF_ITEMS.filter((w) => w.group === g).map((w) => w.id))
+          const isNow = meta.week === wnow
+          return (
+            <Card key={g} tone={isNow ? 'orange' : 'card'} className="flex flex-col gap-3">
+              <div className="flex items-start justify-between gap-2">
+                <div><div className="text-xs font-bold uppercase tracking-wider opacity-70">Week {meta.week}</div><div className="h-title text-xl">{meta.en}</div><div className="text-sm opacity-80" lang="uk">{meta.ua}</div></div>
+                {isNow ? <Pill>this week</Pill> : meta.week > wnow && opens(meta.week) ? <Pill>from {fmtEn(opens(meta.week)!)}</Pill> : null}
+              </div>
+              <div className="text-sm font-semibold">{pr.right}/{pr.total} mastered · {pr.seen} tried</div>
+              <div className="flex flex-wrap gap-2">
+                <Link to={`/train/wf?group=${g}`} className={`btn ${isNow ? 'btn-dark' : 'btn-primary'}`}>8 gaps</Link>
+                <Link to={`/train/builder?group=${g}`} className="btn btn-ghost">Builder</Link>
+              </div>
+            </Card>
+          )
+        })}
+        <Card className="flex flex-col justify-between gap-3">
+          <div><div className="text-xs font-bold uppercase tracking-wider text-muted">Game</div><div className="h-title text-xl">Suffix sorter</div><div className="text-sm text-muted" lang="uk">Іменник, прикметник, дієслово чи прислівник? Визнач за суфіксом.</div></div>
+          <Link to="/train/sorter" className="btn btn-ghost self-start">Play</Link>
+        </Card>
+      </Section>
+
+      <Section title="Grammar" ua="Коротке правило + вправи у форматі Scio">
+        {GRAMMAR.map((g) => {
+          const pr = progress(g.items.map((i) => i.id))
+          const isNow = g.week === wnow
+          return (
+            <Link key={g.id} to={`/train/grammar/${g.id}`}>
+              <Card tone={isNow ? 'orange' : 'card'} className="flex h-full flex-col gap-3 transition-transform hover:-translate-y-0.5">
+                <div className="flex items-start justify-between gap-2"><div className="text-xs font-bold uppercase tracking-wider opacity-70">Week {g.week}</div>{isNow && <Pill>this week</Pill>}</div>
+                <div><div className="h-title text-xl">{g.title}</div><div className="text-sm opacity-80" lang="uk">{g.ua}</div></div>
+                <div className="mt-auto text-sm font-semibold">{pr.right}/{pr.total} mastered</div>
+              </Card>
+            </Link>
+          )
+        })}
+        <Card tone="line" className="text-sm text-muted"><Ua>Теми тижнів 2–3 (past perfect, прийменники часу, майбутні форми, пасив) з'являться до початку відповідного тижня.</Ua></Card>
+      </Section>
+
+      <Section title="Task types" ua="Тренування за типами завдань · з викреслюванням варіантів">
+        {DRILL_TYPES.map((type) => {
+          const t = typeById(type)!
+          const items = mcqByType(type)
+          const pr = progress(items.map((i) => i.id))
+          return (
+            <Card key={type} tone={week?.n === 1 ? 'orange' : 'card'} className="flex flex-col gap-3">
+              <div className="text-xs font-bold uppercase tracking-wider opacity-70">GAP · Q{t.range[0]}–{t.range[1]}</div>
+              <div><div className="h-title text-xl">{t.en}</div><div className="text-sm opacity-80" lang="uk">{t.ua}</div></div>
+              <div className="text-sm font-semibold">{pr.right}/{pr.total} mastered</div>
+              <Link to={`/train/drill/${type}`} className="btn btn-dark self-start">Practise 8</Link>
+            </Card>
+          )
+        })}
+        <Card tone="line" className="text-sm text-muted"><Ua>Аудіювання, читання, аналогії, синонім + антонім та інші типи — найближчими днями, за програмою.</Ua></Card>
+      </Section>
+
+      <div className="mt-8 flex flex-wrap gap-3">
+        <Link to="/rules" className="btn btn-ghost">My 3 rules & penalty maths</Link>
+      </div>
+    </div>
+  )
+}
+
+function Section({ title, ua, children }: { title: string; ua: string; children: React.ReactNode }) {
+  return (
+    <section className="mb-10">
+      <div className="mb-4 flex items-baseline gap-3 border-b border-line pb-2"><h2 className="h-title text-2xl">{title}</h2><span className="text-sm text-muted" lang="uk">{ua}</span></div>
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">{children}</div>
+    </section>
+  )
+}
