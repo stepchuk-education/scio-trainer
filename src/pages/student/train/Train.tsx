@@ -10,6 +10,7 @@ import { currentWeek, getWeeks } from '../../../lib/program'
 import { fmtEn } from '../../../lib/dates'
 import { typeById } from '../../../lib/taskTypes'
 import { Card, PageHead, Pill, Ua } from '../../../ui/kit'
+import { FAMILIES } from './Builder'
 
 const DRILL_TYPES = ['gap_sentence_completion', 'gap_odd_part']
 
@@ -60,11 +61,15 @@ export default function Train() {
               <div className="text-sm font-semibold">{pr.right}/{pr.total} mastered · {pr.seen} tried</div>
               {acc.isOpen(meta.week) && <div className="flex flex-wrap gap-2">
                 <Link to={`/train/wf?group=${g}`} className={`btn ${isNow ? 'btn-dark' : 'btn-primary'}`}>8 gaps</Link>
-                <Link to={`/train/builder?group=${g}`} className="btn btn-ghost">Builder</Link>
+                {FAMILIES[g] && <Link to={`/train/builder?group=${g}`} className="btn btn-ghost">Builder</Link>}
               </div>}
             </Card>
           )
         })}
+        <Card tone="ink" className={`flex flex-col justify-between gap-3 ${acc.isOpen(8) ? '' : 'opacity-60'}`}>
+          <div><div className="flex items-start justify-between gap-2"><div className="text-xs font-bold uppercase tracking-wider opacity-70">Week 8 · exam mode</div><OpensPill week={8} /></div><div className="h-title text-xl">8 gaps in 5 minutes</div><div className="text-sm opacity-80" lang="uk">Повний набір 53–60 з таймером, слова з усіх тижнів</div></div>
+          {acc.isOpen(8) && <Link to="/train/wf-exam" className="btn btn-primary self-start">Start</Link>}
+        </Card>
         <Card className="flex flex-col justify-between gap-3">
           <div><div className="text-xs font-bold uppercase tracking-wider text-muted">Game</div><div className="h-title text-xl">Suffix sorter</div><div className="text-sm text-muted" lang="uk">Іменник, прикметник, дієслово чи прислівник? Визнач за суфіксом.</div></div>
           <Link to="/train/sorter" className="btn btn-ghost self-start">Play</Link>
@@ -85,7 +90,12 @@ export default function Train() {
             </Link>
           )
         })}
-        <Card tone="line" className="text-sm text-muted"><Ua>Теми тижнів 2–3 (past perfect, прийменники часу, майбутні форми, пасив) з'являться до початку відповідного тижня.</Ua></Card>
+        <Link to={acc.isOpen(8) ? '/train/top10' : '#'} onClick={(e) => { if (!acc.isOpen(8)) e.preventDefault() }}>
+          <Card tone="matcha" className={`flex h-full flex-col gap-3 ${acc.isOpen(8) ? '' : 'opacity-60'}`}>
+            <div className="flex items-start justify-between gap-2"><div className="text-xs font-bold uppercase tracking-wider opacity-70">Week 8</div><OpensPill week={8} /></div>
+            <div><div className="h-title text-xl">My top-10 growth points</div><div className="text-sm opacity-80" lang="uk">10 граматичних завдань, де ти помилялася найчастіше</div></div>
+          </Card>
+        </Link>
       </Section>
 
       <Section title="Task types" ua="Тренування за типами завдань · з викреслюванням варіантів">

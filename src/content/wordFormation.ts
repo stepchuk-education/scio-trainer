@@ -15,12 +15,16 @@ export interface WfItem {
   explain: string // Ukrainian
 }
 
-export type WfGroup = 'noun' | 'adj' | 'neg'
+export type WfGroup = 'noun' | 'adj' | 'neg' | 'verb' | 'mixed' | 'spelling' | 'real'
 
 export const WF_GROUPS: Record<WfGroup, { week: number; en: string; ua: string; affixes: string[] }> = {
   noun: { week: 1, en: 'Noun suffixes', ua: 'Суфікси іменників', affixes: ['-tion', '-sion', '-ation', '-ment', '-ness', '-ity', '-ance', '-ence'] },
   adj: { week: 2, en: 'Adjective suffixes', ua: 'Суфікси прикметників', affixes: ['-ive', '-ous', '-able', '-ible', '-al', '-ful', '-less'] },
   neg: { week: 3, en: 'Negative prefixes', ua: 'Заперечні префікси', affixes: ['un-', 'in-', 'im-', 'il-', 'ir-', 'dis-', 'mis-'] },
+  verb: { week: 4, en: 'Verb-forming affixes', ua: 'Дієслівні -en -ise/-ize -ify, en- re- over- under-', affixes: ['-en', '-ise', '-ize', '-ify', 'en-', 're-', 'over-', 'under-'] },
+  mixed: { week: 5, en: 'Mixed word families', ua: 'Змішані сім’ї слів', affixes: [] },
+  spelling: { week: 6, en: 'Spelling changes', ua: 'Зміни написання (fulfil → fulfilment)', affixes: [] },
+  real: { week: 7, en: 'Real-test sets', ua: 'Набори як у реальному тесті', affixes: [] },
 }
 
 type Row = [string, string, string[], string | null, string]
@@ -149,7 +153,132 @@ const NEG: Row[] = [
   ['Readers complained about the ___ of the facts in the article.', 'REPRESENT', ['misrepresentation'], 'mis-', 'represent → misrepresent → misrepresentation: префікс mis- + суфікс -ation.'],
 ]
 
-export const WF_ITEMS: WfItem[] = [...make('noun', 'wf1', NOUN), ...make('adj', 'wf2', ADJ), ...make('neg', 'wf3', NEG)]
+
+// ---------- Week 4 · Verb-forming affixes ----------
+const VERB: Row[] = [
+  ['The city plans to ___ the main road to reduce traffic jams.', 'WIDE', ['widen'], '-en', 'Прикметник → дієслово: wide → widen (зробити ширшим).'],
+  ['Regular exercise helps to ___ your muscles.', 'STRONG', ['strengthen'], '-en', 'Пастка: strong → strength → strengthen (через іменник).'],
+  ['The government wants to ___ the tax system.', 'SIMPLE', ['simplify'], '-ify', 'simple → simplify (-le → -lify).'],
+  ['Could you ___ what you mean by “soon”?', 'CLEAR', ['clarify'], '-ify', 'clear → clarify (основа clar-).'],
+  ['The library is planning to ___ its old manuscripts.', 'DIGITAL', ['digitise', 'digitize'], '-ise', '-ise (British) і -ize (American) — обидва правильні.'],
+  ['Scientists now ___ that the climate is changing faster than expected.', 'REAL', ['realise', 'realize'], '-ise', 'real → realise / realize (усвідомлювати).'],
+  ['The school decided to ___ its old computer lab.', 'MODERN', ['modernise', 'modernize'], '-ise', 'modern → modernise / modernize.'],
+  ['We need to ___ the risks before we start the project.', 'MINIMUM', ['minimise', 'minimize'], '-ise', 'minimum → minimise / minimize (-um випадає).'],
+  ['Her parents ___ her to study abroad.', 'COURAGE', ['encouraged'], 'en-', 'en- + courage = encourage. Минулий час → encouraged.'],
+  ['The new system will ___ citizens to vote online.', 'ABLE', ['enable'], 'en-', 'able → enable (уможливити). enable sb to do sth.'],
+  ['After the crisis, the company had to ___ its whole strategy.', 'THINK', ['rethink'], 're-', 're- = «знову, по-новому»: rethink.'],
+  ['The old factory was ___ into a modern art gallery.', 'DEVELOP', ['redeveloped'], 're-', 're-develop → was redeveloped (пасив, V3).'],
+  ['Don’t ___ the test — it’s much harder than it looks.', 'ESTIMATE', ['underestimate'], 'under-', 'under- = «недо-»: underestimate (недооцінити).'],
+  ['Calm down — I think you’re ___. It’s not that serious.', 'REACT', ['overreacting'], 'over-', 'over- = «пере-, занадто»: overreact. Після you’re → -ing.'],
+  ['The hotel was ___, so we had to find another one.', 'BOOK', ['overbooked'], 'over-', 'overbooked — продали більше місць, ніж є.'],
+  ['Many nurses feel ___ for the hard work they do.', 'PAY', ['underpaid'], 'under-', 'underpaid — недоотримують платню (pay → paid).'],
+  ['You need to ___ your passport before it expires.', 'NEW', ['renew'], 're-', 'new → renew (поновити).'],
+  ['This belt is too tight — I need to ___ it.', 'LOOSE', ['loosen'], '-en', 'loose → loosen (послабити).'],
+  ['Travelling can really ___ your horizons.', 'BROAD', ['broaden'], '-en', 'broad → broaden. Стала фраза: broaden your horizons.'],
+  ['Nothing can ___ such cruel behaviour.', 'JUST', ['justify'], '-ify', 'just → justify (виправдати).'],
+  ['Police are trying to ___ the man in the photo.', 'IDENTITY', ['identify'], '-ify', 'identity → identify (-ity → -ify).'],
+  ['The new law will ___ the sale of fireworks to children.', 'CRIMINAL', ['criminalise', 'criminalize'], '-ise', 'criminal → criminalise / criminalize.'],
+  ['After the storm, the river ___ its banks.', 'FLOW', ['overflowed'], 'over-', 'overflow — вийти з берегів. Минулий час → overflowed.'],
+  ['The article ___ the importance of sleep for teenagers.', 'EMPHASIS', ['emphasises', 'emphasizes', 'emphasised', 'emphasized'], '-ise', 'emphasis → emphasise / emphasize. Підійде теперішній або минулий час.'],
+  ['Lack of sleep can ___ your ability to concentrate.', 'WEAK', ['weaken'], '-en', 'weak → weaken.'],
+  ['The sea level is rising, which could ___ many coastal towns.', 'DANGER', ['endanger'], 'en-', 'en- + danger = endanger (наражати на небезпеку).'],
+]
+
+// ---------- Week 5 · Mixed word families ----------
+const MIXED: Row[] = [
+  ['The ___ of the airport caused protests among local residents.', 'EXPAND', ['expansion'], '-sion', 'Після «The ___ of» — іменник: expand → expansion.'],
+  ['She answered every question ___.', 'CONFIDENT', ['confidently'], null, 'Описує, ЯК відповідала → прислівник: confidently.'],
+  ['The police ___ that the documents were fake.', 'SUSPICION', ['suspected'], null, 'Потрібне дієслово в минулому: suspicion → suspect → suspected.'],
+  ['His mood is completely ___ — you never know how he’ll react.', 'PREDICT', ['unpredictable'], 'un-', 'Два кроки: predict → predictable → unpredictable.'],
+  ['There is no ___ between the two hotels — one is far better.', 'COMPARE', ['comparison'], '-ison', 'compare → comparison (іменник).'],
+  ['We were really ___ by the size of the stadium.', 'IMPRESS', ['impressed'], '-ed', '-ed — як почувається людина (impressed); -ive — яка річ (impressive).'],
+  ['The lecture was so ___ that half the students fell asleep.', 'BORE', ['boring'], '-ing', '-ing — річ, що викликає почуття (boring); -ed — людина (bored).'],
+  ['Her sister works as a ___ for a national newspaper.', 'JOURNAL', ['journalist'], '-ist', 'Людина за професією: journal → journalist.'],
+  ['___, the old plan worked perfectly.', 'SURPRISE', ['Surprisingly', 'surprisingly'], null, 'Прислівник-коментар на початку речення: surprisingly.'],
+  ['He has a serious ___ to nuts.', 'ALLERGIC', ['allergy'], null, 'allergic → allergy (іменник після a serious).'],
+  ['The museum is famous for its ___ of modern art.', 'COLLECT', ['collection'], '-tion', 'collect → collection.'],
+  ['Many elderly people suffer from ___.', 'LONELY', ['loneliness'], '-ness', 'lonely → loneliness (y → i).'],
+  ['She was very ___ of the new policy.', 'CRITIC', ['critical'], '-al', 'be critical of — критично ставитися до.'],
+  ['The ___ of the study surprised the researchers.', 'FIND', ['findings'], '-ing', 'findings — результати дослідження (множина, бо surprised them).'],
+  ['He spoke so ___ that nobody could hear him.', 'QUIET', ['quietly'], null, 'Як говорив → прислівник: quietly.'],
+  ['She is one of the most ___ writers of her generation.', 'PRODUCE', ['productive'], '-ive', 'produce → productive.'],
+  ['The government has promised to ___ taxes.', 'LOW', ['lower'], null, 'low → lower (дієслово: знижувати).'],
+  ['Living abroad gave her a sense of ___.', 'INDEPENDENT', ['independence'], '-ence', '-ent → -ence: independent → independence.'],
+  ['The ___ of the project depends on funding.', 'SUCCEED', ['success'], null, 'succeed (дієслово) → success (іменник) → successful (прикметник).'],
+  ['They lived ___ ever after.', 'HAPPY', ['happily'], null, 'happy → happily (y → i + ly).'],
+  ['The rescue team showed great ___ in terrible conditions.', 'DETERMINE', ['determination'], '-ation', 'determine → determination.'],
+  ['Air ___ is a serious problem in many cities.', 'POLLUTE', ['pollution'], '-tion', 'pollute → pollution.'],
+  ['The museum offers free ___ on Sundays.', 'ADMIT', ['admission'], '-sion', 'admit → admission (вхід, допуск).'],
+  ['Her ___ to detail impressed her boss.', 'ATTEND', ['attention'], '-tion', 'attention to detail — увага до деталей. (attendance — відвідуваність.)'],
+  ['It was very ___ of him to leave without saying goodbye.', 'POLITE', ['impolite'], 'im-', 'polite → impolite.'],
+  ['The scientist made a truly ___ discovery.', 'REMARK', ['remarkable'], '-able', 'remark → remarkable (видатний).'],
+]
+
+// ---------- Week 6 · Spelling changes ----------
+const SPELLING: Row[] = [
+  ['___ for the summer course closes on Friday.', 'ENROL', ['Enrolment', 'enrolment', 'enrollment', 'Enrollment'], '-ment', 'enrol → enrolment (British, одна l). Американське enrollment теж правильне.'],
+  ['They had a terrible ___ about money.', 'ARGUE', ['argument'], '-ment', 'Пастка: argue → argument (e випадає!).'],
+  ['I am ___ sorry for what happened.', 'TRUE', ['truly'], null, 'Пастка: true → truly (без e).'],
+  ['The plan was not ___ successful.', 'WHOLE', ['wholly'], null, 'whole → wholly (e випадає, ll).'],
+  ['In my ___, the decision was a mistake.', 'JUDGE', ['judgement', 'judgment'], '-ment', 'judgement (British) / judgment (American) — обидва правильні.'],
+  ['The ___ of the lake is about forty metres.', 'DEEP', ['depth'], null, 'deep → depth (ee → e + th).'],
+  ['The ___ of the new bridge is almost two kilometres.', 'LONG', ['length'], null, 'long → length (o → e + th).'],
+  ['She showed incredible ___ after the accident.', 'STRONG', ['strength'], null, 'strong → strength.'],
+  ['Her ___ is excellent — she sounds almost like a native speaker.', 'PRONOUNCE', ['pronunciation'], '-ation', 'Пастка: pronounce → pronunciation (о зникає!).'],
+  ['The building needs regular ___.', 'MAINTAIN', ['maintenance'], '-ance', 'Пастка: maintain → maintenance (ai → e).'],
+  ['She opened the box out of ___.', 'CURIOUS', ['curiosity'], '-ity', 'curious → curiosity (u зникає).'],
+  ['Thank you for your ___ — the donation helped a lot.', 'GENEROUS', ['generosity'], '-ity', 'generous → generosity (-ous → -osity).'],
+  ['He gave a very ___ speech at the wedding.', 'HUMOUR', ['humorous'], '-ous', 'humour → humorous (u зникає перед -ous).'],
+  ['She lives a ___ life in Paris.', 'GLAMOUR', ['glamorous'], '-ous', 'glamour → glamorous (u зникає).'],
+  ['Please keep your ___ in case you need to return the item.', 'RECEIVE', ['receipt'], null, 'receive → receipt (чек; p не читається).'],
+  ['The launch of the new product was very ___.', 'SUCCEED', ['successful'], '-ful', 'succeed → success → successful (один l у кінці!).'],
+  ['At the ___ of the film, nobody knew who the killer was.', 'BEGIN', ['beginning'], '-ing', 'Подвоєння: begin → beginning (nn).'],
+  ['Earthquakes are a rare ___ in this region.', 'OCCUR', ['occurrence'], '-ence', 'Подвоєння: occur → occurrence (rr).'],
+  ['Keep this guide for future ___.', 'REFER', ['reference'], '-ence', 'Без подвоєння: refer → reference (наголос змістився).'],
+  ['Her ___ to the project impressed everyone.', 'COMMIT', ['commitment'], '-ment', 'commit → commitment (одне t перед -ment).'],
+  ['The firefighters’ ___ efforts saved many lives.', 'HERO', ['heroic'], '-ic', 'hero → heroic.'],
+  ['The instructions were ___ wrong.', 'SIMPLE', ['simply'], null, 'simple → simply (-le → -ly).'],
+  ['This old tradition is slowly ___ out.', 'DIE', ['dying'], '-ing', 'die → dying (ie → y + ing).'],
+  ['He was accused of ___ to the police.', 'LIE', ['lying'], '-ing', 'lie → lying.'],
+  ['Their ___ lasted more than fifty years.', 'MARRY', ['marriage'], null, 'marry → marriage (y → i + age).'],
+  ['She ___ won the race — nobody came close.', 'EASY', ['easily'], null, 'easy → easily (y → i + ly).'],
+  ['An expensive phone is not ___ a better one.', 'NECESSARY', ['necessarily'], null, 'necessary → necessarily (y → i + ly).'],
+]
+
+// ---------- Week 7 · Real-test style ----------
+const REAL: Row[] = [
+  ['The new treatment has had a ___ effect on patients’ recovery.', 'BENEFIT', ['beneficial'], '-ial', 'benefit → beneficial (t → c + ial).'],
+  ['The ___ of slavery in the 19th century changed the country forever.', 'ABOLISH', ['abolition'], '-tion', 'abolish → abolition (скасування).'],
+  ['Her ___ to give up inspired the whole team.', 'REFUSE', ['refusal'], '-al', 'refuse → refusal.'],
+  ['The new results are ___ with earlier studies.', 'CONSIST', ['consistent'], '-ent', 'be consistent with — узгоджуватися з.'],
+  ['He gave an ___ explanation, and nobody believed him.', 'CONVINCE', ['unconvincing'], 'un-', 'convince → convincing → unconvincing. Артикль an підказує голосну на початку!'],
+  ['___ in the region has been falling for a decade.', 'EMPLOY', ['Unemployment', 'unemployment'], 'un-', 'employ → employment → unemployment. Логіка: «падає» — безробіття.'],
+  ['Many species are now threatened with ___.', 'EXTINCT', ['extinction'], '-tion', 'extinct → extinction.'],
+  ['The charity relies entirely on ___ from the public.', 'DONATE', ['donations'], '-tion', 'donate → donation(s). Множина: пожертви.'],
+  ['Scientists warned of the ___ consequences of rising sea levels.', 'DISASTER', ['disastrous'], '-ous', 'Пастка: disaster → disastrous (e зникає).'],
+  ['The novel explores the ___ between parents and children.', 'RELATE', ['relationship', 'relationships'], null, 'relate → relation → relationship.'],
+  ['The company is facing ___ financial problems.', 'INCREASE', ['increasing'], '-ing', 'increasing problems — проблеми, що зростають.'],
+  ['There has been a ___ rise in house prices this year.', 'SUBSTANCE', ['substantial'], '-ial', 'substance → substantial (значний).'],
+  ['The plan turned out to be completely ___.', 'WORK', ['unworkable'], 'un-', 'work → workable → unworkable.'],
+  ['The ___ of fossil fuels is a major cause of air pollution.', 'BURN', ['burning'], '-ing', 'Віддієслівний іменник: the burning of…'],
+  ['Her ___ for the job was never in doubt.', 'SUIT', ['suitability'], '-ity', 'suit → suitable → suitability.'],
+  ['The teacher praised her ___ approach to problem-solving.', 'CREATE', ['creative'], '-ive', 'create → creative.'],
+  ['Doctors are worried about the growing ___ of obesity among children.', 'PREVALENT', ['prevalence'], '-ence', 'prevalent → prevalence (поширеність).'],
+  ['The ___ of the two banks created the largest bank in Europe.', 'MERGE', ['merger'], '-er', 'merge → merger (злиття компаній).'],
+  ['The old building is not ___ to wheelchair users.', 'ACCESS', ['accessible'], '-ible', 'access → accessible.'],
+  ['Tourism has ___ changed life on the island.', 'DRAMA', ['dramatically'], null, 'drama → dramatic → dramatically.'],
+  ['Several experts questioned the ___ of the experiment.', 'VALID', ['validity'], '-ity', 'valid → validity (обґрунтованість).'],
+  ['His ___ of the poem was completely different from mine.', 'INTERPRET', ['interpretation'], '-ation', 'interpret → interpretation.'],
+  ['We need to find a ___ solution to the energy crisis.', 'SUSTAIN', ['sustainable'], '-able', 'sustain → sustainable (сталий).'],
+  ['All ___ were asked to fill in a short questionnaire.', 'PARTICIPATE', ['participants'], null, 'participate → participant(s). All → множина.'],
+  ['He felt completely ___ because nobody listened to him.', 'POWER', ['powerless'], '-less', 'power → powerless (безсилий).'],
+  ['The ___ of the new rules caused confusion at first.', 'INTRODUCE', ['introduction'], '-tion', 'introduce → introduction.'],
+]
+
+export const WF_ITEMS: WfItem[] = [
+  ...make('noun', 'wf1', NOUN), ...make('adj', 'wf2', ADJ), ...make('neg', 'wf3', NEG),
+  ...make('verb', 'wf4', VERB), ...make('mixed', 'wf5', MIXED), ...make('spelling', 'wf6', SPELLING), ...make('real', 'wf7', REAL),
+]
 
 /** Word sorter: part of speech by suffix. */
 export type Pos = 'noun' | 'adj' | 'verb' | 'adv'

@@ -7,12 +7,13 @@ import { shuffle } from '../../../lib/words'
 import { Ua } from '../../../ui/kit'
 import { Gate } from '../../../ui/Gate'
 
-const FAMILIES: Record<WfGroup, string[][]> = {
+export const FAMILIES: Partial<Record<WfGroup, string[][]>> = {
   noun: [['-tion', '-sion', '-ation'], ['-ment'], ['-ness'], ['-ity'], ['-ance', '-ence']],
   adj: [['-ive'], ['-ous'], ['-able', '-ible'], ['-al'], ['-ful'], ['-less']],
   neg: [['un-'], ['in-'], ['im-'], ['il-'], ['ir-'], ['dis-'], ['mis-']],
+  verb: [['-en'], ['-ise', '-ize'], ['-ify'], ['en-'], ['re-'], ['over-'], ['under-']],
 }
-const famOf = (g: WfGroup, a: string) => FAMILIES[g].findIndex((f) => f.includes(a))
+const famOf = (g: WfGroup, a: string) => (FAMILIES[g] ?? []).findIndex((f) => f.includes(a))
 
 /** Is this affix a valid choice for the item? (prefixes: any accepted answer starting with it) */
 function fits(item: WfItem, affix: string): boolean {
@@ -27,7 +28,7 @@ function fits(item: WfItem, affix: string): boolean {
 function optionsFor(item: WfItem): string[] {
   const g = item.group
   const own = famOf(g, item.affix!)
-  const pool = shuffle(FAMILIES[g].filter((_, k) => k !== own).map((f) => shuffle(f)[0]))
+  const pool = shuffle((FAMILIES[g] ?? []).filter((_, k) => k !== own).map((f) => shuffle(f)[0]))
   return shuffle([item.affix!, ...pool.filter((a) => !fits(item, a)).slice(0, 3)])
 }
 
@@ -48,7 +49,7 @@ function BuilderInner() {
   const [params] = useSearchParams()
   const group = (params.get('group') ?? 'noun') as WfGroup
   const [seed, setSeed] = useState(0)
-  const set = useMemo(() => shuffle(WF_ITEMS.filter((w) => w.group === group && w.affix)).slice(0, N).map((item) => ({ item, opts: optionsFor(item) })), [group, seed])
+  const set = useMemo(() => shuffle(WF_ITEMS.filter((w) => w.group === group && w.affix && famOf(group, w.affix) >= 0)).slice(0, N).map((item) => ({ item, opts: optionsFor(item) })), [group, seed])
   const [i, setI] = useState(0)
   const [pick, setPick] = useState<string | null>(null)
   const [score, setScore] = useState(0)
@@ -85,13 +86,13 @@ function BuilderInner() {
         <div className="h-title flex-1 text-xl">Word builder</div>
         <span className="text-sm font-bold">{i + 1}/{set.length} · {score} ✓</span>
       </div>
-      <p className="mt-2 text-sm text-muted" lang="uk">Приєднай правильний {group === 'neg' ? 'префікс' : 'суфікс'} до кореня.</p>
+      <p className="mt-2 text-sm text-muted" lang="uk">Приєднай правильний {group === 'neg' ? 'префікс' : group === 'verb' ? 'префікс або суфікс' : 'суфікс'} до кореня.</p>
 
       <div className="my-auto py-8">
         <div className="flex flex-wrap items-center justify-center gap-2 text-center">
-          {group === 'neg' && <Slot affix={pick} ok={ok} />}
+          {(pick ?? cur.opts[0]).endsWith('-') && <Slot affix={pick} ok={ok} />}
           <div className="h-title rounded-2xl bg-fg px-5 py-3 text-3xl text-bg md:text-4xl">{cur.item.base.toLowerCase()}</div>
-          {group !== 'neg' && <Slot affix={pick} ok={ok} />}
+          {!(pick ?? cur.opts[0]).endsWith('-') && <Slot affix={pick} ok={ok} />}
         </div>
         {pick && (
           <div className="pop mt-6 text-center">

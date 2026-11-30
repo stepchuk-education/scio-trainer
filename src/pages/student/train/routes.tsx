@@ -75,3 +75,23 @@ export function ItemRoute() {
   if (m) return <McqDrill items={[m]} title={`Перегляд · ${id}`} context="drill" strategy={m.type !== 'grammar'} backTo="/content" />
   return <p className="py-10 text-center">Завдання не знайдено. <a className="underline" href="/content">До контенту</a></p>
 }
+
+/** Week 8: personal top-10 — the grammar items she got wrong most often. */
+export function Top10Route() {
+  const set = useFrozen((a) => {
+    const wrong = new Map<string, number>()
+    for (const x of a) if (!x.correct && x.item_id.startsWith('g-')) wrong.set(x.item_id, (wrong.get(x.item_id) ?? 0) + 1)
+    return [...wrong.entries()].sort((p, q) => q[1] - p[1]).map(([id]) => mcqById(id)).filter((m): m is NonNullable<typeof m> => !!m).slice(0, 10)
+  })
+  if (!set) return null
+  return <Gate week={8}><McqDrill items={set} title="My top-10 growth points" context="review" strategy={false} /></Gate>
+}
+
+/** Week 8: a full 53–60 set — 8 gaps from all open weeks in 5 minutes. */
+export function WfExamRoute() {
+  const { profile } = useSession()
+  const acc = useAccess(profile!.id, profile!.role === 'teacher')
+  const set = useFrozen((a) => pickSet(WF_ITEMS.filter((w) => acc.isOpen(w.week)), a, 8))
+  if (!set) return null
+  return <Gate week={8}><WfTrainer items={set} title="53–60 · 8 gaps in 5 minutes" seconds={300} /></Gate>
+}

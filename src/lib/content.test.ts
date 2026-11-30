@@ -16,13 +16,15 @@ describe('word formation content', () => {
       expect(w.base, w.id).toBe(w.base.toUpperCase())
       expect(w.explain.length, w.id).toBeGreaterThan(5)
       if (w.affix) {
-        expect(WF_GROUPS[w.group].affixes, w.id).toContain(w.affix)
+        if (WF_GROUPS[w.group].affixes.length) expect(WF_GROUPS[w.group].affixes, w.id).toContain(w.affix)
         if (w.affix.endsWith('-')) expect(w.answers.some((a) => a.toLowerCase().startsWith(w.affix!.slice(0, -1))), w.id).toBe(true)
         else { const suf = w.affix.slice(1).replace(/^at/, ''); expect(w.answers.some((a) => a.toLowerCase().endsWith(suf) || a.toLowerCase().endsWith(suf + 's')), `${w.id} ${w.affix}`).toBe(true) }
       }
     }
   })
-  it('weekly norms are covered (20 / 25 / 25)', () => {
+  it('weekly norms are covered (20 / 25 / 25 / 20 …)', () => {
+    for (const g of ['verb', 'mixed', 'spelling', 'real'] as const) expect(WF_ITEMS.filter((w) => w.group === g).length, g).toBeGreaterThanOrEqual(25)
+    expect(WF_ITEMS.length).toBeGreaterThanOrEqual(180)
     expect(WF_ITEMS.filter((w) => w.group === 'noun').length).toBeGreaterThanOrEqual(20)
     expect(WF_ITEMS.filter((w) => w.group === 'adj').length).toBeGreaterThanOrEqual(25)
     expect(WF_ITEMS.filter((w) => w.group === 'neg').length).toBeGreaterThanOrEqual(25)

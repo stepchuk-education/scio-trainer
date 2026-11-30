@@ -18,7 +18,7 @@ import GrammarTopic from './pages/student/train/GrammarTopic'
 import Review from './pages/student/train/Review'
 import Builder from './pages/student/train/Builder'
 import Sorter from './pages/student/train/Sorter'
-import { WfRoute, GrammarPracticeRoute, DrillRoute, ReviewRoute, ItemRoute } from './pages/student/train/routes'
+import { WfRoute, GrammarPracticeRoute, DrillRoute, ReviewRoute, ItemRoute, Top10Route, WfExamRoute } from './pages/student/train/routes'
 import ContentEditor from './pages/teacher/ContentEditor'
 import Settings from './pages/Settings'
 import TeacherHome from './pages/teacher/TeacherHome'
@@ -82,6 +82,8 @@ const studentRoutes = (
     <Route path="/train/drill/:type" element={<DrillRoute />} />
     <Route path="/train/review" element={<Review />} />
     <Route path="/train/review/go" element={<ReviewRoute />} />
+    <Route path="/train/top10" element={<Top10Route />} />
+    <Route path="/train/wf-exam" element={<WfExamRoute />} />
   </>
 )
 

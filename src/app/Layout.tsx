@@ -23,7 +23,7 @@ const TEACHER_PAGES = /^\/($|s\/|settings|content)/
 export default function Layout({ role, children }: { role: 'student' | 'teacher'; children: ReactNode }) {
   const nav = role === 'student' ? STUDENT_NAV : TEACHER_NAV
   const loc = useLocation()
-  const focus = loc.pathname === '/study' || loc.pathname.startsWith('/play/') || /^\/train\/(wf|builder|sorter|drill|item|review\/go|grammar\/[^/]+\/practice)/.test(loc.pathname)
+  const focus = loc.pathname === '/study' || loc.pathname.startsWith('/play/') || /^\/train\/(wf-exam|wf|builder|sorter|drill|item|top10|review\/go|grammar\/[^/]+\/practice)/.test(loc.pathname)
 
   return (
     <div className="min-h-screen md:flex">

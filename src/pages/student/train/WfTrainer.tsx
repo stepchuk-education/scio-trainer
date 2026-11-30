@@ -14,7 +14,7 @@ export function checkWf(input: string, item: WfItem): boolean {
 interface Res { item: WfItem; typed: string; correct: boolean }
 
 /** Q53–60 style: type the word formed from the CAPITALS. No penalty, ever. */
-export default function WfTrainer({ items, title, backTo = '/train', context = 'wf' as const }: { items: WfItem[]; title: string; backTo?: string; context?: 'wf' | 'review' }) {
+export default function WfTrainer({ items, title, backTo = '/train', context = 'wf' as const, seconds }: { items: WfItem[]; title: string; backTo?: string; context?: 'wf' | 'review'; seconds?: number }) {
   const { profile } = useSession()
   const sid = profile!.id
   const nav = useNavigate()
@@ -25,8 +25,15 @@ export default function WfTrainer({ items, title, backTo = '/train', context = '
   const input = useRef<HTMLInputElement>(null)
   const t0 = useRef(Date.now())
   const item = items[i]
+  const [left, setLeft] = useState(seconds ?? 0)
+  const timeUp = !!seconds && left <= 0
 
   useEffect(() => { input.current?.focus() }, [i])
+  useEffect(() => {
+    if (!seconds || timeUp || i >= items.length) return
+    const t = setTimeout(() => setLeft((l) => l - 1), 1000)
+    return () => clearTimeout(t)
+  }, [seconds, left, timeUp, i, items.length])
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -40,13 +47,14 @@ export default function WfTrainer({ items, title, backTo = '/train', context = '
 
   if (!items.length) return <div className="py-16 text-center"><div className="h-display text-5xl">All clear<span className="text-orange">.</span></div><Link to={backTo} className="btn btn-primary mt-8">Back</Link></div>
 
-  if (i >= items.length) {
+  if (i >= items.length || timeUp) {
     const c = results.filter((r) => r.correct).length
     const filled = results.filter((r) => r.typed).length
     return (
       <div className="pop mx-auto max-w-2xl py-6">
         <div className="eyebrow">{title}</div>
-        <div className="mt-3 flex items-end gap-4"><div className="h-display text-8xl tabular-nums">{c}/{results.length}</div><div className="pb-3 font-bold">correct<br /><span className="text-sm text-muted">no penalty — like Q53–60</span></div></div>
+        {seconds && <p className="mt-2 font-semibold">{timeUp ? `Time’s up — ${results.length} of ${items.length} answered.` : `Finished with ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')} to spare.`} <Ua>{timeUp ? 'На тесті порожні 53–60 — втрачені безкоштовні бали. Спробуй швидше вписувати здогадку.' : 'Чудовий темп для 53–60.'}</Ua></p>}
+        <div className="mt-3 flex items-end gap-4"><div className="h-display text-8xl tabular-nums">{c}/{seconds ? items.length : results.length}</div><div className="pb-3 font-bold">correct<br /><span className="text-sm text-muted">no penalty — like Q53–60</span></div></div>
         {c === results.length && <div className="mt-6 rounded-3xl bg-matcha p-4 text-lg font-bold text-ink">{c}/{c} in word formation — that’s {c} free points on the test ✓</div>}
         {filled === results.length && c < results.length && <p className="mt-4 font-semibold">Every gap filled — exactly right for 53–60. <Ua>Порожніх не залишила ✓</Ua></p>}
         {results.some((r) => !r.correct) && (
@@ -76,7 +84,7 @@ export default function WfTrainer({ items, title, backTo = '/train', context = '
           <div className="truncate text-sm font-bold">{title}</div>
           <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-grey-200 dark:bg-ink-800"><div className="h-full bg-orange transition-all" style={{ width: `${(i / items.length) * 100}%` }} /></div>
         </div>
-        <span className="text-sm font-bold tabular-nums">{i + 1}/{items.length}</span>
+        <span className="text-sm font-bold tabular-nums">{seconds ? <span className={left <= 30 ? 'text-orange-700' : ''}>{Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')} · </span> : null}{i + 1}/{items.length}</span>
       </div>
 
       <form onSubmit={submit} className="my-auto flex flex-col gap-6 py-8">

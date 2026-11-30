@@ -1,4 +1,5 @@
 import type { McqItem } from '../lib/items'
+import { GRAMMAR_2 } from './grammar2'
 
 /** Grammar topics. Rule = short, example-first; items are original Scio-format MCQs. */
 export interface GrammarTopic {
@@ -86,6 +87,7 @@ export const GRAMMAR: GrammarTopic[] = [
     ],
     items: qs('time-words', 1, TIME_WORDS),
   },
+  ...GRAMMAR_2,
 ]
 
 export const grammarById = (id: string) => GRAMMAR.find((g) => g.id === id)
