@@ -39,6 +39,9 @@ export default function App() {
           <Route path="/" element={<TeacherHome />} />
           <Route path="/s/:id" element={<StudentDetail />} />
           <Route path="/settings" element={<Settings />} />
+          {/* preview of the student side: same screens, nothing is saved */}
+          <Route path="/today" element={<Today />} />
+          {studentRoutes}
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </Layout>
@@ -49,29 +52,35 @@ export default function App() {
     <Layout role="student">
       <Routes>
         <Route path="/" element={<Today />} />
-        <Route path="/words" element={<Words />} />
-        <Route path="/study" element={<Study />} />
-        <Route path="/play" element={<Play />} />
-        <Route path="/play/match" element={<MatchGame />} />
-        <Route path="/play/speed" element={<SpeedRound />} />
-        <Route path="/play/type" element={<TypeIt />} />
-        <Route path="/add" element={<AddWord />} />
-        <Route path="/rules" element={<Rules />} />
-        <Route path="/train" element={<Train />} />
-        <Route path="/train/wf" element={<WfRoute />} />
-        <Route path="/train/builder" element={<Builder />} />
-        <Route path="/train/sorter" element={<Sorter />} />
-        <Route path="/train/grammar/:id" element={<GrammarTopic />} />
-        <Route path="/train/grammar/:id/practice" element={<GrammarPracticeRoute />} />
-        <Route path="/train/drill/:type" element={<DrillRoute />} />
-        <Route path="/train/review" element={<Review />} />
-        <Route path="/train/review/go" element={<ReviewRoute />} />
+        {studentRoutes}
         <Route path="/settings" element={<Settings />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </Layout>
   )
 }
+
+const studentRoutes = (
+  <>
+    <Route path="/words" element={<Words />} />
+    <Route path="/study" element={<Study />} />
+    <Route path="/play" element={<Play />} />
+    <Route path="/play/match" element={<MatchGame />} />
+    <Route path="/play/speed" element={<SpeedRound />} />
+    <Route path="/play/type" element={<TypeIt />} />
+    <Route path="/add" element={<AddWord />} />
+    <Route path="/rules" element={<Rules />} />
+    <Route path="/train" element={<Train />} />
+    <Route path="/train/wf" element={<WfRoute />} />
+    <Route path="/train/builder" element={<Builder />} />
+    <Route path="/train/sorter" element={<Sorter />} />
+    <Route path="/train/grammar/:id" element={<GrammarTopic />} />
+    <Route path="/train/grammar/:id/practice" element={<GrammarPracticeRoute />} />
+    <Route path="/train/drill/:type" element={<DrillRoute />} />
+    <Route path="/train/review" element={<Review />} />
+    <Route path="/train/review/go" element={<ReviewRoute />} />
+  </>
+)
 
 function Splash() {
   return (

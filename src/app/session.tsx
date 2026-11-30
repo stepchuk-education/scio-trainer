@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from '../lib/supabase'
-import { startSync } from '../lib/sync'
+import { startSync, setReadOnly } from '../lib/sync'
 import type { Profile, Role } from '../lib/types'
 
 interface Ctx {
@@ -72,6 +72,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, [session])
 
   useEffect(() => {
+    setReadOnly(profile?.role === 'teacher')
     if (profile?.role === 'student') startSync(profile.id)
   }, [profile?.id, profile?.role])
 

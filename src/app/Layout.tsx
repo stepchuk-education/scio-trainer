@@ -3,17 +3,21 @@ import { NavLink, useLocation } from 'react-router-dom'
 import { useSyncState } from '../lib/hooks'
 import { useSession } from './session'
 
-const STUDENT_NAV = [
+const STUDENT_NAV: Array<{ to: string; label: string; icon: string; short?: string }> = [
   { to: '/', label: 'Today', icon: '◐' },
   { to: '/words', label: 'Words', icon: '▤' },
   { to: '/train', label: 'Train', icon: '◆' },
   { to: '/play', label: 'Play', icon: '▶' },
   { to: '/add', label: 'Add', icon: '+' },
 ]
-const TEACHER_NAV = [
+const TEACHER_NAV: Array<{ to: string; label: string; icon: string; short?: string }> = [
   { to: '/', label: 'Учні', icon: '◐' },
-  { to: '/settings', label: 'Налаштування', icon: '⚙' },
+  { to: '/train', label: 'Тренажери', icon: '◆' },
+  { to: '/words', label: 'Слова', icon: '▤' },
+  { to: '/play', label: 'Ігри', icon: '▶' },
+  { to: '/settings', label: 'Налаштування', short: 'Опції', icon: '⚙' },
 ]
+const TEACHER_PAGES = /^\/($|s\/|settings)/
 
 export default function Layout({ role, children }: { role: 'student' | 'teacher'; children: ReactNode }) {
   const nav = role === 'student' ? STUDENT_NAV : TEACHER_NAV
@@ -54,7 +58,15 @@ export default function Layout({ role, children }: { role: 'student' | 'teacher'
         </div>
       )}
 
-      <main className={`mx-auto w-full max-w-6xl flex-1 px-5 md:px-10 ${focus ? 'pt-4 pb-6 md:py-8' : 'pt-4 pb-28 md:py-10'}`}>{children}</main>
+      <main className={`mx-auto w-full max-w-6xl flex-1 px-5 md:px-10 ${focus ? 'pt-4 pb-6 md:py-8' : 'pt-4 pb-28 md:py-10'}`}>
+        {role === 'teacher' && !TEACHER_PAGES.test(loc.pathname) && (
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-matcha-100 px-4 py-2 text-sm font-semibold text-ink">
+            <span>👁 Перегляд як учень: усе працює, але відповіді не зберігаються.</span>
+            <span className="flex gap-3"><NavLink to="/today" className="underline">Екран «Today»</NavLink><NavLink to="/" className="underline">← Кабінет</NavLink></span>
+          </div>
+        )}
+        {children}
+      </main>
 
       {/* mobile tab bar */}
       {!focus && (
@@ -65,7 +77,7 @@ export default function Layout({ role, children }: { role: 'student' | 'teacher'
                 className={({ isActive }) => `flex flex-1 flex-col items-center gap-0.5 py-2.5 text-[11px] font-bold ${isActive ? 'text-fg' : 'text-muted'}`}>
                 {({ isActive }) => (<>
                   <span className={`grid h-8 w-12 place-items-center rounded-full text-lg ${isActive ? (n.to === '/add' ? 'bg-orange text-ink' : 'bg-fg text-bg') : n.to === '/add' ? 'bg-orange-100 text-orange-700' : ''}`}>{n.icon}</span>
-                  {n.label}
+                  {n.short ?? n.label}
                 </>)}
               </NavLink>
             ))}

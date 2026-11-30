@@ -113,7 +113,7 @@ export default function Train() {
 function Section({ title, ua, children }: { title: string; ua: string; children: React.ReactNode }) {
   return (
     <section className="mb-10">
-      <div className="mb-4 flex items-baseline gap-3 border-b border-line pb-2"><h2 className="h-title text-2xl">{title}</h2><span className="text-sm text-muted" lang="uk">{ua}</span></div>
+      <div className="mb-4 flex flex-col gap-0.5 border-b border-line pb-2 md:flex-row md:items-baseline md:gap-3"><h2 className="h-title text-2xl">{title}</h2><span className="text-sm text-muted" lang="uk">{ua}</span></div>
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">{children}</div>
     </section>
   )
