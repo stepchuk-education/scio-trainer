@@ -1,0 +1,184 @@
+import { Link } from 'react-router-dom'
+import { useSession } from '../../app/session'
+import { useAllWords, useGames, useLocalWeekStatus, useLogs, useProgressMap, useSettings, useToday } from '../../lib/hooks'
+import { currentWeek, getWeeks, nextExam, programProgress, weekTitle, type Week } from '../../lib/program'
+import { fmtEn, daysBetween } from '../../lib/dates'
+import { wordStats, paceInfo, streakOf, newWordsOn, reviewsOn } from '../../lib/stats'
+import { buildQueue } from '../../lib/queue'
+import { PACKS } from '../../lib/words'
+import { Card, Ua, Bar, Pill } from '../../ui/kit'
+
+export default function Today() {
+  const { profile } = useSession()
+  const sid = profile!.id
+  const today = useToday()
+  const settings = useSettings(sid)
+  const words = useAllWords(sid)
+  const map = useProgressMap(sid)
+  const logs = useLogs(sid)
+  const games = useGames(sid)
+  const weekStatus = useLocalWeekStatus(sid)
+
+  const weeks = getWeeks(settings.attempt2)
+  const week = currentWeek(today, settings.attempt2)
+  const upcoming = week ?? weeks.find((w) => w.start > today) ?? null
+  const exam = nextExam(today, settings.attempt1, settings.attempt2)
+  const stats = wordStats(words, map, today)
+  const { pace, goal } = paceInfo(stats, today)
+  const newToday = newWordsOn(logs, today)
+  const queue = buildQueue({ set: 'today', words, map, today, weekN: week?.n ?? null, newLeftToday: goal - newToday })
+  const reviewsDue = queue.filter((q) => q.kind !== 'new').length
+  const newLeft = queue.filter((q) => q.kind === 'new').length
+  const streak = streakOf(logs, games, today)
+  const progress = programProgress(today, settings.attempt2)
+  const goalDone = newToday >= goal && reviewsDue === 0
+  const comment = upcoming ? weekStatus.find((w) => w.week_n === upcoming.n)?.comment : undefined
+  const gamesToday = games.filter((g) => g.day === today).length
+
+  return (
+    <div className="flex flex-col gap-6">
+      {/* hero */}
+      <section className="grid gap-6 md:grid-cols-[1.4fr_1fr] md:items-end">
+        <div>
+          <div className="eyebrow mb-3">{fmtEn(today)} · {upcoming ? (week ? weekTitle(upcoming, 'en') : `Starts ${fmtEn(upcoming.start)}`) : 'Program'}</div>
+          <h1 className="h-display text-5xl md:text-7xl">Hi, {profile!.name}<span className="text-orange">.</span></h1>
+          <p className="mt-3 max-w-lg text-lg font-semibold">{greeting(streak, goalDone)}</p>
+        </div>
+        <div className="grid grid-cols-3 gap-3">
+          <Card tone="ink" className="col-span-3 flex items-end justify-between md:col-span-3">
+            {exam ? (
+              <>
+                <div>
+                  <div className="h-display text-6xl tabular-nums">{exam.days}</div>
+                  <div className="mt-1 text-xs font-bold uppercase tracking-wider">days to attempt {exam.n}</div>
+                  <div className="text-xs opacity-70" lang="uk">до спроби {exam.n} · {fmtEn(exam.date)}</div>
+                </div>
+                <div className="text-right text-xs font-semibold opacity-80">Best result counts.<br /><span lang="uk">Зараховується кращий.</span></div>
+              </>
+            ) : <div className="h-title text-2xl">Both attempts done. Proud of you.</div>}
+          </Card>
+          <Card className="text-center"><div className="h-display text-3xl">{streak}</div><div className="text-[11px] font-bold uppercase">day streak</div></Card>
+          <Card className="text-center"><div className="h-display text-3xl">{stats.known + stats.learned}</div><div className="text-[11px] font-bold uppercase">words done</div></Card>
+          <Card className="text-center"><div className="h-display text-3xl">{Math.round(progress * 100)}%</div><div className="text-[11px] font-bold uppercase">program</div></Card>
+        </div>
+      </section>
+
+      <div className="rule" />
+
+      {/* today's plan */}
+      <section className="grid gap-4 md:grid-cols-3">
+        <Card tone={goalDone ? 'matcha' : 'orange'} className="flex flex-col justify-between gap-5 md:col-span-2">
+          <div>
+            <div className="text-xs font-bold uppercase tracking-wider">Today · words</div>
+            {goalDone ? (
+              <>
+                <div className="h-display mt-2 text-4xl">Done for today ✓</div>
+                <p className="mt-2 font-semibold">{newToday} new words · all reviews done. Small win — it adds up.</p>
+                <p className="text-sm opacity-80" lang="uk">Хочеш ще? Можна взяти наступні слова з набору або зіграти.</p>
+              </>
+            ) : (
+              <>
+                <div className="h-display mt-2 text-4xl">
+                  {reviewsDue > 0 && <>{reviewsDue} to review</>}
+                  {reviewsDue > 0 && newLeft > 0 && <> · </>}
+                  {newLeft > 0 && <>{newLeft} new</>}
+                  {reviewsDue === 0 && newLeft === 0 && <>All caught up</>}
+                </div>
+                <p className="mt-2 font-semibold">Goal: {goal} new words a day · {newToday}/{goal} today</p>
+                <p className="text-sm opacity-80" lang="uk">≈ {pace ? pace.toFixed(1) : '—'} слова на день до 29.01, щоб пройти всі {stats.total}</p>
+              </>
+            )}
+          </div>
+          <div className="flex flex-wrap gap-3">
+            {queue.length > 0 && <Link to="/study?set=today" className="btn btn-dark">Start cards →</Link>}
+            {goalDone && <Link to="/words" className="btn btn-dark">More words</Link>}
+            <Link to="/play" className="btn btn-ghost border-ink text-ink">Quick game</Link>
+          </div>
+        </Card>
+
+        <Card className="flex flex-col gap-3">
+          <div className="text-xs font-bold uppercase tracking-wider text-muted">Words progress</div>
+          <Bar parts={[
+            { value: stats.known, color: 'var(--color-ink-700)', label: 'Knew it' },
+            { value: stats.learned, color: 'var(--color-orange)', label: 'Learned' },
+            { value: stats.notYet, color: 'var(--color-matcha)', label: 'Not yet' },
+            { value: stats.fresh, color: 'transparent', label: 'New' },
+          ]} />
+          <ul className="grid grid-cols-2 gap-y-1 text-sm font-semibold">
+            <li><Dot c="var(--color-ink-700)" />Knew it · {stats.known}</li>
+            <li><Dot c="var(--color-orange)" />Learned · {stats.learned}</li>
+            <li><Dot c="var(--color-matcha)" />Not yet · {stats.notYet}</li>
+            <li><Dot c="var(--color-grey-300)" />New · {stats.fresh}</li>
+          </ul>
+          <div className="mt-auto flex gap-2 text-sm">
+            <Link to="/add" className="btn btn-ghost flex-1 !min-h-10">+ Add a word</Link>
+          </div>
+          {gamesToday > 0 && <div className="text-xs font-bold text-muted">{gamesToday} game{gamesToday > 1 ? 's' : ''} played today</div>}
+        </Card>
+      </section>
+
+      {upcoming && <WeekCard w={upcoming} isCurrent={!!week} today={today} comment={comment} />}
+    </div>
+  )
+}
+
+function WeekCard({ w, isCurrent, today, comment }: { w: Week; isCurrent: boolean; today: string; comment?: string }) {
+  const pack = w.homework.pack ? PACKS.find((p) => p.pack === w.homework.pack) : null
+  const daysLeft = daysBetween(today, w.end)
+  const hw = w.homework
+  return (
+    <section className="grid gap-4 md:grid-cols-[1fr_1fr]">
+      <Card>
+        <div className="flex items-baseline justify-between">
+          <div className="text-xs font-bold uppercase tracking-wider text-muted">{isCurrent ? 'This week' : 'Coming up'} · {fmtEn(w.start)}–{fmtEn(w.end)}</div>
+          {isCurrent && <Pill>{daysLeft + 1} day{daysLeft ? 's' : ''} left</Pill>}
+        </div>
+        <h2 className="h-title mt-2 text-3xl">{weekTitle(w, 'en')}</h2>
+        <dl className="mt-4 divide-y divide-line">
+          <Row k="Grammar" en={w.grammar.en} />
+          <Row k="Word building" en={w.wordBuilding.en} />
+          <Row k="English skill" en={w.engSkill.en} />
+          <Row k="GAP skill" en={w.gapSkill.en} />
+        </dl>
+        {comment && (
+          <div className="mt-4 rounded-2xl bg-orange-100 p-3 text-ink">
+            <div className="text-[11px] font-bold uppercase tracking-wider text-orange-700">From Anastasia</div>
+            <p className="hand text-2xl leading-tight">{comment}</p>
+          </div>
+        )}
+      </Card>
+      <Card tone="line" className="flex flex-col gap-4">
+        <div className="text-xs font-bold uppercase tracking-wider text-muted">Weekly plan</div>
+        <ul className="grid grid-cols-2 gap-3">
+          {pack && <Norm n={pack.words.length} en={`words · pack ${pack.pack}`} ua={pack.title} />}
+          {hw.listening > 0 && <Norm n={hw.listening} en="listenings" ua="аудіювання" />}
+          {hw.reading > 0 && <Norm n={hw.reading} en="reading texts" ua="тексти для читання" />}
+          {hw.gapTexts > 0 && <Norm n={hw.gapTexts} en="gap texts" ua="тексти з пропусками" />}
+          {hw.wordBuilding > 0 && <Norm n={hw.wordBuilding} en="word-building" ua="вправи на словотвір" />}
+        </ul>
+        {hw.note && <p className="font-semibold">{hw.note.en} <Ua className="text-sm">· {hw.note.ua}</Ua></p>}
+        <div className="rounded-2xl bg-matcha-100 p-3 text-sm font-semibold text-ink">
+          ✦ Checkpoint: {w.checkpoint.en}
+        </div>
+        <p className="text-xs"><Ua>Тренажери словотвору, граматики й типів завдань з'являться тут з наступним оновленням. Поки що ці вправи — за матеріалами Анастасії.</Ua></p>
+      </Card>
+    </section>
+  )
+}
+
+const Row = ({ k, en }: { k: string; en: string }) => (
+  <div className="grid grid-cols-[7.5rem_1fr] gap-3 py-2.5 text-sm">
+    <dt className="font-bold">{k}</dt><dd className="font-semibold text-muted">{en}</dd>
+  </div>
+)
+const Norm = ({ n, en, ua }: { n: number; en: string; ua: string }) => (
+  <li><div className="h-display text-3xl">{n}</div><div className="text-sm font-bold">{en}</div><div className="text-xs text-muted" lang="uk">{ua}</div></li>
+)
+const Dot = ({ c }: { c: string }) => <span className="mr-1.5 inline-block h-2 w-2 rounded-full border border-line align-middle" style={{ background: c }} />
+
+function greeting(streak: number, done: boolean) {
+  if (done) return 'Today’s goal is done. Everything else is a bonus.'
+  if (streak >= 7) return `${streak} days in a row. That’s a habit now.`
+  if (streak >= 2) return `${streak} days in a row — keep the rhythm, not the pressure.`
+  return 'A few minutes today is enough to move forward.'
+}

@@ -1,0 +1,1514 @@
+[
+ {
+  "pack": 1,
+  "title": "Word building",
+  "why": "Q53–60: no penalty — free points",
+  "weekLabel": "1–7 Dec",
+  "week": 1,
+  "words": [
+   {
+    "id": "p1-01",
+    "en": "threaten → threatening",
+    "ua": "загрозливий",
+    "seen": true
+   },
+   {
+    "id": "p1-02",
+    "en": "fulfil → fulfilment",
+    "ua": "виконання; задоволення",
+    "seen": true
+   },
+   {
+    "id": "p1-03",
+    "en": "unique → uniqueness",
+    "ua": "унікальність",
+    "seen": true
+   },
+   {
+    "id": "p1-04",
+    "en": "observe → observation",
+    "ua": "спостереження",
+    "seen": true
+   },
+   {
+    "id": "p1-05",
+    "en": "flaw → flawless",
+    "ua": "бездоганний",
+    "seen": true
+   },
+   {
+    "id": "p1-06",
+    "en": "bold → boldness",
+    "ua": "сміливість",
+    "seen": true
+   },
+   {
+    "id": "p1-07",
+    "en": "cipher → decipher",
+    "ua": "розшифрувати",
+    "seen": true
+   },
+   {
+    "id": "p1-08",
+    "en": "relieve → relief",
+    "ua": "полегшення",
+    "seen": true
+   },
+   {
+    "id": "p1-09",
+    "en": "theory → theoretical",
+    "ua": "теоретичний",
+    "seen": true
+   },
+   {
+    "id": "p1-10",
+    "en": "permit → permission",
+    "ua": "дозвіл",
+    "seen": true
+   },
+   {
+    "id": "p1-11",
+    "en": "ease → uneasy",
+    "ua": "неспокійний, тривожний",
+    "seen": true
+   },
+   {
+    "id": "p1-12",
+    "en": "consequent → consequently",
+    "ua": "отже, внаслідок",
+    "seen": true
+   },
+   {
+    "id": "p1-13",
+    "en": "diverse → diversity",
+    "ua": "різноманітність",
+    "seen": true
+   },
+   {
+    "id": "p1-14",
+    "en": "sharp → sharpen",
+    "ua": "загострювати, точити",
+    "seen": true
+   },
+   {
+    "id": "p1-15",
+    "en": "distinct → distinction",
+    "ua": "відмінність",
+    "seen": true
+   },
+   {
+    "id": "p1-16",
+    "en": "loose → loosen",
+    "ua": "послаблювати",
+    "seen": true
+   },
+   {
+    "id": "p1-17",
+    "en": "satisfied → dissatisfied",
+    "ua": "незадоволений",
+    "seen": true
+   },
+   {
+    "id": "p1-18",
+    "en": "resemble → resemblance",
+    "ua": "схожість",
+    "seen": true
+   },
+   {
+    "id": "p1-19",
+    "en": "defy → defiance",
+    "ua": "непокора, виклик",
+    "seen": true
+   },
+   {
+    "id": "p1-20",
+    "en": "effort → effortless",
+    "ua": "легкий, без зусиль",
+    "seen": true
+   },
+   {
+    "id": "p1-21",
+    "en": "assess → assessment",
+    "ua": "оцінювання",
+    "seen": true
+   },
+   {
+    "id": "p1-22",
+    "en": "versatile → versatility",
+    "ua": "універсальність",
+    "seen": true
+   },
+   {
+    "id": "p1-23",
+    "en": "negotiate → negotiation",
+    "ua": "переговори",
+    "seen": true
+   },
+   {
+    "id": "p1-24",
+    "en": "anxiety → anxious",
+    "ua": "тривожний",
+    "seen": true
+   },
+   {
+    "id": "p1-25",
+    "en": "excess → excessive",
+    "ua": "надмірний",
+    "seen": true
+   },
+   {
+    "id": "p1-26",
+    "en": "rely → reliable",
+    "ua": "надійний",
+    "seen": true
+   },
+   {
+    "id": "p1-27",
+    "en": "emit → emission",
+    "ua": "викид",
+    "seen": true
+   },
+   {
+    "id": "p1-28",
+    "en": "broad → broaden",
+    "ua": "розширювати",
+    "seen": true
+   },
+   {
+    "id": "p1-29",
+    "en": "persuade → persuasive",
+    "ua": "переконливий",
+    "seen": true
+   },
+   {
+    "id": "p1-30",
+    "en": "tolerate → intolerant",
+    "ua": "нетерпимий",
+    "seen": true
+   }
+  ]
+ },
+ {
+  "pack": 2,
+  "title": "Linkers & phrases",
+  "why": "Gaps 28–52: grammar hiding in vocabulary",
+  "weekLabel": "8–14 Dec",
+  "week": 2,
+  "words": [
+   {
+    "id": "p2-01",
+    "en": "although / even though",
+    "ua": "хоча (+ речення)",
+    "seen": true
+   },
+   {
+    "id": "p2-02",
+    "en": "despite / in spite of",
+    "ua": "незважаючи на (+ іменник/-ing)",
+    "seen": true
+   },
+   {
+    "id": "p2-03",
+    "en": "whereas",
+    "ua": "тоді як",
+    "seen": true
+   },
+   {
+    "id": "p2-04",
+    "en": "provided that",
+    "ua": "за умови, що",
+    "seen": true
+   },
+   {
+    "id": "p2-05",
+    "en": "regardless of",
+    "ua": "незалежно від",
+    "seen": true
+   },
+   {
+    "id": "p2-06",
+    "en": "due to / owing to",
+    "ua": "через (+ іменник)",
+    "seen": true
+   },
+   {
+    "id": "p2-07",
+    "en": "so that",
+    "ua": "щоб (+ речення)",
+    "seen": true
+   },
+   {
+    "id": "p2-08",
+    "en": "in order to",
+    "ua": "для того, щоб (+ дієслово)",
+    "seen": true
+   },
+   {
+    "id": "p2-09",
+    "en": "in accordance with",
+    "ua": "відповідно до",
+    "seen": true
+   },
+   {
+    "id": "p2-10",
+    "en": "in line with",
+    "ua": "згідно з",
+    "seen": true
+   },
+   {
+    "id": "p2-11",
+    "en": "as to",
+    "ua": "щодо",
+    "seen": true
+   },
+   {
+    "id": "p2-12",
+    "en": "accordingly",
+    "ua": "відповідно",
+    "seen": true
+   },
+   {
+    "id": "p2-13",
+    "en": "nevertheless",
+    "ua": "проте, тим не менш",
+    "seen": true
+   },
+   {
+    "id": "p2-14",
+    "en": "by comparison",
+    "ua": "для порівняння",
+    "seen": true
+   },
+   {
+    "id": "p2-15",
+    "en": "thanks to",
+    "ua": "завдяки",
+    "seen": true
+   },
+   {
+    "id": "p2-16",
+    "en": "unless",
+    "ua": "якщо не",
+    "seen": true
+   },
+   {
+    "id": "p2-17",
+    "en": "the latter",
+    "ua": "останній (з двох)",
+    "seen": true
+   },
+   {
+    "id": "p2-18",
+    "en": "seldom",
+    "ua": "рідко",
+    "seen": true
+   },
+   {
+    "id": "p2-19",
+    "en": "merely",
+    "ua": "лише, просто",
+    "seen": true
+   },
+   {
+    "id": "p2-20",
+    "en": "on course to",
+    "ua": "на шляху до, має всі шанси",
+    "seen": true
+   },
+   {
+    "id": "p2-21",
+    "en": "on the point of (-ing)",
+    "ua": "от-от, ось-ось",
+    "seen": true
+   },
+   {
+    "id": "p2-22",
+    "en": "take its toll",
+    "ua": "даватися взнаки",
+    "seen": true
+   },
+   {
+    "id": "p2-23",
+    "en": "make history",
+    "ua": "увійти в історію",
+    "seen": true
+   },
+   {
+    "id": "p2-24",
+    "en": "on display",
+    "ua": "виставлений, на показ",
+    "seen": true
+   },
+   {
+    "id": "p2-25",
+    "en": "prone to",
+    "ua": "схильний до",
+    "seen": true
+   },
+   {
+    "id": "p2-26",
+    "en": "be used to (-ing)",
+    "ua": "бути звиклим до",
+    "seen": true
+   },
+   {
+    "id": "p2-27",
+    "en": "have sth done",
+    "ua": "доручити щось зробити (have it repaired)",
+    "seen": true
+   },
+   {
+    "id": "p2-28",
+    "en": "have to do with",
+    "ua": "бути пов’язаним з",
+    "seen": true
+   },
+   {
+    "id": "p2-29",
+    "en": "keep in mind",
+    "ua": "пам’ятати, враховувати",
+    "seen": false
+   },
+   {
+    "id": "p2-30",
+    "en": "as well as",
+    "ua": "а також",
+    "seen": true
+   }
+  ]
+ },
+ {
+  "pack": 3,
+  "title": "People & attitudes",
+  "why": "GAP 6–9: synonyms, antonyms, analogies",
+  "weekLabel": "15–21 Dec",
+  "week": 3,
+  "words": [
+   {
+    "id": "p3-01",
+    "en": "reluctantly",
+    "ua": "неохоче",
+    "seen": true
+   },
+   {
+    "id": "p3-02",
+    "en": "eagerly",
+    "ua": "охоче, з нетерпінням",
+    "seen": true
+   },
+   {
+    "id": "p3-03",
+    "en": "cautious",
+    "ua": "обережний",
+    "seen": true
+   },
+   {
+    "id": "p3-04",
+    "en": "hesitant",
+    "ua": "нерішучий",
+    "seen": true
+   },
+   {
+    "id": "p3-05",
+    "en": "unconcerned",
+    "ua": "байдужий, безтурботний",
+    "seen": true
+   },
+   {
+    "id": "p3-06",
+    "en": "courageous",
+    "ua": "сміливий",
+    "seen": true
+   },
+   {
+    "id": "p3-07",
+    "en": "genuine",
+    "ua": "щирий, справжній",
+    "seen": true
+   },
+   {
+    "id": "p3-08",
+    "en": "humility",
+    "ua": "скромність, смирення",
+    "seen": true
+   },
+   {
+    "id": "p3-09",
+    "en": "modesty",
+    "ua": "скромність",
+    "seen": true
+   },
+   {
+    "id": "p3-10",
+    "en": "arrogance",
+    "ua": "зарозумілість",
+    "seen": true
+   },
+   {
+    "id": "p3-11",
+    "en": "sincerity",
+    "ua": "щирість",
+    "seen": true
+   },
+   {
+    "id": "p3-12",
+    "en": "courtesy",
+    "ua": "ввічливість",
+    "seen": true
+   },
+   {
+    "id": "p3-13",
+    "en": "considerate",
+    "ua": "уважний до інших",
+    "seen": true
+   },
+   {
+    "id": "p3-14",
+    "en": "compassionate",
+    "ua": "співчутливий",
+    "seen": true
+   },
+   {
+    "id": "p3-15",
+    "en": "vengeful",
+    "ua": "мстивий",
+    "seen": true
+   },
+   {
+    "id": "p3-16",
+    "en": "devious",
+    "ua": "підступний",
+    "seen": true
+   },
+   {
+    "id": "p3-17",
+    "en": "gracious",
+    "ua": "люб’язний, шляхетний",
+    "seen": true
+   },
+   {
+    "id": "p3-18",
+    "en": "surly",
+    "ua": "похмурий, грубуватий",
+    "seen": true
+   },
+   {
+    "id": "p3-19",
+    "en": "negligent",
+    "ua": "недбалий",
+    "seen": true
+   },
+   {
+    "id": "p3-20",
+    "en": "adamant",
+    "ua": "непохитний",
+    "seen": true
+   },
+   {
+    "id": "p3-21",
+    "en": "sanguine",
+    "ua": "оптимістичний",
+    "seen": true
+   },
+   {
+    "id": "p3-22",
+    "en": "receptive",
+    "ua": "сприйнятливий",
+    "seen": true
+   },
+   {
+    "id": "p3-23",
+    "en": "truthful",
+    "ua": "правдивий",
+    "seen": true
+   },
+   {
+    "id": "p3-24",
+    "en": "cunning",
+    "ua": "хитрий",
+    "seen": true
+   },
+   {
+    "id": "p3-25",
+    "en": "pretentious",
+    "ua": "пихатий, претензійний",
+    "seen": true
+   },
+   {
+    "id": "p3-26",
+    "en": "unwavering",
+    "ua": "непохитний, стійкий",
+    "seen": true
+   },
+   {
+    "id": "p3-27",
+    "en": "charismatic",
+    "ua": "харизматичний",
+    "seen": true
+   },
+   {
+    "id": "p3-28",
+    "en": "perturbed",
+    "ua": "стурбований",
+    "seen": true
+   },
+   {
+    "id": "p3-29",
+    "en": "self-reliant",
+    "ua": "самостійний",
+    "seen": true
+   },
+   {
+    "id": "p3-30",
+    "en": "voracious",
+    "ua": "ненаситний",
+    "seen": true
+   }
+  ]
+ },
+ {
+  "pack": 4,
+  "title": "Power verbs",
+  "why": "The verbs Scio loves in gap texts",
+  "weekLabel": "22–28 Dec",
+  "week": 4,
+  "words": [
+   {
+    "id": "p4-01",
+    "en": "alleviate",
+    "ua": "полегшувати (біль, стрес)",
+    "seen": true
+   },
+   {
+    "id": "p4-02",
+    "en": "exacerbate",
+    "ua": "загострювати, погіршувати",
+    "seen": true
+   },
+   {
+    "id": "p4-03",
+    "en": "deteriorate",
+    "ua": "погіршуватися",
+    "seen": true
+   },
+   {
+    "id": "p4-04",
+    "en": "eradicate",
+    "ua": "викорінювати",
+    "seen": true
+   },
+   {
+    "id": "p4-05",
+    "en": "curb",
+    "ua": "стримувати, обмежувати",
+    "seen": true
+   },
+   {
+    "id": "p4-06",
+    "en": "devise",
+    "ua": "розробити, вигадати",
+    "seen": true
+   },
+   {
+    "id": "p4-07",
+    "en": "deceive",
+    "ua": "обманювати",
+    "seen": true
+   },
+   {
+    "id": "p4-08",
+    "en": "attribute (to)",
+    "ua": "пояснювати чимось, приписувати",
+    "seen": true
+   },
+   {
+    "id": "p4-09",
+    "en": "entail",
+    "ua": "тягти за собою",
+    "seen": true
+   },
+   {
+    "id": "p4-10",
+    "en": "endure",
+    "ua": "витримувати, терпіти",
+    "seen": true
+   },
+   {
+    "id": "p4-11",
+    "en": "induce",
+    "ua": "викликати, спонукати",
+    "seen": true
+   },
+   {
+    "id": "p4-12",
+    "en": "undermine",
+    "ua": "підривати",
+    "seen": true
+   },
+   {
+    "id": "p4-13",
+    "en": "perpetuate",
+    "ua": "увічнювати, підтримувати",
+    "seen": true
+   },
+   {
+    "id": "p4-14",
+    "en": "succumb",
+    "ua": "піддатися, не встояти",
+    "seen": true
+   },
+   {
+    "id": "p4-15",
+    "en": "deviate",
+    "ua": "відхилятися",
+    "seen": true
+   },
+   {
+    "id": "p4-16",
+    "en": "restrict",
+    "ua": "обмежувати",
+    "seen": true
+   },
+   {
+    "id": "p4-17",
+    "en": "enhance",
+    "ua": "посилювати, покращувати",
+    "seen": true
+   },
+   {
+    "id": "p4-18",
+    "en": "withstand",
+    "ua": "витримувати (тиск, удар)",
+    "seen": true
+   },
+   {
+    "id": "p4-19",
+    "en": "dismantle",
+    "ua": "розбирати на частини",
+    "seen": true
+   },
+   {
+    "id": "p4-20",
+    "en": "abandon",
+    "ua": "покидати, відмовлятися",
+    "seen": true
+   },
+   {
+    "id": "p4-21",
+    "en": "embark (on)",
+    "ua": "розпочинати (щось велике)",
+    "seen": true
+   },
+   {
+    "id": "p4-22",
+    "en": "assuage",
+    "ua": "вгамовувати, заспокоювати",
+    "seen": true
+   },
+   {
+    "id": "p4-23",
+    "en": "infer",
+    "ua": "робити висновок",
+    "seen": true
+   },
+   {
+    "id": "p4-24",
+    "en": "imply",
+    "ua": "натякати, мати на увазі",
+    "seen": true
+   },
+   {
+    "id": "p4-25",
+    "en": "foster",
+    "ua": "сприяти, розвивати",
+    "seen": true
+   },
+   {
+    "id": "p4-26",
+    "en": "suppress",
+    "ua": "придушувати",
+    "seen": true
+   },
+   {
+    "id": "p4-27",
+    "en": "thrive",
+    "ua": "процвітати",
+    "seen": true
+   },
+   {
+    "id": "p4-28",
+    "en": "perish",
+    "ua": "гинути",
+    "seen": true
+   },
+   {
+    "id": "p4-29",
+    "en": "hinder",
+    "ua": "заважати, гальмувати",
+    "seen": true
+   },
+   {
+    "id": "p4-30",
+    "en": "accumulate",
+    "ua": "накопичувати(ся)",
+    "seen": true
+   }
+  ]
+ },
+ {
+  "pack": 5,
+  "title": "Phrasal verbs",
+  "why": "Q44–52: short, fast, worth it",
+  "weekLabel": "29 Dec–4 Jan",
+  "week": 5,
+  "words": [
+   {
+    "id": "p5-01",
+    "en": "pass out",
+    "ua": "знепритомніти",
+    "seen": true
+   },
+   {
+    "id": "p5-02",
+    "en": "take apart",
+    "ua": "розібрати",
+    "seen": true
+   },
+   {
+    "id": "p5-03",
+    "en": "back up",
+    "ua": "підтримати; підтвердити",
+    "seen": true
+   },
+   {
+    "id": "p5-04",
+    "en": "hit it off",
+    "ua": "одразу порозумітися",
+    "seen": true
+   },
+   {
+    "id": "p5-05",
+    "en": "see off",
+    "ua": "проводжати",
+    "seen": true
+   },
+   {
+    "id": "p5-06",
+    "en": "get round to",
+    "ua": "нарешті взятися за",
+    "seen": true
+   },
+   {
+    "id": "p5-07",
+    "en": "turn out",
+    "ua": "виявитися",
+    "seen": true
+   },
+   {
+    "id": "p5-08",
+    "en": "point out",
+    "ua": "зазначати, вказувати",
+    "seen": true
+   },
+   {
+    "id": "p5-09",
+    "en": "put off",
+    "ua": "відкладати",
+    "seen": true
+   },
+   {
+    "id": "p5-10",
+    "en": "mess up",
+    "ua": "зіпсувати",
+    "seen": true
+   },
+   {
+    "id": "p5-11",
+    "en": "carry out",
+    "ua": "виконувати, проводити",
+    "seen": true
+   },
+   {
+    "id": "p5-12",
+    "en": "set out",
+    "ua": "вирушати; мати намір",
+    "seen": true
+   },
+   {
+    "id": "p5-13",
+    "en": "come up with",
+    "ua": "вигадати, запропонувати",
+    "seen": false
+   },
+   {
+    "id": "p5-14",
+    "en": "run out of",
+    "ua": "закінчитися (запас)",
+    "seen": false
+   },
+   {
+    "id": "p5-15",
+    "en": "look into",
+    "ua": "вивчити, розслідувати",
+    "seen": false
+   },
+   {
+    "id": "p5-16",
+    "en": "figure out",
+    "ua": "з’ясувати, зрозуміти",
+    "seen": false
+   },
+   {
+    "id": "p5-17",
+    "en": "rule out",
+    "ua": "виключати (можливість)",
+    "seen": false
+   },
+   {
+    "id": "p5-18",
+    "en": "bring about",
+    "ua": "спричинити",
+    "seen": false
+   },
+   {
+    "id": "p5-19",
+    "en": "account for",
+    "ua": "пояснювати; становити",
+    "seen": false
+   },
+   {
+    "id": "p5-20",
+    "en": "put up with",
+    "ua": "терпіти",
+    "seen": false
+   },
+   {
+    "id": "p5-21",
+    "en": "give in",
+    "ua": "здатися, поступитися",
+    "seen": false
+   },
+   {
+    "id": "p5-22",
+    "en": "break down",
+    "ua": "зламатися; розкласти",
+    "seen": false
+   },
+   {
+    "id": "p5-23",
+    "en": "carry on",
+    "ua": "продовжувати",
+    "seen": false
+   },
+   {
+    "id": "p5-24",
+    "en": "come across",
+    "ua": "натрапити",
+    "seen": false
+   },
+   {
+    "id": "p5-25",
+    "en": "cut down on",
+    "ua": "скорочувати (споживання)",
+    "seen": false
+   },
+   {
+    "id": "p5-26",
+    "en": "fall apart",
+    "ua": "розвалюватися",
+    "seen": true
+   },
+   {
+    "id": "p5-27",
+    "en": "go extinct",
+    "ua": "вимерти",
+    "seen": true
+   },
+   {
+    "id": "p5-28",
+    "en": "look up to",
+    "ua": "рівнятися на, поважати",
+    "seen": false
+   },
+   {
+    "id": "p5-29",
+    "en": "make up for",
+    "ua": "компенсувати",
+    "seen": false
+   },
+   {
+    "id": "p5-30",
+    "en": "stand out",
+    "ua": "вирізнятися",
+    "seen": false
+   }
+  ]
+ },
+ {
+  "pack": 6,
+  "title": "Trends & research",
+  "why": "GAP graphs + texts about studies",
+  "weekLabel": "5–11 Jan",
+  "week": 6,
+  "words": [
+   {
+    "id": "p6-01",
+    "en": "surge",
+    "ua": "сплеск, різке зростання",
+    "seen": true
+   },
+   {
+    "id": "p6-02",
+    "en": "fluctuate",
+    "ua": "коливатися",
+    "seen": true
+   },
+   {
+    "id": "p6-03",
+    "en": "decline",
+    "ua": "спад; зменшуватися",
+    "seen": true
+   },
+   {
+    "id": "p6-04",
+    "en": "plummet",
+    "ua": "різко падати",
+    "seen": false
+   },
+   {
+    "id": "p6-05",
+    "en": "soar",
+    "ua": "злітати (ціни, числа)",
+    "seen": false
+   },
+   {
+    "id": "p6-06",
+    "en": "steady",
+    "ua": "стабільний, рівномірний",
+    "seen": true
+   },
+   {
+    "id": "p6-07",
+    "en": "gradual",
+    "ua": "поступовий",
+    "seen": false
+   },
+   {
+    "id": "p6-08",
+    "en": "drastic",
+    "ua": "різкий, радикальний",
+    "seen": false
+   },
+   {
+    "id": "p6-09",
+    "en": "peak",
+    "ua": "пік; досягти піку",
+    "seen": true
+   },
+   {
+    "id": "p6-10",
+    "en": "shrink",
+    "ua": "скорочуватися",
+    "seen": true
+   },
+   {
+    "id": "p6-11",
+    "en": "diminish",
+    "ua": "зменшуватися",
+    "seen": true
+   },
+   {
+    "id": "p6-12",
+    "en": "escalate",
+    "ua": "загострюватися, наростати",
+    "seen": true
+   },
+   {
+    "id": "p6-13",
+    "en": "precipitous",
+    "ua": "стрімкий (падіння)",
+    "seen": true
+   },
+   {
+    "id": "p6-14",
+    "en": "fourfold",
+    "ua": "учетверо",
+    "seen": true
+   },
+   {
+    "id": "p6-15",
+    "en": "rise vs raise",
+    "ua": "рости / піднімати щось",
+    "seen": true
+   },
+   {
+    "id": "p6-16",
+    "en": "proportion",
+    "ua": "частка",
+    "seen": false
+   },
+   {
+    "id": "p6-17",
+    "en": "estimate",
+    "ua": "оцінка; оцінити приблизно",
+    "seen": true
+   },
+   {
+    "id": "p6-18",
+    "en": "hypothesis",
+    "ua": "гіпотеза",
+    "seen": true
+   },
+   {
+    "id": "p6-19",
+    "en": "evidence",
+    "ua": "докази",
+    "seen": false
+   },
+   {
+    "id": "p6-20",
+    "en": "findings",
+    "ua": "результати дослідження",
+    "seen": false
+   },
+   {
+    "id": "p6-21",
+    "en": "validate",
+    "ua": "підтверджувати",
+    "seen": true
+   },
+   {
+    "id": "p6-22",
+    "en": "verify",
+    "ua": "перевіряти",
+    "seen": true
+   },
+   {
+    "id": "p6-23",
+    "en": "disprove",
+    "ua": "спростовувати",
+    "seen": true
+   },
+   {
+    "id": "p6-24",
+    "en": "prevalent",
+    "ua": "поширений",
+    "seen": true
+   },
+   {
+    "id": "p6-25",
+    "en": "correlation",
+    "ua": "взаємозв’язок",
+    "seen": true
+   },
+   {
+    "id": "p6-26",
+    "en": "conduct (research)",
+    "ua": "проводити (дослідження)",
+    "seen": true
+   },
+   {
+    "id": "p6-27",
+    "en": "participant",
+    "ua": "учасник",
+    "seen": true
+   },
+   {
+    "id": "p6-28",
+    "en": "subject to",
+    "ua": "підлягає, залежить від",
+    "seen": true
+   },
+   {
+    "id": "p6-29",
+    "en": "unbiased",
+    "ua": "неупереджений",
+    "seen": true
+   },
+   {
+    "id": "p6-30",
+    "en": "skewed",
+    "ua": "викривлений",
+    "seen": true
+   }
+  ]
+ },
+ {
+  "pack": 7,
+  "title": "Tricky adjectives",
+  "why": "“Closest in meaning” in reading",
+  "weekLabel": "12–18 Jan",
+  "week": 7,
+  "words": [
+   {
+    "id": "p7-01",
+    "en": "inadvertent",
+    "ua": "ненавмисний",
+    "seen": true
+   },
+   {
+    "id": "p7-02",
+    "en": "illicit",
+    "ua": "незаконний",
+    "seen": true
+   },
+   {
+    "id": "p7-03",
+    "en": "feasible",
+    "ua": "здійсненний",
+    "seen": true
+   },
+   {
+    "id": "p7-04",
+    "en": "plausible",
+    "ua": "правдоподібний",
+    "seen": true
+   },
+   {
+    "id": "p7-05",
+    "en": "valid",
+    "ua": "обґрунтований, чинний",
+    "seen": true
+   },
+   {
+    "id": "p7-06",
+    "en": "vacuous",
+    "ua": "порожній, бездумний",
+    "seen": true
+   },
+   {
+    "id": "p7-07",
+    "en": "repugnant",
+    "ua": "огидний",
+    "seen": true
+   },
+   {
+    "id": "p7-08",
+    "en": "vile",
+    "ua": "мерзенний",
+    "seen": true
+   },
+   {
+    "id": "p7-09",
+    "en": "unsolicited",
+    "ua": "непрошений",
+    "seen": true
+   },
+   {
+    "id": "p7-10",
+    "en": "pristine",
+    "ua": "бездоганно чистий",
+    "seen": true
+   },
+   {
+    "id": "p7-11",
+    "en": "obsolete",
+    "ua": "застарілий",
+    "seen": true
+   },
+   {
+    "id": "p7-12",
+    "en": "intriguing",
+    "ua": "інтригуючий",
+    "seen": true
+   },
+   {
+    "id": "p7-13",
+    "en": "baffling",
+    "ua": "спантеличливий",
+    "seen": true
+   },
+   {
+    "id": "p7-14",
+    "en": "disquieting",
+    "ua": "тривожний",
+    "seen": true
+   },
+   {
+    "id": "p7-15",
+    "en": "sinister",
+    "ua": "зловісний",
+    "seen": true
+   },
+   {
+    "id": "p7-16",
+    "en": "crude",
+    "ua": "грубий, примітивний",
+    "seen": true
+   },
+   {
+    "id": "p7-17",
+    "en": "peculiar",
+    "ua": "дивний, особливий",
+    "seen": true
+   },
+   {
+    "id": "p7-18",
+    "en": "impenetrable",
+    "ua": "непроникний",
+    "seen": true
+   },
+   {
+    "id": "p7-19",
+    "en": "turbulent",
+    "ua": "бурхливий, неспокійний",
+    "seen": true
+   },
+   {
+    "id": "p7-20",
+    "en": "volatile",
+    "ua": "нестабільний, мінливий",
+    "seen": true
+   },
+   {
+    "id": "p7-21",
+    "en": "deliberate",
+    "ua": "навмисний",
+    "seen": true
+   },
+   {
+    "id": "p7-22",
+    "en": "legitimate",
+    "ua": "законний, обґрунтований",
+    "seen": true
+   },
+   {
+    "id": "p7-23",
+    "en": "incompatible",
+    "ua": "несумісний",
+    "seen": true
+   },
+   {
+    "id": "p7-24",
+    "en": "astonishing",
+    "ua": "приголомшливий",
+    "seen": true
+   },
+   {
+    "id": "p7-25",
+    "en": "devastating",
+    "ua": "нищівний",
+    "seen": true
+   },
+   {
+    "id": "p7-26",
+    "en": "insurmountable",
+    "ua": "нездоланний",
+    "seen": true
+   },
+   {
+    "id": "p7-27",
+    "en": "ultimate",
+    "ua": "остаточний, найвищий",
+    "seen": true
+   },
+   {
+    "id": "p7-28",
+    "en": "successive",
+    "ua": "послідовний, поспіль",
+    "seen": true
+   },
+   {
+    "id": "p7-29",
+    "en": "indigenous",
+    "ua": "корінний",
+    "seen": true
+   },
+   {
+    "id": "p7-30",
+    "en": "synonymous (with)",
+    "ua": "тотожний",
+    "seen": true
+   }
+  ]
+ },
+ {
+  "pack": 8,
+  "title": "World & nature",
+  "why": "Topics of listening & reading",
+  "weekLabel": "19–25 Jan",
+  "week": 8,
+  "words": [
+   {
+    "id": "p8-01",
+    "en": "legacy",
+    "ua": "спадщина, наслідок",
+    "seen": true
+   },
+   {
+    "id": "p8-02",
+    "en": "prodigy",
+    "ua": "вундеркінд",
+    "seen": true
+   },
+   {
+    "id": "p8-03",
+    "en": "unrest",
+    "ua": "заворушення",
+    "seen": true
+   },
+   {
+    "id": "p8-04",
+    "en": "ceasefire",
+    "ua": "припинення вогню",
+    "seen": true
+   },
+   {
+    "id": "p8-05",
+    "en": "withdrawal",
+    "ua": "виведення; відкликання",
+    "seen": true
+   },
+   {
+    "id": "p8-06",
+    "en": "mandate",
+    "ua": "мандат, доручення",
+    "seen": true
+   },
+   {
+    "id": "p8-07",
+    "en": "backlash",
+    "ua": "різка негативна реакція",
+    "seen": true
+   },
+   {
+    "id": "p8-08",
+    "en": "abolition",
+    "ua": "скасування",
+    "seen": true
+   },
+   {
+    "id": "p8-09",
+    "en": "milestone",
+    "ua": "віха, важливий етап",
+    "seen": true
+   },
+   {
+    "id": "p8-10",
+    "en": "penalty",
+    "ua": "покарання, штраф",
+    "seen": true
+   },
+   {
+    "id": "p8-11",
+    "en": "convict",
+    "ua": "засуджений; засудити",
+    "seen": true
+   },
+   {
+    "id": "p8-12",
+    "en": "enforcement",
+    "ua": "забезпечення виконання",
+    "seen": true
+   },
+   {
+    "id": "p8-13",
+    "en": "mutiny",
+    "ua": "бунт, заколот",
+    "seen": true
+   },
+   {
+    "id": "p8-14",
+    "en": "heritage",
+    "ua": "спадщина",
+    "seen": true
+   },
+   {
+    "id": "p8-15",
+    "en": "descendant",
+    "ua": "нащадок",
+    "seen": true
+   },
+   {
+    "id": "p8-16",
+    "en": "ancestor",
+    "ua": "предок",
+    "seen": true
+   },
+   {
+    "id": "p8-17",
+    "en": "offspring",
+    "ua": "потомство",
+    "seen": true
+   },
+   {
+    "id": "p8-18",
+    "en": "drought",
+    "ua": "посуха",
+    "seen": true
+   },
+   {
+    "id": "p8-19",
+    "en": "advent",
+    "ua": "поява, прихід",
+    "seen": true
+   },
+   {
+    "id": "p8-20",
+    "en": "habitat",
+    "ua": "середовище існування",
+    "seen": false
+   },
+   {
+    "id": "p8-21",
+    "en": "debris",
+    "ua": "уламки",
+    "seen": true
+   },
+   {
+    "id": "p8-22",
+    "en": "deprivation",
+    "ua": "нестача (sleep deprivation)",
+    "seen": true
+   },
+   {
+    "id": "p8-23",
+    "en": "sedentary",
+    "ua": "сидячий (спосіб життя)",
+    "seen": true
+   },
+   {
+    "id": "p8-24",
+    "en": "impaired",
+    "ua": "порушений, ослаблений",
+    "seen": true
+   },
+   {
+    "id": "p8-25",
+    "en": "inflammation",
+    "ua": "запалення",
+    "seen": true
+   },
+   {
+    "id": "p8-26",
+    "en": "intake",
+    "ua": "споживання (calorie intake)",
+    "seen": true
+   },
+   {
+    "id": "p8-27",
+    "en": "deficiency",
+    "ua": "нестача, дефіцит",
+    "seen": true
+   },
+   {
+    "id": "p8-28",
+    "en": "nutrient",
+    "ua": "поживна речовина",
+    "seen": true
+   },
+   {
+    "id": "p8-29",
+    "en": "longevity",
+    "ua": "довголіття",
+    "seen": true
+   },
+   {
+    "id": "p8-30",
+    "en": "sustenance",
+    "ua": "їжа, засоби до життя",
+    "seen": true
+   }
+  ]
+ }
+]

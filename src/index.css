@@ -1,0 +1,109 @@
+@import 'tailwindcss';
+@import '@fontsource/montserrat/latin-500.css';
+@import '@fontsource/montserrat/latin-600.css';
+@import '@fontsource/montserrat/latin-700.css';
+@import '@fontsource/montserrat/latin-800.css';
+@import '@fontsource/montserrat/latin-900.css';
+@import '@fontsource/montserrat/cyrillic-500.css';
+@import '@fontsource/montserrat/cyrillic-600.css';
+@import '@fontsource/montserrat/cyrillic-700.css';
+@import '@fontsource/montserrat/cyrillic-800.css';
+@import '@fontsource/montserrat/cyrillic-900.css';
+@import '@fontsource/caveat/latin-600.css';
+@import '@fontsource/caveat/cyrillic-600.css';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: 'Montserrat', ui-sans-serif, system-ui, sans-serif;
+  --font-hand: 'Caveat', cursive;
+
+  --color-ink: #191919;
+  --color-ink-800: #262626;
+  --color-ink-700: #444444;
+  --color-grey-200: #e1e1e1;
+  --color-grey-300: #cdcdcd;
+  --color-paper: #f4f3ef;
+  --color-orange: #fa841a;
+  --color-orange-700: #b85a00;
+  --color-orange-100: #ffe8d3;
+  --color-matcha: #d6df9f;
+  --color-matcha-100: #f1f4dd;
+}
+
+/* semantic surface tokens — switch in dark mode */
+:root {
+  --bg: var(--color-paper);
+  --fg: var(--color-ink);
+  --muted: var(--color-ink-700);
+  --line: var(--color-grey-300);
+  --card: #ffffff;
+  --accent-text: var(--color-orange-700);
+  color-scheme: light;
+}
+.dark {
+  --bg: #141414;
+  --fg: #f4f3ef;
+  --muted: #a8a8a8;
+  --line: #3a3a3a;
+  --card: #1e1e1e;
+  --accent-text: var(--color-orange);
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-card: var(--card);
+  --color-accent: var(--accent-text);
+}
+
+html, body, #root { min-height: 100%; }
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-sans);
+  font-weight: 500;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.h-display { font-weight: 900; letter-spacing: -0.03em; line-height: 0.95; }
+.h-title { font-weight: 800; letter-spacing: -0.02em; line-height: 1.05; }
+.eyebrow { font-weight: 700; font-size: 0.7rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+.ua { font-weight: 500; color: var(--muted); }
+.hand { font-family: var(--font-hand); font-weight: 600; }
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
+  min-height: 2.75rem; padding: .6rem 1.1rem; border-radius: 999px;
+  font-weight: 700; font-size: .95rem; transition: transform .08s, background .15s, opacity .15s;
+  user-select: none;
+}
+.btn:active { transform: scale(.97); }
+.btn:disabled { opacity: .45; pointer-events: none; }
+.btn-primary { background: var(--color-orange); color: var(--color-ink); }
+.btn-primary:hover { background: #ff9536; }
+.btn-dark { background: var(--fg); color: var(--bg); }
+.btn-ghost { border: 1.5px solid var(--fg); }
+.btn-ghost:hover { background: color-mix(in srgb, var(--fg) 6%, transparent); }
+.btn-matcha { background: var(--color-matcha); color: var(--color-ink); }
+
+.field {
+  width: 100%; border: 1.5px solid var(--line); background: var(--card); color: var(--fg);
+  border-radius: 14px; padding: .75rem .9rem; font-weight: 600; font-size: 1rem; outline: none;
+}
+.field:focus { border-color: var(--color-orange); }
+
+.rule { border-top: 1px solid var(--line); }
+.kbd { font-size: .7rem; font-weight: 700; border: 1px solid var(--line); border-radius: 6px; padding: 0 .35rem; color: var(--muted); }
+
+.safe-bottom { padding-bottom: env(safe-area-inset-bottom); }
+.safe-top { padding-top: env(safe-area-inset-top); }
+
+@keyframes pop { 0% { transform: scale(.9); opacity: 0 } 100% { transform: scale(1); opacity: 1 } }
+.pop { animation: pop .25s ease-out; }
+@keyframes shake { 0%,100% { transform: translateX(0) } 25% { transform: translateX(-6px) } 75% { transform: translateX(6px) } }
+.shake { animation: shake .25s; }

@@ -1,0 +1,65 @@
+import { Navigate, Route, Routes } from 'react-router-dom'
+import { useSession } from './app/session'
+import Layout from './app/Layout'
+import Login from './pages/Login'
+import NameGate from './pages/NameGate'
+import Today from './pages/student/Today'
+import Words from './pages/student/Words'
+import Study from './pages/student/Study'
+import Play from './pages/student/Play'
+import MatchGame from './pages/student/games/MatchGame'
+import SpeedRound from './pages/student/games/SpeedRound'
+import TypeIt from './pages/student/games/TypeIt'
+import AddWord from './pages/student/AddWord'
+import Rules from './pages/student/Rules'
+import Settings from './pages/Settings'
+import TeacherHome from './pages/teacher/TeacherHome'
+import StudentDetail from './pages/teacher/StudentDetail'
+
+export default function App() {
+  const { cloud, loading, session, profile } = useSession()
+
+  if (loading) return <Splash />
+  if (cloud && !session) return <Login />
+  if (!profile) return <Splash />
+  if (!profile.name) return <NameGate />
+
+  if (profile.role === 'teacher') {
+    return (
+      <Layout role="teacher">
+        <Routes>
+          <Route path="/" element={<TeacherHome />} />
+          <Route path="/s/:id" element={<StudentDetail />} />
+          <Route path="/settings" element={<Settings />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </Layout>
+    )
+  }
+
+  return (
+    <Layout role="student">
+      <Routes>
+        <Route path="/" element={<Today />} />
+        <Route path="/words" element={<Words />} />
+        <Route path="/study" element={<Study />} />
+        <Route path="/play" element={<Play />} />
+        <Route path="/play/match" element={<MatchGame />} />
+        <Route path="/play/speed" element={<SpeedRound />} />
+        <Route path="/play/type" element={<TypeIt />} />
+        <Route path="/add" element={<AddWord />} />
+        <Route path="/rules" element={<Rules />} />
+        <Route path="/settings" element={<Settings />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </Layout>
+  )
+}
+
+function Splash() {
+  return (
+    <div className="grid min-h-screen place-items-center">
+      <div className="h-display text-5xl">SCIO<span className="text-orange">.</span></div>
+    </div>
+  )
+}

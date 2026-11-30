@@ -1,0 +1,115 @@
+{
+  "attempt1": "2027-01-30",
+  "attempt2Default": "2027-02-15",
+  "wordsDeadline": "2027-01-29",
+  "weeks": [
+    {
+      "n": 1, "phase": 1, "start": "2026-12-01", "end": "2026-12-07",
+      "grammar": { "en": "Tense map: present simple / continuous / perfect vs past simple; for, since, ago, already, yet", "ua": "Карта часів: present simple/cont/perfect vs past simple; for, since, ago, already, yet" },
+      "wordBuilding": { "en": "Noun suffixes -tion -ment -ness -ity -ance/-ence", "ua": "Суфікси іменників -tion -ment -ness -ity -ance/-ence" },
+      "engSkill": { "en": "Listening: read the questions first, catch the paraphrase", "ua": "Аудіювання: спершу питання, ловити перефразування" },
+      "gapSkill": { "en": "Sentence completion · Odd part of the text", "ua": "Пропуски в реченні, зайва частина тексту" },
+      "homework": { "pack": 1, "listening": 2, "reading": 3, "gapTexts": 2, "wordBuilding": 20 },
+      "checkpoint": { "en": "Strategy rules", "ua": "Правила стратегії" }
+    },
+    {
+      "n": 2, "phase": 1, "start": "2026-12-08", "end": "2026-12-14",
+      "grammar": { "en": "Past perfect (+ passive: hadn't been cleaned for), present perfect continuous; time prepositions for / since / by / until / during", "ua": "Past perfect (+ пасив: hadn't been cleaned for), present perfect cont.; прийменники часу for/since/by/until/during" },
+      "wordBuilding": { "en": "Adjective suffixes -ive -ous -able/-ible -al -ful/-less", "ua": "Суфікси прикметників -ive -ous -able/-ible -al -ful/-less" },
+      "engSkill": { "en": "Reading: hunt for the paraphrase", "ua": "Читання: шукати перефразування" },
+      "gapSkill": { "en": "Analogies · Synonym + antonym", "ua": "Аналогії, синонім + антонім" },
+      "homework": { "pack": 2, "listening": 3, "reading": 3, "gapTexts": 2, "wordBuilding": 25 },
+      "checkpoint": { "en": "English mock test 1", "ua": "Англ. пробний 1", "mock": "en" }
+    },
+    {
+      "n": 3, "phase": 1, "start": "2026-12-15", "end": "2026-12-21",
+      "grammar": { "en": "Future forms, future perfect; passive in all tenses", "ua": "Майбутні форми, future perfect; пасив у всіх часах" },
+      "wordBuilding": { "en": "Negative prefixes un- in- im- il- ir- dis- mis-", "ua": "Заперечні префікси un- in- im- il- ir- dis- mis-" },
+      "engSkill": { "en": "Gap text: grammar fit first", "ua": "Текст із пропусками: спершу граматична відповідність" },
+      "gapSkill": { "en": "Comparing values (0, negatives, fractions)", "ua": "Порівняння величин (0, від'ємні, дроби)" },
+      "homework": { "pack": 3, "listening": 3, "reading": 3, "gapTexts": 2, "wordBuilding": 25 },
+      "checkpoint": { "en": "GAP mock 1 = retake of the 22 Oct test", "ua": "GAP пробний 1 = перездача 22.10", "mock": "gap" }
+    },
+    {
+      "n": 4, "phase": 1, "start": "2026-12-22", "end": "2026-12-28",
+      "grammar": { "en": "Conditionals 0–3, unless; modal perfects", "ua": "Умовні речення 0–3, unless; modal perfects" },
+      "wordBuilding": { "en": "Verb-forming -en -ise/-ize -ify, en- re- over- under-", "ua": "Дієслівні -en -ise/-ize -ify, en- re- over- under-" },
+      "engSkill": { "en": "Short listenings + 1 long", "ua": "Короткі аудіо + 1 довге" },
+      "gapSkill": { "en": "Enough information? (4 fixed answers)", "ua": "Достатньо даних? (4 сталі відповіді)" },
+      "homework": { "pack": 4, "listening": 2, "reading": 2, "gapTexts": 1, "wordBuilding": 20 },
+      "checkpoint": { "en": "English mock test 2", "ua": "Англ. пробний 2", "mock": "en" }
+    },
+    {
+      "n": 5, "phase": 1, "start": "2026-12-29", "end": "2027-01-04",
+      "grammar": { "en": "Gerund vs infinitive (regret, insist on, object to); used to / be used to / get used to; have sth done", "ua": "Gerund vs infinitive (regret, insist on, object to); used to / be used to / get used to; have sth done" },
+      "wordBuilding": { "en": "Mixed word families", "ua": "Змішані сім'ї слів" },
+      "engSkill": { "en": "Long text in 10 minutes", "ua": "Довгий текст за 10 хв" },
+      "gapSkill": { "en": "Graphs & tables", "ua": "Графіки" },
+      "homework": { "pack": 5, "listening": 2, "reading": 2, "gapTexts": 1, "wordBuilding": 20 },
+      "checkpoint": { "en": "GAP mock 2 = retake of the 5 Nov test", "ua": "GAP пробний 2 = перездача 5.11", "mock": "gap" }
+    },
+    {
+      "n": 6, "phase": 1, "start": "2027-01-05", "end": "2027-01-11",
+      "grammar": { "en": "Dependent prepositions (prone to, decrease in, attribute to, as to, consist of, rely on); despite / although / whereas", "ua": "Залежні прийменники (prone to, decrease in, attribute to, as to, consist of, rely on); сполучники despite/although/whereas" },
+      "wordBuilding": { "en": "Spelling changes (fulfil → fulfilment)", "ua": "Зміни написання (fulfil→fulfilment)" },
+      "engSkill": { "en": "Gap text at speed: 8 gaps in 7 minutes", "ua": "Текст із пропусками на швидкість: 8 пропусків за 7 хв" },
+      "gapSkill": { "en": "Maths · Word problems", "ua": "Математика, текстові задачі" },
+      "homework": { "pack": 6, "listening": 3, "reading": 3, "gapTexts": 3, "wordBuilding": 25 },
+      "checkpoint": { "en": "English mock test 3", "ua": "Англ. пробний 3", "mock": "en" }
+    },
+    {
+      "n": 7, "phase": 1, "start": "2027-01-12", "end": "2027-01-18",
+      "grammar": { "en": "Relative clauses; quantifiers few / little / neither / none; comparisons twice as / far more", "ua": "Відносні речення; квантори few/little/neither/none; порівняння twice as / far more" },
+      "wordBuilding": { "en": "Real-test style sets", "ua": "Набори завдань як у реальних тестах" },
+      "engSkill": { "en": "Sentence gaps + phrasal verbs", "ua": "Пропуск у реченні + фразові дієслова" },
+      "gapSkill": { "en": "Logic puzzles (grid, 15 min)", "ua": "Логічні задачі (таблиця, 15 хв)" },
+      "homework": { "pack": 7, "listening": 3, "reading": 3, "gapTexts": 2, "wordBuilding": 25 },
+      "checkpoint": { "en": "GAP mock 3", "ua": "GAP пробний 3", "mock": "gap" }
+    },
+    {
+      "n": 8, "phase": 1, "start": "2027-01-19", "end": "2027-01-25",
+      "grammar": { "en": "My personal top-10 growth points", "ua": "Особистий топ-10 помилок" },
+      "wordBuilding": { "en": "Full sets of 8 in 5 minutes", "ua": "Повні набори по 8 за 5 хв" },
+      "engSkill": { "en": "Full test plan", "ua": "Повний розклад тесту" },
+      "gapSkill": { "en": "Full test plan", "ua": "Повний розклад тесту" },
+      "homework": { "pack": 8, "listening": 2, "reading": 2, "gapTexts": 2, "wordBuilding": 20 },
+      "checkpoint": { "en": "English 4 + GAP 4, at the same time of day as the exam", "ua": "Англ. 4 + GAP 4, у той самий час доби, що й іспит", "mock": "both" }
+    },
+    {
+      "n": 9, "phase": 1, "start": "2027-01-26", "end": "2027-01-29",
+      "grammar": { "en": "No new topics", "ua": "Без нових тем" },
+      "wordBuilding": { "en": "Review what you know", "ua": "Повторення вивченого" },
+      "engSkill": { "en": "1 short listening a day", "ua": "1 коротке аудіо на день" },
+      "gapSkill": { "en": "Re-read “My 3 rules”", "ua": "Перечитати «My 3 rules»" },
+      "homework": { "pack": null, "listening": 4, "reading": 0, "gapTexts": 0, "wordBuilding": 0, "note": { "en": "Review only. Sleep well.", "ua": "Тільки повторення, сон" } },
+      "checkpoint": { "en": "30 Jan — exam day", "ua": "30.01 — іспит", "exam": 1 }
+    },
+    {
+      "n": 0, "phase": 2, "start": "2027-01-30", "end": "2027-02-01", "label": { "en": "Rest & debrief", "ua": "Відпочинок і розбір" },
+      "grammar": { "en": "Rest", "ua": "Відпочинок" },
+      "wordBuilding": { "en": "—", "ua": "—" },
+      "engSkill": { "en": "Debrief with Anastasia: what was hard, where you got nervous", "ua": "Розбір: що було важко, де нервувала, що пропустила" },
+      "gapSkill": { "en": "Enter Scio results when they arrive", "ua": "Внести результати Scio, коли прийдуть" },
+      "homework": { "pack": null, "listening": 0, "reading": 0, "gapTexts": 0, "wordBuilding": 0, "note": { "en": "Rest. You earned it.", "ua": "Відпочинок" } },
+      "checkpoint": { "en": "Compare with your start", "ua": "Порівняти зі стартом" }
+    },
+    {
+      "n": 10, "phase": 2, "start": "2027-02-02", "end": "2027-02-08",
+      "grammar": { "en": "Targeted work on the 3–4 weakest task types", "ua": "Цільова доробка 3–4 найслабших типів завдань" },
+      "wordBuilding": { "en": "Review all words, pick up the rest", "ua": "Повторення всіх слів, добираємо невивчені" },
+      "engSkill": { "en": "Weakest English types", "ua": "Найслабші англ. типи" },
+      "gapSkill": { "en": "Weakest GAP types", "ua": "Найслабші типи GAP" },
+      "homework": { "pack": null, "listening": 2, "reading": 2, "gapTexts": 2, "wordBuilding": 20 },
+      "checkpoint": { "en": "1 English + 1 GAP mock", "ua": "1 англ. + 1 GAP пробний", "mock": "both" }
+    },
+    {
+      "n": 11, "phase": 2, "start": "2027-02-09", "end": null,
+      "grammar": { "en": "No new topics", "ua": "Без нових тем" },
+      "wordBuilding": { "en": "Review", "ua": "Повторення" },
+      "engSkill": { "en": "Full simulation, time rules", "ua": "Повна симуляція, правила часу" },
+      "gapSkill": { "en": "Full simulation, time rules", "ua": "Повна симуляція, правила часу" },
+      "homework": { "pack": null, "listening": 1, "reading": 1, "gapTexts": 1, "wordBuilding": 8 },
+      "checkpoint": { "en": "Attempt 2", "ua": "Спроба 2", "exam": 2 }
+    }
+  ]
+}

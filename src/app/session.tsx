@@ -1,0 +1,100 @@
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
+import type { Session } from '@supabase/supabase-js'
+import { supabase } from '../lib/supabase'
+import { startSync } from '../lib/sync'
+import type { Profile, Role } from '../lib/types'
+
+interface Ctx {
+  cloud: boolean
+  loading: boolean
+  session: Session | null
+  profile: Profile | null
+  /** local mode only: preview the other role */
+  setLocalRole: (r: Role) => void
+  updateName: (name: string) => Promise<void>
+  signOut: () => Promise<void>
+}
+
+const SessionCtx = createContext<Ctx | null>(null)
+export const useSession = () => {
+  const c = useContext(SessionCtx)
+  if (!c) throw new Error('no session')
+  return c
+}
+
+const LOCAL_KEY = 'scio.localProfile'
+function localProfile(): Profile {
+  try {
+    const p = JSON.parse(localStorage.getItem(LOCAL_KEY) ?? '')
+    if (p?.id) return p
+  } catch { /* first run */ }
+  return { id: 'local', name: '', role: 'student' }
+}
+
+export function SessionProvider({ children }: { children: ReactNode }) {
+  const [session, setSession] = useState<Session | null>(null)
+  const [profile, setProfile] = useState<Profile | null>(supabase ? null : localProfile())
+  const [loading, setLoading] = useState(!!supabase)
+
+  useEffect(() => {
+    if (!supabase) return
+    supabase.auth.getSession().then(({ data }) => {
+      setSession(data.session)
+      if (!data.session) setLoading(false)
+    })
+    const { data } = supabase.auth.onAuthStateChange((_e, s) => {
+      setSession(s)
+      if (!s) { setProfile(null); setLoading(false) }
+    })
+    return () => data.subscription.unsubscribe()
+  }, [])
+
+  useEffect(() => {
+    if (!supabase || !session) return
+    let cancelled = false
+    ;(async () => {
+      const { data, error } = await supabase.from('profiles').select('id,name,role').eq('id', session.user.id).maybeSingle()
+      if (cancelled) return
+      // offline start: fall back to cached profile
+      const cached = localStorage.getItem('scio.profile.' + session.user.id)
+      const p: Profile | null = data ? { ...(data as Profile), email: session.user.email } : cached ? JSON.parse(cached) : null
+      if (error && !p) console.warn(error)
+      if (p) localStorage.setItem('scio.profile.' + session.user.id, JSON.stringify(p))
+      setProfile(p ?? { id: session.user.id, name: '', role: 'student', email: session.user.email })
+      setLoading(false)
+    })()
+    return () => { cancelled = true }
+  }, [session])
+
+  useEffect(() => {
+    if (profile?.role === 'student') startSync(profile.id)
+  }, [profile?.id, profile?.role])
+
+  const setLocalRole = (role: Role) => {
+    if (supabase || !profile) return
+    const p = { ...profile, role }
+    localStorage.setItem(LOCAL_KEY, JSON.stringify(p))
+    setProfile(p)
+  }
+
+  const updateName = async (name: string) => {
+    if (!profile) return
+    const p = { ...profile, name }
+    if (supabase) {
+      const { error } = await supabase.from('profiles').update({ name }).eq('id', profile.id)
+      if (error) throw error
+      localStorage.setItem('scio.profile.' + profile.id, JSON.stringify(p))
+    } else localStorage.setItem(LOCAL_KEY, JSON.stringify(p))
+    setProfile(p)
+  }
+
+  const signOut = async () => {
+    if (supabase) await supabase.auth.signOut()
+  }
+
+  return (
+    <SessionCtx.Provider value={{ cloud: !!supabase, loading, session, profile, setLocalRole, updateName, signOut }}>
+      {children}
+    </SessionCtx.Provider>
+  )
+}

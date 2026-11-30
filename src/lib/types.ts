@@ -1,0 +1,103 @@
+export type WordStatus = 'new' | 'not_yet' | 'learned' | 'known'
+export type CardMode = 'en_ua' | 'ua_en'
+export type Role = 'student' | 'teacher'
+
+export interface WordProgress {
+  student_id: string
+  word_id: string
+  status: WordStatus
+  /** next review day (YYYY-MM-DD) for learned words; for not_yet — when to show again */
+  due: string | null
+  interval: number
+  reps: number
+  lapses: number
+  updated_at: string
+}
+
+export type ReviewAction = 'know' | 'not_yet' | 'learned' | 'review_ok' | 'review_fail'
+
+export interface ReviewLog {
+  id: string
+  student_id: string
+  word_id: string
+  action: ReviewAction
+  mode: CardMode
+  day: string
+  created_at: string
+  updated_at: string
+  deleted: boolean
+}
+
+export interface GameSession {
+  id: string
+  student_id: string
+  game: 'match' | 'speed' | 'type'
+  score: number
+  total: number
+  duration_s: number
+  day: string
+  created_at: string
+  updated_at: string
+  deleted: boolean
+}
+
+export interface CustomWord {
+  id: string
+  student_id: string
+  en: string
+  ua: string
+  example: string
+  created_at: string
+  updated_at: string
+  deleted: boolean
+}
+
+export interface StudentSettings {
+  student_id: string
+  attempt1: string
+  attempt2: string
+  rules: string[]
+  updated_at: string
+}
+
+export interface TestResult {
+  id: string
+  student_id: string
+  exam: 'en' | 'gap'
+  kind: 'real' | 'mock'
+  date: string
+  correct: number
+  wrong: number
+  skipped: number
+  wf_filled: number | null
+  score: number
+  percentile: number | null
+  by_section: Record<string, [number, number, number]> | null
+  note: string
+  updated_at: string
+  deleted: boolean
+}
+
+export interface WeekStatus {
+  student_id: string
+  week_n: number
+  done: boolean
+  comment: string
+  updated_at: string
+}
+
+export interface Profile {
+  id: string
+  name: string
+  role: Role
+  email?: string
+}
+
+export interface Word {
+  id: string
+  en: string
+  ua: string
+  example?: string
+  seen?: boolean
+  pack: number | 'mine'
+}

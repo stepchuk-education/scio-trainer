@@ -1,0 +1,57 @@
+import { useEffect, useState } from 'react'
+import { useSession } from '../../app/session'
+import { useSettings } from '../../lib/hooks'
+import { saveSettings } from '../../lib/repo'
+import { Card, PageHead, Ua } from '../../ui/kit'
+
+export default function Rules() {
+  const { profile } = useSession()
+  const settings = useSettings(profile!.id)
+  const [rules, setRules] = useState<string[]>(['', '', ''])
+  const [saved, setSaved] = useState(false)
+  useEffect(() => { setRules([0, 1, 2].map((k) => settings.rules?.[k] ?? '')) }, [settings.updated_at]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  return (
+    <div className="grid gap-8 md:grid-cols-[1.2fr_1fr]">
+      <div>
+        <PageHead eyebrow="Before every mock test" title={<>My 3 rules<span className="text-orange">.</span></>} ua="Три правила твоїми словами. Вони показуватимуться перед кожним пробним тестом." />
+        <form className="flex flex-col gap-4" onSubmit={async (e) => { e.preventDefault(); await saveSettings({ ...settings, rules }); setSaved(true); setTimeout(() => setSaved(false), 2000) }}>
+          {rules.map((r, k) => (
+            <label key={k} className="flex items-start gap-4">
+              <span className="h-display w-8 pt-2 text-4xl text-orange">{k + 1}</span>
+              <textarea className="field hand min-h-20 !text-2xl !leading-tight" value={r} onChange={(e) => setRules(rules.map((x, j) => (j === k ? e.target.value : x)))} placeholder={PLACEHOLDERS[k]} />
+            </label>
+          ))}
+          <button className="btn btn-primary self-start">{saved ? 'Saved ✓' : 'Save my rules'}</button>
+        </form>
+      </div>
+      <div className="flex flex-col gap-4">
+        <Card tone="ink">
+          <div className="text-xs font-bold uppercase tracking-wider opacity-70">The penalty maths</div>
+          <div className="h-title mt-2 text-2xl">Crossed one out — answer.<br />Crossed none — skip.</div>
+          <p className="mt-2 text-sm opacity-80" lang="uk">Викреслила одну — відповідаю. Не викреслила жодної — пропускаю.</p>
+          <table className="mt-4 w-full text-sm">
+            <tbody className="divide-y divide-bg/20">
+              <tr><td className="py-1.5">Blind guess</td><td className="text-right font-bold">0</td></tr>
+              <tr><td className="py-1.5">1 option crossed out</td><td className="text-right font-bold">+0.11</td></tr>
+              <tr><td className="py-1.5">2 options crossed out</td><td className="text-right font-bold">+0.33</td></tr>
+              <tr><td className="py-1.5">GAP synonym + antonym, blind</td><td className="text-right font-bold">−0.25</td></tr>
+              <tr><td className="py-1.5">English 53–60</td><td className="text-right font-bold text-orange">always ≥ 0</td></tr>
+            </tbody>
+          </table>
+        </Card>
+        <Card tone="matcha">
+          <div className="text-xs font-bold uppercase tracking-wider">Time rules</div>
+          <ul className="mt-2 space-y-1.5 text-sm font-semibold">
+            <li>Stuck for 90 seconds → mark it and move on.</li>
+            <li>Half-way check: GAP at 40 min, English at 30 min.</li>
+            <li>Last 2 minutes: no empty 53–60, no blind guesses.</li>
+          </ul>
+        </Card>
+        <p className="text-xs"><Ua>Синонім + антонім: навіть якщо в кожній частині викреслено по одному варіанту, очікуваний бал усе ще мінусовий (−0,19). Тому цей тип поки пропускаємо.</Ua></p>
+      </div>
+    </div>
+  )
+}
+
+const PLACEHOLDERS = ['e.g. 53–60: never leave one empty', 'e.g. No cross-out, no answer', 'e.g. 90 seconds, then move on']

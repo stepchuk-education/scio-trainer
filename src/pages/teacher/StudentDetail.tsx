@@ -1,0 +1,260 @@
+import { useMemo, useState } from 'react'
+import { Link, useParams } from 'react-router-dom'
+import { useToday } from '../../lib/hooks'
+import { addDays, fmtUa, daysBetween } from '../../lib/dates'
+import { currentWeek, getWeeks, nextExam, weekTitle } from '../../lib/program'
+import { allWords, PACKS } from '../../lib/words'
+import { wordStats, paceInfo, streakOf, newWordsOn } from '../../lib/stats'
+import { saveSettingsAsTeacher, saveWeekStatus } from '../../lib/repo'
+import { Bar, Card, Pill, Stat } from '../../ui/kit'
+import { useStudentData, type StudentData } from './useStudentData'
+import Results from './Results'
+import type { WordProgress } from '../../lib/types'
+
+const TABS = ['Огляд', 'Слова', 'Програма', 'Результати'] as const
+type Tab = (typeof TABS)[number]
+
+export default function StudentDetail() {
+  const { id = '' } = useParams()
+  const { data, loading, error, reload } = useStudentData(id)
+  const [tab, setTab] = useState<Tab>('Огляд')
+  const today = useToday()
+
+  if (error) return <Card tone="line">Помилка завантаження: {error} <button className="btn btn-ghost ml-3" onClick={() => void reload()}>Ще раз</button></Card>
+  if (!data) return <div className="text-muted">{loading ? 'Завантаження…' : ''}</div>
+
+  return (
+    <div>
+      <div className="mb-2 flex items-center justify-between">
+        <Link to="/" className="text-sm font-bold underline">← Учні</Link>
+        <button className="btn btn-ghost !min-h-9 text-sm" onClick={() => void reload()} disabled={loading}>{loading ? 'Оновлюю…' : '↻ Оновити'}</button>
+      </div>
+      <Header data={data} today={today} />
+      <div className="-mx-5 mb-6 flex gap-2 overflow-x-auto px-5 pb-1 md:mx-0 md:px-0">
+        {TABS.map((t) => (
+          <button key={t} onClick={() => setTab(t)} className={`shrink-0 rounded-full px-4 py-2 text-sm font-bold ${tab === t ? 'bg-fg text-bg' : 'border border-line'}`}>{t}</button>
+        ))}
+      </div>
+      {tab === 'Огляд' && <Overview data={data} today={today} />}
+      {tab === 'Слова' && <WordsTab data={data} today={today} />}
+      {tab === 'Програма' && <ProgramTab data={data} sid={id} today={today} onSaved={reload} />}
+      {tab === 'Результати' && <Results data={data} sid={id} onSaved={reload} />}
+    </div>
+  )
+}
+
+function Header({ data, today }: { data: StudentData; today: string }) {
+  const words = allWords(data.custom)
+  const map = new Map(data.progress.map((p) => [p.word_id, p]))
+  const s = wordStats(words, map, today)
+  const streak = streakOf(data.logs, data.games, today)
+  const exam = nextExam(today, data.settings.attempt1, data.settings.attempt2)
+  const last = [...data.logs.map((l) => l.created_at), ...data.games.map((g) => g.created_at)].sort().pop()
+  const week = currentWeek(today, data.settings.attempt2)
+  return (
+    <section className="mb-6 grid gap-4 md:grid-cols-[1fr_auto] md:items-end">
+      <div>
+        <div className="eyebrow mb-2">{week ? weekTitle(week, 'ua') : 'Програма'} · {fmtUa(today)}</div>
+        <h1 className="h-display text-4xl md:text-6xl">{data.name || 'Учень'}<span className="text-orange">.</span></h1>
+        <p className="mt-2 text-sm text-muted">{last ? `Остання активність: ${new Date(last).toLocaleString('uk-UA', { dateStyle: 'medium', timeStyle: 'short' })}` : 'Ще не займалася'}</p>
+      </div>
+      <div className="grid grid-cols-3 gap-4 md:gap-8">
+        <Stat value={streak} label="днів поспіль" />
+        <Stat value={`${s.known + s.learned}/${s.total}`} label="слів пройдено" />
+        <Stat value={exam?.days ?? '—'} label={exam ? `днів до спроби ${exam.n}` : 'спроби завершено'} />
+      </div>
+    </section>
+  )
+}
+
+
+function Overview({ data, today }: { data: StudentData; today: string }) {
+  const words = allWords(data.custom)
+  const map = new Map(data.progress.map((p) => [p.word_id, p]))
+  const s = wordStats(words, map, today)
+  const { pace, goal } = paceInfo(s, today)
+  const days = Array.from({ length: 14 }, (_, k) => addDays(today, k - 13))
+  const perDay = days.map((d) => ({
+    d,
+    cards: data.logs.filter((l) => l.day === d).length,
+    fresh: newWordsOn(data.logs, d),
+    games: data.games.filter((g) => g.day === d).length,
+  }))
+  const max = Math.max(5, ...perDay.map((p) => p.cards + p.games * 5))
+  const weekDays = days.slice(-7)
+  const activeThisWeek = weekDays.filter((d) => perDay.find((p) => p.d === d)!.cards + perDay.find((p) => p.d === d)!.games > 0).length
+
+  return (
+    <div className="grid gap-4 md:grid-cols-3">
+      <Card className="md:col-span-2">
+        <div className="flex items-baseline justify-between">
+          <div className="h-title text-xl">Активність · 14 днів</div>
+          <div className="text-sm font-bold">{activeThisWeek}/7 днів цього тижня</div>
+        </div>
+        <div className="mt-6 flex h-40 items-end gap-1.5">
+          {perDay.map((p) => {
+            const h = ((p.cards + p.games * 5) / max) * 100
+            const met = p.fresh >= goal
+            return (
+              <div key={p.d} className="flex flex-1 flex-col items-center gap-1" title={`${fmtUa(p.d)}: ${p.cards} карток, ${p.fresh} нових слів, ${p.games} ігор`}>
+                <div className="flex w-full flex-1 items-end">
+                  <div className={`w-full rounded-t-md ${p.cards + p.games === 0 ? 'bg-grey-200 dark:bg-ink-800' : met ? 'bg-orange' : 'bg-ink-700 dark:bg-grey-300'}`} style={{ height: `${Math.max(4, h)}%` }} />
+                </div>
+                <div className={`text-[10px] font-bold ${p.d === today ? 'text-accent' : 'text-muted'}`}>{p.d.slice(8)}</div>
+              </div>
+            )
+          })}
+        </div>
+        <div className="mt-3 flex flex-wrap gap-4 text-xs font-semibold text-muted">
+          <span><span className="mr-1 inline-block h-2 w-2 rounded-full bg-orange" />денну норму нових слів виконано</span>
+          <span><span className="mr-1 inline-block h-2 w-2 rounded-full bg-ink-700" />займалася</span>
+        </div>
+      </Card>
+      <Card className="flex flex-col gap-3">
+        <div className="h-title text-xl">Слова</div>
+        <Bar parts={[
+          { value: s.known, color: 'var(--color-ink-700)' }, { value: s.learned, color: 'var(--color-orange)' },
+          { value: s.notYet, color: 'var(--color-matcha)' }, { value: s.fresh, color: 'transparent' },
+        ]} />
+        <ul className="space-y-1 text-sm font-semibold">
+          <li className="flex justify-between"><span>Знала</span><b>{s.known}</b></li>
+          <li className="flex justify-between"><span>Вивчила</span><b>{s.learned}</b></li>
+          <li className="flex justify-between"><span>Ще ні</span><b>{s.notYet}</b></li>
+          <li className="flex justify-between"><span>Залишилось нових</span><b>{s.fresh}</b></li>
+          <li className="flex justify-between"><span>На повторення сьогодні</span><b>{s.due}</b></li>
+        </ul>
+        <div className="rule pt-3 text-sm">Темп: <b>≈ {pace ? pace.toFixed(1) : '—'} слів/день</b> до 29.01 (мета {goal}/день)</div>
+        <div className="text-sm">Нових сьогодні: <b>{newWordsOn(data.logs, today)}</b> · ігор сьогодні: <b>{data.games.filter((g) => g.day === today).length}</b></div>
+      </Card>
+      <Card tone="line" className="md:col-span-3">
+        <div className="h-title text-lg">Точність за типами завдань</div>
+        <p className="mt-1 text-sm text-muted">З'явиться разом із тренажерами (етапи 2–3). Стартова діагностика — у вкладці «Результати».</p>
+      </Card>
+    </div>
+  )
+}
+
+function WordsTab({ data, today }: { data: StudentData; today: string }) {
+  const map = useMemo(() => new Map(data.progress.map((p) => [p.word_id, p])), [data.progress])
+  const words = allWords(data.custom)
+  const tricky = useMemo(() => {
+    const cnt = new Map<string, number>()
+    for (const l of data.logs) if (l.action === 'not_yet' || l.action === 'review_fail') cnt.set(l.word_id, (cnt.get(l.word_id) ?? 0) + 1)
+    return [...cnt.entries()].sort((a, b) => b[1] - a[1]).slice(0, 15)
+      .map(([id, n]) => ({ w: words.find((x) => x.id === id), n, p: map.get(id) })).filter((x) => x.w)
+  }, [data.logs, words, map])
+
+  return (
+    <div className="grid gap-4 md:grid-cols-2">
+      <Card className="md:col-span-2 overflow-x-auto">
+        <table className="w-full min-w-[34rem] text-sm">
+          <thead><tr className="text-left text-xs uppercase tracking-wider text-muted"><th className="py-2">Набір</th><th>Знала</th><th>Вивчила</th><th>Ще ні</th><th>Нові</th><th className="w-1/4">Прогрес</th></tr></thead>
+          <tbody className="divide-y divide-line">
+            {PACKS.map((p) => {
+              const s = wordStats(p.words, map, today)
+              return (
+                <tr key={p.pack}><td className="py-2.5 font-bold">{p.pack}. {p.title}</td><td>{s.known}</td><td>{s.learned}</td><td>{s.notYet}</td><td>{s.fresh}</td>
+                  <td><Bar parts={[{ value: s.known, color: 'var(--color-ink-700)' }, { value: s.learned, color: 'var(--color-orange)' }, { value: s.notYet, color: 'var(--color-matcha)' }, { value: s.fresh, color: 'transparent' }]} /></td></tr>
+              )
+            })}
+            {(() => { const mine = words.filter((w) => w.pack === 'mine'); const s = wordStats(mine, map, today); return (
+              <tr><td className="py-2.5 font-bold">Власні слова</td><td>{s.known}</td><td>{s.learned}</td><td>{s.notYet}</td><td>{s.fresh}</td><td /></tr>) })()}
+          </tbody>
+        </table>
+      </Card>
+      <Card>
+        <div className="h-title text-lg">Точки росту</div>
+        <p className="text-xs text-muted">Слова, на яких найчастіше «Not yet» / «Forgot»</p>
+        {tricky.length === 0 ? <p className="mt-3 text-sm text-muted">Поки немає.</p> : (
+          <ul className="mt-3 divide-y divide-line text-sm">
+            {tricky.map(({ w, n, p }) => (
+              <li key={w!.id} className="flex items-center justify-between gap-2 py-2"><span><b>{w!.en}</b> — {w!.ua}</span><span className="flex shrink-0 gap-2"><StatusPill p={p} /><Pill>×{n}</Pill></span></li>
+            ))}
+          </ul>
+        )}
+      </Card>
+      <Card>
+        <div className="h-title text-lg">Додала сама · {data.custom.length}</div>
+        {data.custom.length === 0 ? <p className="mt-3 text-sm text-muted">Поки немає.</p> : (
+          <ul className="mt-3 divide-y divide-line text-sm">
+            {[...data.custom].sort((a, b) => b.created_at.localeCompare(a.created_at)).map((c) => (
+              <li key={c.id} className="py-2"><b>{c.en}</b> — {c.ua} <span className="text-xs text-muted">· {fmtUa(c.created_at.slice(0, 10))}</span>{c.example && <div className="text-xs italic text-muted">{c.example}</div>}</li>
+            ))}
+          </ul>
+        )}
+      </Card>
+    </div>
+  )
+}
+
+function StatusPill({ p }: { p?: WordProgress }) {
+  const st = p?.status ?? 'new'
+  const l = { new: 'нове', not_yet: 'ще ні', learned: 'вивчила', known: 'знала' }[st]
+  return <Pill tone={st === 'learned' ? 'orange' : st === 'not_yet' ? 'matcha' : 'line'}>{l}</Pill>
+}
+
+function ProgramTab({ data, sid, today, onSaved }: { data: StudentData; sid: string; today: string; onSaved: () => void }) {
+  const weeks = getWeeks(data.settings.attempt2)
+  const [a2, setA2] = useState(data.settings.attempt2)
+  return (
+    <div className="flex flex-col gap-4">
+      <Card className="flex flex-wrap items-center justify-between gap-3">
+        <div className="text-sm"><b>Спроба 1:</b> {fmtUa(data.settings.attempt1)} · <b>Спроба 2:</b></div>
+        <div className="flex items-center gap-2">
+          <input type="date" className="field !w-auto" value={a2} min="2027-01-31" onChange={(e) => setA2(e.target.value)} />
+          <button className="btn btn-dark" disabled={a2 === data.settings.attempt2} onClick={async () => { await saveSettingsAsTeacher({ ...data.settings, attempt2: a2 }); onSaved() }}>Зберегти</button>
+        </div>
+      </Card>
+      {weeks.map((w) => <WeekRow key={w.n} w={w} sid={sid} today={today} status={data.weeks.find((x) => x.week_n === w.n)} data={data} onSaved={onSaved} />)}
+      <p className="text-xs text-muted">Редагування самої програми (тижні, завдання, фаза 2) — етап 4.</p>
+    </div>
+  )
+}
+
+function WeekRow({ w, sid, today, status, data, onSaved }: { w: ReturnType<typeof getWeeks>[number]; sid: string; today: string; status?: StudentData['weeks'][number]; data: StudentData; onSaved: () => void }) {
+  const [comment, setComment] = useState(status?.comment ?? '')
+  const [saving, setSaving] = useState(false)
+  const isNow = today >= w.start && today <= w.end
+  const past = today > w.end
+  const daysActive = new Set([...data.logs, ...data.games].map((x) => x.day).filter((d) => d >= w.start && d <= w.end)).size
+  const len = daysBetween(w.start, w.end) + 1
+  const pack = w.homework.pack ? PACKS.find((p) => p.pack === w.homework.pack) : null
+  const map = new Map(data.progress.map((p) => [p.word_id, p]))
+  const packDone = pack ? pack.words.filter((x) => ['known', 'learned'].includes(map.get(x.id)?.status ?? '')).length : 0
+
+  const save = async (patch: { done?: boolean; comment?: string }) => {
+    setSaving(true)
+    await saveWeekStatus({ student_id: sid, week_n: w.n, done: status?.done ?? false, comment: status?.comment ?? '', updated_at: '', ...patch })
+    setSaving(false); onSaved()
+  }
+
+  return (
+    <Card tone={isNow ? 'orange' : status?.done ? 'matcha' : 'card'} className="grid gap-4 md:grid-cols-[1fr_1fr]">
+      <div>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="h-title text-xl">{weekTitle(w, 'ua')}</span>
+          <span className="text-sm font-semibold opacity-75">{fmtUa(w.start)} – {fmtUa(w.end)}</span>
+          {isNow && <Pill>зараз</Pill>}
+          {status?.done && <Pill>пройдено ✓</Pill>}
+        </div>
+        <ul className="mt-2 space-y-0.5 text-sm">
+          <li><b>Граматика:</b> {w.grammar.ua}</li>
+          <li><b>Словотвір:</b> {w.wordBuilding.ua}</li>
+          <li><b>Англ.:</b> {w.engSkill.ua} · <b>GAP:</b> {w.gapSkill.ua}</li>
+          <li><b>Контрольна точка:</b> {w.checkpoint.ua}</li>
+        </ul>
+        {(isNow || past) && (
+          <div className="mt-2 text-sm font-semibold">Активних днів: {daysActive}/{len}{pack && <> · набір {pack.pack}: {packDone}/{pack.words.length} слів</>}</div>
+        )}
+      </div>
+      <div className="flex flex-col gap-2">
+        <label className="text-xs font-bold uppercase tracking-wider opacity-70">Коментар (учень бачить його на «Today»)</label>
+        <textarea className="field hand min-h-16 !text-xl" value={comment} onChange={(e) => setComment(e.target.value)} placeholder="Напр.: «Супер тиждень! Фокус — прийменники»" />
+        <div className="flex flex-wrap gap-2">
+          <button className="btn btn-dark !min-h-9 text-sm" disabled={saving || comment === (status?.comment ?? '')} onClick={() => void save({ comment })}>Зберегти коментар</button>
+          <button className="btn btn-ghost !min-h-9 text-sm" disabled={saving} onClick={() => void save({ done: !status?.done })}>{status?.done ? 'Зняти позначку' : 'Позначити пройденим'}</button>
+        </div>
+      </div>
+    </Card>
+  )
+}

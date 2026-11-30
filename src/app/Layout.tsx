@@ -1,0 +1,94 @@
+import type { ReactNode } from 'react'
+import { NavLink, useLocation } from 'react-router-dom'
+import { useSyncState } from '../lib/hooks'
+import { useSession } from './session'
+
+const STUDENT_NAV = [
+  { to: '/', label: 'Today', icon: '◐' },
+  { to: '/words', label: 'Words', icon: '▤' },
+  { to: '/play', label: 'Play', icon: '▶' },
+  { to: '/add', label: 'Add', icon: '+' },
+  { to: '/rules', label: 'Rules', icon: '✎' },
+]
+const TEACHER_NAV = [
+  { to: '/', label: 'Учні', icon: '◐' },
+  { to: '/settings', label: 'Налаштування', icon: '⚙' },
+]
+
+export default function Layout({ role, children }: { role: 'student' | 'teacher'; children: ReactNode }) {
+  const nav = role === 'student' ? STUDENT_NAV : TEACHER_NAV
+  const loc = useLocation()
+  const focus = loc.pathname === '/study' || loc.pathname.startsWith('/play/')
+
+  return (
+    <div className="min-h-screen md:flex">
+      {/* desktop sidebar */}
+      <aside className="sticky top-0 hidden h-screen w-56 shrink-0 flex-col border-r border-line p-6 md:flex">
+        <NavLink to="/" className="h-display text-3xl">SCIO<span className="text-orange">.</span></NavLink>
+        <div className="eyebrow mt-1">{role === 'student' ? 'by ABROAD' : 'Кабінет викладача'}</div>
+        <nav className="mt-10 flex flex-col gap-1">
+          {nav.map((n) => (
+            <NavLink key={n.to} to={n.to} end={n.to === '/'}
+              className={({ isActive }) => `rounded-full px-4 py-2 text-sm font-bold transition-colors ${isActive ? 'bg-fg text-bg' : 'hover:bg-grey-200 dark:hover:bg-ink-800'}`}>
+              {n.label}
+            </NavLink>
+          ))}
+          {role === 'student' && (
+            <NavLink to="/settings" className={({ isActive }) => `rounded-full px-4 py-2 text-sm font-bold ${isActive ? 'bg-fg text-bg' : 'hover:bg-grey-200 dark:hover:bg-ink-800'}`}>Settings</NavLink>
+          )}
+        </nav>
+        <div className="mt-auto"><SyncBadge /></div>
+      </aside>
+
+      {/* mobile top bar */}
+      {!focus && (
+        <div className="safe-top flex items-center justify-between px-5 pt-4 md:hidden">
+          <NavLink to="/" className="h-display text-2xl">SCIO<span className="text-orange">.</span></NavLink>
+          <div className="flex items-center gap-3">
+            <SyncBadge compact />
+            {role === 'student' && <NavLink to="/settings" aria-label="Settings" className="text-xl">⚙</NavLink>}
+          </div>
+        </div>
+      )}
+
+      <main className={`mx-auto w-full max-w-6xl flex-1 px-5 md:px-10 ${focus ? 'pt-4 pb-6 md:py-8' : 'pt-4 pb-28 md:py-10'}`}>{children}</main>
+
+      {/* mobile tab bar */}
+      {!focus && (
+        <nav className="safe-bottom fixed inset-x-0 bottom-0 z-20 border-t border-line bg-bg/95 backdrop-blur md:hidden">
+          <div className="flex">
+            {nav.map((n) => (
+              <NavLink key={n.to} to={n.to} end={n.to === '/'}
+                className={({ isActive }) => `flex flex-1 flex-col items-center gap-0.5 py-2.5 text-[11px] font-bold ${isActive ? 'text-fg' : 'text-muted'}`}>
+                {({ isActive }) => (<>
+                  <span className={`grid h-8 w-12 place-items-center rounded-full text-lg ${isActive ? (n.to === '/add' ? 'bg-orange text-ink' : 'bg-fg text-bg') : n.to === '/add' ? 'bg-orange-100 text-orange-700' : ''}`}>{n.icon}</span>
+                  {n.label}
+                </>)}
+              </NavLink>
+            ))}
+          </div>
+        </nav>
+      )}
+    </div>
+  )
+}
+
+function SyncBadge({ compact = false }: { compact?: boolean }) {
+  const { cloud, profile } = useSession()
+  const s = useSyncState()
+  if (profile?.role === 'teacher') return null
+  const map = {
+    local: { dot: 'bg-grey-300', text: 'Local mode' },
+    idle: { dot: 'bg-matcha', text: s.pending ? `${s.pending} to sync` : 'Synced' },
+    syncing: { dot: 'bg-orange animate-pulse', text: 'Syncing…' },
+    offline: { dot: 'bg-grey-300', text: s.pending ? `Offline · ${s.pending} saved` : 'Offline' },
+    error: { dot: 'bg-orange-700', text: 'Sync paused' },
+  } as const
+  const m = map[cloud ? s.state : 'local']
+  return (
+    <span title={s.lastError || m.text} className="inline-flex items-center gap-2 text-xs font-bold text-muted">
+      <span className={`h-2 w-2 rounded-full ${m.dot}`} />
+      {!compact && m.text}
+    </span>
+  )
+}
