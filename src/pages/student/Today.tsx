@@ -147,7 +147,7 @@ function WeekCard({ w, isCurrent, today, comment, attempts, map, marks }: { w: W
   const seen = new Set(attempts.map((a) => a.item_id))
   const theory = theoryTopics().filter((t) => t.week === w.n)
   const norms: NormItem[] = [
-    ...(theory.length ? [{ key: 'theory', n: theory.length, done: theory.filter((t) => (marks.get(t.id)?.views ?? 0) > 0).length, en: 'secrets & theory', ua: 'прочитати й позначити', to: '/train' }] : []),
+    ...(theory.length ? [{ key: 'theory', n: theory.length, done: theory.filter((t) => marks.get(t.id)?.status === 'got').length, en: 'secrets & theory · got it', ua: 'тем тижня з позначкою «Got it»', to: '/train' }] : []),
     ...(pack ? [{ key: 'words', n: pack.words.length, done: pack.words.filter((x) => { const st = map.get(x.id)?.status; return st === 'known' || st === 'learned' }).length, en: `words · pack ${pack.pack}`, ua: pack.title, to: '/words' }] : []),
     ...(hw.wordBuilding > 0 ? [{ key: 'wf', n: hw.wordBuilding, done: group ? wfDone : 0, en: 'word formation', ua: 'вправи на словотвір', to: group ? `/train/wf?group=${group}` : '/train' }] : []),
     ...(hw.listening > 0 ? [{ key: 'listening', n: hw.listening, done: textsDone(['en_listening']), en: 'listenings', ua: 'аудіювання', to: '/train/drill/en_listening' }] : []),
