@@ -233,10 +233,10 @@ function needsAttention(list: Array<{ key: string; done: number; n: number }>, d
   return new Set(picks.map((x) => x.key))
 }
 
-/** grey = not started · orange = in progress · orange ✓ = done · pulsing = start here */
+/** grey = not started · orange = in progress · matcha ✓ = done · pulsing = start here */
 const Check = ({ done, n }: { done: number; n: number }) => {
   const r = Math.min(1, n ? done / n : 0)
-  if (r >= 1) return <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-orange text-xs font-black text-ink">✓</span>
+  if (r >= 1) return <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-matcha text-xs font-black text-ink">✓</span>
   const C = 2 * Math.PI * 9
   return (
     <svg width="24" height="24" viewBox="0 0 24 24" className="shrink-0 -rotate-90" aria-label={`${done} of ${n}`}>
@@ -250,9 +250,9 @@ const Norm = ({ n, en, ua, done, to, attention }: NormItem & { attention: boolea
   const state = done >= n ? 'done' : done > 0 ? 'doing' : 'todo'
   return (
     <li>
-      <Link to={to} className={`flex h-full flex-col gap-1 rounded-2xl border p-3 transition hover:-translate-y-0.5 ${state === 'done' ? 'border-orange' : 'border-line'} ${attention ? 'attn border-orange' : ''}`}>
+      <Link to={to} className={`flex h-full flex-col gap-1 rounded-2xl border p-3 transition hover:-translate-y-0.5 ${state === 'done' ? 'border-matcha bg-matcha/15' : 'border-line'} ${attention ? 'attn border-orange' : ''}`}>
         <div className="flex items-start justify-between gap-2">
-          <div className={`h-display text-3xl tabular-nums ${state === 'todo' ? 'text-muted' : 'text-accent'}`}>{Math.min(done, n)}<span className="text-lg text-muted">/{n}</span></div>
+          <div className={`h-display text-3xl tabular-nums ${state === 'todo' ? 'text-muted' : state === 'doing' ? 'text-accent' : ''}`}>{Math.min(done, n)}<span className="text-lg text-muted">/{n}</span></div>
           <Check done={done} n={n} />
         </div>
         <div className={`text-sm font-bold ${state === 'todo' ? 'text-muted' : ''}`}>{en} →</div>
@@ -266,7 +266,7 @@ const Norm = ({ n, en, ua, done, to, attention }: NormItem & { attention: boolea
 const TrainerChip = ({ label, to, done, n, attention }: TrainerItem & { attention: boolean }) => {
   const state = done >= n ? 'done' : done > 0 ? 'doing' : 'todo'
   return (
-    <Link to={to} className={`inline-flex min-h-10 items-center gap-2 rounded-full px-4 text-sm font-bold ${state === 'done' ? 'bg-orange text-ink' : state === 'doing' ? 'border-2 border-orange' : 'border border-line text-muted'} ${attention ? 'attn' : ''}`}>
+    <Link to={to} className={`inline-flex min-h-10 items-center gap-2 rounded-full px-4 text-sm font-bold ${state === 'done' ? 'bg-matcha text-ink' : state === 'doing' ? 'border-2 border-orange' : 'border border-line text-muted'} ${attention ? 'attn' : ''}`}>
       {state === 'done' && <span>✓</span>}{label}{state === 'doing' && <span className="text-xs tabular-nums text-accent">{done}/{n}</span>}
     </Link>
   )
