@@ -61,7 +61,11 @@
 
 Ключі проєкту лежать у `.env.production`. Це **публічні** ключі (publishable / anon), їх і так видно в браузері. Секретний ключ (`service_role` / `sb_secret_…`) у репозиторій **не класти**.
 
-## Деплой на Netlify
+## Деплой на Cloudflare Pages (основний)
+
+Сайт: **https://scio-abroad.pages.dev**. Cloudflare → *Workers & Pages* → проєкт `scio-abroad`: збірка `npm run build`, папка `dist`, гілка `main`. Кожен пуш у `main` оновлює сайт автоматично (вкладка *Deployments* показує статус). SPA-маршрути працюють завдяки `public/_redirects`.
+
+## Деплой на Netlify (попередній варіант)
 
 1. Netlify → *Add new project → Import an existing project → GitHub* → репозиторій `scio-trainer`.
 2. Налаштування підтягнуться з `netlify.toml` (build: `npm run build`, publish: `dist`) → **Deploy**.
