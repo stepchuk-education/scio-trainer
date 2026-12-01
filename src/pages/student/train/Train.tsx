@@ -1,4 +1,4 @@
-import { Link, useParams } from 'react-router-dom'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { BackLink } from '../../../ui/Back'
 import { useSession } from '../../../app/session'
 import { useAccess, useAttempts, useSettings, useTheoryMarks, useToday } from '../../../lib/hooks'
@@ -23,8 +23,10 @@ interface UnitLink { to: string; label: string; external?: boolean }
 interface Unit { key: string; week: number; eyebrow: string; title: string; ua: string; meta?: string; meta2?: string; links: UnitLink[]; tone?: Tone
   /** how many texts / tasks the card stands for (category counts) */
   weight?: number
-  /** every question answered correctly */
-  done?: boolean }
+  /** every question answered correctly (undefined = not tracked) */
+  done?: boolean
+  /** filter group inside a category (e.g. 'listening') */
+  group?: string; groupLabel?: string }
 type Cat = 'theory' | 'strategy' | 'wf' | 'grammar' | 'en' | 'gap' | 'official'
 
 export const CATS: Array<{ id: Cat; title: string; ua: string; tone: Tone }> = [
@@ -48,10 +50,10 @@ function useUnits() {
   const attempts = useAttempts(sid) ?? []
   const acc = useAccess(sid, profile!.role === 'teacher')
   const last = latestByItem(attempts)
-  const mastered = (ids: string[]) => {
-    const seen = ids.filter((id) => last.has(id))
-    return `${seen.filter((id) => last.get(id)!.correct).length}/${ids.length} mastered`
-  }
+  const correctOf = (ids: string[]) => ids.filter((id) => last.get(id)?.correct).length
+  const mastered = (ids: string[]) => `${correctOf(ids)}/${ids.length} mastered`
+  /** a practice topic counts as done when the week's target (8, or all if fewer) is answered correctly */
+  const topicDone = (ids: string[]) => correctOf(ids) >= Math.min(8, ids.length)
 
   const marks = useTheoryMarks(sid)
   const units: Record<Cat, Unit[]> = { theory: [], wf: [], grammar: [], en: [], gap: [], strategy: [], official: [] }
@@ -73,19 +75,19 @@ function useUnits() {
     const meta = WF_GROUPS[g]
     const ids = WF_ITEMS.filter((w) => w.group === g).map((w) => w.id)
     units.wf.push({
-      key: `wf-${g}`, week: meta.week, eyebrow: `Word formation · week ${meta.week}`, title: meta.en, ua: meta.ua, meta: mastered(ids),
+      key: `wf-${g}`, week: meta.week, eyebrow: 'Word formation', title: meta.en, ua: meta.ua, meta: mastered(ids), done: topicDone(ids),
       links: [
         { to: `/train/theory/${g}`, label: 'Theory' },
         { to: `/train/wf?group=${g}`, label: '8 gaps' },
       ],
     })
   }
-  units.wf.push({ key: 'wf-exam', week: 8, eyebrow: 'Word formation · week 8 · exam', title: '8 gaps in 5 minutes', ua: 'Повний набір 53–60 з таймером, слова з усіх тижнів', links: [{ to: '/train/wf-exam', label: 'Start' }], tone: 'ink' })
+  units.wf.push({ key: 'wf-exam', week: 8, eyebrow: 'Word formation · exam mode', title: '8 gaps in 5 minutes', ua: 'Повний набір 53–60 з таймером, слова з усіх тижнів', links: [{ to: '/train/wf-exam', label: 'Start' }], tone: 'ink' })
 
   for (const t of GRAMMAR) {
-    units.grammar.push({ key: `g-${t.id}`, week: t.week, eyebrow: `Grammar · week ${t.week}`, title: t.title, ua: t.ua, meta: mastered(t.items.map((i) => i.id)), links: [{ to: `/train/grammar/${t.id}`, label: 'Rule + practice' }] })
+    units.grammar.push({ key: `g-${t.id}`, week: t.week, eyebrow: 'Grammar', title: t.title, ua: t.ua, meta: mastered(t.items.map((i) => i.id)), done: topicDone(t.items.map((i) => i.id)), links: [{ to: `/train/grammar/${t.id}`, label: 'Rule + practice' }] })
   }
-  units.grammar.push({ key: 'g-top10', week: 8, eyebrow: 'Grammar · week 8', title: 'My top-10 growth points', ua: '10 граматичних завдань, де ти помилялася найчастіше', links: [{ to: '/train/top10', label: 'Start' }], tone: 'orange' })
+  units.grammar.push({ key: 'g-top10', week: 8, eyebrow: 'Grammar · top-10', title: 'My top-10 growth points', ua: '10 граматичних завдань, де ти помилялася найчастіше', links: [{ to: '/train/top10', label: 'Start' }], tone: 'orange' })
 
   // English & GAP: one card per text / recording (or per week's set of single tasks), numbered “Listening 1 of 24”
   for (const sec of SECTIONS) {
@@ -102,11 +104,12 @@ function useUnits() {
       const st = unitState(u, last)
       const nq = u.items.length
       units[sec.exam].push({
-        key: u.key, week: u.week, weight: k, done: st.state === 'done',
-        eyebrow: `${sec.exam === 'gap' ? 'GAP · ' : ''}${sec.title} · week ${u.week}`,
+        key: u.key, week: u.week, weight: k, done: st.state === 'done', group: sec.id, groupLabel: sec.title,
+        eyebrow: `${sec.exam === 'gap' ? 'GAP · ' : ''}${sec.title}`,
         title: sh.sets ? u.title : sh.key === 'all' ? sec.title : sh.label,
-        ua: `${sec.title} ${range} of ${total} · ${nq} ${nq === 1 ? 'question' : 'questions'}`,
-        meta: st.state === 'done' ? '✓ done' : st.state === 'doing' ? `${st.correct}/${nq} correct` : undefined,
+        ua: '',
+        meta: `${st.state === 'done' ? '✓ ' : ''}${st.correct}/${nq} correct`,
+        meta2: `${range} of ${total}`,
         links: [{ to: u.to, label: st.state === 'new' ? 'Start' : st.state === 'doing' ? 'Continue' : 'Review' }],
       })
     }
@@ -133,19 +136,22 @@ function inThisWeek(u: Unit, wnow: number) {
 
 /* ───────────── Card (open or blurred-locked) ───────────── */
 
-function UnitCard({ u, isNow }: { u: Unit; isNow: boolean }) {
+function UnitCard({ u, isNow, wnow, attention = false }: { u: Unit; isNow: boolean; wnow: number; attention?: boolean }) {
   const { profile } = useSession()
   const acc = useAccess(profile!.id, profile!.role === 'teacher')
   const open = acc.isOpen(u.week)
   const studentOpen = u.week <= acc.cur || acc.unlocked.has(u.week)
   const date = opensOn(u.week, acc.attempt2)
   const tone: Tone = u.done ? 'matcha' : isNow && open ? 'orange' : u.tone ?? 'card'
+  // an open task from a past week that is still not done: its week instead of “this week”
+  const overdue = open && u.done === false && u.week < wnow
   const body = (
-    <Card tone={tone} className="flex h-full flex-col gap-3">
+    <Card tone={tone} className={`flex h-full flex-col gap-3 ${attention ? 'attn' : ''}`}>
       <div className="flex items-start justify-between gap-2">
         <div className="text-xs font-bold uppercase tracking-wider opacity-70">{u.eyebrow}</div>
         <div className="flex shrink-0 flex-col items-end gap-1">
           {isNow && open && <Pill>this week</Pill>}
+          {overdue && <span className="rounded-full bg-orange px-2.5 py-0.5 text-[11px] font-black text-ink">week {u.week}</span>}
           {acc.teacher && !studentOpen && date && <Pill>у учня з {date.slice(8)}.{date.slice(5, 7)}</Pill>}
           {u.meta && <div className="text-xs font-bold">{u.meta}</div>}
         </div>
@@ -198,7 +204,7 @@ export default function Train() {
       {thisWeek.length > 0 && (
         <section className="mb-8">
           <h2 className="h-title mb-3 text-2xl">This week</h2>
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">{thisWeek.map((u) => <UnitCard key={u.key} u={u} isNow />)}</div>
+          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">{thisWeek.map((u) => <UnitCard key={u.key} u={u} isNow wnow={wnow} />)}</div>
         </section>
       )}
 
@@ -339,6 +345,7 @@ function TheoryCategory() {
 /** One category: all its units across the weeks (open first, locked blurred with a date). */
 export function TrainCategory() {
   const { cat = 'wf' } = useParams() as { cat: Cat }
+  const [params, setParams] = useSearchParams()
   const { profile } = useSession()
   const today = useToday()
   const settings = useSettings(profile!.id)
@@ -346,13 +353,26 @@ export function TrainCategory() {
   const { units, acc } = useUnits()
   const meta = CATS.find((c) => c.id === cat) ?? CATS[0]
   if (cat === 'theory') return <TheoryCategory />
-  const list = [...units[cat]].sort((a, b) => Number(!acc.isOpen(a.week)) - Number(!acc.isOpen(b.week)) || a.week - b.week)
+  const all = [...units[cat]].sort((a, b) => Number(!acc.isOpen(a.week)) - Number(!acc.isOpen(b.week)) || a.week - b.week)
+  const groups = [...new Map(all.filter((u) => u.group).map((u) => [u.group!, u.groupLabel ?? u.group!])).entries()]
+  const f = params.get('f')
+  const list = f ? all.filter((u) => u.group === f) : all
+  // pulse the two oldest open tasks from past weeks that are still not done
+  const attention = new Set(all.filter((u) => acc.isOpen(u.week) && u.done === false && u.week < wnow).sort((a, b) => a.week - b.week).slice(0, 2).map((u) => u.key))
   return (
     <div>
       <BackLink fallback="/train" />
       <PageHead title={<>{meta.title}<span className="text-orange">.</span></>} ua={meta.ua} />
+      {groups.length > 1 && (
+        <div className="-mt-2 mb-5 flex flex-wrap gap-2">
+          {[['', 'All'] as [string, string], ...groups].map(([id, label]) => (
+            <button key={id || 'all'} onClick={() => setParams(id ? { f: id } : {}, { replace: true })}
+              className={`rounded-full px-4 py-1.5 text-sm font-bold ${(f ?? '') === id ? 'bg-fg text-bg' : 'border border-line'}`}>{label}</button>
+          ))}
+        </div>
+      )}
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-        {list.map((u) => <UnitCard key={u.key} u={u} isNow={inThisWeek(u, wnow)} />)}
+        {list.map((u) => <UnitCard key={u.key} u={u} isNow={inThisWeek(u, wnow)} wnow={wnow} attention={attention.has(u.key)} />)}
       </div>
     </div>
   )
