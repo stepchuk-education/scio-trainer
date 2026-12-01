@@ -5,7 +5,7 @@ import { GRAMMAR } from '../content/grammar'
 import { mcqByType } from './items'
 import type { TheoryMark, TheoryStatus } from './types'
 
-/** Every piece of theory in one list: strategy secrets, word-building schemes, grammar rules. */
+/** Every piece of theory in one list: strategy secrets, word-formation schemes, grammar rules. */
 export interface TheoryTopic {
   id: string
   kind: 'secret' | 'wf' | 'grammar'

@@ -102,7 +102,7 @@ export interface Word {
   example?: string
   seen?: boolean
   pack: number | 'mine'
-  /** word-building pairs (“threaten → threatening”): part of speech of the new word */
+  /** word-formation pairs (“threaten → threatening”): part of speech of the new word */
   pos?: 'noun' | 'adj' | 'verb' | 'adv'
   /** …and the base word’s part of speech + translation */
   base?: { pos: 'noun' | 'adj' | 'verb' | 'adv'; ua: string }
@@ -131,7 +131,7 @@ export interface ItemAttempt {
 
 export type TheoryStatus = 'got' | 'review' | 'lost'
 
-/** The student's own note on a piece of theory (a secret, a rule, a word-building scheme) + whether she opens it. */
+/** The student's own note on a piece of theory (a secret, a rule, a word-formation scheme) + whether she opens it. */
 export interface TheoryMark {
   student_id: string
   /** 'secret:<id>' | 'wf:<group>' | 'gr:<topic>' */

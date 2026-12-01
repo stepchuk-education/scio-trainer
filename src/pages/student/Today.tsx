@@ -149,7 +149,7 @@ function WeekCard({ w, isCurrent, today, comment, attempts, map, marks }: { w: W
   const norms: NormItem[] = [
     ...(theory.length ? [{ key: 'theory', n: theory.length, done: theory.filter((t) => (marks.get(t.id)?.views ?? 0) > 0).length, en: 'secrets & theory', ua: 'прочитати й позначити', to: '/train' }] : []),
     ...(pack ? [{ key: 'words', n: pack.words.length, done: pack.words.filter((x) => { const st = map.get(x.id)?.status; return st === 'known' || st === 'learned' }).length, en: `words · pack ${pack.pack}`, ua: pack.title, to: '/words' }] : []),
-    ...(hw.wordBuilding > 0 ? [{ key: 'wf', n: hw.wordBuilding, done: group ? wfDone : 0, en: 'word-building', ua: 'вправи на словотвір', to: group ? `/train/wf?group=${group}` : '/train' }] : []),
+    ...(hw.wordBuilding > 0 ? [{ key: 'wf', n: hw.wordBuilding, done: group ? wfDone : 0, en: 'word formation', ua: 'вправи на словотвір', to: group ? `/train/wf?group=${group}` : '/train' }] : []),
     ...(hw.listening > 0 ? [{ key: 'listening', n: hw.listening, done: textsDone(['en_listening']), en: 'listenings', ua: 'аудіювання', to: '/train/drill/en_listening' }] : []),
     ...(hw.reading > 0 ? [{ key: 'reading', n: hw.reading, done: textsDone(['en_short_texts', 'en_long_text']), en: 'reading texts', ua: 'тексти для читання', to: '/train/drill/en_long_text' }] : []),
     ...(hw.gapTexts > 0 ? [{ key: 'gaptexts', n: hw.gapTexts, done: textsDone(['en_gap_text']), en: 'gap texts', ua: 'тексти з пропусками', to: '/train/drill/en_gap_text' }] : []),
@@ -173,7 +173,7 @@ function WeekCard({ w, isCurrent, today, comment, attempts, map, marks }: { w: W
         <h2 className="h-title mt-2 text-3xl">{weekTitle(w, 'en')}</h2>
         <dl className="mt-4 divide-y divide-line">
           <Row k="Grammar" en={w.grammar.en} />
-          <Row k="Word building" en={w.wordBuilding.en} />
+          <Row k="Word formation" en={w.wordBuilding.en} />
           <Row k="English skill" en={w.engSkill.en} />
           <Row k="GAP skill" en={w.gapSkill.en} />
         </dl>
