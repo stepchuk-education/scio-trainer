@@ -3,7 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../../lib/db'
 import { supabase } from '../../lib/supabase'
 import { defaultSettings } from '../../lib/repo'
-import type { WordProgress, ReviewLog, GameSession, CustomWord, StudentSettings, TestResult, WeekStatus, ItemAttempt } from '../../lib/types'
+import type { WordProgress, ReviewLog, GameSession, CustomWord, StudentSettings, TestResult, WeekStatus, ItemAttempt, TheoryMark } from '../../lib/types'
 
 export interface StudentData {
   name: string
@@ -15,6 +15,9 @@ export interface StudentData {
   results: TestResult[]
   weeks: WeekStatus[]
   attempts: ItemAttempt[]
+  marks: TheoryMark[]
+  /** false if the theory_marks table is not created on the server yet (SQL 003 not run) */
+  marksReady: boolean
   /** false if the item_attempts table is not created on the server yet */
   attemptsReady: boolean
 }
@@ -41,6 +44,7 @@ export function useStudentData(sid: string) {
     setLoading(true); setError('')
     try {
       const attemptsP = fetchAll<ItemAttempt>('item_attempts', sid).then((a) => ({ a, ok: true })).catch(() => ({ a: [] as ItemAttempt[], ok: false }))
+      const marksP = fetchAll<TheoryMark>('theory_marks', sid).then((a) => ({ a, ok: true })).catch(() => ({ a: [] as TheoryMark[], ok: false }))
       const [prof, progress, logs, games, custom, settings, results, weeks, att] = await Promise.all([
         supabase.from('profiles').select('name').eq('id', sid).maybeSingle(),
         fetchAll<WordProgress>('word_progress', sid),
@@ -52,8 +56,9 @@ export function useStudentData(sid: string) {
         fetchAll<WeekStatus>('week_status', sid),
         attemptsP,
       ])
+      const mk = await marksP
       setCloudData({
-        attempts: att.a.filter((x) => !x.deleted), attemptsReady: att.ok,
+        attempts: att.a.filter((x) => !x.deleted), attemptsReady: att.ok, marks: mk.a, marksReady: mk.ok,
         name: (prof.data?.name as string) || '',
         progress, logs: logs.filter((l) => !l.deleted), games: games.filter((g) => !g.deleted),
         custom: custom.filter((c) => !c.deleted), settings: settings[0] ?? defaultSettings(sid),
@@ -69,6 +74,7 @@ export function useStudentData(sid: string) {
   const local = useLiveQuery(async (): Promise<StudentData | null> => {
     if (supabase) return null
     const attempts = await db.item_attempts.where('student_id').equals(sid).toArray()
+    const marks = await db.theory_marks.where('student_id').equals(sid).toArray()
     const [progress, logs, games, custom, settings, results, weeks] = await Promise.all([
       db.word_progress.where('student_id').equals(sid).toArray(),
       db.review_log.where('student_id').equals(sid).toArray(),
@@ -81,7 +87,7 @@ export function useStudentData(sid: string) {
     let name = ''
     try { name = JSON.parse(localStorage.getItem('scio.localProfile') ?? '{}').name ?? '' } catch { /* empty */ }
     return {
-      name, attempts: attempts.filter((x) => !x.deleted), attemptsReady: true,
+      name, attempts: attempts.filter((x) => !x.deleted), attemptsReady: true, marks, marksReady: true,
       progress, logs: logs.filter((l) => !l.deleted), games: games.filter((g) => !g.deleted),
       custom: custom.filter((c) => !c.deleted), settings: settings ?? defaultSettings(sid),
       results: results.filter((r) => !r.deleted), weeks,

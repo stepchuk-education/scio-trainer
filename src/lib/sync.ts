@@ -12,7 +12,7 @@ const emit = () => listeners.forEach((l) => l())
 export function getSync() { return { state, pending, lastError } }
 export function onSync(l: () => void) { listeners.add(l); return () => { listeners.delete(l) } }
 
-const TABLES: SyncTable[] = ['word_progress', 'review_log', 'game_sessions', 'custom_words', 'student_settings', 'test_results', 'week_status', 'item_attempts']
+const TABLES: SyncTable[] = ['word_progress', 'review_log', 'game_sessions', 'custom_words', 'student_settings', 'test_results', 'week_status', 'item_attempts', 'theory_marks']
 
 let studentId: string | null = null
 let timer: ReturnType<typeof setTimeout> | null = null

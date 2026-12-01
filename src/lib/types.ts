@@ -128,3 +128,17 @@ export interface ItemAttempt {
   updated_at: string
   deleted: boolean
 }
+
+export type TheoryStatus = 'got' | 'review' | 'lost'
+
+/** The student's own note on a piece of theory (a secret, a rule, a word-building scheme) + whether she opens it. */
+export interface TheoryMark {
+  student_id: string
+  /** 'secret:<id>' | 'wf:<group>' | 'gr:<topic>' */
+  topic: string
+  status: TheoryStatus | null
+  views: number
+  first_seen: string | null
+  last_seen: string | null
+  updated_at: string
+}

@@ -2,6 +2,7 @@ import { Link, useParams } from 'react-router-dom'
 import { grammarById } from '../../../content/grammar'
 import { Card, PageHead } from '../../../ui/kit'
 import { Gate } from '../../../ui/Gate'
+import { SelfMark } from '../../../ui/Secret'
 
 export default function GrammarTopic() {
   const { id = '' } = useParams()
@@ -10,7 +11,7 @@ export default function GrammarTopic() {
   return (
     <Gate week={topic.week}>
     <div className="mx-auto max-w-3xl">
-      <Link to="/train" className="text-sm font-bold underline">← Train</Link>
+      <Link to="/train/c/grammar" className="text-sm font-bold underline">← Grammar</Link>
       <PageHead eyebrow={`Grammar · week ${topic.week}`} title={<>{topic.title}<span className="text-orange">.</span></>} ua={topic.ua} />
       <div className="flex flex-col gap-3">
         {topic.rule.map((r) => (
@@ -21,6 +22,7 @@ export default function GrammarTopic() {
           </Card>
         ))}
       </div>
+      <div className="mt-6"><SelfMark topic={`gr:${id}`} /></div>
       <div className="safe-bottom sticky bottom-20 mt-6 md:bottom-4">
         <Link to={`/train/grammar/${id}/practice`} className="btn btn-primary w-full !min-h-14 text-lg md:w-auto md:!px-10">Practise · 10 questions →</Link>
       </div>

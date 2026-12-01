@@ -19,7 +19,8 @@ const LETTERS2 = ['E', 'F', 'G', 'H'] as const
  * - +1 / −⅓ / 0 scoring in the summary
  * - passage beside the question on wide screens
  */
-export default function McqDrill({ items, title, context, strategy = true, backTo = '/train', liveScore = false, seconds }: {
+export default function McqDrill({ items, title, context, strategy = true, backTo = '/train', liveScore = false, seconds, headerExtra }: {
+  headerExtra?: React.ReactNode
   items: McqItem[]; title: string; context: AttemptContext; strategy?: boolean; backTo?: string
   /** Bet or pass: show the running Scio score */
   liveScore?: boolean
@@ -118,6 +119,7 @@ export default function McqDrill({ items, title, context, strategy = true, backT
           <div className="truncate text-sm font-bold">{title}</div>
           <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-grey-200 dark:bg-ink-800"><div className="h-full bg-orange transition-all" style={{ width: `${(i / items.length) * 100}%` }} /></div>
         </div>
+        {headerExtra}
         <span className="text-sm font-bold tabular-nums">
           {seconds ? <span className={left <= 60 ? 'text-orange-700' : ''}>{Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')} · </span> : null}
           {liveScore ? <span className="mr-1 rounded-full bg-fg px-2 py-0.5 text-bg">{running >= 0 ? '+' : ''}{round2(running)}</span> : null}

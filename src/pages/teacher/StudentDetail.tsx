@@ -6,6 +6,8 @@ import { currentWeek, getWeeks, nextExam, weekTitle } from '../../lib/program'
 import { allWords, PACKS } from '../../lib/words'
 import { wordStats, paceInfo, streakOf, newWordsOn } from '../../lib/stats'
 import { saveSettingsAsTeacher, saveWeekStatus } from '../../lib/repo'
+import { openWeeks, isWeekOpen } from '../../lib/access'
+import { theorySummary, theoryTopics, STATUS_UI, type TheoryTopic } from '../../lib/theory'
 import { Bar, Card, Pill, Stat } from '../../ui/kit'
 import { useStudentData, type StudentData } from './useStudentData'
 import Results from './Results'
@@ -129,6 +131,7 @@ function Overview({ data, today }: { data: StudentData; today: string }) {
         <div className="rule pt-3 text-sm">Темп: <b>≈ {pace ? pace.toFixed(1) : '—'} слів/день</b> до 29.01 (мета {goal}/день)</div>
         <div className="text-sm">Нових сьогодні: <b>{newWordsOn(data.logs, today)}</b> · ігор сьогодні: <b>{data.games.filter((g) => g.day === today).length}</b></div>
       </Card>
+      <TheoryCard data={data} today={today} />
       <NewWords data={data} limit={8} span="md:col-span-3" />
       <Card tone="line" className="md:col-span-3">
         <div className="h-title text-lg">Вправи</div>
@@ -299,6 +302,75 @@ function NewWords({ data, limit, span }: { data: StudentData; limit?: number; sp
         </ul>
       )}
       {limit && all.length > limit && <p className="mt-2 text-xs font-semibold opacity-70">Ще {all.length - limit} — у вкладці «Слова».</p>}
+    </Card>
+  )
+}
+
+/** Theory: does she read it, and how does she rate her own understanding. */
+function TheoryCard({ data, today }: { data: StudentData; today: string }) {
+  const [all, setAll] = useState(false)
+  const a = openWeeks(today, data.settings.attempt2, data.weeks)
+  const isOpen = (w: number) => isWeekOpen(w, a)
+  const sum = theorySummary(data.marks, isOpen)
+  const marks = new Map(data.marks.map((m) => [m.topic, m]))
+  const n = sum.open.length || 1
+  const chip = (t: TheoryTopic, cls: string) => <Link key={t.id} to={t.to} className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${cls}`}>{t.title}</Link>
+  const Group = ({ title, list, cls }: { title: string; list: TheoryTopic[]; cls: string }) => list.length ? (
+    <div><div className="mb-1 text-xs font-bold uppercase tracking-wider text-muted">{title} · {list.length}</div><div className="flex flex-wrap gap-1.5">{list.map((t) => chip(t, cls))}</div></div>
+  ) : null
+  return (
+    <Card className="flex flex-col gap-4 md:col-span-3">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <div className="h-title text-xl">Теорія і секретики</div>
+          <p className="text-xs text-muted">Чи читає теорію і як сама оцінює розуміння. Рахуються лише теми, що вже відкриті учню.</p>
+        </div>
+        <div className="flex gap-5 text-center">
+          <div><div className="h-display text-3xl">{sum.read.length}<span className="text-muted">/{sum.open.length}</span></div><div className="text-[11px] font-bold uppercase">прочитано</div></div>
+          <div><div className="h-display text-3xl text-orange-700 dark:text-[#ff7a4a]">{sum.lost.length + sum.review.length}</div><div className="text-[11px] font-bold uppercase">складно</div></div>
+        </div>
+      </div>
+      {!data.marksReady && <p className="rounded-2xl bg-orange-100 p-3 text-sm font-semibold text-ink">Таблиця відміток ще не створена: запустіть у Supabase SQL з файлу supabase/migrations/003_theory.sql.</p>}
+      <Bar parts={[
+        { value: sum.got.length, color: 'var(--color-matcha)' },
+        { value: sum.review.length, color: 'var(--color-orange)' },
+        { value: sum.lost.length, color: 'var(--color-orange-700)' },
+        { value: sum.unmarked.length, color: 'var(--color-grey-300)' },
+        { value: n - sum.read.length, color: 'transparent' },
+      ]} />
+      <div className="flex flex-wrap gap-4 text-xs font-semibold text-muted">
+        <span><span className="mr-1 inline-block h-2 w-2 rounded-full bg-matcha" />зрозуміла · {sum.got.length}</span>
+        <span><span className="mr-1 inline-block h-2 w-2 rounded-full bg-orange" />треба повторити · {sum.review.length}</span>
+        <span><span className="mr-1 inline-block h-2 w-2 rounded-full bg-orange-700" />не розуміє · {sum.lost.length}</span>
+        <span><span className="mr-1 inline-block h-2 w-2 rounded-full bg-grey-300" />прочитала без відмітки · {sum.unmarked.length}</span>
+        <span><span className="mr-1 inline-block h-2 w-2 rounded-full border border-line" />не відкривала · {sum.unread.length}</span>
+      </div>
+      <Group title="Не розуміє — варто розібрати на уроці" list={sum.lost} cls="bg-orange-700 text-white" />
+      <Group title="Треба повторити" list={sum.review} cls="bg-orange text-ink" />
+      <Group title="Ще не відкривала" list={sum.unread} cls="border border-line" />
+      <button className="self-start text-sm font-bold underline" onClick={() => setAll(!all)}>{all ? 'Сховати таблицю' : 'Усі теми: перегляди й дати'}</button>
+      {all && (
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[34rem] text-sm">
+            <thead><tr className="text-left text-xs uppercase tracking-wider text-muted"><th className="py-2">Тиждень</th><th>Тема</th><th>Відмітка</th><th>Переглядів</th><th>Останній раз</th></tr></thead>
+            <tbody className="divide-y divide-line">
+              {theoryTopics().map((t) => {
+                const m = marks.get(t.id)
+                const st = m?.status ? STATUS_UI[m.status] : null
+                return (
+                  <tr key={t.id} className={isOpen(t.week) ? '' : 'opacity-40'}>
+                    <td className="py-2">{t.week}</td>
+                    <td><b>{t.title}</b> <span className="text-xs text-muted">{t.kind === 'secret' ? 'секретик' : t.kind === 'wf' ? 'словотвір' : 'граматика'}</span></td>
+                    <td>{st ? <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${st.cls}`}>{st.icon} {st.ua}</span> : <span className="text-xs text-muted">{isOpen(t.week) ? '—' : 'ще закрита'}</span>}</td>
+                    <td>{m?.views ?? 0}</td>
+                    <td className="text-xs">{m?.last_seen ? fmtUa(m.last_seen.slice(0, 10)) : '—'}</td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
     </Card>
   )
 }

@@ -1,0 +1,287 @@
+/* ─────────────────────────── Test secrets ───────────────────────────
+   Short strategy lessons: HOW to do a task type, before practising it.
+   Each one is a schematic list of steps + an example + the typical trap.
+   `week` is given for the general rules; for task-type secrets it is taken
+   from the first week the trainer opens (see lib/theory.ts).
+   Text formatting (ui/Explain): «…» → highlight, English words → bold, → → orange arrow. */
+
+export interface Secret {
+  id: string
+  /** 'all' = general strategy for both tests */
+  exam: 'en' | 'gap' | 'all'
+  /** task types this secret is for (its intro is shown before these trainers) */
+  types: string[]
+  week?: number
+  title: string
+  ua: string
+  /** the one thing to remember */
+  idea: string
+  steps: Array<{ h: string; t: string }>
+  example?: { label: string; lines: string[] }
+  trap?: string
+}
+
+export const SECRETS: Secret[] = [
+  /* ───────── general: week 1 ───────── */
+  {
+    id: 'penalty', exam: 'all', types: [], week: 1,
+    title: 'The −⅓ rule', ua: 'Штраф: коли відповідати, а коли пропустити',
+    idea: 'Правильно «+1», неправильно «−⅓», пусто «0». Вгадувати навмання не вигідно, а вгадувати після викреслювання вигідно.',
+    steps: [
+      { h: 'Sure → answer', t: 'Знаєш відповідь — відповідай, не сумнівайся.' },
+      { h: 'Crossed out 1+ → answer', t: 'Викреслила хоча б один варіант → вибирай з решти. З 3 варіантів у середньому виходить плюс.' },
+      { h: 'No idea → skip', t: 'Нічого не викреслила → пропускай. Навмання з 4 у середньому «0», а час заощадиш.' },
+      { h: '53–60 → never empty', t: 'Словотвір без штрафу: пусте поле = втрачений бал. Пиши завжди, навіть здогадку.' },
+    ],
+    example: { label: 'Чому так (в середньому на одне питання)', lines: [
+      '4 варіанти навмання: ¼ × 1 − ¾ × ⅓ = 0',
+      '3 варіанти (1 викреслено): ⅓ × 1 − ⅔ × ⅓ = +0,11',
+      '2 варіанти (2 викреслено): ½ × 1 − ½ × ⅓ = +0,33',
+    ] },
+    trap: 'Пропускати все, у чому не впевнена на 100%. Якщо щось викреслила — це вже не «навмання».',
+  },
+  {
+    id: 'cross', exam: 'all', types: [], week: 1,
+    title: 'Cross out first', ua: 'Викреслювання',
+    idea: 'Шукай не одну правильну відповідь, а неправильні. Кожен викреслений варіант підвищує шанс.',
+    steps: [
+      { h: 'Read all options', t: 'Прочитай усі 4 варіанти до кінця, навіть якщо перший здається правильним.' },
+      { h: 'Cross out the impossible', t: 'Викреслюй те, що точно ні: інша тема, суперечить тексту, не підходить граматично, занадто категорично («always», «never», «all»).' },
+      { h: 'Compare the rest', t: 'Між двома, що лишилися, шукай різницю: що саме сказано в тексті чи аудіо?' },
+      { h: 'In the app: ✕', t: 'Кнопка ✕ біля варіанта або «Shift + 1–4». Застосунок рахує викреслювання і підказує, коли варто відповідати.' },
+    ],
+    trap: 'Незнайоме слово ≠ неправильний варіант. Не викреслюй тільки тому, що не знаєш слова.',
+  },
+  {
+    id: 'time', exam: 'all', types: [], week: 1,
+    title: 'Time budget', ua: 'Час: не застрягати',
+    idea: 'Англійська: 60 питань за 60 хв. GAP: 54 за 80 хв. Одне важке питання не варте трьох легких.',
+    steps: [
+      { h: '90 seconds rule', t: 'Думаєш понад 90 секунд → постав позначку, переходь далі, повернися в кінці.' },
+      { h: 'Easy first', t: 'Легкі бали спершу: у GAP довгі задачі можна лишити на другий прохід.' },
+      { h: 'Last 3 minutes', t: 'За 3 хвилини до кінця: заповни всі поля 53–60 і переглянь позначки, де щось викреслила.' },
+    ],
+  },
+
+  /* ───────── English ───────── */
+  {
+    id: 'listening', exam: 'en', types: ['en_listening'],
+    title: 'Questions first, then listen', ua: 'Аудіювання: спершу питання',
+    idea: 'До початку запису прочитай питання й варіанти. Тоді ти знаєш, що саме слухати.',
+    steps: [
+      { h: 'Before: read', t: 'Прочитай питання і всі варіанти, поки запис не почався.' },
+      { h: 'Key words', t: 'Знайди ключові слова: who? when? why? how much? Що саме питають: час, причину, почуття, місце?' },
+      { h: '1st listening: choose', t: 'Перше прослуховування: вибери відповідь або викресли те, що точно ні.' },
+      { h: '2nd listening: check', t: 'Друге: перевір, особливо там, де сумніваєшся між двома.' },
+      { h: 'Expect a paraphrase', t: 'У записі правильну відповідь скажуть іншими словами. Слухай зміст, а не однакові слова.' },
+    ],
+    example: { label: 'Як це звучить', lines: [
+      'Питання: Why didn’t Tom go to the concert?',
+      'Запис: «I’d already spent my money on the train ticket…»',
+      '✓ He couldn’t afford it.   ✗ He missed the train (слово «train» є, але зміст інший)',
+    ] },
+    trap: 'Варіант, де звучать ті самі слова, що й у записі, часто пастка.',
+  },
+  {
+    id: 'paraphrase', exam: 'en', types: ['en_listening', 'en_long_text', 'en_short_texts'],
+    title: 'Catch the paraphrase', ua: 'Перефразування',
+    idea: 'Правильна відповідь означає те саме, що в тексті, але іншими словами.',
+    steps: [
+      { h: 'Same meaning', t: 'Шукай варіант з тим самим змістом, а не з тими самими словами.' },
+      { h: 'Same words = suspicious', t: 'Варіант копіює слова з тексту? Перевір двічі: часто це пастка.' },
+      { h: 'Watch the turns', t: 'Слова «but», «however», «actually», «in the end» змінюють зміст: відповідь зазвичай після них.' },
+      { h: 'Watch negatives', t: '«not», «hardly», «no longer», «un-» перевертають зміст.' },
+    ],
+    example: { label: 'Типові пари', lines: [
+      'It wasn’t cheap → expensive',
+      'I couldn’t make it → didn’t come',
+      'The trip was called off → cancelled',
+      'I’m not keen on it → don’t like it',
+      'She ended up staying → finally stayed',
+    ] },
+  },
+  {
+    id: 'reading-long', exam: 'en', types: ['en_long_text'],
+    title: 'Questions first, then the text', ua: 'Довгий текст: спершу питання',
+    idea: 'Спершу питання (без варіантів), потім текст. Питання йдуть у тому ж порядку, що й текст.',
+    steps: [
+      { h: 'Read the questions', t: 'Пробіжи всі питання: знатимеш, що шукати.' },
+      { h: 'Text order', t: 'Відповідь на питання 2 стоїть у тексті після відповіді на питання 1.' },
+      { h: 'Find the place', t: 'Знайди абзац за ключовим словом або його синонімом.' },
+      { h: 'Read closely there', t: 'Уважно прочитай 2–3 речення навколо, тоді дивись варіанти і викреслюй.' },
+      { h: 'Only the text', t: '«According to the text»: тільки те, що написано, а не те, що ти знаєш про тему.' },
+    ],
+    trap: 'Варіант правдивий у житті, але в тексті цього немає. Викреслюй.',
+  },
+  {
+    id: 'short-texts', exam: 'en', types: ['en_short_texts'],
+    title: 'One text, one question', ua: 'Короткі тексти: мета й тип тексту',
+    idea: 'Оголошення, лист, повідомлення: спершу питання, потім текст. Часто питають про мету.',
+    steps: [
+      { h: 'Question first', t: 'Що питають: мету тексту, хто писав, що треба зробити?' },
+      { h: 'Text type', t: 'Що це: реклама, лист, попередження, інструкція? Це вже підказка до мети.' },
+      { h: 'First & last line', t: 'Головне часто в першому або останньому реченні.' },
+      { h: 'True ≠ answer', t: 'Варіант може бути правдою з тексту, але не відповідати на питання. Викреслюй.' },
+    ],
+  },
+  {
+    id: 'gap-text', exam: 'en', types: ['en_gap_text'],
+    title: 'Grammar fit first', ua: 'Текст із пропусками: спершу граматика',
+    idea: 'Спершу перевір, що підходить граматично, і лише потім думай про зміст.',
+    steps: [
+      { h: 'Whole sentence', t: 'Прочитай усе речення, а не тільки слова біля пропуску.' },
+      { h: 'Which form?', t: 'Після «a/the» → іменник; після «has/have» → 3-тя форма; після «to» → дієслово; «more ___ than» → прикметник.' },
+      { h: 'Cross out by grammar', t: 'Варіанти, що не підходять за формою, викреслюй одразу, навіть не перекладаючи.' },
+      { h: 'Then meaning', t: 'З тих, що лишилися, вибери за змістом і прочитай речення з відповіддю ще раз.' },
+    ],
+    example: { label: 'Приклад', lines: [
+      'She has ___ in London since 2019.',
+      'A live   B lived   C living   D lives',
+      'has + 3-тя форма → B. Інші викреслюємо за граматикою.',
+    ] },
+  },
+  {
+    id: 'sentence-gap', exam: 'en', types: ['en_sentence_gap'],
+    title: 'Look around the gap', ua: 'Пропуск у реченні: сусідні слова',
+    idea: 'Відповідь підказують слова поруч: прийменник після пропуску, стійкі вирази.',
+    steps: [
+      { h: 'Preposition after', t: 'Подивись, який прийменник іде після пропуску: «depend on», «interested in», «good at».' },
+      { h: 'Fixed phrases', t: '«make a decision», «do homework», «take part in»: такі пари треба знати, їх і перевіряють.' },
+      { h: 'Phrasal verbs', t: '«give up» (кинути), «look after» (доглядати), «put off» (відкласти). Значення не виводиться зі слів, вчи як нове слово.' },
+      { h: 'Cross out', t: 'Варіанти, що не поєднуються з сусіднім словом, викреслюй.' },
+    ],
+  },
+  {
+    id: 'wf-strategy', exam: 'en', types: ['en_word_formation'],
+    title: '53–60: free points', ua: 'Словотвір: 8 балів без ризику',
+    idea: 'Тут немає штрафу. Спершу визнач частину мови, потім добери суфікс.',
+    steps: [
+      { h: 'Always write', t: 'Ніколи не лишай поле порожнім: здогадка нічого не коштує.' },
+      { h: 'Which part of speech?', t: 'Після «a/the/my» → іменник; після «very/be» → прикметник; після «to/will» → дієслово; біля дієслова → прислівник «-ly».' },
+      { h: 'Meaning: not?', t: 'Зміст негативний? Потрібен префікс «un-», «in-», «dis-», «im-».' },
+      { h: 'Endings', t: 'Множина «-s»? Минулий час «-ed»? Перевір, чи речення цього вимагає.' },
+      { h: 'Spelling', t: 'Перевір літери, що зникають: explain → explanation, happy → happiness.' },
+    ],
+  },
+
+  /* ───────── GAP ───────── */
+  {
+    id: 'gap-sentence', exam: 'gap', types: ['gap_sentence_completion'],
+    title: 'Find the signal word', ua: 'Пропуски в реченні: слово-сигнал',
+    idea: 'Сполучник показує напрям думки: так само, протилежне чи причина.',
+    steps: [
+      { h: 'Signal words', t: '«although, but, however» → протилежне; «because, so, therefore» → причина/наслідок; «and, also» → той самий напрям.' },
+      { h: 'Predict', t: 'До варіантів спробуй сама: яке слово сюди просилося б? Позитивне чи негативне?' },
+      { h: 'Two gaps', t: 'Два пропуски: почни з легшого, викресли варіанти, де він не підходить.' },
+    ],
+    example: { label: 'Приклад', lines: [
+      'Although the task looked ___, it took hours.',
+      '«Although» → протилежне до «took hours» → easy / simple.',
+    ] },
+  },
+  {
+    id: 'gap-odd', exam: 'gap', types: ['gap_odd_part'],
+    title: 'The part that doesn’t belong', ua: 'Зайва частина тексту',
+    idea: 'Знайди лінію думки тексту. Зайва частина говорить про інше або ламає логіку.',
+    steps: [
+      { h: 'Read it all', t: 'Прочитай увесь текст: про що він, яка головна думка?' },
+      { h: 'Off topic?', t: 'Зайва частина часто «близька» за темою, але про інше: інший предмет, інший час, інша особа.' },
+      { h: 'Check the links', t: 'Подивись на «this, it, however, therefore» до і після: чи вони з’єднуються?' },
+      { h: 'Read without it', t: 'Прочитай текст без підозрілої частини. Якщо читається гладко, ти знайшла її.' },
+    ],
+  },
+  {
+    id: 'analogies', exam: 'gap', types: ['gap_analogies'],
+    title: 'Make a sentence about the pair', ua: 'Аналогії: речення-зв’язок',
+    idea: 'Опиши зв’язок пари одним реченням і перевір його на кожному варіанті.',
+    steps: [
+      { h: 'Sentence', t: '«pen : write» → «A pen is a tool for writing». Тепер підстав кожен варіант.' },
+      { h: 'Relation types', t: 'частина–ціле, інструмент–дія, ступінь (warm → hot), протилежність, працівник–місце, причина–наслідок.' },
+      { h: 'Too many fit?', t: 'Підходять два варіанти? Зроби речення точнішим.' },
+      { h: 'Order matters', t: '«A : B» ≠ «B : A». Перевір, що порядок у варіанті той самий.' },
+    ],
+  },
+  {
+    id: 'syn-ant', exam: 'gap', types: ['gap_syn_ant'],
+    title: 'Both parts must be right', ua: 'Синонім + антонім',
+    idea: 'Бал дають, лише якщо правильні обидві частини. Почни з тієї, у якій впевнена.',
+    steps: [
+      { h: 'Sure part first', t: 'Знайди спершу ту частину (синонім або антонім), яку знаєш точно.' },
+      { h: 'Cross out', t: 'Викресли варіанти, де ця частина неправильна, і другу шукай серед решти.' },
+      { h: 'Same part of speech', t: 'Синонім і антонім мають бути тією ж частиною мови, що й слово.' },
+    ],
+  },
+  {
+    id: 'gap-reading', exam: 'gap', types: ['gap_short_texts', 'gap_long_text'],
+    title: 'Only what the text says', ua: 'Тексти в GAP: тільки текст',
+    idea: 'Відповідай лише на основі тексту, навіть якщо знаєш про тему більше.',
+    steps: [
+      { h: 'Question first', t: 'Спершу питання, потім текст: знаєш, що шукати.' },
+      { h: 'Text order', t: 'Питання йдуть за порядком тексту.' },
+      { h: '«Must be true»', t: '«Що випливає з тексту»: тільки те, що точно сказано, без додумування.' },
+      { h: 'Extreme words', t: '«always», «only», «never», «all» у варіанті → перевір, чи текст справді такий категоричний.' },
+    ],
+  },
+  {
+    id: 'compare', exam: 'gap', types: ['gap_compare'],
+    title: 'Test the tricky numbers', ua: 'Порівняння величин: 0, мінус, дроби',
+    idea: '4 сталі відповіді: A більше, B більше, рівні, не можна визначити. Перевір «незручні» числа.',
+    steps: [
+      { h: 'Simplify', t: 'Не рахуй до кінця: спрости обидві сторони однаково.' },
+      { h: 'Try 0, 1, −1, ½', t: 'Якщо є змінна, підстав 0, 1, −1, ½ і велике число.' },
+      { h: 'Different results?', t: 'Для різних чисел відповідь різна → «не можна визначити».' },
+      { h: 'Remember the 4', t: 'Ці 4 відповіді завжди ті самі: читай лише самі величини.' },
+    ],
+    example: { label: 'Приклад', lines: [
+      'A: x²    B: x',
+      'x = 2 → A більше; x = ½ → B більше → не можна визначити.',
+    ] },
+  },
+  {
+    id: 'sufficiency', exam: 'gap', types: ['gap_sufficiency'],
+    title: 'Don’t solve, decide', ua: 'Достатньо даних?',
+    idea: 'Не треба знаходити відповідь, лише вирішити, чи можна її знайти однозначно.',
+    steps: [
+      { h: 'Statement 1 alone', t: 'Чи вистачає тільки першого?' },
+      { h: 'Statement 2 alone', t: 'Чи вистачає тільки другого?' },
+      { h: 'Together', t: 'Якщо окремо ні, то чи вистачає обох разом?' },
+      { h: 'Unique answer', t: '«Достатньо» = відповідь одна. Два можливі значення = не достатньо.' },
+    ],
+  },
+  {
+    id: 'graphs', exam: 'gap', types: ['gap_graphs'],
+    title: 'Axes and units first', ua: 'Графіки: спершу осі й одиниці',
+    idea: 'Перш ніж читати числа, подивись на назву, осі, одиниці й легенду.',
+    steps: [
+      { h: 'Title & legend', t: 'Про що графік? Що означає кожен колір?' },
+      { h: 'Units', t: 'Тисячі? Відсотки? Мільйони? Від цього залежить відповідь.' },
+      { h: '% vs number', t: 'Зростання у відсотках ≠ зростання в штуках. Перевір, що питають.' },
+      { h: 'Estimate', t: 'Часто досить оцінки: викресли варіанти, що явно не підходять.' },
+    ],
+  },
+  {
+    id: 'maths', exam: 'gap', types: ['gap_maths', 'gap_word_problems'],
+    title: 'Estimate and plug in', ua: 'Математика: оцінити й підставити',
+    idea: 'Не завжди треба розв’язувати: можна підставити варіанти або оцінити.',
+    steps: [
+      { h: 'Estimate', t: 'Приблизно оціни відповідь і викресли неможливі варіанти.' },
+      { h: 'Plug in answers', t: 'Підстав варіанти в умову, почни з середнього за величиною.' },
+      { h: 'Units', t: 'Хвилини чи години, метри чи сантиметри? Переведи до розрахунку.' },
+      { h: 'Long one? Later', t: 'Довга задача → позначка, на другий прохід.' },
+    ],
+  },
+  {
+    id: 'logic', exam: 'gap', types: ['gap_logic'],
+    title: 'Draw a table', ua: 'Логічні задачі: таблиця на чернетці',
+    idea: 'Не тримай умови в голові: таблиця з ✓ і ✗ на чернетці.',
+    steps: [
+      { h: 'Grid', t: 'Рядки — люди/предмети, стовпці — властивості. Чернетка в застосунку є.' },
+      { h: 'Surest fact first', t: 'Почни з умови, яка дає точну відповідь («Anna is second»).' },
+      { h: '✓ and ✗', t: 'Кожна ✓ дає ✗ в усьому рядку і стовпці.' },
+      { h: 'Check options', t: 'Перевір кожен варіант за таблицею: що «must be true», а що лише «could be».' },
+    ],
+  },
+]
+
+export const secretById = (id: string) => SECRETS.find((s) => s.id === id)
+export const secretsForType = (type: string) => SECRETS.filter((s) => s.types.includes(type))

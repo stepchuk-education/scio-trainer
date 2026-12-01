@@ -6,7 +6,7 @@ import { defaultSettings } from './repo'
 import { allWords } from './words'
 import { isoDay } from './dates'
 import { openWeeks, isWeekOpen } from './access'
-import type { WordProgress, CustomWord, StudentSettings, ReviewLog, GameSession, TestResult, WeekStatus, ItemAttempt } from './types'
+import type { WordProgress, CustomWord, StudentSettings, ReviewLog, GameSession, TestResult, WeekStatus, ItemAttempt, TheoryMark } from './types'
 
 export function useProgressMap(sid: string) {
   const rows = useLiveQuery(() => db.word_progress.where('student_id').equals(sid).toArray(), [sid])
@@ -80,4 +80,9 @@ export function useAccess(sid: string, teacher: boolean) {
   const statuses = useLocalWeekStatus(sid)
   const a = openWeeks(today, settings.attempt2, statuses)
   return { ...a, teacher, isOpen: (week: number) => isWeekOpen(week, a, teacher), attempt2: settings.attempt2 }
+}
+
+export function useTheoryMarks(sid: string): Map<string, TheoryMark> {
+  const rows = useLiveQuery(() => db.theory_marks.where('student_id').equals(sid).toArray(), [sid])
+  return useMemo(() => new Map((rows ?? []).map((r) => [r.topic, r])), [rows])
 }

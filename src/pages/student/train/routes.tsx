@@ -13,6 +13,10 @@ import WfTrainer from './WfTrainer'
 import { Gate } from '../../../ui/Gate'
 import { useAccess } from '../../../lib/hooks'
 import McqDrill from './McqDrill'
+import { useSecretIntro } from '../../../ui/Secret'
+import { secretsForType } from '../../../content/secrets'
+
+const GENERAL = ['penalty', 'cross']
 
 /** Freeze a practice set once attempts are loaded (so it doesn't reshuffle mid-session). */
 function useFrozen<T>(build: (attempts: ItemAttempt[]) => T): T | null {
@@ -30,9 +34,10 @@ function useFrozen<T>(build: (attempts: ItemAttempt[]) => T): T | null {
 export function WfRoute() {
   const [p] = useSearchParams()
   const group = (p.get('group') ?? 'noun') as WfGroup
+  const intro = useSecretIntro(['wf-strategy'])
   const set = useFrozen((a) => pickSet(WF_ITEMS.filter((w) => w.group === group), a, 8))
   if (!set) return null
-  return <Gate week={WF_GROUPS[group].week}><WfTrainer items={set} title={`Word formation · ${WF_GROUPS[group].en}`} /></Gate>
+  return <Gate week={WF_GROUPS[group].week}>{intro.node}<WfTrainer items={set} title={`Word formation · ${WF_GROUPS[group].en}`} /></Gate>
 }
 
 export function GrammarPracticeRoute() {
@@ -50,6 +55,7 @@ export function DrillRoute() {
   const t = typeById(type)
   const { profile } = useSession()
   const acc = useAccess(profile!.id, profile!.role === 'teacher')
+  const intro = useSecretIntro([...secretsForType(type).map((s) => s.id), ...GENERAL])
   const set = useFrozen((a) => {
     const open = mcqByType(type).filter((i) => acc.isOpen(i.week))
     const sets = open.filter((i) => i.set)
@@ -60,7 +66,7 @@ export function DrillRoute() {
   if (!set) return null
   if (!set.length) return <Gate week={Math.min(...mcqByType(type).map((i) => i.week))}>{null}</Gate>
   const name = t ? `${t.exam === 'gap' ? 'GAP' : 'English'} · ${t.en}` : type
-  return <McqDrill items={set} title={set[0].set && set[0].passage?.title ? `${name} · ${set[0].passage.title}` : name} context="drill" />
+  return <>{intro.node}<McqDrill items={set} title={set[0].set && set[0].passage?.title ? `${name} · ${set[0].passage.title}` : name} context="drill" headerExtra={intro.button} /></>
 }
 
 export function ReviewRoute() {
@@ -115,17 +121,19 @@ function useStrategyPool(singlesOnly: boolean) {
 /** Bet or pass: 10 tasks, the Scio score is shown live. */
 export function BetRoute() {
   const pool = useStrategyPool(true)
+  const intro = useSecretIntro(GENERAL)
   const set = useFrozen((a) => pickSet(pool(MCQ_ITEMS), a, 10))
   if (!set) return null
-  return <McqDrill items={set} title="Bet or pass" context="drill" liveScore />
+  return <>{intro.node}<McqDrill items={set} title="Bet or pass" context="drill" liveScore headerExtra={intro.button} /></>
 }
 
 /** Clock challenge: 10 tasks in 12 minutes. */
 export function ClockRoute() {
   const pool = useStrategyPool(true)
+  const intro = useSecretIntro(['time', ...GENERAL])
   const set = useFrozen((a) => pickSet(pool(MCQ_ITEMS), a, 10))
   if (!set) return null
-  return <McqDrill items={set} title="Clock challenge · 10 in 12 minutes" context="drill" seconds={12 * 60} />
+  return <>{intro.node}<McqDrill items={set} title="Clock challenge · 10 in 12 minutes" context="drill" seconds={12 * 60} headerExtra={intro.button} /></>
 }
 
 /** Daily mix: 10 tasks from the task types with the lowest accuracy (and types not tried yet). */

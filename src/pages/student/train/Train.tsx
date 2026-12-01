@@ -1,6 +1,7 @@
 import { Link, useParams } from 'react-router-dom'
 import { useSession } from '../../../app/session'
-import { useAccess, useAttempts, useSettings, useToday } from '../../../lib/hooks'
+import { useAccess, useAttempts, useSettings, useTheoryMarks, useToday } from '../../../lib/hooks'
+import { theoryTopics, STATUS_UI } from '../../../lib/theory'
 import { WF_ITEMS, WF_GROUPS, type WfGroup } from '../../../content/wordFormation'
 import { GRAMMAR } from '../../../content/grammar'
 import { MCQ_ITEMS, mcqByType } from '../../../lib/items'
@@ -19,9 +20,10 @@ import type { ItemAttempt } from '../../../lib/types'
 type Tone = 'card' | 'orange' | 'matcha' | 'ink'
 interface UnitLink { to: string; label: string; external?: boolean }
 interface Unit { key: string; week: number; eyebrow: string; title: string; ua: string; meta?: string; links: UnitLink[]; tone?: Tone }
-type Cat = 'strategy' | 'wf' | 'grammar' | 'en' | 'gap' | 'official'
+type Cat = 'theory' | 'strategy' | 'wf' | 'grammar' | 'en' | 'gap' | 'official'
 
 export const CATS: Array<{ id: Cat; title: string; ua: string; tone: Tone }> = [
+  { id: 'theory', title: 'Theory & secrets', ua: 'Секретики проходження тесту, схеми словотвору, правила. Повертайся будь-коли', tone: 'ink' },
   { id: 'wf', title: 'Word formation', ua: 'Словотвір · Q53–60 · без штрафу — 8 «безкоштовних» балів', tone: 'orange' },
   { id: 'grammar', title: 'Grammar', ua: 'Правило-схема + вправи у форматі Scio', tone: 'card' },
   { id: 'en', title: 'English · task types', ua: 'Аудіювання, читання, тексти з пропусками', tone: 'card' },
@@ -46,7 +48,21 @@ function useUnits() {
     return `${seen.filter((id) => last.get(id)!.correct).length}/${ids.length} mastered`
   }
 
-  const units: Record<Cat, Unit[]> = { wf: [], grammar: [], en: [], gap: [], strategy: [], official: [] }
+  const marks = useTheoryMarks(sid)
+  const units: Record<Cat, Unit[]> = { theory: [], wf: [], grammar: [], en: [], gap: [], strategy: [], official: [] }
+
+  for (const t of theoryTopics()) {
+    const m = marks.get(t.id)
+    const st = m?.status ? STATUS_UI[m.status] : null
+    units.theory.push({
+      key: `th-${t.id}`, week: t.week,
+      eyebrow: `${t.kind === 'secret' ? '💡 Secret' : t.kind === 'wf' ? 'Word formation' : 'Grammar'} · week ${t.week}`,
+      title: t.title, ua: t.ua,
+      meta: st ? `${st.icon} ${st.en}` : m?.views ? 'Read · not marked yet' : 'Not read yet',
+      links: [{ to: t.to, label: m?.views ? 'Read again' : 'Read' }],
+      tone: t.kind === 'secret' ? 'ink' : 'card',
+    })
+  }
 
   for (const g of Object.keys(WF_GROUPS) as WfGroup[]) {
     const meta = WF_GROUPS[g]
@@ -149,11 +165,13 @@ export default function Train() {
   const wnow = week?.n ?? 1
   const { units, acc, attempts } = useUnits()
   const gp = growthPoints(WF_ITEMS.filter((i) => acc.isOpen(i.week)), attempts).length + growthPoints(MCQ_ITEMS.filter((i) => acc.isOpen(i.week)), attempts).length
-  const thisWeek = (Object.values(units).flat() as Unit[]).filter((u) => u.week === wnow && !u.key.startsWith('s-') && u.key !== 'wf-sorter')
+  const thisWeek = (Object.values(units).flat() as Unit[]).filter((u) => u.week === wnow && !u.key.startsWith('s-') && u.key !== 'wf-sorter' && !u.key.startsWith('th-'))
 
   return (
     <div>
-      <PageHead eyebrow={week ? `Week ${week.n}` : 'Program starts 1 Dec'} title={<>Train<span className="text-orange">.</span></>} ua="Почни з блоку «This week». Помилки автоматично стають «точками росту» для повторення." />
+      <PageHead eyebrow={week ? `Week ${week.n}` : 'Program starts 1 Dec'} title={<>Train<span className="text-orange">.</span></>} ua="Почни зі «Start here»: як проходити завдання. Потім «This week». Помилки автоматично стають «точками росту»." />
+
+      <WeekSecrets week={wnow} />
 
       {thisWeek.length > 0 && (
         <section className="mb-8">
@@ -191,6 +209,42 @@ export default function Train() {
         <Link to="/rules" className="btn btn-ghost">My 3 rules & penalty maths</Link>
       </div>
     </div>
+  )
+}
+
+/** “Start here”: this week's theory as compact chips with her own marks. */
+function WeekSecrets({ week }: { week: number }) {
+  const { profile } = useSession()
+  const marks = useTheoryMarks(profile!.id)
+  const acc = useAccess(profile!.id, profile!.role === 'teacher')
+  const list = theoryTopics().filter((t) => t.week === week && acc.isOpen(t.week))
+  if (!list.length) return null
+  const got = list.filter((t) => marks.get(t.id)?.status === 'got').length
+  return (
+    <section className="mb-8">
+      <Card tone="ink" className="flex flex-col gap-4">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <div className="text-xs font-bold uppercase tracking-wider opacity-60">Start here · week {week}</div>
+            <div className="h-title mt-1 text-2xl">Secrets & theory of the week</div>
+            <div className="text-sm opacity-80" lang="uk">Спершу прочитай, як проходити завдання, потім тренуйся. Після читання познач: ✓ зрозуміла · ↻ повторити · ? не розумію.</div>
+          </div>
+          <div className="text-right"><div className="h-display text-4xl tabular-nums">{got}<span className="opacity-50">/{list.length}</span></div><div className="text-[11px] font-bold uppercase opacity-70">got it</div></div>
+        </div>
+        <div className="h-2 overflow-hidden rounded-full bg-bg/15"><div className="h-full rounded-full bg-orange" style={{ width: `${(got / list.length) * 100}%` }} /></div>
+        <div className="flex flex-wrap gap-2">
+          {list.map((t) => {
+            const m = marks.get(t.id)
+            const st = m?.status ? STATUS_UI[m.status] : null
+            return (
+              <Link key={t.id} to={t.to} className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-bold ${st ? st.cls : m?.views ? 'bg-bg/15' : 'border border-bg/40'}`}>
+                <span className="w-4 text-center">{st ? st.icon : m?.views ? '·' : t.kind === 'secret' ? '💡' : '📘'}</span>{t.title}
+              </Link>
+            )
+          })}
+        </div>
+      </Card>
+    </section>
   )
 }
 
