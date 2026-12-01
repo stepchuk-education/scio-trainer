@@ -1,6 +1,8 @@
 import { Link } from 'react-router-dom'
 import { useSession } from '../../app/session'
-import { useAccess, useAllWords, useAttempts, useGames, useLocalWeekStatus, useLogs, useProgressMap, useSettings, useToday } from '../../lib/hooks'
+import { useAccess, useAllWords, useAttempts, useGames, useLocalResults, useLocalWeekStatus, useLogs, useProgressMap, useSettings, useTheoryMarks, useToday } from '../../lib/hooks'
+import ProgressPanel from '../../ui/ProgressPanel'
+import { theorySummary } from '../../lib/theory'
 import { WF_GROUPS, type WfGroup } from '../../content/wordFormation'
 import { GRAMMAR } from '../../content/grammar'
 import { mcqByType, wfById, typesWithItems } from '../../lib/items'
@@ -26,6 +28,9 @@ export default function Today() {
   const weekStatus = useLocalWeekStatus(sid)
   const attempts = useAttempts(sid) ?? []
   const access = useAccess(sid, profile!.role === 'teacher')
+  const marks = useTheoryMarks(sid)
+  const results = useLocalResults(sid)
+  const th = theorySummary(marks, access.isOpen)
 
   const weeks = getWeeks(settings.attempt2)
   const week = currentWeek(today, settings.attempt2)
@@ -53,23 +58,14 @@ export default function Today() {
           <p className="mt-3 max-w-lg text-lg font-semibold">{greeting(streak, goalDone)}</p>
         </div>
         <div className="grid grid-cols-3 gap-3">
-          <Card tone="ink" className="col-span-3 flex items-end justify-between md:col-span-3">
-            {exam ? (
-              <>
-                <div>
-                  <div className="h-display text-6xl tabular-nums">{exam.days}</div>
-                  <div className="mt-1 text-xs font-bold uppercase tracking-wider">days to attempt {exam.n}</div>
-                  <div className="text-xs opacity-70" lang="uk">до спроби {exam.n} · {fmtEn(exam.date)}</div>
-                </div>
-                <div className="text-right text-xs font-semibold opacity-80">Best result counts.<br /><span lang="uk">Зараховується кращий.</span></div>
-              </>
-            ) : <div className="h-title text-2xl">Both attempts done. Proud of you.</div>}
-          </Card>
           <Card className="text-center"><div className="h-display text-3xl">{streak}</div><div className="text-[11px] font-bold uppercase">day streak</div></Card>
           <Card className="text-center"><div className="h-display text-3xl">{stats.known + stats.learned}</div><div className="text-[11px] font-bold uppercase">words done</div></Card>
-          <Card className="text-center"><div className="h-display text-3xl">{Math.round(progress * 100)}%</div><div className="text-[11px] font-bold uppercase">program</div></Card>
+          <Link to="/train/c/theory"><Card className="h-full text-center"><div className="h-display text-3xl">{th.got.length}<span className="text-lg text-muted">/{th.open.length}</span></div><div className="text-[11px] font-bold uppercase">secrets got</div></Card></Link>
+          {exam && <div className="col-span-3 text-right text-xs font-semibold text-muted">Best result counts · <span lang="uk">зараховується кращий із двох</span></div>}
         </div>
       </section>
+
+      <ProgressPanel input={{ today, attempt1: settings.attempt1, attempt2: settings.attempt2, attempts, progress: map, marks, results }} />
 
       <div className="rule" />
 

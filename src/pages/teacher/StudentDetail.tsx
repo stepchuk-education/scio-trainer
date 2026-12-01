@@ -7,6 +7,7 @@ import { allWords, PACKS } from '../../lib/words'
 import { wordStats, paceInfo, streakOf, newWordsOn } from '../../lib/stats'
 import { saveSettingsAsTeacher, saveWeekStatus } from '../../lib/repo'
 import { openWeeks, isWeekOpen } from '../../lib/access'
+import ProgressPanel from '../../ui/ProgressPanel'
 import { theorySummary, theoryTopics, STATUS_UI, type TheoryTopic } from '../../lib/theory'
 import { Bar, Card, Pill, Stat } from '../../ui/kit'
 import { useStudentData, type StudentData } from './useStudentData'
@@ -91,6 +92,7 @@ function Overview({ data, today }: { data: StudentData; today: string }) {
 
   return (
     <div className="grid gap-4 md:grid-cols-3">
+      <div className="md:col-span-3"><ProgressPanel teacher input={{ today, attempt1: data.settings.attempt1, attempt2: data.settings.attempt2, attempts: data.attempts, progress: map, marks: new Map(data.marks.map((m) => [m.topic, m])), results: data.results }} /></div>
       <Card className="md:col-span-2">
         <div className="flex items-baseline justify-between">
           <div className="h-title text-xl">Активність · 14 днів</div>
