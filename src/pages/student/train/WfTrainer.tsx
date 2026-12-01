@@ -90,6 +90,7 @@ export default function WfTrainer({ items, title, backTo = '/train', context = '
           <div className="truncate text-sm font-bold">{title}</div>
           <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-grey-200 dark:bg-ink-800"><div className="h-full bg-orange transition-all" style={{ width: `${(i / items.length) * 100}%` }} /></div>
         </div>
+        {!seconds && <Link to={`/train/theory/${item.group}`} className="shrink-0 rounded-full border border-line px-3 py-1.5 text-xs font-bold">📘 Theory</Link>}
         <span className="text-sm font-bold tabular-nums">{seconds ? <span className={left <= 30 ? 'text-orange-700' : ''}>{Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')} · </span> : null}{i + 1}/{items.length}</span>
       </div>
 
@@ -124,7 +125,7 @@ export default function WfTrainer({ items, title, backTo = '/train', context = '
             {item.answers.length > 1 && <p className="text-center text-sm font-semibold">Also accepted: <b>{item.answers.slice(1).join(', ')}</b></p>}
             <Explain text={item.explain} />
             <p className="rounded-2xl border border-line p-3 text-base italic">{item.sentence.replace('___', item.answers[0])}</p>
-            <p className="text-xs text-muted" lang="uk">Тема: {WF_GROUPS[item.group].ua}</p>
+            <Link to={`/train/theory/${item.group}`} className="self-start rounded-full border border-line px-4 py-2 text-sm font-bold">📘 Theory: {WF_GROUPS[item.group].en} →</Link>
           </div>
         </FeedbackModal>
       )}

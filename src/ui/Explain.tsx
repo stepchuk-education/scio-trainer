@@ -104,7 +104,7 @@ export function Explain({ text, lead = true }: { text: string; lead?: boolean })
   return (
     <div lang="uk" className="flex flex-col gap-2">
       {parts.map((p, k) => (
-        <p key={k} className={k === 0 && lead ? 'text-lg font-bold leading-snug md:text-xl' : p.startsWith('✗') || p.startsWith('✓') ? 'rounded-xl border border-line px-3 py-1.5 font-semibold' : 'text-base font-semibold leading-relaxed text-fg/85'}>
+        <p key={k} className={k === 0 && lead ? 'text-lg font-bold leading-snug md:text-xl' : p.startsWith('✗') || p.startsWith('✓') ? 'rounded-xl border border-line px-3 py-1.5 font-semibold' : 'text-base font-semibold leading-relaxed opacity-90'}>
           {fmt(p)}
         </p>
       ))}
@@ -139,5 +139,17 @@ export function FeedbackModal({ tone, title, children, onNext, onClose, nextLabe
         </div>
       </div>
     </div>
+  )
+}
+
+/** Compact one-line version of the word scheme, for lists and theory cards. */
+export function InlineDiff({ base, target }: { base: string; target: string }) {
+  const { from, to } = diffWord(base, target)
+  return (
+    <span className="inline-flex flex-wrap items-baseline gap-x-1.5 font-bold">
+      <span>{from.map((s, k) => s.k === 'del' ? <span key={k} className="text-orange-700 line-through decoration-2 dark:text-[#ff7a4a]">{s.t}</span> : <span key={k}>{s.t}</span>)}</span>
+      <span className="text-orange">→</span>
+      <span>{to.map((s, k) => s.k === 'add' ? <span key={k} className="rounded bg-orange px-0.5 text-ink">{s.t}</span> : <span key={k}>{s.t}</span>)}</span>
+    </span>
   )
 }

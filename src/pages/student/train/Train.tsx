@@ -1,172 +1,218 @@
-import { Link } from 'react-router-dom'
+import { Link, useParams } from 'react-router-dom'
 import { useSession } from '../../../app/session'
 import { useAccess, useAttempts, useSettings, useToday } from '../../../lib/hooks'
-import { OpensPill } from '../../../ui/Gate'
 import { WF_ITEMS, WF_GROUPS, type WfGroup } from '../../../content/wordFormation'
 import { GRAMMAR } from '../../../content/grammar'
 import { MCQ_ITEMS, mcqByType } from '../../../lib/items'
 import { latestByItem, growthPoints } from '../../../lib/practice'
-import { currentWeek, getWeeks } from '../../../lib/program'
+import { currentWeek } from '../../../lib/program'
 import { fmtEn } from '../../../lib/dates'
+import { opensOn } from '../../../lib/access'
 import { TASK_TYPES } from '../../../lib/taskTypes'
-import { Card, PageHead, Pill, Tile, Ua } from '../../../ui/kit'
+import { Card, PageHead, Pill } from '../../../ui/kit'
 import { FAMILIES } from './Builder'
 import { OFFICIAL_TESTS } from '../../../content/officialTests'
+import type { ItemAttempt } from '../../../lib/types'
 
+/* ───────────── Units: one card = one thing to practise ───────────── */
+
+type Tone = 'card' | 'orange' | 'matcha' | 'ink'
+interface UnitLink { to: string; label: string; external?: boolean }
+interface Unit { key: string; week: number; eyebrow: string; title: string; ua: string; meta?: string; links: UnitLink[]; tone?: Tone }
+type Cat = 'strategy' | 'wf' | 'grammar' | 'en' | 'gap' | 'official'
+
+export const CATS: Array<{ id: Cat; title: string; ua: string; tone: Tone }> = [
+  { id: 'wf', title: 'Word formation', ua: 'Словотвір · Q53–60 · без штрафу — 8 «безкоштовних» балів', tone: 'orange' },
+  { id: 'grammar', title: 'Grammar', ua: 'Правило-схема + вправи у форматі Scio', tone: 'card' },
+  { id: 'en', title: 'English · task types', ua: 'Аудіювання, читання, тексти з пропусками', tone: 'card' },
+  { id: 'gap', title: 'GAP · task types', ua: 'Усі 12 типів завдань з викреслюванням', tone: 'card' },
+  { id: 'strategy', title: 'Strategy & tests', ua: 'Стратегія штрафів і пробні тести, як на справжньому іспиті', tone: 'ink' },
+  { id: 'official', title: 'Official Scio tests', ua: 'Справжні тести з архіву Scio (PDF)', tone: 'matcha' },
+]
 
 function mockMeta(exam: 'en' | 'gap') {
   const keys = Object.keys(localStorage).filter((k) => k.startsWith('scio.mock.') && k.endsWith('.' + exam))
-  return keys.length ? 'In progress — continue →' : 'Start →'
+  return keys.length ? 'In progress — continue' : undefined
 }
+
+function useUnits() {
+  const { profile } = useSession()
+  const sid = profile!.id
+  const attempts = useAttempts(sid) ?? []
+  const acc = useAccess(sid, profile!.role === 'teacher')
+  const last = latestByItem(attempts)
+  const mastered = (ids: string[]) => {
+    const seen = ids.filter((id) => last.has(id))
+    return `${seen.filter((id) => last.get(id)!.correct).length}/${ids.length} mastered`
+  }
+
+  const units: Record<Cat, Unit[]> = { wf: [], grammar: [], en: [], gap: [], strategy: [], official: [] }
+
+  for (const g of Object.keys(WF_GROUPS) as WfGroup[]) {
+    const meta = WF_GROUPS[g]
+    const ids = WF_ITEMS.filter((w) => w.group === g).map((w) => w.id)
+    units.wf.push({
+      key: `wf-${g}`, week: meta.week, eyebrow: `Week ${meta.week}`, title: meta.en, ua: meta.ua, meta: mastered(ids),
+      links: [
+        { to: `/train/theory/${g}`, label: 'Theory' },
+        { to: `/train/wf?group=${g}`, label: '8 gaps' },
+        ...(FAMILIES[g] ? [{ to: `/train/builder?group=${g}`, label: 'Builder' }] : []),
+      ],
+    })
+  }
+  units.wf.push({ key: 'wf-sorter', week: 1, eyebrow: 'Game', title: 'Suffix sorter', ua: 'Іменник, прикметник, дієслово чи прислівник? Визнач за суфіксом.', links: [{ to: '/train/sorter', label: 'Play' }] })
+  units.wf.push({ key: 'wf-exam', week: 8, eyebrow: 'Week 8 · exam mode', title: '8 gaps in 5 minutes', ua: 'Повний набір 53–60 з таймером, слова з усіх тижнів', links: [{ to: '/train/wf-exam', label: 'Start' }], tone: 'ink' })
+
+  for (const t of GRAMMAR) {
+    units.grammar.push({ key: `g-${t.id}`, week: t.week, eyebrow: `Week ${t.week}`, title: t.title, ua: t.ua, meta: mastered(t.items.map((i) => i.id)), links: [{ to: `/train/grammar/${t.id}`, label: 'Rule + practice' }] })
+  }
+  units.grammar.push({ key: 'g-top10', week: 8, eyebrow: 'Week 8', title: 'My top-10 growth points', ua: '10 граматичних завдань, де ти помилялася найчастіше', links: [{ to: '/train/top10', label: 'Start' }], tone: 'matcha' })
+
+  for (const exam of ['en', 'gap'] as const) {
+    for (const t of TASK_TYPES.filter((x) => x.exam === exam && x.id !== 'en_word_formation')) {
+      const items = mcqByType(t.id)
+      if (!items.length) continue
+      const open = items.filter((i) => acc.isOpen(i.week))
+      const texts = new Set(items.map((i) => i.set).filter(Boolean)).size
+      const links: UnitLink[] = []
+      if (texts) links.push({ to: `/train/drill/${t.id}`, label: t.id === 'en_listening' ? 'Long recording' : 'Next text' })
+      if (items.some((i) => !i.set)) links.push({ to: `/train/drill/${t.id}?mode=short`, label: t.id === 'en_listening' ? 'Short recordings' : 'Practise 8' })
+      units[exam].push({
+        key: t.id, week: Math.min(...items.map((i) => i.week)), eyebrow: `${exam === 'gap' ? 'GAP' : 'English'} · Q${t.range[0]}–${t.range[1]}`,
+        title: t.en, ua: t.ua, meta: mastered((open.length ? open : items).map((i) => i.id)), links,
+      })
+    }
+  }
+
+  units.strategy.push(
+    { key: 's-bet', week: 1, eyebrow: '10 tasks', title: 'Bet or pass', ua: 'Викресли — і вирішуй: ставити чи пропустити. Бал Scio видно наживо.', links: [{ to: '/train/bet', label: 'Play' }], tone: 'ink' },
+    { key: 's-mix', week: 1, eyebrow: '10 tasks · personal', title: 'Daily mix', ua: '10 завдань з твоїх найслабших типів', links: [{ to: '/train/mix', label: 'Start' }], tone: 'matcha' },
+    { key: 's-clock', week: 1, eyebrow: '12 minutes', title: 'Clock challenge', ua: '10 завдань за 12 хвилин — темп і правило 90 секунд', links: [{ to: '/train/clock', label: 'Start' }] },
+    { key: 's-mock-en', week: 1, eyebrow: '60 questions · 60 min', title: 'English mock test', ua: 'Таймер, навігація, позначки — як на справжньому іспиті', meta: mockMeta('en'), links: [{ to: '/train/mock/en', label: mockMeta('en') ? 'Continue' : 'Start' }], tone: 'orange' },
+    { key: 's-mock-gap', week: 5, eyebrow: '54 questions · 80 min', title: 'GAP mock test', ua: 'Новий повний тест — жодного завдання з тренажерів', meta: mockMeta('gap'), links: [{ to: '/train/mock/gap', label: mockMeta('gap') ? 'Continue' : 'Start' }], tone: 'orange' },
+  )
+
+  for (const t of [...OFFICIAL_TESTS].sort((a, b) => a.week - b.week)) {
+    units.official.push({ key: t.id, week: Math.min(t.week, 9), eyebrow: t.note ?? '', title: t.title, ua: t.info ?? '60 хв · 60 завдань. Аудіо в архіві немає — частину Listening тренуй у застосунку.', links: [{ to: t.url, label: 'Open PDF ↗', external: true }] })
+  }
+  return { units, acc, attempts }
+}
+
+/* ───────────── Card (open or blurred-locked) ───────────── */
+
+function UnitCard({ u, isNow }: { u: Unit; isNow: boolean }) {
+  const { profile } = useSession()
+  const acc = useAccess(profile!.id, profile!.role === 'teacher')
+  const open = acc.isOpen(u.week)
+  const studentOpen = u.week <= acc.cur || acc.unlocked.has(u.week)
+  const date = opensOn(u.week, acc.attempt2)
+  const tone: Tone = isNow && open ? 'orange' : u.tone ?? 'card'
+  const body = (
+    <Card tone={tone} className="flex h-full flex-col gap-3">
+      <div className="flex items-start justify-between gap-2">
+        <div className="text-xs font-bold uppercase tracking-wider opacity-70">{u.eyebrow}</div>
+        {isNow && open && <Pill>this week</Pill>}
+        {acc.teacher && !studentOpen && date && <Pill>у учня з {date.slice(8)}.{date.slice(5, 7)}</Pill>}
+      </div>
+      <div><div className="h-title text-xl">{u.title}</div><div className="text-sm opacity-80" lang="uk">{u.ua}</div></div>
+      {u.meta && <div className="text-sm font-semibold">{u.meta}</div>}
+      <div className="mt-auto flex flex-wrap gap-2">
+        {u.links.map((l, k) => l.external
+          ? <a key={l.to} href={l.to} target="_blank" rel="noreferrer" className={`btn !min-h-10 text-sm ${k === u.links.length - 1 ? 'btn-dark' : 'btn-ghost'}`}>{l.label}</a>
+          : <Link key={l.to} to={l.to} className={`btn !min-h-10 text-sm ${k === u.links.length - 1 || u.links.length === 1 ? 'btn-dark' : 'btn-ghost'}`}>{l.label}</Link>)}
+      </div>
+    </Card>
+  )
+  if (open) return body
+  return (
+    <div className="relative" aria-disabled>
+      <div className="pointer-events-none select-none opacity-60 blur-[3px]">{body}</div>
+      <div className="absolute inset-0 grid place-items-center">
+        <div className="rounded-2xl bg-bg/90 px-4 py-2 text-center shadow-lg">
+          <div className="text-lg">🔒</div>
+          <div className="text-sm font-bold">Opens {date ? fmtEn(date) : 'later'}</div>
+          <div className="text-xs text-muted" lang="uk">відкриється за програмою</div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+/* ───────────── Hub: this week + categories ───────────── */
 
 export default function Train() {
   const { profile } = useSession()
   const sid = profile!.id
   const today = useToday()
   const settings = useSettings(sid)
-  const attempts = useAttempts(sid) ?? []
-  const acc = useAccess(sid, profile!.role === 'teacher')
   const week = currentWeek(today, settings.attempt2)
-  const weeks = getWeeks(settings.attempt2)
-  const last = latestByItem(attempts)
   const wnow = week?.n ?? 1
-  const opens = (n: number) => weeks.find((w) => w.n === n)?.start
-  const gpWf = growthPoints(WF_ITEMS.filter((i) => acc.isOpen(i.week)), attempts).length
-  const gpMcq = growthPoints(MCQ_ITEMS.filter((i) => acc.isOpen(i.week)), attempts).length
-
-  const progress = (ids: string[]) => {
-    const seen = ids.filter((id) => last.has(id))
-    return { seen: seen.length, right: seen.filter((id) => last.get(id)!.correct).length, total: ids.length }
-  }
+  const { units, acc, attempts } = useUnits()
+  const gp = growthPoints(WF_ITEMS.filter((i) => acc.isOpen(i.week)), attempts).length + growthPoints(MCQ_ITEMS.filter((i) => acc.isOpen(i.week)), attempts).length
+  const thisWeek = (Object.values(units).flat() as Unit[]).filter((u) => u.week === wnow && !u.key.startsWith('s-') && u.key !== 'wf-sorter')
 
   return (
     <div>
-      <PageHead eyebrow={week ? `Week ${week.n}` : 'Program starts 1 Dec'} title={<>Train<span className="text-orange">.</span></>} ua="Тренажери за темами програми. Помилки автоматично стають «точками росту» для повторення." />
+      <PageHead eyebrow={week ? `Week ${week.n}` : 'Program starts 1 Dec'} title={<>Train<span className="text-orange">.</span></>} ua="Почни з блоку «This week». Помилки автоматично стають «точками росту» для повторення." />
 
-      {(gpWf + gpMcq) > 0 && (
-        <Link to="/train/review" className="mb-6 block">
+      {thisWeek.length > 0 && (
+        <section className="mb-8">
+          <h2 className="h-title mb-3 text-2xl">This week</h2>
+          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">{thisWeek.map((u) => <UnitCard key={u.key} u={u} isNow />)}</div>
+        </section>
+      )}
+
+      {gp > 0 && (
+        <Link to="/train/review" className="mb-8 block">
           <Card tone="matcha" className="flex items-center justify-between gap-4">
-            <div><div className="h-title text-2xl">Growth points · {gpWf + gpMcq}</div><div className="text-sm font-semibold" lang="uk">Завдання, де була помилка чи пропуск. Повтори — і вони зникнуть зі списку.</div></div>
+            <div><div className="h-title text-2xl">Growth points · {gp}</div><div className="text-sm font-semibold" lang="uk">Завдання, де була помилка чи пропуск. Повтори — і вони зникнуть зі списку.</div></div>
             <span className="btn btn-dark shrink-0">Review →</span>
           </Card>
         </Link>
       )}
 
-      <Section title="Strategy & tests" ua="Стратегія штрафів і пробні тести, як на справжньому іспиті">
-        <Tile to="/train/bet" tone="ink" title="Bet or pass" ua="Викресли — і вирішуй: ставити чи пропустити. Бал Scio видно наживо." meta="10 tasks" />
-        <Tile to="/train/mix" tone="matcha" title="Daily mix" ua="10 завдань з твоїх найслабших типів" meta="10 tasks · personal" />
-        <Tile to="/train/clock" title="Clock challenge" ua="10 завдань за 12 хвилин — тренуємо темп і правило 90 секунд" meta="12 minutes" />
-        <Tile to="/train/mock/en" tone="orange" title="English mock test" ua="60 завдань · 60 хв · таймер, навігація, позначки" meta={mockMeta('en')} />
-        <Tile to={acc.isOpen(5) ? '/train/mock/gap' : undefined} onClick={acc.isOpen(5) ? undefined : () => {}} tone={acc.isOpen(5) ? 'orange' : 'card'} title="GAP mock test" ua="54 завдання · 80 хв · новий тест, якого немає в тренажерах" meta={acc.isOpen(5) ? mockMeta('gap') : <OpensPill week={5} />} />
-      </Section>
-
-      <Section title="Word formation" ua="Словотвір · Q53–60 · без штрафу">
-        {(Object.keys(WF_GROUPS) as WfGroup[]).map((g) => {
-          const meta = WF_GROUPS[g]
-          const pr = progress(WF_ITEMS.filter((w) => w.group === g).map((w) => w.id))
-          const isNow = meta.week === wnow
+      <h2 className="h-title mb-3 text-2xl">All trainers</h2>
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+        {CATS.map((c) => {
+          const list = units[c.id]
+          const open = list.filter((u) => acc.isOpen(u.week)).length
           return (
-            <Card key={g} tone={isNow ? 'orange' : 'card'} className={`flex flex-col gap-3 ${acc.isOpen(meta.week) ? '' : 'opacity-60'}`}>
-              <div className="flex items-start justify-between gap-2">
-                <div><div className="text-xs font-bold uppercase tracking-wider opacity-70">Week {meta.week}</div><div className="h-title text-xl">{meta.en}</div><div className="text-sm opacity-80" lang="uk">{meta.ua}</div></div>
-                {isNow ? <Pill>this week</Pill> : <OpensPill week={meta.week} />}
-              </div>
-              <div className="text-sm font-semibold">{pr.right}/{pr.total} mastered · {pr.seen} tried</div>
-              {acc.isOpen(meta.week) && <div className="flex flex-wrap gap-2">
-                <Link to={`/train/wf?group=${g}`} className={`btn ${isNow ? 'btn-dark' : 'btn-primary'}`}>8 gaps</Link>
-                {FAMILIES[g] && <Link to={`/train/builder?group=${g}`} className="btn btn-ghost">Builder</Link>}
-              </div>}
-            </Card>
-          )
-        })}
-        <Card tone="ink" className={`flex flex-col justify-between gap-3 ${acc.isOpen(8) ? '' : 'opacity-60'}`}>
-          <div><div className="flex items-start justify-between gap-2"><div className="text-xs font-bold uppercase tracking-wider opacity-70">Week 8 · exam mode</div><OpensPill week={8} /></div><div className="h-title text-xl">8 gaps in 5 minutes</div><div className="text-sm opacity-80" lang="uk">Повний набір 53–60 з таймером, слова з усіх тижнів</div></div>
-          {acc.isOpen(8) && <Link to="/train/wf-exam" className="btn btn-primary self-start">Start</Link>}
-        </Card>
-        <Card className="flex flex-col justify-between gap-3">
-          <div><div className="text-xs font-bold uppercase tracking-wider text-muted">Game</div><div className="h-title text-xl">Suffix sorter</div><div className="text-sm text-muted" lang="uk">Іменник, прикметник, дієслово чи прислівник? Визнач за суфіксом.</div></div>
-          <Link to="/train/sorter" className="btn btn-ghost self-start">Play</Link>
-        </Card>
-      </Section>
-
-      <Section title="Grammar" ua="Коротке правило + вправи у форматі Scio">
-        {GRAMMAR.map((g) => {
-          const pr = progress(g.items.map((i) => i.id))
-          const isNow = g.week === wnow
-          return (
-            <Link key={g.id} to={acc.isOpen(g.week) ? `/train/grammar/${g.id}` : '#'} onClick={(e) => { if (!acc.isOpen(g.week)) e.preventDefault() }}>
-              <Card tone={isNow ? 'orange' : 'card'} className={`flex h-full flex-col gap-3 transition-transform ${acc.isOpen(g.week) ? 'hover:-translate-y-0.5' : 'opacity-60'}`}>
-                <div className="flex items-start justify-between gap-2"><div className="text-xs font-bold uppercase tracking-wider opacity-70">Week {g.week}</div>{isNow ? <Pill>this week</Pill> : <OpensPill week={g.week} />}</div>
-                <div><div className="h-title text-xl">{g.title}</div><div className="text-sm opacity-80" lang="uk">{g.ua}</div></div>
-                <div className="mt-auto text-sm font-semibold">{pr.right}/{pr.total} mastered</div>
+            <Link key={c.id} to={`/train/c/${c.id}`}>
+              <Card tone={c.tone} className="flex h-full min-h-40 flex-col justify-between gap-4 transition-transform hover:-translate-y-0.5">
+                <div><div className="h-title text-2xl">{c.title}</div><div className="mt-1 text-sm opacity-80" lang="uk">{c.ua}</div></div>
+                <div className="flex items-center justify-between text-sm font-bold"><span>{open} of {list.length} open</span><span>→</span></div>
               </Card>
             </Link>
           )
         })}
-        <Link to={acc.isOpen(8) ? '/train/top10' : '#'} onClick={(e) => { if (!acc.isOpen(8)) e.preventDefault() }}>
-          <Card tone="matcha" className={`flex h-full flex-col gap-3 ${acc.isOpen(8) ? '' : 'opacity-60'}`}>
-            <div className="flex items-start justify-between gap-2"><div className="text-xs font-bold uppercase tracking-wider opacity-70">Week 8</div><OpensPill week={8} /></div>
-            <div><div className="h-title text-xl">My top-10 growth points</div><div className="text-sm opacity-80" lang="uk">10 граматичних завдань, де ти помилялася найчастіше</div></div>
-          </Card>
-        </Link>
-      </Section>
+      </div>
 
-      {(['en', 'gap'] as const).map((exam) => (
-        <Section key={exam} title={exam === 'en' ? 'English · task types' : 'GAP · task types'} ua={exam === 'en' ? 'Англійська за типами завдань' : 'GAP за типами · з викреслюванням варіантів'}>
-          {TASK_TYPES.filter((t) => t.exam === exam && t.id !== 'en_word_formation').map((t) => {
-            const items = mcqByType(t.id)
-            if (!items.length) return null
-            const firstWeek = Math.min(...items.map((i) => i.week))
-            const open = items.filter((i) => acc.isOpen(i.week))
-            const pr = progress(open.map((i) => i.id))
-            const isNow = items.some((i) => i.week === wnow)
-            const texts = new Set(open.map((i) => i.set).filter(Boolean)).size
-            return (
-              <Card key={t.id} tone={isNow ? 'orange' : 'card'} className={`flex flex-col gap-3 ${open.length ? '' : 'opacity-60'}`}>
-                <div className="flex items-start justify-between gap-2">
-                  <div className="text-xs font-bold uppercase tracking-wider opacity-70">{exam === 'gap' ? 'GAP' : 'English'} · Q{t.range[0]}–{t.range[1]}</div>
-                  {open.length ? (isNow ? <Pill>this week</Pill> : null) : <OpensPill week={firstWeek} />}
-                </div>
-                <div><div className="h-title text-xl">{t.en}</div><div className="text-sm opacity-80" lang="uk">{t.ua}</div></div>
-                <div className="text-sm font-semibold">{open.length ? <>{pr.right}/{pr.total} mastered{texts ? ` · ${texts} ${t.id === 'en_listening' ? 'long recording' : 'text'}${texts > 1 ? 's' : ''}` : ''}</> : 'Opens with the program'}{acc.teacher && open.length < items.length ? ` · всього ${items.length}` : ''}</div>
-                {open.length > 0 && (
-                  <div className="flex flex-wrap gap-2">
-                    {texts > 0 && <Link to={`/train/drill/${t.id}`} className="btn btn-dark">{t.id === 'en_listening' ? 'Long recording' : 'Next text'}</Link>}
-                    {open.some((i) => !i.set) && <Link to={`/train/drill/${t.id}?mode=short`} className={`btn ${texts ? 'btn-ghost' : 'btn-dark'}`}>{t.id === 'en_listening' ? 'Short recordings' : 'Practise 8'}</Link>}
-                  </div>
-                )}
-              </Card>
-            )
-          })}
-        </Section>
-      ))}
-
-      <Section title="Official Scio tests" ua="Справжні тести з відкритого архіву Scio (PDF). Результат вносимо разом з Анастасією.">
-        {[...OFFICIAL_TESTS].sort((a, b) => a.week - b.week).map((t) => {
-          const open = acc.isOpen(Math.min(t.week, 9))
-          return (
-            <Card key={t.id} className={`flex flex-col gap-3 ${open ? '' : 'opacity-60'}`}>
-              <div className="flex items-start justify-between gap-2"><div className="text-xs font-bold uppercase tracking-wider text-muted">{t.note}</div>{!open && <OpensPill week={Math.min(t.week, 9)} />}</div>
-              <div className="h-title text-xl">{t.title}</div>
-              <div className="text-xs text-muted" lang="uk">{t.info ?? '60 хв · 60 завдань. Аудіо в архіві немає — частину Listening тренуй у застосунку.'}</div>
-              {open && <a href={t.url} target="_blank" rel="noreferrer" className="btn btn-ghost self-start">Open PDF ↗</a>}
-            </Card>
-          )
-        })}
-      </Section>
-
-      <div className="mt-8 flex flex-wrap gap-3">
+      <div className="mt-8">
         <Link to="/rules" className="btn btn-ghost">My 3 rules & penalty maths</Link>
       </div>
     </div>
   )
 }
 
-function Section({ title, ua, children }: { title: string; ua: string; children: React.ReactNode }) {
+/** One category: all its units across the weeks (open first, locked blurred with a date). */
+export function TrainCategory() {
+  const { cat = 'wf' } = useParams() as { cat: Cat }
+  const { profile } = useSession()
+  const today = useToday()
+  const settings = useSettings(profile!.id)
+  const wnow = currentWeek(today, settings.attempt2)?.n ?? 1
+  const { units, acc } = useUnits()
+  const meta = CATS.find((c) => c.id === cat) ?? CATS[0]
+  const list = [...units[cat]].sort((a, b) => Number(!acc.isOpen(a.week)) - Number(!acc.isOpen(b.week)) || a.week - b.week)
   return (
-    <section className="mb-10">
-      <div className="mb-4 flex flex-col gap-0.5 border-b border-line pb-2 md:flex-row md:items-baseline md:gap-3"><h2 className="h-title text-2xl">{title}</h2><span className="text-sm text-muted" lang="uk">{ua}</span></div>
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">{children}</div>
-    </section>
+    <div>
+      <Link to="/train" className="text-sm font-bold underline">← Train</Link>
+      <PageHead title={<>{meta.title}<span className="text-orange">.</span></>} ua={meta.ua} />
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+        {list.map((u) => <UnitCard key={u.key} u={u} isNow={u.week === wnow} />)}
+      </div>
+    </div>
   )
 }
+
+export type { ItemAttempt }

@@ -13,7 +13,8 @@ import SpeedRound from './pages/student/games/SpeedRound'
 import TypeIt from './pages/student/games/TypeIt'
 import AddWord from './pages/student/AddWord'
 import Rules from './pages/student/Rules'
-import Train from './pages/student/train/Train'
+import Train, { TrainCategory } from './pages/student/train/Train'
+import WfTheory from './pages/student/train/WfTheory'
 import GrammarTopic from './pages/student/train/GrammarTopic'
 import Review from './pages/student/train/Review'
 import Builder from './pages/student/train/Builder'
@@ -75,6 +76,8 @@ const studentRoutes = (
     <Route path="/add" element={<AddWord />} />
     <Route path="/rules" element={<Rules />} />
     <Route path="/train" element={<Train />} />
+    <Route path="/train/c/:cat" element={<TrainCategory />} />
+    <Route path="/train/theory/:group" element={<WfTheory />} />
     <Route path="/train/wf" element={<WfRoute />} />
     <Route path="/train/builder" element={<Builder />} />
     <Route path="/train/sorter" element={<Sorter />} />
