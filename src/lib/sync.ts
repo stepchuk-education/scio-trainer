@@ -88,12 +88,13 @@ async function checkReset(sid: string) {
   const key = `reset:${sid}`
   const seen = (await db.meta.get(key))?.value as string | undefined
   if (seen && Date.parse(seen) >= Date.parse(data.reset_at)) return
-  await wipeLocal(sid)
+  // a device that never synced this student holds nothing old: just remember the reset
+  const synced = (await db.meta.toArray()).some((m) => m.key.startsWith(`pulled:${sid}:`))
+  if (seen || synced) await wipeLocal(sid)
   await db.meta.put({ key, value: data.reset_at })
 }
 
 async function pull(sid: string) {
-  await checkReset(sid)
   for (const table of TABLES) {
     if (missing.has(table)) continue
     const metaKey = `pulled:${sid}:${table}`
@@ -124,6 +125,9 @@ export async function syncNow() {
   missing.clear()
   state = 'syncing'; emit()
   try {
+    // a reset by the teacher comes first: otherwise changes still queued on this device would be
+    // sent back to the server and bring the old results back
+    if (studentId) await checkReset(studentId)
     await push()
     if (studentId) await pull(studentId)
     state = 'idle'; lastError = ''
