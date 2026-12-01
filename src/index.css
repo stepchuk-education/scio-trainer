@@ -108,3 +108,13 @@ body {
 .pop { animation: pop .25s ease-out; }
 @keyframes shake { 0%,100% { transform: translateX(0) } 25% { transform: translateX(-6px) } 75% { transform: translateX(6px) } }
 .shake { animation: shake .25s; }
+
+/* Letters that disappear in a word change: brand orange + a diagonal slash.
+   A slash stays visible even on a single narrow letter (expla(i)n → explanation). */
+.strike-diag { position: relative; display: inline-block; color: var(--color-orange); padding: 0 0.03em; }
+.strike-diag::after {
+  content: ''; position: absolute; left: -0.06em; right: -0.06em; top: 54%;
+  height: max(0.1em, 2.5px); border-radius: 999px; background: var(--fg);
+  transform: translateY(-50%) rotate(-32deg); transform-origin: center;
+  min-width: 0.55em; margin-left: min(0px, calc((100% - 0.55em) / 2));
+}

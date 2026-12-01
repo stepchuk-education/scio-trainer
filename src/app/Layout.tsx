@@ -49,7 +49,7 @@ export default function Layout({ role, children }: { role: 'student' | 'teacher'
             <NavLink to="/settings" className={({ isActive }) => `rounded-full px-4 py-2 text-sm font-bold ${isActive ? 'bg-fg text-bg' : 'hover:bg-grey-200 dark:hover:bg-ink-800'}`}>Settings</NavLink>
           )}
         </nav>
-        <div className="relative mt-auto"><SyncBadge /></div>
+        <div className="relative mt-auto self-start rounded-full bg-bg px-3 py-1.5"><SyncBadge /></div>
       </aside>
 
       {/* mobile top bar */}

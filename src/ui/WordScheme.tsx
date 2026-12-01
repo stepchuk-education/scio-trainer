@@ -15,7 +15,7 @@ export const pairParts = (w: Word) => w.en.split('→').map((s) => s.trim()) as 
 function Painted({ base, target, side }: { base: string; target: string; side: 'from' | 'to' }) {
   const d = diffWord(base, target)[side]
   return <>{d.map((s, k) => s.k === 'keep' ? <span key={k}>{s.t}</span>
-    : s.k === 'del' ? <span key={k} className="text-orange-700 line-through decoration-2 dark:text-[#ff7a4a]">{s.t}</span>
+    : s.k === 'del' ? <span key={k} className="strike-diag">{s.t}</span>
     : <span key={k} className="rounded bg-orange px-0.5 text-ink">{s.t}</span>)}</>
 }
 

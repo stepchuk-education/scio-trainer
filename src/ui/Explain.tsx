@@ -48,7 +48,7 @@ export function WordDiff({ base, target, size = 'lg' }: { base: string; target: 
     <div className="flex flex-col items-center gap-3">
       <div className={`flex flex-wrap items-baseline justify-center gap-x-3 gap-y-1 font-black tracking-tight ${big}`}>
         <span>{from.map((s, k) => s.k === 'del'
-          ? <span key={k} className="text-orange-700 line-through decoration-[3px] dark:text-[#ff7a4a]">{s.t}</span>
+          ? <span key={k} className="strike-diag">{s.t}</span>
           : <span key={k}>{s.t}</span>)}</span>
         <span className="text-orange">→</span>
         <span>{to.map((s, k) => s.k === 'add'
@@ -58,7 +58,7 @@ export function WordDiff({ base, target, size = 'lg' }: { base: string; target: 
       {(dels.length > 0 || adds.length > 0) && (
         <div className="flex flex-wrap justify-center gap-2 text-sm font-bold">
           {adds.map((a, k) => <span key={`a${k}`} className="rounded-full bg-orange px-3 py-1 text-ink">+ {a}</span>)}
-          {dels.map((d, k) => <span key={`d${k}`} className="rounded-full border-2 border-orange-700 px-3 py-0.5 text-orange-700 dark:border-[#ff7a4a] dark:text-[#ff7a4a]">− {d} <span className="font-semibold" lang="uk">зникає</span></span>)}
+          {dels.map((d, k) => <span key={`d${k}`} className="rounded-full border-2 border-orange px-3 py-0.5 text-accent">− {d} <span className="font-semibold" lang="uk">зникає</span></span>)}
         </div>
       )}
     </div>
@@ -150,7 +150,7 @@ export function InlineDiff({ base, target }: { base: string; target: string }) {
   const { from, to } = diffWord(base, target)
   return (
     <span className="inline-flex flex-wrap items-baseline gap-x-1.5 font-bold">
-      <span>{from.map((s, k) => s.k === 'del' ? <span key={k} className="text-orange-700 line-through decoration-2 dark:text-[#ff7a4a]">{s.t}</span> : <span key={k}>{s.t}</span>)}</span>
+      <span>{from.map((s, k) => s.k === 'del' ? <span key={k} className="strike-diag">{s.t}</span> : <span key={k}>{s.t}</span>)}</span>
       <span className="text-orange">→</span>
       <span>{to.map((s, k) => s.k === 'add' ? <span key={k} className="rounded bg-orange px-0.5 text-ink">{s.t}</span> : <span key={k}>{s.t}</span>)}</span>
     </span>
