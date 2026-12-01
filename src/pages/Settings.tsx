@@ -82,7 +82,7 @@ export default function Settings() {
 
         {cloud && <button className="btn btn-ghost self-start" onClick={() => void signOut()}>{L('Sign out', 'Вийти')}</button>}
         {msg && <span className="text-sm">{msg}</span>}
-        <p className="text-xs text-muted">SCIO Trainer · ABROAD · v0.1</p>
+        <p className="text-xs text-muted">SCIO Trainer · ABROAD · v0.1 · build {__BUILD__}</p>
       </div>
     </div>
   )
