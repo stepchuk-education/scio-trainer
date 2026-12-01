@@ -18,13 +18,14 @@ export function PageHead({ eyebrow, title, ua, right }: { eyebrow?: string; titl
   )
 }
 
-export function Card({ children, className = '', tone = 'card' }: { children: ReactNode; className?: string; tone?: 'card' | 'orange' | 'matcha' | 'ink' | 'line' }) {
+export function Card({ children, className = '', tone = 'card' }: { children: ReactNode; className?: string; tone?: 'card' | 'orange' | 'matcha' | 'ink' | 'line' | 'grey' }) {
   const tones = {
     card: 'bg-card border border-line',
     orange: 'bg-orange text-ink',
     matcha: 'bg-matcha text-ink',
     ink: 'bg-fg text-bg',
     line: 'border border-line',
+    grey: 'bg-[#a8a8a4] text-ink',
   }
   return <div className={`rounded-3xl p-5 ${tones[tone]} ${className}`}>{children}</div>
 }
@@ -50,11 +51,11 @@ export function Bar({ parts, className = '' }: { parts: Array<{ value: number; c
   )
 }
 
-export function Tile({ to, title, ua, meta, tone = 'card', onClick }: { to?: string; title: string; ua?: string; meta?: ReactNode; tone?: 'card' | 'orange' | 'matcha' | 'ink'; onClick?: () => void }) {
+export function Tile({ to, title, ua, meta, tone = 'card', onClick, attention }: { to?: string; title: string; ua?: string; meta?: ReactNode; tone?: 'card' | 'orange' | 'matcha' | 'ink' | 'grey'; onClick?: () => void; attention?: boolean }) {
   const inner = (
-    <Card tone={tone} className="flex h-full flex-col justify-between gap-6 transition-transform hover:-translate-y-0.5">
+    <Card tone={tone} className={`flex h-full flex-col justify-between gap-6 transition-transform hover:-translate-y-0.5 ${attention ? 'attn' : ''}`}>
       <div>
-        <div className="h-title text-xl">{title}</div>
+        <div className="flex items-start justify-between gap-2"><div className="h-title text-xl">{title}</div>{attention && <span className="shrink-0 rounded-full border border-current px-2 text-[11px] font-black uppercase tracking-wider">Try this</span>}</div>
         {ua && <div className="mt-1 text-sm opacity-75" lang="uk">{ua}</div>}
       </div>
       {meta && <div className="text-sm font-semibold">{meta}</div>}

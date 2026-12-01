@@ -51,8 +51,11 @@ const SCRIBBLE = 'M158.8 914.2 C169.2 912.8 207.8 896.6 220.8 905.6 C233.8 914.6
 /** Orange felt-tip scribble at the bottom of the sidebar: decoration only. */
 export function SidebarDoodles() {
   return (
-    <svg aria-hidden className="pointer-events-none absolute inset-0 h-full w-full" viewBox="0 0 224 900" preserveAspectRatio="xMidYMax slice" fill="none">
-      <path d={SCRIBBLE} transform="translate(0 900) scale(1 0.92) translate(0 -900)" stroke="#FA841A" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
+    // lives only below the menu (from 25rem down), so on a short laptop screen it never covers a menu item
+    <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 top-[25rem] overflow-hidden [mask-image:linear-gradient(to_bottom,transparent,black_4rem)] [-webkit-mask-image:linear-gradient(to_bottom,transparent,black_4rem)]">
+      <svg className="absolute inset-0 h-full w-full" viewBox="0 440 224 460" preserveAspectRatio="xMidYMax slice" fill="none">
+        <path d={SCRIBBLE} transform="translate(0 900) scale(1 0.92) translate(0 -900)" stroke="#FA841A" strokeWidth="5" vectorEffect="non-scaling-stroke" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    </div>
   )
 }
