@@ -7,6 +7,7 @@ import { expectedValue, expectedValuePair, round2 } from '../../../lib/scoring'
 import type { AttemptContext } from '../../../lib/types'
 import { Ua } from '../../../ui/kit'
 import AudioPanel from './AudioPanel'
+import { Explain, FeedbackModal } from '../../../ui/Explain'
 import { ChartView, GridScratch } from './GapVisuals'
 
 interface Result { item: McqItem; choice: number | null; choice2?: number | null; eliminated: number; correct: boolean }
@@ -35,6 +36,7 @@ export default function McqDrill({ items, title, context, strategy = true, backT
   const [crossed2, setCrossed2] = useState<Set<number>>(new Set())
   const [checked, setChecked] = useState(false)
   const [results, setResults] = useState<Result[]>([])
+  const [fb, setFb] = useState(false)
   const t0 = useRef(Date.now())
   const item = items[i]
   const [left, setLeft] = useState(seconds ?? 0)
@@ -47,7 +49,7 @@ export default function McqDrill({ items, title, context, strategy = true, backT
   }, [seconds, left, done])
   const running = results.reduce((a, r) => a + (r.correct ? 1 : r.choice == null ? 0 : -1 / 3), 0)
 
-  const reset = () => { setChoice(null); setCrossed(new Set()); setChoice2(null); setCrossed2(new Set()); setChecked(false); t0.current = Date.now() }
+  const reset = () => { setChoice(null); setCrossed(new Set()); setChoice2(null); setCrossed2(new Set()); setChecked(false); setFb(false); t0.current = Date.now() }
 
   const toggleCross = useCallback((k: number, second = false) => {
     if (checked) return
@@ -65,6 +67,7 @@ export default function McqDrill({ items, title, context, strategy = true, backT
     // for pairs, the weaker side decides whether it was a blind guess
     const elim = item.pair ? Math.min(crossed.size, crossed2.size) : crossed.size
     setChecked(true)
+    setFb(true)
     setResults((r) => [...r, { item, choice: ch, choice2: ch2, eliminated: elim, correct }])
     await saveAttempt(sid, { item_id: item.id, answer: ch == null ? '' : item.pair ? `${ch}|${ch2}` : String(ch), correct, skipped: ch == null, eliminated: elim, time_ms: Date.now() - t0.current, context })
   }, [checked, item, choice, choice2, crossed, crossed2, sid, context])
@@ -74,6 +77,7 @@ export default function McqDrill({ items, title, context, strategy = true, backT
   useEffect(() => {
     const h = (e: KeyboardEvent) => {
       if (done) return
+      if (fb && (e.key === 'Enter' || e.key === 'Escape')) return
       const digit = '1234'.indexOf(e.key)
       const shiftDigit = '!@#$'.indexOf(e.key)
       const letter = 'abcd'.indexOf(e.key.toLowerCase())
@@ -97,7 +101,7 @@ export default function McqDrill({ items, title, context, strategy = true, backT
     }
     window.addEventListener('keydown', h)
     return () => window.removeEventListener('keydown', h)
-  }, [done, checked, crossed, crossed2, toggleCross, check, next, nav, backTo, item])
+  }, [done, checked, crossed, crossed2, toggleCross, check, next, nav, backTo, item, fb])
 
   if (!items.length) return <EmptyDrill title={title} backTo={backTo} />
   if (done) return <Summary results={results} title={title} strategy={strategy} backTo={backTo} timeUp={timeUp ? items.length - results.length : 0} />
@@ -207,14 +211,29 @@ export default function McqDrill({ items, title, context, strategy = true, backT
               {strategy && (item.pair ? <PairHint a={crossed.size} b={crossed2.size} /> : <StrategyHint crossed={crossed.size} chosen={choice != null} />)}
             </div>
           ) : (
-            <div className="pop mt-5 flex flex-col gap-3">
-              <div className={`rounded-2xl p-4 ${r.correct ? 'bg-matcha-100 text-ink' : r.choice == null ? 'border border-line' : 'bg-orange-100 text-ink'}`}>
-                <div className="font-bold">{r.correct ? 'Correct ✓' : `${r.choice == null ? 'Skipped' : 'Growth point'} · answer: ${LETTERS[item.answer]}${item.pair ? ` + ${LETTERS2[item.pair.answer]}` : ''}`}</div>
-                <p className="mt-1 text-sm" lang="uk">{item.explain}</p>
-              </div>
-              {strategy && <StrategyFeedback r={r} />}
-              <button className="btn btn-dark self-start !px-8" onClick={next} autoFocus>Next → <span className="kbd hidden border-bg/30 text-bg md:inline">Enter</span></button>
+            <div className="mt-5 flex flex-wrap items-center gap-3">
+              <button onClick={() => setFb(true)} className={`rounded-2xl px-4 py-2.5 text-left font-bold ${r.correct ? 'bg-matcha-100 text-ink' : r.choice == null ? 'border border-line' : 'bg-orange-100 text-ink'}`}>
+                {r.correct ? 'Correct ✓' : `Answer: ${LETTERS[item.answer]}${item.pair ? ` + ${LETTERS2[item.pair.answer]}` : ''}`} <span className="font-semibold underline">· explanation</span>
+              </button>
+              <button className="btn btn-dark !px-8" onClick={next}>Next → <span className="kbd hidden border-bg/30 text-bg md:inline">Enter</span></button>
             </div>
+          )}
+          {checked && fb && (
+            <FeedbackModal tone={r.correct ? 'ok' : r.choice == null ? 'skip' : 'no'} onNext={next} onClose={() => setFb(false)}
+              title={r.correct ? 'Correct ✓' : r.choice == null ? 'Skipped' : 'Growth point'}>
+              <div className="flex flex-col gap-4">
+                <div className="rounded-2xl bg-card p-4 text-fg">
+                  <div className="text-xs font-bold uppercase tracking-wider text-muted">Correct answer</div>
+                  <div className="h-title mt-1 text-2xl">
+                    <span className="mr-2 text-accent">{LETTERS[item.answer]}</span>{item.passage?.parts ? `Part ${LETTERS[item.answer]}` : item.options[item.answer]}
+                    {item.pair && <><span className="mx-2 text-muted">+</span><span className="mr-2 text-accent">{LETTERS2[item.pair.answer]}</span>{item.pair.options[item.pair.answer]}</>}
+                  </div>
+                  {!r.correct && r.choice != null && <div className="mt-1 text-sm font-semibold text-muted">Your answer: <s className="decoration-orange-700 decoration-2">{LETTERS[r.choice]} {item.passage?.parts ? '' : item.options[r.choice]}</s></div>}
+                </div>
+                <Explain text={item.explain} />
+                {strategy && <div className="rounded-2xl bg-matcha-100 p-3 text-ink"><StrategyFeedback r={r} /></div>}
+              </div>
+            </FeedbackModal>
           )}
           <p className="mt-auto hidden pt-6 text-xs text-muted md:block">1–4 / A–D — choose · Shift+1–4 — cross out · Enter — check / next · S — skip · Esc — exit</p>
         </div>

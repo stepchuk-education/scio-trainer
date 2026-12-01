@@ -5,6 +5,7 @@ import { WF_ITEMS, WF_GROUPS, type WfGroup, type WfItem } from '../../../content
 import { saveGame } from '../../../lib/repo'
 import { shuffle } from '../../../lib/words'
 import { Ua } from '../../../ui/kit'
+import { Explain, WordDiff } from '../../../ui/Explain'
 import { Gate } from '../../../ui/Gate'
 
 export const FAMILIES: Partial<Record<WfGroup, string[][]>> = {
@@ -95,11 +96,11 @@ function BuilderInner() {
           {!(pick ?? cur.opts[0]).endsWith('-') && <Slot affix={pick} ok={ok} />}
         </div>
         {pick && (
-          <div className="pop mt-6 text-center">
-            <div className={`h-title text-3xl ${ok ? '' : 'line-through decoration-orange-700'}`}>{glue(cur.item, pick)}</div>
-            <div className="mt-2 text-lg font-bold">{ok ? '✓' : '→'} {cur.item.answers[0]}</div>
-            <p className="mx-auto mt-2 max-w-md text-sm text-muted" lang="uk">{cur.item.explain}</p>
-            <p className="mx-auto mt-3 max-w-md text-sm italic">{cur.item.sentence.replace('___', cur.item.answers[0])}</p>
+          <div className="pop mt-6 flex flex-col items-center gap-4 text-center">
+            <div className={`text-lg font-black ${ok ? 'text-[#5d6b16] dark:text-matcha' : 'text-orange-700'}`}>{ok ? 'Correct ✓' : <>Not “{glue(cur.item, pick)}” — here is how it works:</>}</div>
+            <div className="w-full rounded-2xl bg-card p-4 text-fg"><WordDiff base={cur.item.base} target={cur.item.answers[0]} size="md" /></div>
+            <div className="w-full max-w-md text-left"><Explain text={cur.item.explain} /></div>
+            <p className="max-w-md text-sm italic">{cur.item.sentence.replace('___', cur.item.answers[0])}</p>
           </div>
         )}
         {!pick && <p className="mt-6 text-center text-xs text-muted"><Ua>Склеєне слово може потребувати зміни написання — це покажемо після вибору.</Ua></p>}

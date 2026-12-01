@@ -52,7 +52,7 @@ export default function Train() {
         </Link>
       )}
 
-      <Section title="Strategy & tests" ua="Стратегія штрафів і пробні тести як у Chrome">
+      <Section title="Strategy & tests" ua="Стратегія штрафів і пробні тести, як на справжньому іспиті">
         <Tile to="/train/bet" tone="ink" title="Bet or pass" ua="Викресли — і вирішуй: ставити чи пропустити. Бал Scio видно наживо." meta="10 tasks" />
         <Tile to="/train/mix" tone="matcha" title="Daily mix" ua="10 завдань з твоїх найслабших типів" meta="10 tasks · personal" />
         <Tile to="/train/clock" title="Clock challenge" ua="10 завдань за 12 хвилин — тренуємо темп і правило 90 секунд" meta="12 minutes" />

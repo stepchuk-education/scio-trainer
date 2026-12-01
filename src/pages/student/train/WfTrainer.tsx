@@ -5,6 +5,8 @@ import { saveAttempt } from '../../../lib/repo'
 import { normalize } from '../../../lib/words'
 import type { WfItem } from '../../../content/wordFormation'
 import { Ua } from '../../../ui/kit'
+import { Explain, FeedbackModal, WordDiff } from '../../../ui/Explain'
+import { WF_GROUPS } from '../../../content/wordFormation'
 
 export function checkWf(input: string, item: WfItem): boolean {
   const n = normalize(input)
@@ -21,6 +23,7 @@ export default function WfTrainer({ items, title, backTo = '/train', context = '
   const [i, setI] = useState(0)
   const [val, setVal] = useState('')
   const [state, setState] = useState<'ask' | 'ok' | 'no'>('ask')
+  const [modal, setModal] = useState(false)
   const [results, setResults] = useState<Res[]>([])
   const input = useRef<HTMLInputElement>(null)
   const t0 = useRef(Date.now())
@@ -37,13 +40,16 @@ export default function WfTrainer({ items, title, backTo = '/train', context = '
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (state !== 'ask') { setI(i + 1); setVal(''); setState('ask'); t0.current = Date.now(); return }
+    if (state !== 'ask') { next(); return }
     const typed = val.trim()
     const correct = checkWf(typed, item)
     setState(correct ? 'ok' : 'no')
+    setModal(true)
     setResults((r) => [...r, { item, typed, correct }])
     await saveAttempt(sid, { item_id: item.id, answer: typed, correct, skipped: !typed, eliminated: null, time_ms: Date.now() - t0.current, context })
   }
+
+  function next() { setModal(false); setI(i + 1); setVal(''); setState('ask'); t0.current = Date.now(); setTimeout(() => input.current?.focus(), 0) }
 
   if (!items.length) return <div className="py-16 text-center"><div className="h-display text-5xl">All clear<span className="text-orange">.</span></div><Link to={backTo} className="btn btn-primary mt-8">Back</Link></div>
 
@@ -98,19 +104,30 @@ export default function WfTrainer({ items, title, backTo = '/train', context = '
         </p>
         <input ref={input} className={`field text-center text-2xl ${state === 'ok' ? '!border-matcha bg-matcha-100' : state === 'no' ? 'shake !border-orange-700' : ''}`}
           value={val} onChange={(e) => state === 'ask' && setVal(e.target.value)} autoCapitalize="off" autoCorrect="off" autoComplete="off" spellCheck={false} placeholder="type the word" />
-        {state !== 'ask' && (
-          <div className={`pop rounded-2xl p-4 ${state === 'ok' ? 'bg-matcha-100 text-ink' : 'bg-orange-100 text-ink'}`}>
-            <div className="font-bold">
-              {state === 'ok' ? `Correct ✓ ${item.answers.length > 1 ? `· also accepted: ${item.answers.filter((a) => normalize(a) !== normalize(val)).join(', ')}` : ''}` : <>Answer: {item.answers.join(' / ')}{val.trim() && <span className="font-semibold"> · you wrote <s>{val.trim()}</s></span>}</>}
-            </div>
-            <p className="mt-1 text-sm" lang="uk">{item.explain}</p>
-          </div>
+        {state !== 'ask' && !modal && (
+          <button type="button" onClick={() => setModal(true)} className={`rounded-2xl p-3 text-left font-bold ${state === 'ok' ? 'bg-matcha-100 text-ink' : 'bg-orange-100 text-ink'}`}>
+            {state === 'ok' ? 'Correct ✓' : `Answer: ${item.answers.join(' / ')}`} <span className="font-semibold underline">· show the scheme</span>
+          </button>
         )}
         <div className="flex items-center gap-3">
           <button className="btn btn-primary !px-8">{state === 'ask' ? (val.trim() ? 'Check' : 'Skip') : 'Next →'} <span className="kbd hidden border-ink/30 text-ink md:inline">Enter</span></button>
           {state === 'ask' && <span className="text-xs text-muted" lang="uk">Не знаєш — все одно впиши здогадку: тут штрафу немає.</span>}
         </div>
       </form>
+
+      {modal && state !== 'ask' && (
+        <FeedbackModal tone={state === 'ok' ? 'ok' : val.trim() ? 'no' : 'skip'} onNext={next} onClose={() => setModal(false)}
+          title={state === 'ok' ? 'Correct ✓' : val.trim() ? 'Growth point' : 'Skipped — here is the answer'}>
+          <div className="flex flex-col gap-5">
+            <div className="rounded-2xl bg-card p-4 text-fg"><WordDiff base={item.base} target={item.answers[0]} /></div>
+            {state === 'no' && val.trim() && <p className="text-center text-sm font-semibold">You wrote: <s className="decoration-orange-700 decoration-2">{val.trim()}</s></p>}
+            {item.answers.length > 1 && <p className="text-center text-sm font-semibold">Also accepted: <b>{item.answers.slice(1).join(', ')}</b></p>}
+            <Explain text={item.explain} />
+            <p className="rounded-2xl border border-line p-3 text-base italic">{item.sentence.replace('___', item.answers[0])}</p>
+            <p className="text-xs text-muted" lang="uk">Тема: {WF_GROUPS[item.group].ua}</p>
+          </div>
+        </FeedbackModal>
+      )}
     </div>
   )
 }
