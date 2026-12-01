@@ -118,3 +118,13 @@ body {
   transform: translateY(-50%) rotate(-32deg); transform-origin: center;
   min-width: 0.55em; margin-left: min(0px, calc((100% - 0.55em) / 2));
 }
+
+/* “Start here”: a soft orange glow that pulses on the part of the plan that needs attention */
+@keyframes attn-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(250, 132, 26, 0.55); }
+  50% { box-shadow: 0 0 0 9px rgba(250, 132, 26, 0); }
+}
+.attn { animation: attn-pulse 1.8s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .attn { animation: none; outline: 2px dashed var(--color-orange); outline-offset: 3px; }
+}

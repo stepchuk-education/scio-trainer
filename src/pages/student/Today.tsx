@@ -2,13 +2,13 @@ import { Link } from 'react-router-dom'
 import { useSession } from '../../app/session'
 import { useAccess, useAllWords, useAttempts, useGames, useLocalResults, useLocalWeekStatus, useLogs, useProgressMap, useSettings, useTheoryMarks, useToday } from '../../lib/hooks'
 import ProgressPanel from '../../ui/ProgressPanel'
-import { secretsTotal } from '../../lib/theory'
+import { secretsTotal, theoryTopics } from '../../lib/theory'
 import { WF_GROUPS, type WfGroup } from '../../content/wordFormation'
 import { GRAMMAR } from '../../content/grammar'
 import { mcqByType, wfById, typesWithItems } from '../../lib/items'
 import { attemptedBetween } from '../../lib/practice'
 import { typeById } from '../../lib/taskTypes'
-import type { ItemAttempt } from '../../lib/types'
+import type { ItemAttempt, TheoryMark, WordProgress } from '../../lib/types'
 import { currentWeek, getWeeks, nextExam, programProgress, weekTitle, type Week } from '../../lib/program'
 import { fmtEn, daysBetween } from '../../lib/dates'
 import { wordStats, paceInfo, streakOf, newWordsOn, reviewsOn } from '../../lib/stats'
@@ -123,12 +123,12 @@ export default function Today() {
         </Card>
       </section>
 
-      {upcoming && <WeekCard w={upcoming} isCurrent={!!week} today={today} comment={comment} attempts={attempts} />}
+      {upcoming && <WeekCard w={upcoming} isCurrent={!!week} today={today} comment={comment} attempts={attempts} map={map} marks={marks} />}
     </div>
   )
 }
 
-function WeekCard({ w, isCurrent, today, comment, attempts }: { w: Week; isCurrent: boolean; today: string; comment?: string; attempts: ItemAttempt[] }) {
+function WeekCard({ w, isCurrent, today, comment, attempts, map, marks }: { w: Week; isCurrent: boolean; today: string; comment?: string; attempts: ItemAttempt[]; map: Map<string, WordProgress>; marks: Map<string, TheoryMark> }) {
   const pack = w.homework.pack ? PACKS.find((p) => p.pack === w.homework.pack) : null
   const daysLeft = daysBetween(today, w.end)
   const hw = w.homework
@@ -144,6 +144,25 @@ function WeekCard({ w, isCurrent, today, comment, attempts }: { w: Week; isCurre
     for (const t of types) for (const i of mcqByType(t)) if (ids.has(i.id)) keys.add(i.set ?? i.id)
     return keys.size
   }
+  const seen = new Set(attempts.map((a) => a.item_id))
+  const theory = theoryTopics().filter((t) => t.week === w.n)
+  const norms: NormItem[] = [
+    ...(theory.length ? [{ key: 'theory', n: theory.length, done: theory.filter((t) => (marks.get(t.id)?.views ?? 0) > 0).length, en: 'secrets & theory', ua: 'прочитати й позначити', to: '/train' }] : []),
+    ...(pack ? [{ key: 'words', n: pack.words.length, done: pack.words.filter((x) => { const st = map.get(x.id)?.status; return st === 'known' || st === 'learned' }).length, en: `words · pack ${pack.pack}`, ua: pack.title, to: '/words' }] : []),
+    ...(hw.wordBuilding > 0 ? [{ key: 'wf', n: hw.wordBuilding, done: group ? wfDone : 0, en: 'word-building', ua: 'вправи на словотвір', to: group ? `/train/wf?group=${group}` : '/train' }] : []),
+    ...(hw.listening > 0 ? [{ key: 'listening', n: hw.listening, done: textsDone(['en_listening']), en: 'listenings', ua: 'аудіювання', to: '/train/drill/en_listening' }] : []),
+    ...(hw.reading > 0 ? [{ key: 'reading', n: hw.reading, done: textsDone(['en_short_texts', 'en_long_text']), en: 'reading texts', ua: 'тексти для читання', to: '/train/drill/en_long_text' }] : []),
+    ...(hw.gapTexts > 0 ? [{ key: 'gaptexts', n: hw.gapTexts, done: textsDone(['en_gap_text']), en: 'gap texts', ua: 'тексти з пропусками', to: '/train/drill/en_gap_text' }] : []),
+  ]
+  const distinct = (ids: string[]) => ids.filter((id) => seen.has(id)).length
+  const trainers: TrainerItem[] = [
+    ...(group ? [{ key: 'wf', label: 'Word formation', to: `/train/wf?group=${group}`, done: wfDone, n: hw.wordBuilding || 20 }] : []),
+    ...topics.map((t) => ({ key: t.id, label: t.title, to: `/train/grammar/${t.id}`, done: distinct(t.items.map((i) => i.id)), n: Math.min(8, t.items.length) })),
+    ...drills.map((d) => { const items = mcqByType(d).filter((i) => i.week === w.n); return { key: d, label: `${typeById(d)!.exam === 'gap' ? 'GAP' : 'English'} · ${typeById(d)!.en}`, to: `/train/drill/${d}`, done: distinct(items.map((i) => i.id)), n: Math.min(8, items.length) } }),
+  ]
+  const day = daysBetween(w.start, today) + 1
+  const attn = isCurrent ? needsAttention(norms, day) : new Set<string>()
+  const attnT = isCurrent ? needsAttention(trainers, day) : new Set<string>()
   return (
     <section className="grid gap-4 md:grid-cols-[1fr_1fr]">
       <Card>
@@ -166,21 +185,18 @@ function WeekCard({ w, isCurrent, today, comment, attempts }: { w: Week; isCurre
         )}
       </Card>
       <Card tone="line" className="flex flex-col gap-4">
-        <div className="text-xs font-bold uppercase tracking-wider text-muted">Weekly plan</div>
-        <ul className="grid grid-cols-2 gap-3">
-          {pack && <Norm n={pack.words.length} en={`words · pack ${pack.pack}`} ua={pack.title} to="/words" />}
-          {hw.wordBuilding > 0 && <Norm n={hw.wordBuilding} en="word-building" ua="вправи на словотвір" done={group ? wfDone : undefined} to={group ? `/train/wf?group=${group}` : undefined} />}
-          {hw.listening > 0 && <Norm n={hw.listening} en="listenings" ua="аудіювання" done={textsDone(['en_listening'])} to="/train/drill/en_listening" />}
-          {hw.reading > 0 && <Norm n={hw.reading} en="reading texts" ua="тексти для читання" done={textsDone(['en_short_texts', 'en_long_text'])} to="/train/drill/en_long_text" />}
-          {hw.gapTexts > 0 && <Norm n={hw.gapTexts} en="gap texts" ua="тексти з пропусками" done={textsDone(['en_gap_text'])} to="/train/drill/en_gap_text" />}
+        <div className="flex items-baseline justify-between gap-3">
+          <div className="text-xs font-bold uppercase tracking-wider text-muted">Weekly plan</div>
+          <div className="text-xs font-bold text-muted">{norms.filter((x) => x.done >= x.n).length}/{norms.length} done</div>
+        </div>
+        <ul className="grid grid-cols-2 gap-2">
+          {norms.map((x) => <Norm {...x} key={x.key} attention={attn.has(x.key)} />)}
         </ul>
         {hasTrainers && (
           <div className="flex flex-col gap-2">
             <div className="text-xs font-bold uppercase tracking-wider text-muted">Trainers for this week</div>
             <div className="flex flex-wrap gap-2">
-              {group && <Link to={`/train/wf?group=${group}`} className="btn btn-primary !min-h-10 text-sm">Word formation</Link>}
-              {topics.map((t) => <Link key={t.id} to={`/train/grammar/${t.id}`} className="btn btn-ghost !min-h-10 text-sm">{t.title}</Link>)}
-              {drills.map((d) => <Link key={d} to={`/train/drill/${d}`} className="btn btn-ghost !min-h-10 text-sm">{typeById(d)!.exam === 'gap' ? 'GAP' : 'English'} · {typeById(d)!.en}</Link>)}
+              {trainers.map((t) => <TrainerChip {...t} key={t.key} attention={attnT.has(t.key)} />)}
             </div>
           </div>
         )}
@@ -201,14 +217,59 @@ const Row = ({ k, en }: { k: string; en: string }) => (
     <dt className="font-bold">{k}</dt><dd className="font-semibold text-muted">{en}</dd>
   </div>
 )
-const Norm = ({ n, en, ua, done, to }: { n: number; en: string; ua: string; done?: number; to?: string }) => {
-  const body = (
-    <>
-      <div className="h-display text-3xl">{done != null ? <>{Math.min(done, n)}<span className="text-muted">/{n}</span></> : n}{done != null && done >= n && <span className="ml-1 text-xl">✓</span>}</div>
-      <div className="text-sm font-bold">{en}{to && ' →'}</div><div className="text-xs text-muted" lang="uk">{ua}</div>
-    </>
+interface NormItem { key: string; n: number; done: number; en: string; ua: string; to: string }
+interface TrainerItem { key: string; label: string; to: string; done: number; n: number }
+
+/** What needs her attention: not started while others are moving (or the week is under way),
+ *  or barely started while everything else is nearly done. At most two, so it stays a signal. */
+function needsAttention(list: Array<{ key: string; done: number; n: number }>, day: number): Set<string> {
+  const r = list.map((x) => ({ key: x.key, ratio: x.n ? Math.min(1, x.done / x.n) : 1 }))
+  const started = r.some((x) => x.ratio > 0)
+  const picks = r.filter((x) => {
+    if (x.ratio >= 1) return false
+    if (x.ratio === 0) return started || day >= 3
+    return x.ratio < 0.34 && r.every((o) => o.key === x.key || o.ratio >= 0.66)
+  }).sort((a, b) => a.ratio - b.ratio).slice(0, 2)
+  return new Set(picks.map((x) => x.key))
+}
+
+/** grey = not started · orange = in progress · orange ✓ = done · pulsing = start here */
+const Check = ({ done, n }: { done: number; n: number }) => {
+  const r = Math.min(1, n ? done / n : 0)
+  if (r >= 1) return <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-orange text-xs font-black text-ink">✓</span>
+  const C = 2 * Math.PI * 9
+  return (
+    <svg width="24" height="24" viewBox="0 0 24 24" className="shrink-0 -rotate-90" aria-label={`${done} of ${n}`}>
+      <circle cx="12" cy="12" r="9" fill="none" strokeWidth="3" className="stroke-grey-300 dark:stroke-ink-700" />
+      {r > 0 && <circle cx="12" cy="12" r="9" fill="none" stroke="var(--color-orange)" strokeWidth="3" strokeLinecap="round" strokeDasharray={`${Math.max(2, r * C)} ${C}`} />}
+    </svg>
   )
-  return <li>{to ? <Link to={to} className="block hover:text-accent">{body}</Link> : body}</li>
+}
+
+const Norm = ({ n, en, ua, done, to, attention }: NormItem & { attention: boolean }) => {
+  const state = done >= n ? 'done' : done > 0 ? 'doing' : 'todo'
+  return (
+    <li>
+      <Link to={to} className={`flex h-full flex-col gap-1 rounded-2xl border p-3 transition hover:-translate-y-0.5 ${state === 'done' ? 'border-orange' : 'border-line'} ${attention ? 'attn border-orange' : ''}`}>
+        <div className="flex items-start justify-between gap-2">
+          <div className={`h-display text-3xl tabular-nums ${state === 'todo' ? 'text-muted' : 'text-accent'}`}>{Math.min(done, n)}<span className="text-lg text-muted">/{n}</span></div>
+          <Check done={done} n={n} />
+        </div>
+        <div className={`text-sm font-bold ${state === 'todo' ? 'text-muted' : ''}`}>{en} →</div>
+        <div className="text-xs text-muted" lang="uk">{ua}</div>
+        {attention && <div className="text-[11px] font-black uppercase tracking-wider text-accent">Start here</div>}
+      </Link>
+    </li>
+  )
+}
+
+const TrainerChip = ({ label, to, done, n, attention }: TrainerItem & { attention: boolean }) => {
+  const state = done >= n ? 'done' : done > 0 ? 'doing' : 'todo'
+  return (
+    <Link to={to} className={`inline-flex min-h-10 items-center gap-2 rounded-full px-4 text-sm font-bold ${state === 'done' ? 'bg-orange text-ink' : state === 'doing' ? 'border-2 border-orange' : 'border border-line text-muted'} ${attention ? 'attn' : ''}`}>
+      {state === 'done' && <span>✓</span>}{label}{state === 'doing' && <span className="text-xs tabular-nums text-accent">{done}/{n}</span>}
+    </Link>
+  )
 }
 const Dot = ({ c }: { c: string }) => <span className="mr-1.5 inline-block h-2 w-2 rounded-full border border-line align-middle" style={{ background: c }} />
 
