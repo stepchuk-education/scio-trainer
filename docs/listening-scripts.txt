@@ -143,18 +143,19 @@ Speaker A (Female D): Hi, I bought this jacket here last week, but the zip has b
 Speaker B (Male C): I'm sorry about that. Unfortunately we don't have any more in your size, but I can give you your money back, or you can choose something else.
 
 ===== ls-21.mp3 · A message from a teacher =====
-Speaker (Female A): Hello everyone. Just a quick reminder that tomorrow's class will be in room fourteen, not in our usual room. Please bring your dictionaries, and don't forget that your essays are due on Friday. See you tomorrow.
+Speaker (Male A): Hi everyone, this is Mr Byrne. Just a quick message about tomorrow's history class. Because the library is being painted, we won't be able to use our usual room. Instead, we'll meet in room fourteen on the second floor. Also, please remember to bring your project notes, as we'll be working in pairs. See you at nine.
 
 ===== ls-22.mp3 · Ordering a taxi =====
-Speaker A (Male A): City Taxis, how can I help?
-Speaker B (Female C): Hi, I need a taxi from the central station to the airport, as soon as possible.
-Speaker A (Male A): There's a car about fifteen minutes away. Is that all right?
-Speaker B (Female C): Fifteen minutes... OK, but please hurry. My flight leaves in an hour and a half.
+Speaker A (Female C): Hello, could I order a taxi for tomorrow morning at six thirty, please? I need to get to the airport.
+Speaker B (Male A): Certainly. What's the pick-up address, and how many passengers will there be?
+Speaker A (Female C): It's twenty-four Park Road. Just me, but I've got two large suitcases.
+Speaker B (Male A): No problem, I'll send a larger car. The driver will be there at six thirty sharp.
 
 ===== ls-23.mp3 · Two colleagues =====
-Speaker A (Male D): Did you finish the report?
-Speaker B (Female B): Almost. I just need to check the figures in the last section. I'll send it to you before lunch.
-Speaker A (Male D): Great. The manager wants to see it this afternoon.
+Speaker A (Male D): Hey, have you finished looking through the quarterly report yet? The client meeting's been moved up to two o'clock.
+Speaker B (Female B): Almost. I just need to double-check the sales figures on the last page. Give me ten minutes and I'll send it over.
+Speaker A (Male D): Brilliant, thanks. Let me know if you need a hand with the slides.
+Speaker B (Female B): Will do. Grab a coffee in the meantime — you look like you need one.
 
 ===== ls-24.mp3 · Good luck message =====
-Speaker (Female A): Hi! It's me. I just wanted to say good luck for tomorrow. Remember what we practised: read the questions first, don't panic if you miss something, and if you're stuck, move on. You've worked really hard. You're ready. Get some sleep!
+Speaker (Female A): Hi, I just wanted to wish you the very best of luck for tomorrow. You've put in so much hard work over the past few weeks, and you're more than ready for this. Try to get a good night's sleep, take a deep breath before you start, and just trust yourself. You've got this. Let me know how it goes.

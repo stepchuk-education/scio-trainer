@@ -30,9 +30,9 @@ export default defineConfig({
         navigateFallbackDenylist: [/^\/audio\//],
         runtimeCaching: [
           {
-            urlPattern: /\/audio\/.*\.mp3$/,
+            urlPattern: /\/audio\/.*\.mp3(\?.*)?$/,
             handler: 'CacheFirst',
-            options: { cacheName: 'scio-audio', rangeRequests: true, cacheableResponse: { statuses: [0, 200] }, expiration: { maxEntries: 60 } },
+            options: { cacheName: 'scio-audio-v2', rangeRequests: true, cacheableResponse: { statuses: [0, 200] }, expiration: { maxEntries: 60 } },
           },
         ],
       },

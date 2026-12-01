@@ -1,11 +1,6 @@
 # SCIO · Скрипти аудіювань (24 записи)
 
-Для генерації аудіо. Кожен запис — окремий файл з назвою **ls-XX.mp3** (наприклад, `ls-01.mp3`).
-
-- Акцент: бажано **британський** (як у тесті Scio). Темп — природний, трохи повільніший за розмовний.
-- Ролі: «Female A», «Male B» тощо — у межах одного запису різні ролі мають звучати **різними голосами**. Між репліками — пауза ~0,5 с.
-- Запис звучить один раз; застосунок сам програє його двічі.
-- Готові mp3 надішліть мені — я заміню ними поточні.
+✅ Озвучено (грудень 2026). Файли: `public/audio/ls-XX.mp3`. Скрипти ls-21…ls-24 відповідають записаній версії.
 
 | Тиждень | Довгі (6 питань) | Короткі (1 питання) |
 |---|---|---|
@@ -22,7 +17,7 @@
 ---
 
 ## ls-01 · Interview: a marine biologist
-*Тиждень 1 · довгий запис, 6 питань · файл `ls-01.mp3`*  
+*Тиждень 1 · довгий запис, 6 питань*  
 Ролі: Speaker A — Female A, Speaker B — Male B
 
 **Speaker A:** Good morning and welcome to Science Today. My guest this week is Dr Mark Ellis, a marine biologist who has spent the last fifteen years studying coral reefs. Mark, thanks for coming in.  
@@ -54,7 +49,7 @@
 ---
 
 ## ls-02 · At a train station
-*Тиждень 1 · короткий запис, 1 питання · файл `ls-02.mp3`*  
+*Тиждень 1 · короткий запис, 1 питання*  
 Ролі: Speaker A — Female B, Speaker B — Male C
 
 **Speaker A:** Excuse me, is this the right platform for the train to Brno?  
@@ -68,7 +63,7 @@
 ---
 
 ## ls-03 · Radio programme: a young inventor
-*Тиждень 2 · довгий запис, 6 питань · файл `ls-03.mp3`*  
+*Тиждень 2 · довгий запис, 6 питань*  
 Ролі: Speaker A — Male A, Speaker B — Female C
 
 **Speaker A:** Now, in our series on young inventors, I'm joined by seventeen-year-old Priya Shah, whose invention has just won a national science competition. Priya, congratulations.  
@@ -102,7 +97,7 @@
 ---
 
 ## ls-04 · A phone message
-*Тиждень 2 · короткий запис, 1 питання · файл `ls-04.mp3`*  
+*Тиждень 2 · короткий запис, 1 питання*  
 Ролі: Speaker — Female D
 
 **Speaker:** Hi Tom, it's Kate from the dentist's. I'm calling about your appointment tomorrow at nine. Unfortunately Dr Novak is ill, so we'll have to move it. We could see you on Thursday afternoon instead, or next Monday morning. Could you call us back to let us know which suits you better? Thanks.  
@@ -110,7 +105,7 @@
 ---
 
 ## ls-05 · Two friends after a film
-*Тиждень 2 · короткий запис, 1 питання · файл `ls-05.mp3`*  
+*Тиждень 2 · короткий запис, 1 питання*  
 Ролі: Speaker A — Male D, Speaker B — Female B
 
 **Speaker A:** So, what did you think? I thought the ending was brilliant.  
@@ -122,7 +117,7 @@
 ---
 
 ## ls-06 · Talk: the future of food
-*Тиждень 3 · довгий запис, 6 питань · файл `ls-06.mp3`*  
+*Тиждень 3 · довгий запис, 6 питань*  
 Ролі: Speaker — Female A
 
 **Speaker:** Good afternoon, everyone. Today I'd like to talk about how we're going to feed the world in the future. By 2050, there will be nearly ten billion people on the planet, and experts estimate that we will need to produce around fifty per cent more food than we do now. The question is how.  
@@ -140,7 +135,7 @@
 ---
 
 ## ls-07 · At a hotel reception
-*Тиждень 3 · короткий запис, 1 питання · файл `ls-07.mp3`*  
+*Тиждень 3 · короткий запис, 1 питання*  
 Ролі: Speaker A — Male C, Speaker B — Female D
 
 **Speaker A:** Good evening. I have a reservation under the name Horák, for two nights.  
@@ -152,7 +147,7 @@
 ---
 
 ## ls-08 · Weather forecast
-*Тиждень 3 · короткий запис, 1 питання · файл `ls-08.mp3`*  
+*Тиждень 3 · короткий запис, 1 питання*  
 Ролі: Speaker — Male B
 
 **Speaker:** And now the weather. After a cold and wet start to the week, things will improve from Wednesday, with sunny spells across most of the country. However, it'll stay windy in the north. Temperatures will rise to around fourteen degrees by the weekend, although we may see some showers on Sunday evening.  
@@ -160,7 +155,7 @@
 ---
 
 ## ls-09 · Conversation: choosing a university
-*Тиждень 4 · довгий запис, 6 питань · файл `ls-09.mp3`*  
+*Тиждень 4 · довгий запис, 6 питань*  
 Ролі: Speaker A — Female B, Speaker B — Male D
 
 **Speaker A:** So, have you decided where to apply yet?  
@@ -190,7 +185,7 @@
 ---
 
 ## ls-10 · A lost bag
-*Тиждень 4 · короткий запис, 1 питання · файл `ls-10.mp3`*  
+*Тиждень 4 · короткий запис, 1 питання*  
 Ролі: Speaker A — Female C, Speaker B — Male A
 
 **Speaker A:** Hello, I think I left my bag on the bus this morning — the number twelve, around eight o'clock. It's a small black backpack with a laptop inside.  
@@ -200,7 +195,7 @@
 ---
 
 ## ls-11 · Interview: a professional chef
-*Тиждень 5 · довгий запис, 6 питань · файл `ls-11.mp3`*  
+*Тиждень 5 · довгий запис, 6 питань*  
 Ролі: Speaker A — Male C, Speaker B — Female D
 
 **Speaker A:** My guest today is Elena Moretti, head chef at one of the city's most popular restaurants. Elena, you weren't always a chef, were you?  
@@ -226,7 +221,7 @@
 ---
 
 ## ls-12 · Booking a table
-*Тиждень 5 · короткий запис, 1 питання · файл `ls-12.mp3`*  
+*Тиждень 5 · короткий запис, 1 питання*  
 Ролі: Speaker A — Male D, Speaker B — Female B
 
 **Speaker A:** Hello, I'd like to book a table for four for Saturday at eight, please.  
@@ -238,7 +233,7 @@
 ---
 
 ## ls-13 · Lecture: why we sleep
-*Тиждень 6 · довгий запис, 6 питань · файл `ls-13.mp3`*  
+*Тиждень 6 · довгий запис, 6 питань*  
 Ролі: Speaker — Male B
 
 **Speaker:** Good morning. Today's lecture is about sleep — something we all do, but which scientists still don't fully understand. We spend roughly a third of our lives asleep. From an evolutionary point of view, that's quite strange. While an animal is asleep, it can't find food, it can't look after its young, and it's vulnerable to predators. So sleep must be extremely important — otherwise evolution would have got rid of it.  
@@ -254,7 +249,7 @@
 ---
 
 ## ls-14 · An announcement at a museum
-*Тиждень 6 · короткий запис, 1 питання · файл `ls-14.mp3`*  
+*Тиждень 6 · короткий запис, 1 питання*  
 Ролі: Speaker — Female A
 
 **Speaker:** Good afternoon, visitors. Please note that the museum will close in thirty minutes. The gift shop on the ground floor will remain open for an extra fifteen minutes after closing time. We would also like to remind you that the special exhibition on ancient Egypt ends this Sunday.  
@@ -262,7 +257,7 @@
 ---
 
 ## ls-15 · Planning a weekend
-*Тиждень 6 · короткий запис, 1 питання · файл `ls-15.mp3`*  
+*Тиждень 6 · короткий запис, 1 питання*  
 Ролі: Speaker A — Female C, Speaker B — Male A
 
 **Speaker A:** Are you still up for hiking on Saturday?  
@@ -274,7 +269,7 @@
 ---
 
 ## ls-16 · Radio discussion: tourism in a small town
-*Тиждень 7 · довгий запис, 6 питань · файл `ls-16.mp3`*  
+*Тиждень 7 · довгий запис, 6 питань*  
 Ролі: Speaker A — Female A, Speaker B — Male C, Speaker C — Female D
 
 **Speaker A:** Welcome to Local Matters. Today we're discussing tourism in the historic town of Český Krumlov. With me are Pavel, who runs a guest house there, and Jana, a long-time resident. Pavel, let's start with you. How important is tourism for the town?  
@@ -302,7 +297,7 @@
 ---
 
 ## ls-17 · At the doctor's
-*Тиждень 7 · короткий запис, 1 питання · файл `ls-17.mp3`*  
+*Тиждень 7 · короткий запис, 1 питання*  
 Ролі: Speaker A — Male B, Speaker B — Female B
 
 **Speaker A:** So, how long have you had this cough?  
@@ -314,7 +309,7 @@
 ---
 
 ## ls-18 · Changing plans
-*Тиждень 7 · короткий запис, 1 питання · файл `ls-18.mp3`*  
+*Тиждень 7 · короткий запис, 1 питання*  
 Ролі: Speaker — Male D
 
 **Speaker:** Hi, it's me. I'm really sorry, but I'm stuck in traffic and I won't make it to the cinema in time. Why don't you go in without me? I'll meet you in the café afterwards and you can tell me what I missed.  
@@ -322,7 +317,7 @@
 ---
 
 ## ls-19 · Talk: learning languages as an adult
-*Тиждень 8 · довгий запис, 6 питань · файл `ls-19.mp3`*  
+*Тиждень 8 · довгий запис, 6 питань*  
 Ролі: Speaker — Female C
 
 **Speaker:** Hello everyone. I'm a linguist, and one question I'm asked more than any other is: is it too late to learn a language as an adult? Many people believe that children are much better language learners than adults. It's true that young children often develop a more native-like accent. But in many other ways, adults actually have important advantages.  
@@ -340,7 +335,7 @@
 ---
 
 ## ls-20 · Returning a jacket
-*Тиждень 8 · короткий запис, 1 питання · файл `ls-20.mp3`*  
+*Тиждень 8 · короткий запис, 1 питання*  
 Ролі: Speaker A — Female D, Speaker B — Male C
 
 **Speaker A:** Hi, I bought this jacket here last week, but the zip has broken already. I'd like to change it for another one, please.  
@@ -350,48 +345,50 @@
 ---
 
 ## ls-21 · A message from a teacher
-*Тиждень 9 · короткий запис, 1 питання · файл `ls-21.mp3`*  
-Ролі: Speaker — Female A
+*Тиждень 9 · короткий запис, 1 питання*  
+Ролі: Speaker — Male A
 
-**Speaker:** Hello everyone. Just a quick reminder that tomorrow's class will be in room fourteen, not in our usual room. Please bring your dictionaries, and don't forget that your essays are due on Friday. See you tomorrow.  
+**Speaker:** Hi everyone, this is Mr Byrne. Just a quick message about tomorrow's history class. Because the library is being painted, we won't be able to use our usual room. Instead, we'll meet in room fourteen on the second floor. Also, please remember to bring your project notes, as we'll be working in pairs. See you at nine.  
 
 ---
 
 ## ls-22 · Ordering a taxi
-*Тиждень 9 · короткий запис, 1 питання · файл `ls-22.mp3`*  
-Ролі: Speaker A — Male A, Speaker B — Female C
+*Тиждень 9 · короткий запис, 1 питання*  
+Ролі: Speaker A — Female C, Speaker B — Male A
 
-**Speaker A:** City Taxis, how can I help?  
+**Speaker A:** Hello, could I order a taxi for tomorrow morning at six thirty, please? I need to get to the airport.  
 
-**Speaker B:** Hi, I need a taxi from the central station to the airport, as soon as possible.  
+**Speaker B:** Certainly. What's the pick-up address, and how many passengers will there be?  
 
-**Speaker A:** There's a car about fifteen minutes away. Is that all right?  
+**Speaker A:** It's twenty-four Park Road. Just me, but I've got two large suitcases.  
 
-**Speaker B:** Fifteen minutes... OK, but please hurry. My flight leaves in an hour and a half.  
+**Speaker B:** No problem, I'll send a larger car. The driver will be there at six thirty sharp.  
 
 ---
 
 ## ls-23 · Two colleagues
-*Тиждень 9 · короткий запис, 1 питання · файл `ls-23.mp3`*  
+*Тиждень 9 · короткий запис, 1 питання*  
 Ролі: Speaker A — Male D, Speaker B — Female B
 
-**Speaker A:** Did you finish the report?  
+**Speaker A:** Hey, have you finished looking through the quarterly report yet? The client meeting's been moved up to two o'clock.  
 
-**Speaker B:** Almost. I just need to check the figures in the last section. I'll send it to you before lunch.  
+**Speaker B:** Almost. I just need to double-check the sales figures on the last page. Give me ten minutes and I'll send it over.  
 
-**Speaker A:** Great. The manager wants to see it this afternoon.  
+**Speaker A:** Brilliant, thanks. Let me know if you need a hand with the slides.  
+
+**Speaker B:** Will do. Grab a coffee in the meantime — you look like you need one.  
 
 ---
 
 ## ls-24 · Good luck message
-*Тиждень 9 · короткий запис, 1 питання · файл `ls-24.mp3`*  
+*Тиждень 9 · короткий запис, 1 питання*  
 Ролі: Speaker — Female A
 
-**Speaker:** Hi! It's me. I just wanted to say good luck for tomorrow. Remember what we practised: read the questions first, don't panic if you miss something, and if you're stuck, move on. You've worked really hard. You're ready. Get some sleep!  
+**Speaker:** Hi, I just wanted to wish you the very best of luck for tomorrow. You've put in so much hard work over the past few weeks, and you're more than ready for this. Try to get a good night's sleep, take a deep breath before you start, and just trust yourself. You've got this. Let me know how it goes.  
 
 ---
 
-# Питання та відповіді (для перевірки)
+# Питання та відповіді
 
 ### ls-01 · Interview: a marine biologist
 1. Where did Mark grow up?  
@@ -558,13 +555,13 @@
    A) It will start later. · **B) It will be in another room.** · C) It has been cancelled. · D) There will be a test.  
 
 ### ls-22 · Ordering a taxi
-1. Why is the woman in a hurry?  
-   A) She is late for a meeting. · **B) She has a flight to catch.** · C) The station is closing. · D) She has lost her ticket.  
+1. What does the taxi company decide to do?  
+   **A) Send a larger car** · B) Pick her up at six o'clock · C) Send two cars · D) Charge extra for the luggage  
 
 ### ls-23 · Two colleagues
 1. What does the woman still need to do?  
-   A) Write the introduction · **B) Check some numbers** · C) Meet the manager · D) Print the report  
+   A) Write the introduction · **B) Check some numbers** · C) Prepare the slides · D) Meet the client  
 
 ### ls-24 · Good luck message
 1. What advice does the speaker give?  
-   A) Stay up late to revise · **B) Read the questions before listening** · C) Answer every question, even if unsure · D) Arrive at the exam very early  
+   A) Revise late into the night · **B) Get some sleep and trust yourself** · C) Arrive at the exam very early · D) Answer every question, even if unsure  
