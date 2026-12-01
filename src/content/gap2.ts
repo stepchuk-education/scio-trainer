@@ -229,7 +229,7 @@ const SET_COMPARE_STEM = (cond: string, a: string, b: string) => `${cond ? `${co
 export const GAP_ITEMS_2: McqItem[] = [
   ...ANALOGIES.map(([pair, options, answer, explain], i): McqItem => ({
     id: `gap-an-${pad(i + 1)}`, type: 'gap_analogies', week: 2,
-    stem: `Choose the pair of words that best fills the gaps (in the given order), so that the relationship on the right of “=” is most like the one on the left:\n**${pair}**`, options, answer: answer as McqItem['answer'], explain,
+    stem: `Choose the pair of words that best fills the gaps (in the given order), so that the relationship on the right of “=” is most like the one on the left:\n${pair}`, options, answer: answer as McqItem['answer'], explain,
   })),
   ...SYN_ANT.map(([sentence, syn, synA, ant, antA, explain], i): McqItem => ({
     id: `gap-sa-${pad(i + 1)}`, type: 'gap_syn_ant', week: 2,

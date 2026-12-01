@@ -187,8 +187,8 @@ function Runner({ s, set, onFinish }: { s: MockState; set: (f: (x: MockState | n
   const emptyWf = unanswered.filter((x) => x.kind === 'wf')
 
   return (
-    <div className="mx-auto flex min-h-[calc(100dvh-2rem)] max-w-6xl flex-col">
-      <div className="sticky top-0 z-10 -mx-5 border-b border-line bg-bg/95 px-5 pb-3 pt-1 backdrop-blur md:mx-0 md:px-0">
+    <div className="mx-auto flex min-h-[calc(100dvh-2rem)] w-full min-w-0 max-w-6xl flex-col">
+      <div className="sticky top-0 z-10 -mx-5 min-w-0 border-b border-line bg-bg/95 px-5 pb-3 pt-1 backdrop-blur md:mx-0 md:px-0">
         <div className="flex items-center gap-3">
           <button onClick={() => nav('/train')} className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-line" title="Pause (the timer keeps running)">✕</button>
           <div className="min-w-0 flex-1">

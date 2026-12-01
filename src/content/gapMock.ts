@@ -21,9 +21,9 @@ add('gap_sentence_completion', SC + 'The company’s decision to ______ the fact
 
 // 4–6 Analogies (two gaps)
 const AN = 'Choose the pair of words that best fills the gaps (in the given order), so that the relationship on the right of “=” is most like the one on the left:\n'
-add('gap_analogies', AN + '**______ : FEATHER = ______ : SCALES**', ['pillow – snake', 'bird – fish', 'wing – fin', 'nest – water'], 1, 'Тварина : її покрив. bird : feather = fish : scales.')
-add('gap_analogies', AN + '**GENEROUS : ______ = ______ : COWARDICE**', ['mean – fear', 'gift – coward', 'generosity – cowardly', 'kindness – brave'], 2, 'Прикметник : іменник від нього. generous : generosity = cowardly : cowardice.')
-add('gap_analogies', AN + '**BLUEPRINT : ______ = ______ : FILM**', ['architect – actor', 'paper – cinema', 'house – camera', 'building – script'], 3, 'План : те, що за ним створюють. blueprint : building = script : film.')
+add('gap_analogies', AN + '______ : FEATHER = ______ : SCALES', ['pillow – snake', 'bird – fish', 'wing – fin', 'nest – water'], 1, 'Тварина : її покрив. bird : feather = fish : scales.')
+add('gap_analogies', AN + 'GENEROUS : ______ = ______ : COWARDICE', ['mean – fear', 'gift – coward', 'generosity – cowardly', 'kindness – brave'], 2, 'Прикметник : іменник від нього. generous : generosity = cowardly : cowardice.')
+add('gap_analogies', AN + 'BLUEPRINT : ______ = ______ : FILM', ['architect – actor', 'paper – cinema', 'house – camera', 'building – script'], 3, 'План : те, що за ним створюють. blueprint : building = script : film.')
 
 // 7–9 Synonym + antonym
 const SA = (s: string) => s

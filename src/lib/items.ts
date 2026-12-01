@@ -6,6 +6,7 @@ import { ENGLISH_READING_ITEMS } from '../content/englishReading'
 import { LISTENING_ITEMS } from '../content/listening'
 import { GAP_ITEMS_2, type Chart, type Grid } from '../content/gap2'
 import { SEALED_GAP_MOCK } from '../content/gapMock'
+import { GAP_ITEMS_3 } from '../content/gap3'
 
 /** A 4-option multiple-choice item (Scio format: one correct answer). */
 export interface McqItem {
@@ -39,7 +40,7 @@ export interface McqItem {
 export { SEALED_GAP_MOCK }
 
 /** Non-grammar MCQ content (all task types). */
-const TYPE_ITEMS: McqItem[] = [...LISTENING_ITEMS, ...GAP_ITEMS, ...GAP_ITEMS_2, ...ENGLISH_GAP_ITEMS, ...ENGLISH_READING_ITEMS]
+const TYPE_ITEMS: McqItem[] = [...LISTENING_ITEMS, ...GAP_ITEMS, ...GAP_ITEMS_2, ...GAP_ITEMS_3, ...ENGLISH_GAP_ITEMS, ...ENGLISH_READING_ITEMS]
 
 /* Options are written with the key mostly in one place; shuffle them once, deterministically by id,
    so the correct letter is spread evenly (same order on every device). Fixed-order types are skipped. */
@@ -90,7 +91,7 @@ const BASE_GRAMMAR = GRAMMAR.map((g) => g.items.map(clone))
 const BASE_TYPES = TYPE_ITEMS.map(clone)
 const BASE_SEALED = SEALED_GAP_MOCK.map(clone)
 let ALL_WF: WfItem[] = WF_ITEMS
-let ALL_MCQ: McqItem[] = MCQ_ITEMS
+let ALL_MCQ: McqItem[] | null = null
 let OVERRIDES = new Map<string, Override>()
 let version = 0
 const listeners = new Set<() => void>()
@@ -132,7 +133,7 @@ export const contentVersion = () => version
 export const onContentChange = (l: () => void) => { listeners.add(l); return () => { listeners.delete(l) } }
 export const overrideOf = (id: string) => OVERRIDES.get(id)
 /** Everything, including hidden items — for the editor. */
-export const editorItems = () => ({ wf: ALL_WF, mcq: ALL_MCQ })
+export const editorItems = () => ({ wf: ALL_WF, mcq: ALL_MCQ ?? [...MCQ_ITEMS, ...SEALED_GAP_MOCK] })
 export const baseWf = (id: string) => BASE_WF.find((w) => w.id === id)
 export const baseMcq = (id: string) => [...BASE_GRAMMAR.flat(), ...BASE_TYPES, ...BASE_SEALED].find((m) => m.id === id)
 

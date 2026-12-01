@@ -229,7 +229,7 @@ function bold(text: string) {
 }
 
 function renderLine(line: string) {
-  const parts = line.split('___')
+  const parts = line.split(/_{3,}/)
   return parts.map((p, k) => (
     <span key={k}>{bold(p)}{k < parts.length - 1 && <span className="mx-1 inline-block min-w-16 border-b-2 border-fg align-baseline">&nbsp;</span>}</span>
   ))
@@ -323,7 +323,7 @@ function Summary({ results, title, strategy, backTo, timeUp = 0 }: { results: Re
           <ul className="space-y-3 text-sm">
             {misses.map((m) => (
               <li key={m.item.id}>
-                <div className="font-semibold">{m.item.passage?.title ? `${m.item.passage.title}: ` : ''}{m.item.passage?.parts ? `Part ${LETTERS[m.item.answer]}` : m.item.gap ? `gap (${m.item.gap}) → ${m.item.options[m.item.answer]}` : m.item.stem.replace(/\*\*/g, '').replace('___', `[${m.item.options[m.item.answer]}]`) + (m.item.stem.includes('___') ? '' : ` → ${m.item.options[m.item.answer]}`)}</div>
+                <div className="font-semibold">{m.item.passage?.title ? `${m.item.passage.title}: ` : ''}{m.item.passage?.parts ? `Part ${LETTERS[m.item.answer]}` : m.item.gap ? `gap (${m.item.gap}) → ${m.item.options[m.item.answer]}` : m.item.stem.replace(/\*\*/g, '').replace(/_{3,}/, `[${m.item.options[m.item.answer]}]`) + (m.item.stem.includes('___') ? '' : ` → ${m.item.options[m.item.answer]}`)}</div>
                 <div className="text-muted" lang="uk">{m.item.explain}</div>
               </li>
             ))}
