@@ -14,7 +14,7 @@ import { fmtEn, daysBetween } from '../../lib/dates'
 import { wordStats, paceInfo, streakOf, newWordsOn, reviewsOn } from '../../lib/stats'
 import { buildQueue } from '../../lib/queue'
 import { PACKS } from '../../lib/words'
-import { SECTIONS, sectionItems } from '../../lib/sections'
+import { SECTIONS, sectionItems, shelfUnits, unitState } from '../../lib/sections'
 import { Card, Ua, Pill } from '../../ui/kit'
 import Donut from '../../ui/Donut'
 
@@ -167,7 +167,13 @@ function WeekCard({ w, isCurrent, today, comment, attempts, map, marks }: { w: W
     ...(group ? [{ key: 'wf', label: 'Word formation', to: `/train/wf?group=${group}`, done: wfDone, n: hw.wordBuilding || 20 }] : []),
     ...topics.map((t) => ({ key: t.id, label: t.title, to: `/train/grammar/${t.id}`, done: distinct(t.items.map((i) => i.id)), n: Math.min(8, t.items.length) })),
     ...STRATEGY.filter((x) => x.week === w.n).map((x) => ({ key: x.key, label: x.label, to: x.to, done: Math.min(10, attempts.filter((t) => t.context === x.ctx).length), n: 10 })),
-    ...secs.map((sec) => { const items = sectionItems(sec).filter((i) => i.week === w.n); return { key: sec.id, label: `${sec.exam === 'gap' ? 'GAP' : 'English'} · ${sec.title}`, to: `/train/s/${sec.id}`, done: distinct(items.map((i) => i.id)), n: items.length } }),
+    ...secs.map((sec) => {
+      const items = sectionItems(sec).filter((i) => i.week === w.n)
+      // straight to the first unfinished text of this week
+      const weekUnits = sec.shelves.flatMap((sh) => shelfUnits(sh)).filter((u) => u.week === w.n)
+      const next = weekUnits.find((u) => unitState(u, attempts).state !== 'done') ?? weekUnits[0]
+      return { key: sec.id, label: `${sec.exam === 'gap' ? 'GAP' : 'English'} · ${sec.title}`, to: next?.to ?? `/train/c/${sec.exam}`, done: distinct(items.map((i) => i.id)), n: items.length }
+    }),
   ]
   const day = daysBetween(w.start, today) + 1
   const attn = isCurrent ? needsAttention(norms, day) : new Set<string>()

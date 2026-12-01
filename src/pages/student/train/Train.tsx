@@ -10,7 +10,7 @@ import { latestByItem, growthPoints } from '../../../lib/practice'
 import { currentWeek } from '../../../lib/program'
 import { fmtEn } from '../../../lib/dates'
 import { opensOn } from '../../../lib/access'
-import { SECTIONS, sectionItems, sectionCounts, sectionWeek, nextUnit } from '../../../lib/sections'
+import { SECTIONS, shelfUnits, unitState } from '../../../lib/sections'
 import { Card, PageHead, Pill } from '../../../ui/kit'
 import { FAMILIES } from './Builder'
 import { OFFICIAL_TESTS } from '../../../content/officialTests'
@@ -20,7 +20,11 @@ import type { ItemAttempt } from '../../../lib/types'
 
 type Tone = 'card' | 'orange' | 'matcha' | 'ink'
 interface UnitLink { to: string; label: string; external?: boolean }
-interface Unit { key: string; week: number; eyebrow: string; title: string; ua: string; meta?: string; meta2?: string; links: UnitLink[]; tone?: Tone }
+interface Unit { key: string; week: number; eyebrow: string; title: string; ua: string; meta?: string; meta2?: string; links: UnitLink[]; tone?: Tone
+  /** how many texts / tasks the card stands for (category counts) */
+  weight?: number
+  /** every question answered correctly */
+  done?: boolean }
 type Cat = 'theory' | 'strategy' | 'wf' | 'grammar' | 'en' | 'gap' | 'official'
 
 export const CATS: Array<{ id: Cat; title: string; ua: string; tone: Tone }> = [
@@ -83,23 +87,29 @@ function useUnits() {
   }
   units.grammar.push({ key: 'g-top10', week: 8, eyebrow: 'Grammar · week 8', title: 'My top-10 growth points', ua: '10 граматичних завдань, де ти помилялася найчастіше', links: [{ to: '/train/top10', label: 'Start' }], tone: 'orange' })
 
+  // English & GAP: one card per text / recording (or per week's set of single tasks), numbered “Listening 1 of 24”
   for (const sec of SECTIONS) {
-    const items = sectionItems(sec)
-    if (!items.length) continue
-    const open = items.filter((i) => acc.isOpen(i.week))
-    const c = sectionCounts(sec, acc.isOpen)
-    const next = nextUnit(sec, attempts, acc.isOpen)
-    const started = open.some((i) => last.has(i.id))
-    const what = sec.id === 'listening' ? 'recordings' : sec.shelves.some((x) => x.sets) ? 'texts' : 'tasks'
-    units[sec.exam].push({
-      key: sec.id, week: sectionWeek(sec), eyebrow: `${sec.exam === 'gap' ? 'GAP' : 'English'} · ${sec.range}`,
-      title: sec.title, ua: '', meta: mastered((open.length ? open : items).map((i) => i.id)),
-      meta2: `${c.open} of ${c.all} open`,
-      links: [
-        { to: `/train/s/${sec.id}`, label: `All ${what}` },
-        ...(next ? [{ to: next.to, label: started ? 'Continue' : 'Start' }] : []),
-      ],
-    })
+    const shelfOf = new Map<string, boolean>()
+    const list = sec.shelves.flatMap((sh) => shelfUnits(sh).map((u) => { shelfOf.set(u.key, sh.sets); return { u, sh } }))
+      .sort((x, y) => x.u.week - y.u.week || Number(y.sh.sets) - Number(x.sh.sets))
+    if (!list.length) continue
+    const total = list.reduce((n, { u, sh }) => n + (sh.sets ? 1 : u.items.length), 0)
+    let n = 1
+    for (const { u, sh } of list) {
+      const k = sh.sets ? 1 : u.items.length
+      const range = k === 1 ? `${n}` : `${n}–${n + k - 1}`
+      n += k
+      const st = unitState(u, last)
+      const nq = u.items.length
+      units[sec.exam].push({
+        key: u.key, week: u.week, weight: k, done: st.state === 'done',
+        eyebrow: `${sec.exam === 'gap' ? 'GAP · ' : ''}${sec.title} · week ${u.week}`,
+        title: sh.sets ? u.title : sh.key === 'all' ? sec.title : sh.label,
+        ua: `${sec.title} ${range} of ${total} · ${nq} ${nq === 1 ? 'question' : 'questions'}`,
+        meta: st.state === 'done' ? '✓ done' : st.state === 'doing' ? `${st.correct}/${nq} correct` : undefined,
+        links: [{ to: u.to, label: st.state === 'new' ? 'Start' : st.state === 'doing' ? 'Continue' : 'Review' }],
+      })
+    }
   }
 
   units.strategy.push(
@@ -129,7 +139,7 @@ function UnitCard({ u, isNow }: { u: Unit; isNow: boolean }) {
   const open = acc.isOpen(u.week)
   const studentOpen = u.week <= acc.cur || acc.unlocked.has(u.week)
   const date = opensOn(u.week, acc.attempt2)
-  const tone: Tone = isNow && open ? 'orange' : u.tone ?? 'card'
+  const tone: Tone = u.done ? 'matcha' : isNow && open ? 'orange' : u.tone ?? 'card'
   const body = (
     <Card tone={tone} className="flex h-full flex-col gap-3">
       <div className="flex items-start justify-between gap-2">
@@ -205,12 +215,14 @@ export default function Train() {
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
         {CATS.map((c) => {
           const list = units[c.id]
-          const open = list.filter((u) => acc.isOpen(u.week)).length
+          const w = (u: Unit) => u.weight ?? 1
+          const open = list.filter((u) => acc.isOpen(u.week)).reduce((x, u) => x + w(u), 0)
+          const all = list.reduce((x, u) => x + w(u), 0)
           return (
             <Link key={c.id} to={`/train/c/${c.id}`}>
               <Card tone={c.tone} className="flex h-full min-h-40 flex-col justify-between gap-4 transition-transform hover:-translate-y-0.5">
                 <div><div className="h-title text-2xl">{c.title}</div><div className="mt-1 text-sm opacity-80" lang="uk">{c.ua}</div></div>
-                <div className="flex items-center justify-between text-sm font-bold"><span>{open} of {list.length} open</span><span>→</span></div>
+                <div className="flex items-center justify-between text-sm font-bold"><span>{open} of {all} open</span><span>→</span></div>
               </Card>
             </Link>
           )
