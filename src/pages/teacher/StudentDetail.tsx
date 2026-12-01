@@ -184,6 +184,7 @@ function WordsTab({ data, today }: { data: StudentData; today: string }) {
         )}
       </Card>
       <NewWords data={data} span="md:col-span-2" />
+      <KnownWords data={data} words={words} />
     </div>
   )
 }
@@ -370,6 +371,54 @@ function TheoryCard({ data, today }: { data: StudentData; today: string }) {
                   </tr>
                 )
               })}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </Card>
+  )
+}
+
+/** Words she marked “Know it”: they leave the rotation, so check them in a lesson (passive vs active vocabulary). */
+function KnownWords({ data, words }: { data: StudentData; words: ReturnType<typeof allWords> }) {
+  const [copied, setCopied] = useState(false)
+  const [pack, setPack] = useState<string>('all')
+  const byId = new Map(words.map((w) => [w.id, w]))
+  const knowDay = new Map<string, string>()
+  for (const l of data.logs) if (l.action === 'know') knowDay.set(l.word_id, l.day)
+  const rows = data.progress.filter((p) => p.status === 'known' && byId.has(p.word_id))
+    .map((p) => ({ w: byId.get(p.word_id)!, day: knowDay.get(p.word_id) ?? p.updated_at.slice(0, 10) }))
+    .filter((r) => pack === 'all' || String(r.w.pack) === pack)
+    .sort((a, b) => b.day.localeCompare(a.day))
+  const packs = [...new Set(data.progress.filter((p) => p.status === 'known').map((p) => byId.get(p.word_id)?.pack).filter((x) => x != null).map(String))]
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(rows.map((r) => `${r.w.en} — ${r.w.ua}`).join('\n')); setCopied(true); setTimeout(() => setCopied(false), 1500) } catch { /* ignore */ }
+  }
+  return (
+    <Card className="md:col-span-2">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <div className="h-title text-xl">Позначила «Знаю» · {rows.length}</div>
+          <p className="text-xs text-muted">Ці слова більше не показуються в картках. Перевірте на уроці, чи вона справді їх знає активно, а не лише впізнає.</p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          {packs.length > 1 && (
+            <select className="field !min-h-9 !py-1 text-sm" value={pack} onChange={(e) => setPack(e.target.value)}>
+              <option value="all">Усі набори</option>
+              {packs.map((p) => <option key={p} value={p}>{p === 'mine' ? 'Власні' : `Набір ${p}`}</option>)}
+            </select>
+          )}
+          {rows.length > 0 && <button className="btn btn-dark !min-h-9 !py-1 text-sm" onClick={() => void copy()}>{copied ? 'Скопійовано ✓' : 'Копіювати для перевірки'}</button>}
+        </div>
+      </div>
+      {rows.length === 0 ? <p className="mt-3 text-sm text-muted">Поки немає.</p> : (
+        <div className="mt-3 max-h-96 overflow-y-auto">
+          <table className="w-full text-sm">
+            <thead className="sticky top-0 bg-card"><tr className="text-left text-xs uppercase tracking-wider text-muted"><th className="py-2">Слово</th><th>Переклад</th><th>Набір</th><th>Коли</th></tr></thead>
+            <tbody className="divide-y divide-line">
+              {rows.map(({ w, day }) => (
+                <tr key={w.id}><td className="py-2 font-bold">{w.en}</td><td>{w.ua}</td><td className="text-xs">{w.pack === 'mine' ? 'власне' : w.pack}</td><td className="text-xs">{fmtUa(day)}</td></tr>
+              ))}
             </tbody>
           </table>
         </div>

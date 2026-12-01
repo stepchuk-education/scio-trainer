@@ -1,13 +1,15 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { WF_ITEMS, WF_GROUPS, type WfGroup } from '../../content/wordFormation'
 import { GRAMMAR } from '../../content/grammar'
 import { mcqById, wfById, statKey, LETTERS } from '../../lib/items'
-import { latestByItem, growthPoints } from '../../lib/practice'
-import { typeById } from '../../lib/taskTypes'
+import { latestByItem } from '../../lib/practice'
+import { TASK_TYPES, typeById, type Exam } from '../../lib/taskTypes'
+import { getWeeks } from '../../lib/program'
 import { fmtUa } from '../../lib/dates'
-import { MCQ_ITEMS } from '../../lib/items'
 import { Card, Pill } from '../../ui/kit'
+import ItemReview from './ItemReview'
 import type { StudentData } from './useStudentData'
+import type { ItemAttempt } from '../../lib/types'
 
 const label = (key: string) => {
   if (key.startsWith('grammar:')) { const g = GRAMMAR.find((x) => x.id === key.slice(8)); return `Граматика · ${g?.title ?? key}` }
@@ -15,58 +17,130 @@ const label = (key: string) => {
   return t ? `${t.exam === 'gap' ? 'GAP' : 'Англ.'} · ${t.ua}` : key
 }
 
+interface Row { n: number; c: number; w: number; s: number; blind: number }
+const acc = (r: Row) => (r.c + r.w ? r.c / (r.c + r.w) : null)
+
 export default function Practice({ data, today }: { data: StudentData; today: string }) {
-  const a = data.attempts
-  const rows = useMemo(() => {
-    const m = new Map<string, { n: number; c: number; w: number; s: number; blind: number; week: number }>()
-    const weekAgo = new Date(Date.parse(today) - 6 * 86400000).toISOString().slice(0, 10)
+  const [week, setWeek] = useState<number | null>(null)
+  const [exam, setExam] = useState<Exam>('en')
+  const [open, setOpen] = useState<ItemAttempt | null>(null)
+
+  // weeks by calendar: which mistakes she made in which week
+  const weeks = getWeeks(data.settings.attempt2).filter((w) => w.n >= 1 && w.start <= today)
+  const range = week == null ? null : weeks.find((w) => w.n === week)
+  const a = useMemo(() => (range ? data.attempts.filter((x) => x.day >= range.start && x.day <= range.end) : data.attempts), [data.attempts, range])
+
+  const stats = useMemo(() => {
+    const m = new Map<string, Row>()
     for (const x of a) {
       const k = statKey(x.item_id)
-      const r = m.get(k) ?? { n: 0, c: 0, w: 0, s: 0, blind: 0, week: 0 }
+      const r = m.get(k) ?? { n: 0, c: 0, w: 0, s: 0, blind: 0 }
       r.n++
       if (x.skipped) r.s++; else if (x.correct) r.c++; else r.w++
       if (!x.skipped && x.eliminated === 0 && !k.startsWith('grammar') && k !== 'en_word_formation') r.blind++
-      if (x.day >= weekAgo) r.week++
       m.set(k, r)
     }
-    return [...m.entries()].sort((p, q) => q[1].n - p[1].n)
-  }, [a, today])
+    return m
+  }, [a])
 
-  const last = latestByItem(a)
-  const gp = [...growthPoints(WF_ITEMS, a).map((i) => i.id), ...growthPoints(MCQ_ITEMS, a).map((i) => i.id)]
-    .map((id) => last.get(id)!).sort((p, q) => q.created_at.localeCompare(p.created_at)).slice(0, 30)
+  // weakest first; types without answers at the end
+  const bars = TASK_TYPES.filter((t) => t.exam === exam).map((t) => ({ t, r: stats.get(t.id) }))
+    .sort((x, y) => (x.r && acc(x.r) != null ? acc(x.r)! : 2) - (y.r && acc(y.r) != null ? acc(y.r)! : 2))
+  const grammarRows = [...stats.entries()].filter(([k]) => k.startsWith('grammar:'))
+
+  const lastAll = latestByItem(data.attempts)
+  const mistakes = [...a].filter((x) => !x.correct).sort((p, q) => q.created_at.localeCompare(p.created_at))
 
   if (!data.attemptsReady) {
-    return <Card tone="orange">Таблицю вправ ще не створено в Supabase. Запустіть SQL з файлу <b>supabase/migrations/002_item_attempts.sql</b> — після цього тут з’явиться статистика. Сашині відповіді не губляться: вони чекають на її пристрої.</Card>
+    return <Card tone="orange">Таблицю вправ ще не створено в Supabase. Запустіть SQL з файлу <b>supabase/migrations/002_stage2.sql</b> — після цього тут з’явиться статистика. Сашині відповіді не губляться: вони чекають на її пристрої.</Card>
   }
 
   return (
     <div className="flex flex-col gap-4">
-      <Card className="overflow-x-auto">
-        <div className="h-title text-xl">Точність за типами завдань</div>
-        <p className="text-xs text-muted">Точність = правильні / (правильні + неправильні). Сліпе вгадування = відповідь без жодного викресленого варіанта (для типів тесту).</p>
-        {rows.length === 0 ? <p className="mt-3 text-sm text-muted">Ще немає відповідей.</p> : (
-          <table className="mt-3 w-full min-w-[38rem] text-sm">
-            <thead><tr className="text-left text-xs uppercase tracking-wider text-muted"><th className="py-2">Тип</th><th>Відп.</th><th>Пр.</th><th>Непр.</th><th>Проп.</th><th>Точність</th><th>Сліпі</th><th>За 7 днів</th></tr></thead>
-            <tbody className="divide-y divide-line">
-              {rows.map(([k, r]) => {
-                const acc = r.c + r.w ? Math.round((r.c / (r.c + r.w)) * 100) : null
-                return (
-                  <tr key={k}><td className="py-2.5 font-bold">{label(k)}</td><td>{r.n}</td><td>{r.c}</td><td>{r.w}</td><td>{r.s}</td>
-                    <td><span className={`font-bold ${acc == null ? '' : acc >= 75 ? 'text-[#5d6b16] dark:text-matcha' : acc < 50 ? 'text-orange-700' : ''}`}>{acc == null ? '—' : `${acc}%`}</span></td>
-                    <td>{r.blind || '—'}</td><td>{r.week}</td></tr>
-                )
-              })}
-            </tbody>
-          </table>
+      {/* week filter */}
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="mr-1 text-xs font-bold uppercase tracking-wider text-muted">Період</span>
+        {[null, ...weeks.map((w) => w.n)].map((n) => (
+          <button key={n ?? 'all'} onClick={() => setWeek(n)} className={`rounded-full px-3.5 py-1.5 text-sm font-bold ${week === n ? 'bg-fg text-bg' : 'border border-line'}`}>
+            {n == null ? 'Усі тижні' : `Тиждень ${n}`}
+          </button>
+        ))}
+        {range && <span className="text-xs font-semibold text-muted">{fmtUa(range.start)} – {fmtUa(range.end)} · {a.length} відповідей</span>}
+      </div>
+
+      {/* weak spots */}
+      <Card>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <div className="h-title text-xl">Слабкі місця</div>
+            <p className="text-xs text-muted">Точність = правильні / (правильні + неправильні), від найгіршого. Сліпі = відповідь без жодного викресленого варіанта.</p>
+          </div>
+          <div className="inline-flex rounded-full border border-line p-1 text-sm font-bold">
+            {(['en', 'gap'] as const).map((e) => <button key={e} onClick={() => setExam(e)} className={`rounded-full px-4 py-1.5 ${exam === e ? 'bg-fg text-bg' : ''}`}>{e === 'en' ? 'English' : 'GAP'}</button>)}
+          </div>
+        </div>
+        <ul className="mt-4 flex flex-col gap-2.5">
+          {bars.map(({ t, r }) => {
+            const p = r ? acc(r) : null
+            return (
+              <li key={t.id} className="grid grid-cols-[minmax(0,11rem)_1fr_auto] items-center gap-3 text-sm">
+                <span className="truncate font-bold" title={t.ua}>{t.ua}</span>
+                <span className="relative h-4 overflow-hidden rounded-full bg-grey-200 dark:bg-ink-800">
+                  {p != null && <span className={`absolute inset-y-0 left-0 rounded-full ${p < 0.5 ? 'bg-orange' : p < 0.75 ? 'bg-orange/50' : 'bg-matcha'}`} style={{ width: `${Math.max(3, p * 100)}%` }} />}
+                </span>
+                <span className="w-44 text-right text-xs font-semibold tabular-nums">
+                  {p == null ? <span className="text-muted">{r?.s ? `${r.s} пропусків` : 'ще не тренувала'}</span>
+                    : <><b className="text-sm">{Math.round(p * 100)}%</b> · {r!.n} відп.{r!.s ? ` · ${r!.s} проп.` : ''}{r!.blind ? ` · ${r!.blind} сліпих` : ''}</>}
+                </span>
+              </li>
+            )
+          })}
+        </ul>
+        {exam === 'en' && grammarRows.length > 0 && (
+          <div className="mt-4 border-t border-line pt-3">
+            <div className="mb-2 text-xs font-bold uppercase tracking-wider text-muted">Граматика за темами</div>
+            <div className="flex flex-wrap gap-2">
+              {grammarRows.map(([k, r]) => { const p = acc(r); return <span key={k} className={`rounded-full px-3 py-1 text-xs font-bold ${p == null ? 'border border-line' : p < 0.5 ? 'bg-orange text-ink' : p < 0.75 ? 'border-2 border-orange' : 'bg-matcha text-ink'}`}>{label(k).replace('Граматика · ', '')} · {p == null ? '—' : `${Math.round(p * 100)}%`}</span> })}
+            </div>
+          </div>
+        )}
+      </Card>
+
+      {/* mistakes */}
+      <Card>
+        <div className="h-title text-xl">Помилки й пропуски{range ? ` · тиждень ${range.n}` : ''} · {mistakes.length}</div>
+        <p className="text-xs text-muted">Натисніть на рядок — відкриється сама вправа: що обрала, скільки викреслила, правильна відповідь і пояснення. «Виправлено» = пізніше відповіла правильно.</p>
+        {mistakes.length === 0 ? <p className="mt-3 text-sm text-muted">Порожньо.</p> : (
+          <ul className="mt-3 divide-y divide-line text-sm">
+            {mistakes.slice(0, 80).map((x) => {
+              const w = wfById(x.item_id)
+              const m = mcqById(x.item_id)
+              const fixed = lastAll.get(x.item_id)?.correct
+              return (
+                <li key={x.id}>
+                  <button onClick={() => setOpen(x)} className="flex w-full flex-wrap items-baseline justify-between gap-2 py-2.5 text-left hover:bg-grey-200/40 dark:hover:bg-ink-800/60">
+                    <div className="min-w-0 flex-1">
+                      {w && <><b>{w.base}</b> → {w.answers[0]} <span className="text-muted">· відповідь: {x.answer ? <s>{x.answer}</s> : 'порожньо'}</span></>}
+                      {m && <><span>{m.passage?.title ? `${m.passage.title} · ` : ''}{m.passage?.parts ? 'Зайва частина' : m.stem.replace(/\*\*/g, '').slice(0, 90)}{!m.passage?.parts && m.stem.length > 90 ? '…' : ''}</span> <span className="text-muted">· правильна {LETTERS[m.answer]}, відповідь: {x.skipped ? 'пропуск' : LETTERS[Number(x.answer.split('|')[0])]}{x.eliminated != null && ` · викреслено ${x.eliminated}`}</span></>}
+                      {!w && !m && <span className="text-muted">{x.item_id}</span>}
+                    </div>
+                    <span className="flex shrink-0 items-center gap-1.5">
+                      {fixed && <span className="rounded-full bg-matcha px-2 py-0.5 text-[11px] font-black text-ink">✓ виправлено</span>}
+                      <Pill>{label(statKey(x.item_id)).replace('Англ. · ', '')} · {fmtUa(x.day)}</Pill>
+                    </span>
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
         )}
       </Card>
 
       <div className="grid gap-4 md:grid-cols-3">
         {(Object.keys(WF_GROUPS) as WfGroup[]).map((g) => {
           const ids = WF_ITEMS.filter((w) => w.group === g).map((w) => w.id)
-          const seen = ids.filter((id) => last.has(id))
-          const right = seen.filter((id) => last.get(id)!.correct).length
+          const seen = ids.filter((id) => lastAll.has(id))
+          const right = seen.filter((id) => lastAll.get(id)!.correct).length
           return (
             <Card key={g}>
               <div className="text-xs font-bold uppercase tracking-wider text-muted">Словотвір · тиждень {WF_GROUPS[g].week}</div>
@@ -77,27 +151,7 @@ export default function Practice({ data, today }: { data: StudentData; today: st
         })}
       </div>
 
-      <Card>
-        <div className="h-title text-xl">Журнал «точок росту»</div>
-        <p className="text-xs text-muted">Завдання, де остання відповідь неправильна або пропущена. Зникають, коли Саша відповідає правильно.</p>
-        {gp.length === 0 ? <p className="mt-3 text-sm text-muted">Порожньо.</p> : (
-          <ul className="mt-3 divide-y divide-line text-sm">
-            {gp.map((x) => {
-              const w = wfById(x.item_id)
-              const m = mcqById(x.item_id)
-              return (
-                <li key={x.id} className="flex flex-wrap items-baseline justify-between gap-2 py-2.5">
-                  <div className="min-w-0 flex-1">
-                    {w && <><b>{w.base}</b> → {w.answers[0]} <span className="text-muted">· відповідь: {x.answer ? <s>{x.answer}</s> : 'порожньо'}</span></>}
-                    {m && <><span>{m.passage?.title ? `${m.passage.title} · ` : ''}{m.passage?.parts ? 'Зайва частина' : m.stem.slice(0, 90)}{!m.passage?.parts && m.stem.length > 90 ? '…' : ''}</span> <span className="text-muted">· правильна {LETTERS[m.answer]}, відповідь: {x.skipped ? 'пропуск' : LETTERS[Number(x.answer)]}{x.eliminated != null && ` · викреслено ${x.eliminated}`}</span></>}
-                  </div>
-                  <Pill>{label(statKey(x.item_id)).replace('Англ. · ', '')} · {fmtUa(x.day)}</Pill>
-                </li>
-              )
-            })}
-          </ul>
-        )}
-      </Card>
+      {open && <ItemReview attempt={open} onClose={() => setOpen(null)} />}
     </div>
   )
 }
