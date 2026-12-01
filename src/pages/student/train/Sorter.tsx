@@ -4,13 +4,19 @@ import { useSession } from '../../../app/session'
 import { SORTER_WORDS, POS_LABEL, type Pos } from '../../../content/wordFormation'
 import { saveGame } from '../../../lib/repo'
 import { useBack } from '../../../ui/Back'
+import { Gate } from '../../../ui/Gate'
 import { shuffle } from '../../../lib/words'
 
 const N = 16
 const BINS: Pos[] = ['noun', 'adj', 'verb', 'adv']
 
 /** Tap a word, then the part of speech its suffix signals. */
+/** Opens in week 2 (when a second suffix family starts): in week 1 there is too little to sort. */
 export default function Sorter() {
+  return <Gate week={2}><SorterInner /></Gate>
+}
+
+function SorterInner() {
   const { profile } = useSession()
   const nav = useNavigate()
   const back = useBack('/play')

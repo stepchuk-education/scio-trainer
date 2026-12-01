@@ -1,8 +1,8 @@
 /* ─────────────────────────── Test secrets ───────────────────────────
    Short strategy lessons: HOW to do a task type, before practising it.
    Each one is a schematic list of steps + an example + the typical trap.
-   `week` follows the program: a secret opens in the week its skill is trained
-   (program.json engSkill / gapSkill), not when the trainer opens.
+   `week`: a secret opens in the first week its tasks are in the plan, so every task
+   she does already has its explanation.
    Text formatting (ui/Explain): «…» → highlight, English words → bold, → → orange arrow. */
 
 export interface Secret {
@@ -102,7 +102,7 @@ export const SECRETS: Secret[] = [
     ] },
   },
   {
-    id: 'reading-long', exam: 'en', types: ['en_long_text'], week: 2,
+    id: 'reading-long', exam: 'en', types: ['en_long_text'], week: 1,
     title: 'Questions first, then the text', ua: 'Довгий текст: спершу питання',
     idea: 'Спершу питання (без варіантів), потім текст. Питання йдуть у тому ж порядку, що й текст.',
     steps: [
@@ -115,7 +115,7 @@ export const SECRETS: Secret[] = [
     trap: 'Варіант правдивий у житті, але в тексті цього немає. Викреслюй.',
   },
   {
-    id: 'short-texts', exam: 'en', types: ['en_short_texts'], week: 2,
+    id: 'short-texts', exam: 'en', types: ['en_short_texts'], week: 1,
     title: 'One text, one question', ua: 'Короткі тексти: мета й тип тексту',
     idea: 'Оголошення, лист, повідомлення: спершу питання, потім текст. Часто питають про мету.',
     steps: [
@@ -126,7 +126,7 @@ export const SECRETS: Secret[] = [
     ],
   },
   {
-    id: 'gap-text', exam: 'en', types: ['en_gap_text'], week: 3,
+    id: 'gap-text', exam: 'en', types: ['en_gap_text'], week: 1,
     title: 'Grammar fit first', ua: 'Текст із пропусками: спершу граматика',
     idea: 'Спершу перевір, що підходить граматично, і лише потім думай про зміст.',
     steps: [
