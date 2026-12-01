@@ -20,7 +20,7 @@ import type { ItemAttempt } from '../../../lib/types'
 
 type Tone = 'card' | 'orange' | 'matcha' | 'ink'
 interface UnitLink { to: string; label: string; external?: boolean }
-interface Unit { key: string; week: number; eyebrow: string; title: string; ua: string; meta?: string; links: UnitLink[]; tone?: Tone }
+interface Unit { key: string; week: number; eyebrow: string; title: string; ua: string; meta?: string; meta2?: string; links: UnitLink[]; tone?: Tone }
 type Cat = 'theory' | 'strategy' | 'wf' | 'grammar' | 'en' | 'gap' | 'official'
 
 export const CATS: Array<{ id: Cat; title: string; ua: string; tone: Tone }> = [
@@ -43,6 +43,7 @@ function useUnits() {
   const sid = profile!.id
   const attempts = useAttempts(sid) ?? []
   const acc = useAccess(sid, profile!.role === 'teacher')
+  const wnow = currentWeek(useToday(), useSettings(sid).attempt2)?.n ?? 1
   const last = latestByItem(attempts)
   const mastered = (ids: string[]) => {
     const seen = ids.filter((id) => last.has(id))
@@ -91,12 +92,20 @@ function useUnits() {
       if (!items.length) continue
       const open = items.filter((i) => acc.isOpen(i.week))
       const texts = new Set(items.map((i) => i.set).filter(Boolean)).size
+      // one unit = a text / recording (a set) or a single task
+      const unitWeek = new Map<string, number>()
+      for (const i of items) unitWeek.set(i.set ?? i.id, i.week)
+      const all = unitWeek.size
+      const openN = [...unitWeek.values()].filter((w) => acc.isOpen(w)).length
+      const fresh = [...unitWeek.values()].filter((w) => w === wnow && acc.isOpen(w)).length
+      const noun = t.id === 'en_listening' ? 'recordings' : texts || t.id.endsWith('short_texts') ? 'texts' : 'tasks'
       const links: UnitLink[] = []
       if (texts) links.push({ to: `/train/drill/${t.id}`, label: t.id === 'en_listening' ? 'Long recording' : 'Next text' })
       if (items.some((i) => !i.set)) links.push({ to: `/train/drill/${t.id}?mode=short`, label: t.id === 'en_listening' ? 'Short recordings' : 'Practise 8' })
       units[exam].push({
         key: t.id, week: Math.min(...items.map((i) => i.week)), eyebrow: `${exam === 'gap' ? 'GAP' : 'English'} · Q${t.range[0]}–${t.range[1]}`,
         title: t.en, ua: t.ua, meta: mastered((open.length ? open : items).map((i) => i.id)), links,
+        meta2: `${fresh ? `${fresh} new this week · ` : ''}${openN} of ${all} ${noun} open`,
       })
     }
   }
@@ -137,7 +146,7 @@ function UnitCard({ u, isNow }: { u: Unit; isNow: boolean }) {
         {acc.teacher && !studentOpen && date && <Pill>у учня з {date.slice(8)}.{date.slice(5, 7)}</Pill>}
       </div>
       <div><div className="h-title text-xl">{u.title}</div><div className="text-sm opacity-80" lang="uk">{u.ua}</div></div>
-      {u.meta && <div className="text-sm font-semibold">{u.meta}</div>}
+      {(u.meta || u.meta2) && <div>{u.meta && <div className="text-sm font-semibold">{u.meta}</div>}{u.meta2 && <div className="text-xs font-bold opacity-70">{u.meta2}</div>}</div>}
       <div className="mt-auto flex flex-wrap gap-2">
         {u.links.map((l, k) => l.external
           ? <a key={l.to} href={l.to} target="_blank" rel="noreferrer" className={`btn !min-h-10 text-sm ${k === u.links.length - 1 ? 'btn-dark' : 'btn-ghost'}`}>{l.label}</a>
