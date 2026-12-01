@@ -55,7 +55,12 @@ export default function Settings() {
 
         {!isT && cloud && (
           <Card className="flex items-center justify-between gap-3">
-            <div className="text-sm"><b>Sync:</b> {sync.state}{sync.pending ? ` · ${sync.pending} waiting` : ''}{sync.lastError && <div className="text-xs text-orange-700">{sync.lastError}</div>}</div>
+            <div className="text-sm">
+              <b>Sync:</b> {{ idle: 'up to date', syncing: 'syncing…', offline: 'offline — changes are saved on this device', error: 'paused', local: 'local mode' }[sync.state] ?? sync.state}
+              {sync.pending > 0 && sync.missing.length > 0 && <div className="text-xs text-muted" lang="uk">{sync.pending} позначок збережено на цьому пристрої. Вони відправляться автоматично після оновлення сервера (SQL 003).</div>}
+              {sync.pending > 0 && sync.missing.length === 0 && <div className="text-xs text-muted">{sync.pending} changes waiting to be sent</div>}
+              {sync.lastError && <div className="text-xs text-orange-700">{sync.lastError}</div>}
+            </div>
             <button className="btn btn-ghost" onClick={() => void syncNow()}>Sync now</button>
           </Card>
         )}

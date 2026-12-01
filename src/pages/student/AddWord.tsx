@@ -19,6 +19,7 @@ export default function AddWord() {
 
   return (
     <div className="mx-auto max-w-xl">
+      <Link to="/words" className="text-sm font-bold underline">← Words</Link>
       <PageHead eyebrow={`My words · ${custom.length}`} title={<>Add a word<span className="text-orange">.</span></>} ua="Почула чи прочитала нове слово — додай одразу. Воно потрапить у твій набір «My words»." />
       <form className="flex flex-col gap-4" onSubmit={async (e) => {
         e.preventDefault()

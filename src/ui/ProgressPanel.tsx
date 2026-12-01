@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { planStatus, readiness, timeline, type ProgressInput, type PlanItem } from '../lib/progress'
 import { fmtEn } from '../lib/dates'
+import { useMediaQuery } from '../lib/hooks'
 import { weekTitle } from '../lib/program'
 
 /* Today's dashboard: where we are in time, are we on plan, how ready for each test.
@@ -80,7 +81,7 @@ export default function ProgressPanel({ input, teacher = false }: { input: Progr
             <ReadyBar label="English" r={en} />
             <ReadyBar label="GAP" r={gap} />
           </div>
-          <div className="mt-2 text-[11px] font-semibold text-muted">▮ {L('start', 'старт')} {fmtEn(gap.startDate)} · {L('tap for details', 'деталі — клік')}</div>
+          <div className="mt-2 text-[11px] font-semibold text-muted">▮ {L('starting point · your first test', 'старт · перший тест')}</div>
         </Tile>
       </div>
 
@@ -129,33 +130,8 @@ export default function ProgressPanel({ input, teacher = false }: { input: Progr
         </div>
       </Details>}
 
-      {open === 'ready' && <Details onClose={() => setOpen(null)} title={L('Readiness by task type', 'Готовність за типами завдань')}>
-        <p className="mb-4 text-sm text-muted" lang="uk">
-          Оцінка бала за правилами Scio (+1 / −⅓ / 0), якби тест був сьогодні. Старт — діагностика {fmtEn(en.startDate)} (English) і {fmtEn(gap.startDate)} (GAP); далі оцінка зсувається за останніми {20} відповідями кожного типу.
-          Тип без тренувань лишається на стартовому рівні.
-        </p>
-        <div className="grid gap-6 md:grid-cols-2">
-          {[en, gap].map((r) => (
-            <div key={r.exam}>
-              <div className="flex items-baseline justify-between">
-                <div className="h-title text-xl">{r.exam === 'en' ? 'English' : 'GAP'}</div>
-                <div className="text-sm font-bold">{pctS(r.estimate)} <span className="text-muted">· {L('start', 'старт')} {pctS(r.start)}</span>{r.last && <span className="text-muted"> · {r.last.kind === 'mock' ? L('mock', 'пробний') : L('test', 'тест')} {fmtEn(r.last.date)}: {pctS(r.last.pct)}</span>}</div>
-              </div>
-              <ul className="mt-2 flex flex-col gap-1.5">
-                {[...r.types].sort((a, b) => a.est - b.est).map((t) => (
-                  <li key={t.id} className="grid grid-cols-[minmax(0,9rem)_1fr_4.5rem] items-center gap-2 text-xs">
-                    <span className="truncate font-bold" title={t.ua}>{t.en} <span className="font-semibold text-muted">×{t.weight}</span></span>
-                    <span className="relative h-2.5 rounded-full bg-grey-200 dark:bg-ink-800">
-                      <span className={`absolute inset-y-0 left-0 rounded-full ${t.est < 0.3 ? 'bg-orange' : t.est < 0.6 ? 'bg-orange/50' : 'bg-matcha'}`} style={{ width: pctS(Math.max(0.02, Math.max(0, t.est))) }} />
-                      <span className="absolute -top-0.5 h-3.5 w-0.5 bg-fg/60" style={{ left: pctS(Math.max(0, t.prior)) }} title="start" />
-                    </span>
-                    <span className="text-right font-bold tabular-nums">{pctS(Math.max(0, t.est))}<span className="block whitespace-nowrap text-[10px] font-semibold text-muted">{t.n ? `${t.n} ${L('ans.', 'відп.')}` : L('no practice', 'не тренувала')}</span></span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
-        </div>
+      {open === 'ready' && <Details onClose={() => setOpen(null)} title={L('Readiness · estimated score', 'Готовність · оцінка бала')}>
+        <ReadinessDetails en={en} gap={gap} input={input} teacher={teacher} />
       </Details>}
     </section>
   )
@@ -204,4 +180,91 @@ function ItemChip({ i, teacher, warn }: { i: PlanItem; teacher: boolean; warn?: 
   const cls = full ? 'bg-matcha text-ink' : warn ? 'bg-orange text-ink' : i.done > 0 ? 'border border-orange' : 'border border-line'
   const body = <>{full ? '✓ ' : ''}{teacher ? `${i.en}` : i.en} <span className="tabular-nums opacity-70">{i.done}/{i.target}</span>{warn && <span className="opacity-70"> · W{i.week}</span>}</>
   return teacher ? <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${cls}`}>{body}</span> : <Link to={i.to} className={`rounded-full px-2.5 py-1 text-xs font-bold ${cls}`}>{body}</Link>
+}
+
+/* ───────── Readiness details: start → today → exam, then the weakest types ───────── */
+
+type R = ReturnType<typeof readiness>
+
+function ReadinessDetails({ en, gap, input, teacher }: { en: R; gap: R; input: ProgressInput; teacher: boolean }) {
+  const [all, setAll] = useState(false)
+  const L = (a: string, b: string) => (teacher ? b : a)
+  const series = [
+    { r: en, name: 'English', color: 'var(--color-orange)' },
+    { r: gap, name: 'GAP', color: 'var(--fg)' },
+  ]
+  // x: from the earliest diagnostic to the exam; y: score %
+  const x0 = Math.min(Date.parse(en.startDate), Date.parse(gap.startDate))
+  const x1 = Date.parse(input.attempt1)
+  const tNow = Math.min(Date.parse(input.today), x1)
+  const top = Math.max(40, Math.ceil((Math.max(en.estimate, gap.estimate, en.last?.pct ?? 0, gap.last?.pct ?? 0) * 100 + 10) / 10) * 10)
+  const wide = useMediaQuery('(min-width: 768px)')
+  const W = wide ? 640 : 340, H = wide ? 220 : 200, padL = 34, padR = wide ? 92 : 84, padT = 16, padB = 28
+  const X = (t: number) => padL + ((t - x0) / (x1 - x0)) * (W - padL - padR)
+  const Y = (p: number) => padT + (1 - Math.min(1, Math.max(0, p * 100 / top))) * (H - padT - padB)
+  const fmt = (t: number) => fmtEn(new Date(t).toISOString().slice(0, 10))
+  const weakest = (r: R) => [...r.types].sort((a, b) => a.est - b.est).slice(0, 3)
+  return (
+    <div className="flex flex-col gap-5">
+      <p className="text-sm font-semibold" lang="uk">
+        {L('Your Scio score if the test were today.', 'Бал Scio, якби тест був сьогодні.')} <span className="text-muted">{L('Starting point = your first test', 'Старт = перший тест')} ({fmtEn(en.startDate)} English, {fmtEn(gap.startDate)} GAP). {L('Practice moves the line up.', 'Тренування піднімають лінію.')}</span>
+      </p>
+
+      <div className="flex flex-wrap gap-4 text-xs font-bold">
+        {series.map((s) => <span key={s.name} className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full" style={{ background: s.color }} />{s.name}</span>)}
+        <span className="inline-flex items-center gap-1.5 text-muted"><span className="h-2.5 w-2.5 rounded-full border-2 border-current" />{L('first test', 'перший тест')}</span>
+      </div>
+
+      <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label="Readiness from the first test to today">
+        {[0, top / 2, top].map((g) => (
+          <g key={g}>
+            <line x1={padL} x2={W - padR} y1={Y(g / 100)} y2={Y(g / 100)} stroke="currentColor" strokeOpacity="0.12" />
+            <text x={padL - 6} y={Y(g / 100) + 4} textAnchor="end" fontSize="11" fill="currentColor" fillOpacity="0.5">{g}%</text>
+          </g>
+        ))}
+        {/* today + exam markers */}
+        <line x1={X(tNow)} x2={X(tNow)} y1={padT} y2={H - padB} stroke="var(--color-orange)" strokeDasharray="3 4" strokeWidth="1.5" />
+        <text x={X(tNow)} y={H - 8} textAnchor="middle" fontSize="11" fontWeight="800" fill="currentColor">{L('today', 'сьогодні')}</text>
+        <line x1={X(x1)} x2={X(x1)} y1={padT} y2={H - padB} stroke="currentColor" strokeOpacity="0.35" strokeWidth="1.5" />
+        <text x={X(x1)} y={H - 8} textAnchor="middle" fontSize="11" fontWeight="800" fill="currentColor">★ {fmt(x1)}</text>
+        <text x={X(x0)} y={H - 8} textAnchor="start" fontSize="11" fill="currentColor" fillOpacity="0.6">{fmt(x0)}</text>
+        {series.map((s) => {
+          const pts: Array<[number, number, string]> = [[Date.parse(s.r.startDate), s.r.start, L('first test', 'перший тест')]]
+          if (s.r.last && Date.parse(s.r.last.date) < tNow) pts.push([Date.parse(s.r.last.date), s.r.last.pct, s.r.last.kind === 'mock' ? L('mock test', 'пробний тест') : L('test', 'тест')])
+          pts.push([tNow, s.r.estimate, L('today (estimate)', 'сьогодні (оцінка)')])
+          const d = pts.map(([t, p], k) => `${k ? 'L' : 'M'}${X(t).toFixed(1)} ${Y(p).toFixed(1)}`).join(' ')
+          const [lt, lp] = pts[pts.length - 1]
+          return (
+            <g key={s.name}>
+              <path d={d} fill="none" stroke={s.color} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+              {pts.map(([t, p, label], k) => (
+                <circle key={k} cx={X(t)} cy={Y(p)} r={k === 0 ? 5 : 6} fill={k === 0 ? 'var(--bg)' : s.color} stroke={s.color} strokeWidth="2.5">
+                  <title>{`${s.name} · ${label} · ${fmt(t)}: ${pctS(p)}`}</title>
+                </circle>
+              ))}
+              <text x={X(lt) + 10} y={Y(lp) + 4} fontSize="12" fontWeight="800" fill="currentColor">{s.name} {pctS(lp)}</text>
+            </g>
+          )
+        })}
+      </svg>
+
+      <div className="grid gap-4 md:grid-cols-2">
+        {series.map(({ r, name }) => (
+          <div key={name} className="rounded-2xl border border-line p-3">
+            <div className="flex items-baseline justify-between"><span className="font-black">{name}</span><span className="text-sm font-bold tabular-nums">{pctS(r.start)} → {pctS(r.estimate)}</span></div>
+            <div className="mt-2 text-[11px] font-bold uppercase tracking-wider text-muted">{L('Weakest · train these first', 'Найслабше · тренувати першим')}</div>
+            <ul className="mt-1 flex flex-col gap-1 text-sm">
+              {(all ? [...r.types].sort((a, b) => a.est - b.est) : weakest(r)).map((t) => (
+                <li key={t.id} className="flex items-center justify-between gap-2">
+                  <span className="truncate font-semibold">{t.en}</span>
+                  <span className="shrink-0 text-xs font-bold tabular-nums">{pctS(Math.max(0, t.est))}{t.n ? '' : <span className="ml-1 font-semibold text-muted">· {L('not practised yet', 'ще не тренувала')}</span>}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+      <button className="self-start text-sm font-bold underline" onClick={() => setAll(!all)}>{all ? L('Show less', 'Менше') : L('All task types', 'Усі типи завдань')}</button>
+    </div>
+  )
 }

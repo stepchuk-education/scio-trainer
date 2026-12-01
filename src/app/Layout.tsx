@@ -10,7 +10,6 @@ const STUDENT_NAV: Array<{ to: string; label: string; icon: string; short?: stri
   { to: '/words', label: 'Words', icon: '▤' },
   { to: '/train', label: 'Train', icon: '◆' },
   { to: '/play', label: 'Play', icon: '▶' },
-  { to: '/add', label: 'Add', icon: '+' },
 ]
 const TEACHER_NAV: Array<{ to: string; label: string; icon: string; short?: string; desktopOnly?: boolean }> = [
   { to: '/', label: 'Учні', icon: '◐' },
@@ -71,6 +70,12 @@ export default function Layout({ role, children }: { role: 'student' | 'teacher'
           </div>
         )}
         {children}
+        {!focus && (
+          <footer className="mt-16 max-w-2xl text-[10px] leading-relaxed text-muted opacity-70" lang="uk">
+            Бета-версія: платформа в розробці й постійно оновлюється. Формат завдань — за зразком тестів Scio; це не офіційний продукт Scio.
+            Приклади, пояснення та методика — © школа ABROAD · Анастасія Степчук.
+          </footer>
+        )}
       </main>
       {role === 'student' && profile && <DictCatcher sid={profile.id} />}
 
@@ -100,7 +105,7 @@ function SyncBadge({ compact = false }: { compact?: boolean }) {
   if (profile?.role === 'teacher') return null
   const map = {
     local: { dot: 'bg-grey-300', text: 'Local mode' },
-    idle: { dot: 'bg-matcha', text: s.pending ? `${s.pending} to sync` : 'Synced' },
+    idle: { dot: 'bg-matcha', text: s.pending && s.missing.length ? 'Synced · saved on device' : s.pending ? `${s.pending} to sync` : 'Synced' },
     syncing: { dot: 'bg-orange animate-pulse', text: 'Syncing…' },
     offline: { dot: 'bg-grey-300', text: s.pending ? `Offline · ${s.pending} saved` : 'Offline' },
     error: { dot: 'bg-orange-700', text: 'Sync paused' },

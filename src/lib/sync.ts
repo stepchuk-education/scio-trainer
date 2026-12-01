@@ -9,10 +9,13 @@ let lastError = ''
 const listeners = new Set<() => void>()
 const emit = () => listeners.forEach((l) => l())
 
-export function getSync() { return { state, pending, lastError } }
+export function getSync() { return { state, pending, lastError, missing: [...missing] } }
 export function onSync(l: () => void) { listeners.add(l); return () => { listeners.delete(l) } }
 
 const TABLES: SyncTable[] = ['word_progress', 'review_log', 'game_sessions', 'custom_words', 'student_settings', 'test_results', 'week_status', 'item_attempts', 'theory_marks']
+
+/** server tables not created yet (a new SQL migration not run): their rows wait on the device */
+const missing = new Set<SyncTable>()
 
 let studentId: string | null = null
 let timer: ReturnType<typeof setTimeout> | null = null
@@ -43,7 +46,6 @@ async function refreshPending() {
   pending = await db.outbox.count()
 }
 
-const missing = new Set<SyncTable>()
 
 async function push() {
   const rows = await db.outbox.orderBy('seq').toArray()

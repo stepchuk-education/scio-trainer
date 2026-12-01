@@ -14,7 +14,8 @@ import { fmtEn, daysBetween } from '../../lib/dates'
 import { wordStats, paceInfo, streakOf, newWordsOn, reviewsOn } from '../../lib/stats'
 import { buildQueue } from '../../lib/queue'
 import { PACKS } from '../../lib/words'
-import { Card, Ua, Bar, Pill } from '../../ui/kit'
+import { Card, Ua, Pill } from '../../ui/kit'
+import Donut from '../../ui/Donut'
 
 export default function Today() {
   const { profile } = useSession()
@@ -101,19 +102,20 @@ export default function Today() {
         </Card>
 
         <Card className="flex flex-col gap-3">
-          <div className="text-xs font-bold uppercase tracking-wider text-muted">Words progress</div>
-          <Bar parts={[
-            { value: stats.known, color: 'var(--color-ink-700)', label: 'Knew it' },
-            { value: stats.learned, color: 'var(--color-orange)', label: 'Learned' },
-            { value: stats.notYet, color: 'var(--color-matcha)', label: 'Not yet' },
-            { value: stats.fresh, color: 'transparent', label: 'New' },
-          ]} />
-          <ul className="grid grid-cols-2 gap-y-1 text-sm font-semibold">
-            <li><Dot c="var(--color-ink-700)" />Knew it · {stats.known}</li>
-            <li><Dot c="var(--color-orange)" />Learned · {stats.learned}</li>
-            <li><Dot c="var(--color-matcha)" />Not yet · {stats.notYet}</li>
-            <li><Dot c="var(--color-grey-300)" />New · {stats.fresh}</li>
-          </ul>
+          <div className="text-xs font-bold uppercase tracking-wider text-muted">Words · goal {stats.total}</div>
+          <div className="flex items-center gap-4">
+            <Donut total={stats.total} center={`${stats.known + stats.learned}`} sub={`of ${stats.total} done`} parts={[
+              { value: stats.known, color: 'var(--fg)', label: 'Knew it' },
+              { value: stats.learned, color: 'var(--color-orange)', label: 'Learned' },
+              { value: stats.notYet, color: 'var(--color-matcha)', label: 'Not yet' },
+            ]} />
+            <ul className="flex flex-col gap-1.5 text-sm font-semibold">
+              <li><Dot c="var(--fg)" />Knew it · <b>{stats.known}</b></li>
+              <li><Dot c="var(--color-orange)" />Learned · <b>{stats.learned}</b></li>
+              <li><Dot c="var(--color-matcha)" />Not yet · <b>{stats.notYet}</b></li>
+              <li><Dot c="transparent" />New · <b>{stats.fresh}</b></li>
+            </ul>
+          </div>
           <div className="mt-auto flex gap-2 text-sm">
             <Link to="/add" className="btn btn-ghost flex-1 !min-h-10">+ Add a word</Link>
           </div>
@@ -183,12 +185,12 @@ function WeekCard({ w, isCurrent, today, comment, attempts }: { w: Week; isCurre
           </div>
         )}
         {hw.note && <p className="font-semibold">{hw.note.en} <Ua className="text-sm">· {hw.note.ua}</Ua></p>}
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-matcha-100 p-3 text-sm font-semibold text-ink">
-          <span>✦ Checkpoint: {w.checkpoint.en}</span>
+        {w.checkpoint.link && <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-matcha-100 p-3 text-sm font-semibold text-ink">
+          <span>✦ Test of the week: {w.checkpoint.en}</span>
           {w.checkpoint.link && (w.checkpoint.link.startsWith('http')
             ? <a href={w.checkpoint.link} target="_blank" rel="noreferrer" className="btn btn-dark !min-h-9 text-xs">Open test ↗</a>
             : <Link to={w.checkpoint.link} className="btn btn-dark !min-h-9 text-xs">Start →</Link>)}
-        </div>
+        </div>}
       </Card>
     </section>
   )
