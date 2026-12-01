@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useSession } from '../../../app/session'
 import { useAttempts, useSettings } from '../../../lib/hooks'
-import { buildMock, isAnswered, isCorrect, qItem, scoreMock, MOCK_META, type Answer, type MockQ, type MockState } from '../../../lib/mock'
+import { buildMock, isAnswered, isCorrect, qItem, scoreMock, sealedGapUsed, MOCK_META, type Answer, type MockQ, type MockState } from '../../../lib/mock'
 import { LETTERS, type McqItem } from '../../../lib/items'
 import type { WfItem } from '../../../content/wordFormation'
 import { TASK_TYPES, EXAM_META, type Exam } from '../../../lib/taskTypes'
@@ -34,7 +34,7 @@ export default function MockTest() {
 
   if (result) return <Results s={result} />
   if (!state) {
-    return <Intro exam={exam} ready={!!attempts} onStart={() => {
+    return <Intro exam={exam} ready={!!attempts} fresh={exam === 'gap' && !!attempts && !sealedGapUsed(attempts)} onStart={() => {
       const qs = buildMock(exam, attempts ?? [])
       const now = Date.now()
       setState({ exam, qs, answers: {}, crossed: {}, crossed2: {}, flags: [], plays: {}, startedAt: now, endsAt: now + MOCK_META[exam].minutes * 60_000 })
@@ -68,7 +68,7 @@ async function saveMock(sid: string, s: MockState) {
   await write('test_results', row)
 }
 
-function Intro({ exam, ready, onStart }: { exam: Exam; ready: boolean; onStart: () => void }) {
+function Intro({ exam, ready, fresh, onStart }: { exam: Exam; ready: boolean; fresh: boolean; onStart: () => void }) {
   const { profile } = useSession()
   const settings = useSettings(profile!.id)
   const meta = MOCK_META[exam]
@@ -78,6 +78,11 @@ function Intro({ exam, ready, onStart }: { exam: Exam; ready: boolean; onStart: 
       <Link to="/train" className="text-sm font-bold underline">← Train</Link>
       <div className="eyebrow mt-6">Mock test · as in the real exam</div>
       <h1 className="h-display mt-2 text-5xl md:text-6xl">{EXAM_META[exam].en} mock<span className="text-orange">.</span></h1>
+      {exam === 'gap' && (
+        <p className={`mt-4 rounded-2xl p-3 text-sm font-semibold ${fresh ? 'bg-matcha text-ink' : 'border border-line'}`} lang="uk">
+          {fresh ? 'Це повністю новий тест: жодне з цих 54 завдань не трапляється в тренажерах.' : 'Новий тест ти вже проходила — цей пробний складено з завдань тренажерів (частина може бути знайома).'}
+        </p>
+      )}
       <ul className="mt-6 space-y-2 font-semibold">
         <li>• {meta.items} questions · {meta.minutes} minutes · one timer for the whole test</li>
         <li>• +1 correct · −⅓ wrong · 0 skipped{exam === 'en' ? ' · 53–60 no penalty — always write something' : ' · synonym + antonym counts only if both are right'}</li>

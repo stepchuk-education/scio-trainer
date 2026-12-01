@@ -5,6 +5,7 @@ import { ENGLISH_GAP_ITEMS } from '../content/englishGaps'
 import { ENGLISH_READING_ITEMS } from '../content/englishReading'
 import { LISTENING_ITEMS } from '../content/listening'
 import { GAP_ITEMS_2, type Chart, type Grid } from '../content/gap2'
+import { SEALED_GAP_MOCK } from '../content/gapMock'
 
 /** A 4-option multiple-choice item (Scio format: one correct answer). */
 export interface McqItem {
@@ -31,7 +32,11 @@ export interface McqItem {
   chart?: Chart
   /** GAP logic puzzles: scratch grid */
   grid?: Grid
+  /** reserved for the in-app mock test: never shown in drills */
+  sealed?: boolean
 }
+
+export { SEALED_GAP_MOCK }
 
 /** Non-grammar MCQ content (all task types). */
 const TYPE_ITEMS: McqItem[] = [...LISTENING_ITEMS, ...GAP_ITEMS, ...GAP_ITEMS_2, ...ENGLISH_GAP_ITEMS, ...ENGLISH_READING_ITEMS]
@@ -64,7 +69,7 @@ TYPE_ITEMS.forEach(shuffleOptions)
 
 export const MCQ_ITEMS: McqItem[] = [...GRAMMAR.flatMap((g) => g.items), ...TYPE_ITEMS]
 
-let mcqIndex = new Map(MCQ_ITEMS.map((i) => [i.id, i]))
+let mcqIndex = new Map([...MCQ_ITEMS, ...SEALED_GAP_MOCK].map((i) => [i.id, i]))
 let wfIndex = new Map(WF_ITEMS.map((i) => [i.id, i]))
 
 /* ———————— Teacher edits (content_overrides) applied over the built-in content ———————— */
@@ -83,6 +88,7 @@ const clone = <T,>(x: T): T => JSON.parse(JSON.stringify(x))
 const BASE_WF = WF_ITEMS.map(clone)
 const BASE_GRAMMAR = GRAMMAR.map((g) => g.items.map(clone))
 const BASE_TYPES = TYPE_ITEMS.map(clone)
+const BASE_SEALED = SEALED_GAP_MOCK.map(clone)
 let ALL_WF: WfItem[] = WF_ITEMS
 let ALL_MCQ: McqItem[] = MCQ_ITEMS
 let OVERRIDES = new Map<string, Override>()
@@ -111,10 +117,12 @@ export function applyOverrides(list: Override[]) {
   const types = [...patch(BASE_TYPES), ...newMcq.filter((i) => i.type !== 'grammar')]
   all.push(...types)
   TYPE_ITEMS.splice(0, TYPE_ITEMS.length, ...visible(types))
-  ALL_MCQ = all
+  const sealed = patch(BASE_SEALED)
+  SEALED_GAP_MOCK.splice(0, SEALED_GAP_MOCK.length, ...sealed)
+  ALL_MCQ = [...all, ...sealed]
   MCQ_ITEMS.splice(0, MCQ_ITEMS.length, ...visible(all))
 
-  mcqIndex = new Map(all.map((i) => [i.id, i]))
+  mcqIndex = new Map([...all, ...sealed].map((i) => [i.id, i]))
   wfIndex = new Map(wf.map((i) => [i.id, i]))
   version++
   listeners.forEach((l) => l())
@@ -126,7 +134,7 @@ export const overrideOf = (id: string) => OVERRIDES.get(id)
 /** Everything, including hidden items — for the editor. */
 export const editorItems = () => ({ wf: ALL_WF, mcq: ALL_MCQ })
 export const baseWf = (id: string) => BASE_WF.find((w) => w.id === id)
-export const baseMcq = (id: string) => [...BASE_GRAMMAR.flat(), ...BASE_TYPES].find((m) => m.id === id)
+export const baseMcq = (id: string) => [...BASE_GRAMMAR.flat(), ...BASE_TYPES, ...BASE_SEALED].find((m) => m.id === id)
 
 export const mcqById = (id: string) => mcqIndex.get(id)
 export const wfById = (id: string): WfItem | undefined => wfIndex.get(id)

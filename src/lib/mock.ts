@@ -1,4 +1,4 @@
-import { MCQ_ITEMS, mcqById, wfById, type McqItem } from './items'
+import { MCQ_ITEMS, SEALED_GAP_MOCK, mcqById, wfById, type McqItem } from './items'
 import { WF_ITEMS, type WfItem } from '../content/wordFormation'
 import { TASK_TYPES, type Exam } from './taskTypes'
 import { pickSet, pickTextSet } from './practice'
@@ -43,8 +43,17 @@ function fromSets(type: string, n: number, a: ItemAttempt[]): McqItem[] {
 }
 const singles = (type: string, n: number, a: ItemAttempt[]) => pickSet(byType(type).filter((i) => !i.set), a, n)
 
-/** Build a full mock test with the real section order. Draws from all content (a mock is a checkpoint). */
+/** Has the student already taken the sealed GAP mock? */
+export const sealedGapUsed = (a: ItemAttempt[]) => SEALED_GAP_MOCK.some((i) => a.some((x) => x.item_id === i.id))
+
+/**
+ * Build a full mock test with the real section order.
+ * GAP: the first in-app mock is the sealed set (never seen in practice); later ones draw from the practice bank.
+ */
 export function buildMock(exam: Exam, a: ItemAttempt[]): MockQ[] {
+  if (exam === 'gap' && !sealedGapUsed(a) && SEALED_GAP_MOCK.length === 54) {
+    return SEALED_GAP_MOCK.map((it, k) => ({ n: k + 1, type: it.type, id: it.id, kind: 'mcq' as const }))
+  }
   const parts: Array<{ type: string; items: Array<McqItem | WfItem>; kind: 'mcq' | 'wf' }> = []
   const m = (type: string, items: McqItem[]) => parts.push({ type, items, kind: 'mcq' })
   if (exam === 'en') {

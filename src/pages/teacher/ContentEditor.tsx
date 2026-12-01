@@ -9,9 +9,10 @@ import { Card, PageHead, Pill } from '../../ui/kit'
 
 type Row = { kind: 'wf'; item: WfItem } | { kind: 'mcq'; item: McqItem }
 
-const sectionOf = (r: Row): string => (r.kind === 'wf' ? 'wf' : r.item.type === 'grammar' ? `grammar:${r.item.topic}` : r.item.type)
+const sectionOf = (r: Row): string => (r.kind === 'wf' ? 'wf' : r.item.sealed ? 'sealed' : r.item.type === 'grammar' ? `grammar:${r.item.topic}` : r.item.type)
 const sectionLabel = (key: string): string => {
   if (key === 'wf') return 'Словотвір'
+  if (key === 'sealed') return 'Пробний GAP (новий, запечатаний)'
   if (key.startsWith('grammar:')) return `Граматика · ${GRAMMAR.find((g) => g.id === key.slice(8))?.title ?? key}`
   const t = TASK_TYPES.find((x) => x.id === key)
   return t ? `${t.exam === 'gap' ? 'GAP' : 'Англ.'} · ${t.ua}` : key

@@ -93,3 +93,30 @@ describe('practice selection', () => {
     expect(growthPoints(items, atts).map((x) => x.id)).toEqual(['b'])
   })
 })
+
+import { SEALED_GAP_MOCK } from './items'
+import { TASK_TYPES } from './taskTypes'
+import { buildMock } from './mock'
+
+describe('sealed GAP mock', () => {
+  it('54 items in the real section order, hidden from drills', () => {
+    expect(SEALED_GAP_MOCK).toHaveLength(54)
+    SEALED_GAP_MOCK.forEach((it, k) => {
+      const t = TASK_TYPES.find((x) => x.id === it.type)!
+      expect(k + 1 >= t.range[0] && k + 1 <= t.range[1], `${it.id} at ${k + 1} is ${it.type}`).toBe(true)
+    })
+    const drillIds = new Set(MCQ_ITEMS.map((i) => i.id))
+    expect(SEALED_GAP_MOCK.some((i) => drillIds.has(i.id))).toBe(false)
+    expect(new Set(SEALED_GAP_MOCK.map((i) => i.id)).size).toBe(54)
+    const dist = [0, 0, 0, 0]; SEALED_GAP_MOCK.forEach((i) => dist[i.answer]++)
+    expect(Math.min(...dist)).toBeGreaterThanOrEqual(8)
+  })
+  it('first GAP mock uses the sealed set; later mocks use the bank', () => {
+    const first = buildMock('gap', [])
+    expect(first.map((q) => q.id)).toEqual(SEALED_GAP_MOCK.map((i) => i.id))
+    const used = [{ id: 'x', student_id: 's', item_id: SEALED_GAP_MOCK[0].id, answer: '', correct: true, skipped: false, eliminated: 0, time_ms: 0, context: 'mock' as const, day: '2027-01-15', created_at: '', updated_at: '', deleted: false }]
+    const second = buildMock('gap', used)
+    expect(second).toHaveLength(54)
+    expect(second.some((q) => q.id.startsWith('gm1-'))).toBe(false)
+  })
+})
