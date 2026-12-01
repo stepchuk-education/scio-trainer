@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useSession } from '../../../app/session'
 import { SORTER_WORDS, POS_LABEL, type Pos } from '../../../content/wordFormation'
 import { saveGame } from '../../../lib/repo'
+import { useBack } from '../../../ui/Back'
 import { shuffle } from '../../../lib/words'
 
 const N = 16
@@ -12,6 +13,7 @@ const BINS: Pos[] = ['noun', 'adj', 'verb', 'adv']
 export default function Sorter() {
   const { profile } = useSession()
   const nav = useNavigate()
+  const back = useBack('/play')
   const [seed, setSeed] = useState(0)
   const words = useMemo(() => shuffle(SORTER_WORDS).slice(0, N), [seed])
   const [i, setI] = useState(0)
@@ -52,7 +54,7 @@ export default function Sorter() {
         )}
         <div className="mt-8 flex justify-center gap-3">
           <button className="btn btn-primary" onClick={() => { setSeed((s) => s + 1); setI(0); setScore(0); setMisses([]) }}>Again</button>
-          <Link to="/train" className="btn btn-ghost">Train</Link>
+          <Link to="/play" className="btn btn-ghost">More games</Link>
         </div>
       </div>
     )
@@ -62,7 +64,7 @@ export default function Sorter() {
   return (
     <div className="mx-auto flex min-h-[calc(100dvh-3rem)] max-w-xl flex-col">
       <div className="flex items-center gap-3">
-        <button onClick={() => nav('/train')} className="grid h-10 w-10 place-items-center rounded-full border border-line text-lg" aria-label="Close">✕</button>
+        <button onClick={back} className="grid h-10 w-10 place-items-center rounded-full border border-line text-lg" aria-label="Close">✕</button>
         <div className="h-title flex-1 text-xl">Suffix sorter</div>
         <span className="text-sm font-bold">{i + 1}/{words.length} · {score} ✓</span>
       </div>

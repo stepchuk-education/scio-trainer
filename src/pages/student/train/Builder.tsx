@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useSession } from '../../../app/session'
 import { WF_ITEMS, WF_GROUPS, type WfGroup, type WfItem } from '../../../content/wordFormation'
 import { saveGame } from '../../../lib/repo'
+import { useBack } from '../../../ui/Back'
 import { shuffle } from '../../../lib/words'
 import { Ua } from '../../../ui/kit'
 import { Explain, WordDiff } from '../../../ui/Explain'
@@ -47,6 +48,7 @@ export default function Builder() {
 function BuilderInner() {
   const { profile } = useSession()
   const nav = useNavigate()
+  const back = useBack('/play')
   const [params] = useSearchParams()
   const group = (params.get('group') ?? 'noun') as WfGroup
   const [seed, setSeed] = useState(0)
@@ -73,7 +75,7 @@ function BuilderInner() {
         {score === set.length && <div className="mx-auto mt-6 max-w-sm rounded-3xl bg-matcha p-4 text-lg font-bold text-ink">Perfect build ✓</div>}
         <div className="mt-8 flex justify-center gap-3">
           <button className="btn btn-primary" onClick={() => { setSeed((s) => s + 1); setI(0); setScore(0); setPick(null) }}>Again</button>
-          <Link to="/train" className="btn btn-ghost">Train</Link>
+          <Link to="/play" className="btn btn-ghost">More games</Link>
         </div>
       </div>
     )
@@ -83,7 +85,7 @@ function BuilderInner() {
   return (
     <div className="mx-auto flex min-h-[calc(100dvh-3rem)] max-w-xl flex-col">
       <div className="flex items-center gap-3">
-        <button onClick={() => nav('/train')} className="grid h-10 w-10 place-items-center rounded-full border border-line text-lg" aria-label="Close">✕</button>
+        <button onClick={back} className="grid h-10 w-10 place-items-center rounded-full border border-line text-lg" aria-label="Close">✕</button>
         <div className="h-title flex-1 text-xl">Word builder</div>
         <span className="text-sm font-bold">{i + 1}/{set.length} · {score} ✓</span>
       </div>

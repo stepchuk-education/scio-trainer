@@ -20,9 +20,10 @@ export default function Play() {
         <Tile to="/play/match" tone="orange" title="Match" ua="Пари слово–переклад на час" meta={best('match') ? `Best: ${best('match')} pts` : '6 pairs × 3 rounds'} />
         <Tile to="/play/speed" tone="ink" title="Speed round" ua="60 секунд — скільки встигнеш" meta={best('speed') ? `Best: ${best('speed')} correct` : '60 seconds'} />
         <Tile to="/play/type" tone="matcha" title="Type it" ua="Впиши англійське слово за перекладом" meta={best('type') ? `Best: ${best('type')}/10` : '10 words · like Q53–60'} />
+        <Tile to="/train/sorter" tone="ink" title="Suffix sorter" ua="Іменник, прикметник, дієслово чи прислівник? Визнач за суфіксом" meta={best('sorter') ? `Best: ${best('sorter')}` : 'Word formation · parts of speech'} />
         <Tile to={`/train/builder?group=${group}`} tone="card" title="Word builder" ua="Корінь + суфікс або префікс: збери слово за секунди" meta={best('builder') ? `Best: ${best('builder')}` : `Word formation · ${WF_GROUPS[group].en}`} />
       </div>
-      <p className="mt-6 text-sm"><Ua>Слова для ігор беруться з наборів, які вже відкриті. Word builder бере тему словотвору, що відкрита найпізніше.</Ua></p>
+      <p className="mt-6 text-sm"><Ua>Слова для ігор беруться з наборів, які вже відкриті. Word builder бере тему словотвору, що відкрита найпізніше. Suffix sorter — 16 слів: визнач частину мови за суфіксом.</Ua></p>
       {playedToday > 0 && <p className="mt-2 text-sm font-bold">{playedToday} game{playedToday > 1 ? 's' : ''} today ✓</p>}
     </div>
   )

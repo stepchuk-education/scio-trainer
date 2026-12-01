@@ -76,7 +76,6 @@ function useUnits() {
       ],
     })
   }
-  units.wf.push({ key: 'wf-sorter', week: 1, eyebrow: 'Word formation · game', title: 'Suffix sorter', ua: 'Іменник, прикметник, дієслово чи прислівник? Визнач за суфіксом.', links: [{ to: '/train/sorter', label: 'Play' }] })
   units.wf.push({ key: 'wf-exam', week: 8, eyebrow: 'Word formation · week 8 · exam', title: '8 gaps in 5 minutes', ua: 'Повний набір 53–60 з таймером, слова з усіх тижнів', links: [{ to: '/train/wf-exam', label: 'Start' }], tone: 'ink' })
 
   for (const t of GRAMMAR) {
@@ -119,7 +118,7 @@ function useUnits() {
 
 /** One rule for “this week”: what is in the week's plan (theory has its own block; games are extras). */
 function inThisWeek(u: Unit, wnow: number) {
-  return u.week === wnow && !u.key.startsWith('th-') && u.key !== 'wf-sorter'
+  return u.week === wnow && !u.key.startsWith('th-')
 }
 
 /* ───────────── Card (open or blurred-locked) ───────────── */
