@@ -102,6 +102,10 @@ export interface Word {
   example?: string
   seen?: boolean
   pack: number | 'mine'
+  /** word-building pairs (“threaten → threatening”): part of speech of the new word */
+  pos?: 'noun' | 'adj' | 'verb' | 'adv'
+  /** …and the base word’s part of speech + translation */
+  base?: { pos: 'noun' | 'adj' | 'verb' | 'adv'; ua: string }
 }
 
 export type AttemptContext = 'wf' | 'grammar' | 'drill' | 'review' | 'race' | 'mock' | 'builder' | 'sorter'

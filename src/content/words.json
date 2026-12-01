@@ -10,181 +10,331 @@
     "id": "p1-01",
     "en": "threaten → threatening",
     "ua": "загрозливий",
-    "seen": true
+    "seen": true,
+    "pos": "adj",
+    "base": {
+     "pos": "verb",
+     "ua": "погрожувати"
+    }
    },
    {
     "id": "p1-02",
     "en": "fulfil → fulfilment",
     "ua": "виконання; задоволення",
-    "seen": true
+    "seen": true,
+    "pos": "noun",
+    "base": {
+     "pos": "verb",
+     "ua": "виконувати, здійснювати"
+    }
    },
    {
     "id": "p1-03",
     "en": "unique → uniqueness",
     "ua": "унікальність",
-    "seen": true
+    "seen": true,
+    "pos": "noun",
+    "base": {
+     "pos": "adj",
+     "ua": "унікальний"
+    }
    },
    {
     "id": "p1-04",
     "en": "observe → observation",
     "ua": "спостереження",
-    "seen": true
+    "seen": true,
+    "pos": "noun",
+    "base": {
+     "pos": "verb",
+     "ua": "спостерігати"
+    }
    },
    {
     "id": "p1-05",
     "en": "flaw → flawless",
     "ua": "бездоганний",
-    "seen": true
+    "seen": true,
+    "pos": "adj",
+    "base": {
+     "pos": "noun",
+     "ua": "вада, недолік"
+    }
    },
    {
     "id": "p1-06",
     "en": "bold → boldness",
     "ua": "сміливість",
-    "seen": true
+    "seen": true,
+    "pos": "noun",
+    "base": {
+     "pos": "adj",
+     "ua": "сміливий"
+    }
    },
    {
     "id": "p1-07",
     "en": "cipher → decipher",
     "ua": "розшифрувати",
-    "seen": true
+    "seen": true,
+    "pos": "verb",
+    "base": {
+     "pos": "noun",
+     "ua": "шифр"
+    }
    },
    {
     "id": "p1-08",
     "en": "relieve → relief",
     "ua": "полегшення",
-    "seen": true
+    "seen": true,
+    "pos": "noun",
+    "base": {
+     "pos": "verb",
+     "ua": "полегшувати (біль, тривогу)"
+    }
    },
    {
     "id": "p1-09",
     "en": "theory → theoretical",
     "ua": "теоретичний",
-    "seen": true
+    "seen": true,
+    "pos": "adj",
+    "base": {
+     "pos": "noun",
+     "ua": "теорія"
+    }
    },
    {
     "id": "p1-10",
     "en": "permit → permission",
     "ua": "дозвіл",
-    "seen": true
+    "seen": true,
+    "pos": "noun",
+    "base": {
+     "pos": "verb",
+     "ua": "дозволяти"
+    }
    },
    {
     "id": "p1-11",
     "en": "ease → uneasy",
     "ua": "неспокійний, тривожний",
-    "seen": true
+    "seen": true,
+    "pos": "adj",
+    "base": {
+     "pos": "noun",
+     "ua": "легкість, спокій"
+    }
    },
    {
     "id": "p1-12",
     "en": "consequent → consequently",
     "ua": "отже, внаслідок",
-    "seen": true
+    "seen": true,
+    "pos": "adv",
+    "base": {
+     "pos": "adj",
+     "ua": "що випливає, наступний"
+    }
    },
    {
     "id": "p1-13",
     "en": "diverse → diversity",
     "ua": "різноманітність",
-    "seen": true
+    "seen": true,
+    "pos": "noun",
+    "base": {
+     "pos": "adj",
+     "ua": "різноманітний"
+    }
    },
    {
     "id": "p1-14",
     "en": "sharp → sharpen",
     "ua": "загострювати, точити",
-    "seen": true
+    "seen": true,
+    "pos": "verb",
+    "base": {
+     "pos": "adj",
+     "ua": "гострий"
+    }
    },
    {
     "id": "p1-15",
     "en": "distinct → distinction",
     "ua": "відмінність",
-    "seen": true
+    "seen": true,
+    "pos": "noun",
+    "base": {
+     "pos": "adj",
+     "ua": "відмінний, чіткий"
+    }
    },
    {
     "id": "p1-16",
     "en": "loose → loosen",
     "ua": "послаблювати",
-    "seen": true
+    "seen": true,
+    "pos": "verb",
+    "base": {
+     "pos": "adj",
+     "ua": "вільний, ненатягнутий"
+    }
    },
    {
     "id": "p1-17",
     "en": "satisfied → dissatisfied",
     "ua": "незадоволений",
-    "seen": true
+    "seen": true,
+    "pos": "adj",
+    "base": {
+     "pos": "adj",
+     "ua": "задоволений"
+    }
    },
    {
     "id": "p1-18",
     "en": "resemble → resemblance",
     "ua": "схожість",
-    "seen": true
+    "seen": true,
+    "pos": "noun",
+    "base": {
+     "pos": "verb",
+     "ua": "бути схожим на"
+    }
    },
    {
     "id": "p1-19",
     "en": "defy → defiance",
     "ua": "непокора, виклик",
-    "seen": true
+    "seen": true,
+    "pos": "noun",
+    "base": {
+     "pos": "verb",
+     "ua": "кидати виклик, не коритися"
+    }
    },
    {
     "id": "p1-20",
     "en": "effort → effortless",
     "ua": "легкий, без зусиль",
-    "seen": true
+    "seen": true,
+    "pos": "adj",
+    "base": {
+     "pos": "noun",
+     "ua": "зусилля"
+    }
    },
    {
     "id": "p1-21",
     "en": "assess → assessment",
     "ua": "оцінювання",
-    "seen": true
+    "seen": true,
+    "pos": "noun",
+    "base": {
+     "pos": "verb",
+     "ua": "оцінювати"
+    }
    },
    {
     "id": "p1-22",
     "en": "versatile → versatility",
     "ua": "універсальність",
-    "seen": true
+    "seen": true,
+    "pos": "noun",
+    "base": {
+     "pos": "adj",
+     "ua": "універсальний, різнобічний"
+    }
    },
    {
     "id": "p1-23",
     "en": "negotiate → negotiation",
     "ua": "переговори",
-    "seen": true
+    "seen": true,
+    "pos": "noun",
+    "base": {
+     "pos": "verb",
+     "ua": "вести переговори"
+    }
    },
    {
     "id": "p1-24",
     "en": "anxiety → anxious",
     "ua": "тривожний",
-    "seen": true
+    "seen": true,
+    "pos": "adj",
+    "base": {
+     "pos": "noun",
+     "ua": "тривога"
+    }
    },
    {
     "id": "p1-25",
     "en": "excess → excessive",
     "ua": "надмірний",
-    "seen": true
+    "seen": true,
+    "pos": "adj",
+    "base": {
+     "pos": "noun",
+     "ua": "надлишок"
+    }
    },
    {
     "id": "p1-26",
     "en": "rely → reliable",
     "ua": "надійний",
-    "seen": true
+    "seen": true,
+    "pos": "adj",
+    "base": {
+     "pos": "verb",
+     "ua": "покладатися на"
+    }
    },
    {
     "id": "p1-27",
     "en": "emit → emission",
     "ua": "викид",
-    "seen": true
+    "seen": true,
+    "pos": "noun",
+    "base": {
+     "pos": "verb",
+     "ua": "випускати, викидати (газ, світло)"
+    }
    },
    {
     "id": "p1-28",
     "en": "broad → broaden",
     "ua": "розширювати",
-    "seen": true
+    "seen": true,
+    "pos": "verb",
+    "base": {
+     "pos": "adj",
+     "ua": "широкий"
+    }
    },
    {
     "id": "p1-29",
     "en": "persuade → persuasive",
     "ua": "переконливий",
-    "seen": true
+    "seen": true,
+    "pos": "adj",
+    "base": {
+     "pos": "verb",
+     "ua": "переконувати"
+    }
    },
    {
     "id": "p1-30",
     "en": "tolerate → intolerant",
     "ua": "нетерпимий",
-    "seen": true
+    "seen": true,
+    "pos": "adj",
+    "base": {
+     "pos": "verb",
+     "ua": "терпіти"
+    }
    }
   ]
  },

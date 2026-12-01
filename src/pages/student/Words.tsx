@@ -9,6 +9,7 @@ import { wordStats } from '../../lib/stats'
 import { resetWord, updateCustomWord } from '../../lib/repo'
 import { Bar, Card, PageHead, Pill, Ua } from '../../ui/kit'
 import { useCardMode } from './useCardMode'
+import { WordScheme, isPair } from '../../ui/WordScheme'
 import type { Word, WordProgress } from '../../lib/types'
 
 export default function Words() {
@@ -74,7 +75,7 @@ export default function Words() {
             <div>
               <div className="text-xs font-bold uppercase tracking-wider opacity-70">Your own</div>
               <div className="h-title mt-1 text-2xl">My words · {mine.length}</div>
-              <div className="text-sm font-semibold opacity-80" lang="uk">Слова, які ти додала сама. Вони йдуть першими серед нових у «Today».</div>
+              <div className="text-sm font-semibold opacity-80" lang="uk">Слова, які ти додала сама. Вони йдуть першими серед нових у «Today». Порада: виділи незнайоме слово в будь-якому тексті → «+ My words».</div>
             </div>
             <Link to="/add" className="btn btn-dark">+ Add</Link>
           </div>
@@ -108,7 +109,7 @@ function WordList({ words, map, sid }: { words: Word[]; map: Map<string, WordPro
         const st = map.get(w.id)?.status ?? 'new'
         return (
           <li key={w.id} className="flex items-center justify-between gap-3 py-2 text-sm">
-            <div><span className="font-bold">{w.en}</span> <Ua>— {w.ua}</Ua>{w.seen && <span title="Seen in a real Scio test" className="ml-1 text-orange-700">●</span>}</div>
+            <div className="flex min-w-0 flex-1 items-start gap-1">{isPair(w) ? <WordScheme w={w} /> : <div><span className="font-bold">{w.en}</span> <Ua>— {w.ua}</Ua></div>}{w.seen && <span title="Seen in a real Scio test" className="ml-1 text-orange-700">●</span>}</div>
             <div className="flex shrink-0 items-center gap-2">
               {label[st] && <Pill tone={st === 'not_yet' ? 'matcha' : st === 'learned' ? 'orange' : 'line'}>{label[st]}</Pill>}
               {st !== 'new' && <button className="text-xs font-bold underline" title="Put back to new" onClick={() => void resetWord(sid, w.id)}>reset</button>}

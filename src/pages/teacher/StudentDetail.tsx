@@ -129,6 +129,7 @@ function Overview({ data, today }: { data: StudentData; today: string }) {
         <div className="rule pt-3 text-sm">Темп: <b>≈ {pace ? pace.toFixed(1) : '—'} слів/день</b> до 29.01 (мета {goal}/день)</div>
         <div className="text-sm">Нових сьогодні: <b>{newWordsOn(data.logs, today)}</b> · ігор сьогодні: <b>{data.games.filter((g) => g.day === today).length}</b></div>
       </Card>
+      <NewWords data={data} limit={8} span="md:col-span-3" />
       <Card tone="line" className="md:col-span-3">
         <div className="h-title text-lg">Вправи</div>
         <p className="mt-1 text-sm">Відповідей усього: <b>{data.attempts.length}</b> · сьогодні: <b>{data.attempts.filter((a) => a.day === today).length}</b>. Точність за типами й журнал помилок — у вкладці «Вправи».</p>
@@ -176,16 +177,7 @@ function WordsTab({ data, today }: { data: StudentData; today: string }) {
           </ul>
         )}
       </Card>
-      <Card>
-        <div className="h-title text-lg">Додала сама · {data.custom.length}</div>
-        {data.custom.length === 0 ? <p className="mt-3 text-sm text-muted">Поки немає.</p> : (
-          <ul className="mt-3 divide-y divide-line text-sm">
-            {[...data.custom].sort((a, b) => b.created_at.localeCompare(a.created_at)).map((c) => (
-              <li key={c.id} className="py-2"><b>{c.en}</b> — {c.ua} <span className="text-xs text-muted">· {fmtUa(c.created_at.slice(0, 10))}</span>{c.example && <div className="text-xs italic text-muted">{c.example}</div>}</li>
-            ))}
-          </ul>
-        )}
-      </Card>
+      <NewWords data={data} span="md:col-span-2" />
     </div>
   )
 }
@@ -262,6 +254,51 @@ function WeekRow({ w, sid, today, status, data, onSaved }: { w: ReturnType<typeo
           )}
         </div>
       </div>
+    </Card>
+  )
+}
+
+/** Words the student added herself — material for lessons. */
+function NewWords({ data, limit, span }: { data: StudentData; limit?: number; span: string }) {
+  const [copied, setCopied] = useState(false)
+  const map = useMemo(() => new Map(data.progress.map((p) => [p.word_id, p])), [data.progress])
+  const fails = useMemo(() => {
+    const m = new Map<string, number>()
+    for (const l of data.logs) if (l.action === 'not_yet' || l.action === 'review_fail') m.set(l.word_id, (m.get(l.word_id) ?? 0) + 1)
+    return m
+  }, [data.logs])
+  const all = [...data.custom].filter((c) => !c.deleted).sort((a, b) => b.created_at.localeCompare(a.created_at))
+  const list = limit ? all.slice(0, limit) : all
+  const copy = async () => {
+    const txt = all.map((c) => `${c.en} — ${c.ua}${c.example ? `\n   ${c.example}` : ''}`).join('\n')
+    try { await navigator.clipboard.writeText(txt); setCopied(true); setTimeout(() => setCopied(false), 1500) } catch { /* ignore */ }
+  }
+  return (
+    <Card tone="matcha" className={span}>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <div className="h-title text-xl">Нові слова від учня · {all.length}</div>
+          <p className="text-xs font-semibold opacity-70">Слова, які учень сам додав (з текстів, аудіо, пояснень). Речення: звідки слово. Можна взяти на урок.</p>
+        </div>
+        {all.length > 0 && <button className="btn btn-dark !min-h-9 !py-1 text-sm" onClick={() => void copy()}>{copied ? 'Скопійовано ✓' : 'Копіювати список'}</button>}
+      </div>
+      {all.length === 0 ? <p className="mt-3 text-sm opacity-70">Поки немає.</p> : (
+        <ul className="mt-3 divide-y divide-ink/15 text-sm">
+          {list.map((c) => {
+            const f = fails.get(`c-${c.id}`) ?? 0
+            return (
+              <li key={c.id} className="flex flex-wrap items-start justify-between gap-2 py-2">
+                <div className="min-w-0">
+                  <b>{c.en}</b> — {c.ua} <span className="text-xs opacity-60">· {fmtUa(c.created_at.slice(0, 10))}</span>
+                  {c.example && <div className="text-xs italic opacity-70">{c.example}</div>}
+                </div>
+                <span className="flex shrink-0 gap-1.5"><StatusPill p={map.get(`c-${c.id}`)} />{f > 0 && <Pill>забувала ×{f}</Pill>}</span>
+              </li>
+            )
+          })}
+        </ul>
+      )}
+      {limit && all.length > limit && <p className="mt-2 text-xs font-semibold opacity-70">Ще {all.length - limit} — у вкладці «Слова».</p>}
     </Card>
   )
 }

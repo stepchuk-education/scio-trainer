@@ -9,8 +9,9 @@ import { buildQueue, type QueueItem, type QueueSet } from '../../lib/queue'
 import { currentWeek } from '../../lib/program'
 import { wordStats, paceInfo, newWordsOn } from '../../lib/stats'
 import { reviewWord, undoReview, type UndoToken } from '../../lib/repo'
-import type { ReviewAction, WordProgress } from '../../lib/types'
+import type { ReviewAction, Word, WordProgress } from '../../lib/types'
 import { useCardMode } from './useCardMode'
+import { WordScheme, isPair } from '../../ui/WordScheme'
 import { ModeSwitch } from './Words'
 import { Ua } from '../../ui/kit'
 
@@ -135,6 +136,7 @@ export default function Study() {
               if (isReview) { if (dir === 'right') void act('review_ok'); if (dir === 'left') void act('review_fail') }
               else { if (dir === 'right') void act('learned'); if (dir === 'left') void act('not_yet'); if (dir === 'up') void act('know') }
             }}
+            pair={isPair(current!.word) ? current!.word : undefined}
             front={mode === 'en_ua' ? current!.word.en : current!.word.ua}
             back={mode === 'en_ua' ? current!.word.ua : current!.word.en}
             frontLang={mode === 'en_ua' ? 'en' : 'uk'}
@@ -166,8 +168,8 @@ export default function Study() {
   )
 }
 
-function SwipeCard({ front, back, frontLang, example, seen, flipped, onFlip, onSwipe }: {
-  front: string; back: string; frontLang: 'en' | 'uk'; example?: string; seen?: boolean; flipped: boolean
+function SwipeCard({ front, back, frontLang, example, seen, flipped, onFlip, onSwipe, pair }: {
+  pair?: Word; front: string; back: string; frontLang: 'en' | 'uk'; example?: string; seen?: boolean; flipped: boolean
   onFlip: () => void; onSwipe: (d: 'left' | 'right' | 'up') => void
 }) {
   const start = useRef<{ x: number; y: number } | null>(null)
@@ -199,10 +201,16 @@ function SwipeCard({ front, back, frontLang, example, seen, flipped, onFlip, onS
       >
         {seen && <span className="absolute top-5 left-5 rounded-full bg-orange-100 px-2.5 py-0.5 text-[11px] font-bold text-orange-700">seen in a real test</span>}
         {hint && <span className="absolute top-5 right-5 rounded-full bg-fg px-3 py-1 text-xs font-bold text-bg">{hint}</span>}
-        <div lang={frontLang} className={`h-title break-words ${front.length > 22 ? 'text-3xl md:text-4xl' : 'text-4xl md:text-6xl'}`}>{front}</div>
+        {pair && frontLang === 'en'
+          ? <WordScheme w={pair} big hideUa />
+          : <div lang={frontLang} className={`h-title break-words ${front.length > 22 ? 'text-3xl md:text-4xl' : 'text-4xl md:text-6xl'}`}>{front}</div>}
         {flipped ? (
           <div className="pop mt-6 w-full border-t border-line pt-6">
-            <div lang={frontLang === 'en' ? 'uk' : 'en'} className="text-2xl font-bold text-accent md:text-3xl">{back}</div>
+            {pair
+              ? frontLang === 'en'
+                ? <div lang="uk" className="flex flex-wrap items-baseline justify-center gap-x-3 text-xl font-bold md:text-2xl"><span className="text-muted">{pair.base!.ua}</span><span className="text-orange">→</span><span className="text-accent">{pair.ua}</span></div>
+                : <WordScheme w={pair} big />
+              : <div lang={frontLang === 'en' ? 'uk' : 'en'} className="text-2xl font-bold text-accent md:text-3xl">{back}</div>}
             {example && <p className="mt-3 text-base italic text-muted">“{example}”</p>}
           </div>
         ) : (

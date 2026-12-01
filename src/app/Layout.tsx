@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
 import { useSyncState } from '../lib/hooks'
 import { useSession } from './session'
+import DictCatcher from '../ui/DictCatcher'
 
 const STUDENT_NAV: Array<{ to: string; label: string; icon: string; short?: string; desktopOnly?: boolean }> = [
   { to: '/', label: 'Today', icon: '◐' },
@@ -23,6 +24,7 @@ const TEACHER_PAGES = /^\/($|s\/|settings|content)/
 export default function Layout({ role, children }: { role: 'student' | 'teacher'; children: ReactNode }) {
   const nav = role === 'student' ? STUDENT_NAV : TEACHER_NAV
   const loc = useLocation()
+  const { profile } = useSession()
   const focus = loc.pathname === '/study' || loc.pathname.startsWith('/play/') || /^\/train\/(wf-exam|wf|bet|clock|mix|mock|builder|sorter|drill|item|top10|review\/go|grammar\/[^/]+\/practice)/.test(loc.pathname)
 
   return (
@@ -68,6 +70,7 @@ export default function Layout({ role, children }: { role: 'student' | 'teacher'
         )}
         {children}
       </main>
+      {role === 'student' && profile && <DictCatcher sid={profile.id} />}
 
       {/* mobile tab bar */}
       {!focus && (

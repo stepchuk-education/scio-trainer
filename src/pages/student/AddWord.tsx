@@ -44,7 +44,11 @@ export default function AddWord() {
           <div className="mt-3 flex gap-3"><Link to="/study?set=mine" className="btn btn-dark">Study my words</Link></div>
         </div>
       )}
-      <p className="mt-6 text-xs"><Ua>Працює й без інтернету — синхронізується пізніше.</Ua></p>
+      <div className="mt-6 rounded-3xl border border-line p-4 text-sm">
+        <div className="font-bold">Faster: add straight from a text</div>
+        <p className="mt-1"><Ua>У будь-якому тексті, аудіо-транскрипті чи поясненні виділи слово (на Mac: подвійний клік, на iPhone: довге натискання) → з’явиться кнопка <b>+ My words</b>. Речення з тексту збережеться як приклад.</Ua></p>
+      </div>
+      <p className="mt-4 text-xs"><Ua>Працює й без інтернету — синхронізується пізніше.</Ua></p>
     </div>
   )
 }
