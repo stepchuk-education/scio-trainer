@@ -136,7 +136,6 @@ function AddModal({ sid, word, ctx, onClose }: { sid: string; word: string; ctx:
             </label>
             <div className="-mt-1 flex flex-wrap gap-2 text-xs font-bold">
               <a className="rounded-full border border-line px-3 py-1" href={`https://dictionary.cambridge.org/dictionary/english-ukrainian/${q.replace(/%20/g, '-')}`} target="_blank" rel="noreferrer">Cambridge ↗</a>
-              <a className="rounded-full border border-line px-3 py-1" href={`https://translate.google.com/?sl=en&tl=uk&op=translate&text=${encodeURIComponent(ex || en)}`} target="_blank" rel="noreferrer">Google Translate ↗</a>
             </div>
             <label className="flex flex-col gap-1"><span className="text-xs font-bold uppercase tracking-wider text-muted">Example · from the text</span>
               <textarea className="field min-h-24 text-sm" value={ex} onChange={(e) => setEx(e.target.value)} />
