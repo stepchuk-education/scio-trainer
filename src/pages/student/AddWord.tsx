@@ -4,7 +4,8 @@ import { Link } from 'react-router-dom'
 import { useSession } from '../../app/session'
 import { useCustomWords } from '../../lib/hooks'
 import { addCustomWord } from '../../lib/repo'
-import { BASE_WORDS } from '../../lib/words'
+import { BASE_WORDS, PACKS } from '../../lib/words'
+import { useAccess } from '../../lib/hooks'
 import { PageHead, Ua } from '../../ui/kit'
 
 export default function AddWord() {
@@ -16,7 +17,9 @@ export default function AddWord() {
   const [ex, setEx] = useState('')
   const [added, setAdded] = useState<string | null>(null)
 
-  const dup = en.trim() && [...BASE_WORDS.map((w) => w.en), ...custom.map((c) => c.en)].some((x) => x.toLowerCase().includes(en.trim().toLowerCase()) && en.trim().length > 2)
+  const acc = useAccess(sid, false)
+  const openWords = BASE_WORDS.filter((w) => typeof w.pack === 'number' && acc.isOpen(PACKS.find((p) => p.pack === w.pack)?.week ?? 99))
+  const dup = en.trim() && [...openWords.map((w) => w.en), ...custom.map((c) => c.en)].some((x) => x.toLowerCase().includes(en.trim().toLowerCase()) && en.trim().length > 2)
 
   return (
     <div className="mx-auto max-w-xl">

@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { addCustomWord } from '../lib/repo'
 import { useCustomWords } from '../lib/hooks'
-import { BASE_WORDS } from '../lib/words'
+import { BASE_WORDS, PACKS } from '../lib/words'
+import { useAccess } from '../lib/hooks'
 
 /* ─────────────────────────── “Add to My words” from anywhere ───────────────────────────
    Select an English word or short phrase in any text (double-click on a Mac, long-press on
@@ -93,7 +94,9 @@ function AddModal({ sid, word, ctx, onClose }: { sid: string; word: string; ctx:
   const custom = useCustomWords(sid).filter((c) => !c.deleted)
   // a single word at the start of a sentence comes capitalised: store it in lower case
   const [en, setEn] = useState(word.includes(' ') || /^[A-Z]{2,}/.test(word) ? word : word[0].toLowerCase() + word.slice(1))
-  const known = BASE_WORDS.find((w) => w.en.split('→').map((s) => s.trim().toLowerCase()).includes(en.toLowerCase()))
+  const acc = useAccess(sid, false)
+  // only packs already open: never show a translation from a future week
+  const known = BASE_WORDS.find((w) => typeof w.pack === 'number' && acc.isOpen(PACKS.find((p) => p.pack === w.pack)?.week ?? 99) && w.en.split('→').map((s) => s.trim().toLowerCase()).includes(en.toLowerCase()))
   const [ua, setUa] = useState('')
   const [ex, setEx] = useState(ctx)
   const [done, setDone] = useState(false)

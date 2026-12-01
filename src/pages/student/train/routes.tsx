@@ -141,7 +141,7 @@ export function ClockRoute() {
   const intro = useSecretIntro(['time', ...GENERAL])
   const set = useFrozen((a) => pickSet(pool(MCQ_ITEMS), a, 10))
   if (!set) return null
-  return <>{intro.node}<McqDrill items={set} title="Clock challenge · 10 in 12 minutes" context="clock" seconds={12 * 60} headerExtra={intro.button} /></>
+  return <Gate week={2}>{intro.node}<McqDrill items={set} title="Clock challenge · 10 in 12 minutes" context="clock" seconds={12 * 60} headerExtra={intro.button} /></Gate>
 }
 
 /** Daily mix: 10 tasks from the task types with the lowest accuracy (and types not tried yet). */
@@ -169,5 +169,5 @@ export function MixRoute() {
     return out
   })
   if (!set) return null
-  return <McqDrill items={set} title="Daily mix · your growth areas" context="mix" />
+  return <Gate week={2}><McqDrill items={set} title="Daily mix · your growth areas" context="mix" /></Gate>
 }
