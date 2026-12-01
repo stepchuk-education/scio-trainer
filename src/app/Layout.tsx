@@ -14,12 +14,12 @@ const STUDENT_NAV: Array<{ to: string; label: string; icon: string; short?: stri
   { to: '/guide', label: 'How it works', short: 'Guide', icon: '?', mobileOnly: true },
 ]
 const TEACHER_NAV: Array<{ to: string; label: string; icon: string; short?: string; desktopOnly?: boolean; mobileOnly?: boolean }> = [
-  { to: '/', label: 'Учні', icon: '◐' },
-  { to: '/content', label: 'Контент', icon: '✎' },
-  { to: '/train', label: 'Тренажери', icon: '◆' },
-  { to: '/words', label: 'Слова', icon: '▤' },
-  { to: '/play', label: 'Ігри', icon: '▶', desktopOnly: true },
-  { to: '/settings', label: 'Налаштування', short: 'Опції', icon: '⚙' },
+  { to: '/', label: 'Students', icon: '◐' },
+  { to: '/content', label: 'Content', icon: '✎' },
+  { to: '/train', label: 'Train', icon: '◆' },
+  { to: '/words', label: 'Words', icon: '▤' },
+  { to: '/play', label: 'Play', icon: '▶', desktopOnly: true },
+  { to: '/settings', label: 'Settings', icon: '⚙' },
 ]
 const TEACHER_PAGES = /^\/($|s\/|settings|content)/
 
@@ -37,7 +37,7 @@ export default function Layout({ role, children }: { role: 'student' | 'teacher'
       <aside className="sticky top-0 hidden h-screen w-56 shrink-0 flex-col overflow-hidden border-r border-line p-6 md:flex">
         <SidebarDoodles />
         <NavLink to="/" className="relative h-display text-3xl">SCIO<span className="text-orange">.</span></NavLink>
-        <div className="eyebrow relative mt-1">{role === 'student' ? 'by ABROAD' : 'Кабінет викладача'}</div>
+        <div className="eyebrow relative mt-1">{role === 'student' ? 'by ABROAD' : 'Teacher · ABROAD'}</div>
         <nav className="relative mt-10 flex flex-col gap-1">
           {nav.filter((n) => !n.mobileOnly).map((n) => (
             <NavLink key={n.to} to={n.to} end={n.to === '/'}
@@ -73,7 +73,7 @@ export default function Layout({ role, children }: { role: 'student' | 'teacher'
         {role === 'teacher' && !TEACHER_PAGES.test(loc.pathname) && (
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-matcha-100 px-4 py-2 text-sm font-semibold text-ink">
             <span>👁 Перегляд як учень: усе працює, але відповіді не зберігаються.</span>
-            <span className="flex gap-3"><NavLink to="/today" className="underline">Екран «Today»</NavLink><NavLink to="/" className="underline">← Кабінет</NavLink></span>
+            <span className="flex gap-3"><NavLink to="/today" className="underline">Екран «Today»</NavLink><NavLink to="/" className="underline">← Students</NavLink></span>
           </div>
         )}
         {children}

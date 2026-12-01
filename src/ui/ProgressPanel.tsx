@@ -116,7 +116,7 @@ export default function ProgressPanel({ input, teacher = false }: { input: Progr
           {plan.rows.filter((r) => r.expected > 0).map((r) => (
             <div key={r.w.n} className="rounded-2xl border border-line p-3">
               <div className="flex items-center justify-between gap-3">
-                <div className="font-bold">{L('Week', 'Тиждень')} {r.w.n} <span className="text-xs font-semibold text-muted">{fmtEn(r.w.start)}–{fmtEn(r.w.end)}</span></div>
+                <div className="font-bold">Week {r.w.n} <span className="text-xs font-semibold text-muted">{fmtEn(r.w.start)}–{fmtEn(r.w.end)}</span></div>
                 <span className="text-sm font-black tabular-nums">{r.done}/{r.target}</span>
               </div>
               <div className="relative mt-2 h-2 rounded-full bg-grey-200 dark:bg-ink-800">

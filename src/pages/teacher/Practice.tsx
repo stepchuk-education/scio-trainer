@@ -62,7 +62,7 @@ export default function Practice({ data, today }: { data: StudentData; today: st
         <span className="mr-1 text-xs font-bold uppercase tracking-wider text-muted">Період</span>
         {[null, ...weeks.map((w) => w.n)].map((n) => (
           <button key={n ?? 'all'} onClick={() => setWeek(n)} className={`rounded-full px-3.5 py-1.5 text-sm font-bold ${week === n ? 'bg-fg text-bg' : 'border border-line'}`}>
-            {n == null ? 'Усі тижні' : `Тиждень ${n}`}
+            {n == null ? 'All weeks' : `Week ${n}`}
           </button>
         ))}
         {range && <span className="text-xs font-semibold text-muted">{fmtUa(range.start)} – {fmtUa(range.end)} · {a.length} відповідей</span>}
@@ -108,7 +108,7 @@ export default function Practice({ data, today }: { data: StudentData; today: st
 
       {/* mistakes */}
       <Card>
-        <div className="h-title text-xl">Помилки й пропуски{range ? ` · тиждень ${range.n}` : ''} · {mistakes.length}</div>
+        <div className="h-title text-xl">Помилки й пропуски{range ? ` · week ${range.n}` : ''} · {mistakes.length}</div>
         <p className="text-xs text-muted">Натисніть на рядок — відкриється сама вправа: що обрала, скільки викреслила, правильна відповідь і пояснення. «Виправлено» = пізніше відповіла правильно.</p>
         {mistakes.length === 0 ? <p className="mt-3 text-sm text-muted">Порожньо.</p> : (
           <ul className="mt-3 divide-y divide-line text-sm">
@@ -143,7 +143,7 @@ export default function Practice({ data, today }: { data: StudentData; today: st
           const right = seen.filter((id) => lastAll.get(id)!.correct).length
           return (
             <Card key={g}>
-              <div className="text-xs font-bold uppercase tracking-wider text-muted">Словотвір · тиждень {WF_GROUPS[g].week}</div>
+              <div className="text-xs font-bold uppercase tracking-wider text-muted">Словотвір · week {WF_GROUPS[g].week}</div>
               <div className="h-title text-lg">{WF_GROUPS[g].ua}</div>
               <div className="mt-2 text-sm"><b>{right}</b>/{ids.length} засвоєно · {seen.length} спробувала</div>
             </Card>

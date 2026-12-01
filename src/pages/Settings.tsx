@@ -12,10 +12,11 @@ export default function Settings() {
   const settings = useSettings(profile!.id)
   const sync = useSyncState()
   const [name, setName] = useState(profile!.name)
+  const [a1, setA1] = useState(settings.attempt1)
   const [a2, setA2] = useState(settings.attempt2)
   const [theme, setT] = useState<Theme>(getTheme())
   const [msg, setMsg] = useState('')
-  useEffect(() => setA2(settings.attempt2), [settings.attempt2])
+  useEffect(() => { setA1(settings.attempt1); setA2(settings.attempt2) }, [settings.attempt1, settings.attempt2])
 
   const L = (en: string, ua: string) => (isT ? ua : en)
 
@@ -33,12 +34,15 @@ export default function Settings() {
 
         {!isT && (
           <Card className="flex flex-col gap-3">
-            <div className="text-sm font-bold">Exam dates</div>
-            <div className="flex items-center justify-between text-sm"><span>Attempt 1</span><b>30 Jan 2027</b></div>
-            <label className="flex items-center justify-between gap-3 text-sm"><span>Attempt 2 <Ua className="text-xs">· точну дату уточнимо</Ua></span>
-              <input type="date" className="field !w-auto" value={a2} min="2027-01-31" onChange={(e) => setA2(e.target.value)} />
+            <div className="text-sm font-bold">Exam dates <Ua className="text-xs font-semibold">· якщо дату перенесли — зміни тут, відлік днів оновиться</Ua></div>
+            <label className="flex items-center justify-between gap-3 text-sm"><span>Attempt 1</span>
+              <input type="date" className="field !w-auto" value={a1} onChange={(e) => setA1(e.target.value)} />
             </label>
-            {a2 !== settings.attempt2 && <button className="btn btn-primary self-end" onClick={() => void saveSettings({ ...settings, attempt2: a2 })}>Save date</button>}
+            <label className="flex items-center justify-between gap-3 text-sm"><span>Attempt 2</span>
+              <input type="date" className="field !w-auto" value={a2} min={a1} onChange={(e) => setA2(e.target.value)} />
+            </label>
+            {a2 <= a1 && <p className="text-xs font-bold text-orange-700 dark:text-[#ff7a4a]">Attempt 2 must be after attempt 1.</p>}
+            {(a1 !== settings.attempt1 || a2 !== settings.attempt2) && <button className="btn btn-primary self-end" disabled={!a1 || !a2 || a2 <= a1} onClick={() => void saveSettings({ ...settings, attempt1: a1, attempt2: a2 })}>Save dates</button>}
           </Card>
         )}
 

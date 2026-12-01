@@ -31,7 +31,7 @@ export default function StudentDetail() {
   return (
     <div>
       <div className="mb-2 flex items-center justify-between">
-        <BackLink fallback="/" label="Назад" />
+        <BackLink fallback="/" />
         <button className="btn btn-ghost !min-h-9 text-sm" onClick={() => void reload()} disabled={loading}>{loading ? 'Оновлюю…' : '↻ Оновити'}</button>
       </div>
       <Header data={data} today={today} />
@@ -60,7 +60,7 @@ function Header({ data, today }: { data: StudentData; today: string }) {
   return (
     <section className="mb-6 grid gap-4 md:grid-cols-[1fr_auto] md:items-end">
       <div>
-        <div className="eyebrow mb-2">{week ? weekTitle(week, 'ua') : 'Програма'} · {fmtUa(today)}</div>
+        <div className="eyebrow mb-2">{week ? weekTitle(week, 'en') : 'Program'} · {fmtUa(today)}</div>
         <h1 className="h-display text-4xl md:text-6xl">{data.name || 'Учень'}<span className="text-orange">.</span></h1>
         <p className="mt-2 text-sm text-muted">{last ? `Остання активність: ${new Date(last).toLocaleString('uk-UA', { dateStyle: 'medium', timeStyle: 'short' })}` : 'Ще не займалася'}</p>
       </div>
@@ -197,15 +197,16 @@ function StatusPill({ p }: { p?: WordProgress }) {
 
 function ProgramTab({ data, sid, today, onSaved }: { data: StudentData; sid: string; today: string; onSaved: () => void }) {
   const weeks = getWeeks(data.settings.attempt2)
+  const [a1, setA1] = useState(data.settings.attempt1)
   const [a2, setA2] = useState(data.settings.attempt2)
   return (
     <div className="flex flex-col gap-4">
       <Card className="flex flex-wrap items-center justify-between gap-3">
-        <div className="text-sm"><b>Спроба 1:</b> {fmtUa(data.settings.attempt1)} · <b>Спроба 2:</b></div>
-        <div className="flex items-center gap-2">
-          <input type="date" className="field !w-auto" value={a2} min="2027-01-31" onChange={(e) => setA2(e.target.value)} />
-          <button className="btn btn-dark" disabled={a2 === data.settings.attempt2} onClick={async () => { await saveSettingsAsTeacher({ ...data.settings, attempt2: a2 }); onSaved() }}>Зберегти</button>
+        <div className="flex flex-wrap items-center gap-3 text-sm">
+          <label className="flex items-center gap-2"><b>Attempt 1</b><input type="date" className="field !w-auto" value={a1} onChange={(e) => setA1(e.target.value)} /></label>
+          <label className="flex items-center gap-2"><b>Attempt 2</b><input type="date" className="field !w-auto" value={a2} min={a1} onChange={(e) => setA2(e.target.value)} /></label>
         </div>
+        <button className="btn btn-dark" disabled={(a1 === data.settings.attempt1 && a2 === data.settings.attempt2) || a2 <= a1} onClick={async () => { await saveSettingsAsTeacher({ ...data.settings, attempt1: a1, attempt2: a2 }); onSaved() }}>Зберегти дати</button>
       </Card>
       {weeks.map((w) => <WeekRow key={w.n} w={w} sid={sid} today={today} status={data.weeks.find((x) => x.week_n === w.n)} data={data} onSaved={onSaved} />)}
       <p className="text-xs text-muted">Майбутні тижні відкриваються учню автоматично в день початку. «Відкрити учню раніше» — відкриває весь матеріал тижня (слова, словотвір, граматику, завдання) вже зараз. Ви самі бачите все завжди — через меню «Тренажери».</p>
@@ -234,7 +235,7 @@ function WeekRow({ w, sid, today, status, data, onSaved }: { w: ReturnType<typeo
     <Card tone={isNow ? 'orange' : status?.done ? 'matcha' : 'card'} className="grid gap-4 md:grid-cols-[1fr_1fr]">
       <div>
         <div className="flex flex-wrap items-center gap-2">
-          <span className="h-title text-xl">{weekTitle(w, 'ua')}</span>
+          <span className="h-title text-xl">{weekTitle(w, 'en')}</span>
           <span className="text-sm font-semibold opacity-75">{fmtUa(w.start)} – {fmtUa(w.end)}</span>
           {isNow && <Pill>зараз</Pill>}
           {status?.done && <Pill>пройдено ✓</Pill>}
@@ -356,7 +357,7 @@ function TheoryCard({ data, today }: { data: StudentData; today: string }) {
       {all && (
         <div className="overflow-x-auto">
           <table className="w-full min-w-[34rem] text-sm">
-            <thead><tr className="text-left text-xs uppercase tracking-wider text-muted"><th className="py-2">Тиждень</th><th>Тема</th><th>Відмітка</th><th>Переглядів</th><th>Останній раз</th></tr></thead>
+            <thead><tr className="text-left text-xs uppercase tracking-wider text-muted"><th className="py-2">Week</th><th>Тема</th><th>Відмітка</th><th>Переглядів</th><th>Останній раз</th></tr></thead>
             <tbody className="divide-y divide-line">
               {theoryTopics().map((t) => {
                 const m = marks.get(t.id)

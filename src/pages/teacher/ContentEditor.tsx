@@ -43,7 +43,7 @@ export default function ContentEditor() {
 
       <div className="mb-4 flex flex-wrap gap-2 text-sm">
         {counts.map(([w, n]) => (
-          <button key={w} onClick={() => setWeek(week === String(w) ? 'all' : String(w))} className={`rounded-full px-3 py-1.5 font-bold ${week === String(w) ? 'bg-fg text-bg' : 'border border-line'}`}>Тиждень {w} · {n}</button>
+          <button key={w} onClick={() => setWeek(week === String(w) ? 'all' : String(w))} className={`rounded-full px-3 py-1.5 font-bold ${week === String(w) ? 'bg-fg text-bg' : 'border border-line'}`}>Week {w} · {n}</button>
         ))}
       </div>
       <div className="mb-6 grid gap-2 md:grid-cols-[1fr_1fr_auto]">
@@ -122,7 +122,7 @@ function EditModal({ row, onClose }: { row: Row; onClose: () => void }) {
   return (
     <Modal title={`${sectionLabel(sectionOf(row))} · ${row.item.id}`} onClose={onClose}>
       <div className="flex flex-col gap-3">
-        <L label="Тиждень (коли відкривається учню)">
+        <L label="Week (коли відкривається учню)">
           <input className="field !w-28" type="number" min={1} max={11} value={Number(d.week)} onChange={(e) => set('week', Number(e.target.value))} />
         </L>
         {row.kind === 'wf' ? <WfFields d={d} set={set} /> : <McqFields d={d} set={set} />}
