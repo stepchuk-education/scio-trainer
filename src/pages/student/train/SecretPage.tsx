@@ -1,4 +1,5 @@
 import { Link, useParams } from 'react-router-dom'
+import { BackLink } from '../../../ui/Back'
 import { secretById } from '../../../content/secrets'
 import { secretWeek } from '../../../lib/theory'
 import { typeById } from '../../../lib/taskTypes'
@@ -12,7 +13,7 @@ export default function SecretPage() {
   return (
     <Gate week={secretWeek(s)}>
       <div className="mx-auto max-w-2xl">
-        <Link to="/train/c/theory" className="text-sm font-bold underline">← Theory & secrets</Link>
+        <BackLink fallback="/train/c/theory" />
         <div className="eyebrow mt-6">💡 Secret · {s.exam === 'all' ? 'both tests' : s.exam === 'gap' ? 'GAP' : 'English'}</div>
         <h1 className="h-display mt-2 text-4xl md:text-6xl">{s.title}<span className="text-orange">.</span></h1>
         <p className="mt-2 text-lg font-semibold text-muted" lang="uk">{s.ua}</p>

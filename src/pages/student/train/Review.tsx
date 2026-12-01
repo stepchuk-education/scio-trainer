@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { BackLink } from '../../../ui/Back'
 import { useSession } from '../../../app/session'
 import { useAttempts } from '../../../lib/hooks'
 import { WF_ITEMS } from '../../../content/wordFormation'
@@ -13,7 +14,7 @@ export default function Review() {
   const mcq = growthPoints(MCQ_ITEMS, attempts)
   return (
     <div className="mx-auto max-w-3xl">
-      <Link to="/train" className="text-sm font-bold underline">← Train</Link>
+      <BackLink fallback="/train" />
       <PageHead eyebrow="Spaced review" title={<>Growth points<span className="text-orange">.</span></>} ua="Тут збираються завдання, де була помилка або пропуск. Правильна відповідь прибирає завдання зі списку." />
       {wf.length + mcq.length === 0 ? <Empty>No growth points right now. Nice.</Empty> : (
         <div className="grid gap-4 md:grid-cols-2">

@@ -1,4 +1,5 @@
 import { Link, useParams } from 'react-router-dom'
+import { BackLink } from '../../../ui/Back'
 import { useSession } from '../../../app/session'
 import { useAccess, useAttempts, useSettings, useTheoryMarks, useToday } from '../../../lib/hooks'
 import { theoryTopics, secretsTotal, STATUS_UI } from '../../../lib/theory'
@@ -299,7 +300,7 @@ function TheoryCategory() {
   const meta = CATS.find((c) => c.id === 'theory')!
   return (
     <div>
-      <Link to="/train" className="text-sm font-bold underline">← Train</Link>
+      <BackLink fallback="/train" />
       <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
         <PageHead title={<>{meta.title}<span className="text-orange">.</span></>} ua={meta.ua} />
         <div className="mb-8"><CourseCounter /></div>
@@ -325,7 +326,7 @@ export function TrainCategory() {
   const list = [...units[cat]].sort((a, b) => Number(!acc.isOpen(a.week)) - Number(!acc.isOpen(b.week)) || a.week - b.week)
   return (
     <div>
-      <Link to="/train" className="text-sm font-bold underline">← Train</Link>
+      <BackLink fallback="/train" />
       <PageHead title={<>{meta.title}<span className="text-orange">.</span></>} ua={meta.ua} />
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
         {list.map((u) => <UnitCard key={u.key} u={u} isNow={u.week === wnow} />)}

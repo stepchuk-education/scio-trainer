@@ -1,4 +1,5 @@
 import { Link, useParams } from 'react-router-dom'
+import { BackLink } from '../../../ui/Back'
 import { theoryOf, SIGNALS, POS_UI, type Pos } from '../../../content/wfTheory'
 import { WF_GROUPS, type WfGroup } from '../../../content/wordFormation'
 import { Explain, InlineDiff } from '../../../ui/Explain'
@@ -17,7 +18,7 @@ export default function WfTheory() {
   return (
     <Gate week={meta.week}>
       <div className="mx-auto max-w-4xl">
-        <Link to="/train/c/wf" className="text-sm font-bold underline">← Word formation</Link>
+        <BackLink fallback="/train/c/wf" />
         <div className="eyebrow mt-6">Theory · week {meta.week}</div>
         <h1 className="h-display mt-2 text-5xl md:text-6xl">{t.title}<span className="text-orange">.</span></h1>
 

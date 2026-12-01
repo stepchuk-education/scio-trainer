@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useBack } from '../../../ui/Back'
 import { Link, useNavigate } from 'react-router-dom'
 import { useSession } from '../../../app/session'
 import { saveAttempt } from '../../../lib/repo'
@@ -30,6 +31,7 @@ export default function McqDrill({ items, title, context, strategy = true, backT
   const { profile } = useSession()
   const sid = profile!.id
   const nav = useNavigate()
+  const back = useBack(backTo)
   const [i, setI] = useState(0)
   const [choice, setChoice] = useState<number | null>(null)
   const [crossed, setCrossed] = useState<Set<number>>(new Set())
@@ -98,7 +100,7 @@ export default function McqDrill({ items, title, context, strategy = true, backT
       }
       if (e.key === 'Enter') { e.preventDefault(); if (checked) next(); else void check() }
       if (e.key.toLowerCase() === 's' && !checked && e.key !== 'S') void check(true)
-      if (e.key === 'Escape') nav(backTo)
+      if (e.key === 'Escape') back()
     }
     window.addEventListener('keydown', h)
     return () => window.removeEventListener('keydown', h)
@@ -114,7 +116,7 @@ export default function McqDrill({ items, title, context, strategy = true, backT
   return (
     <div className="mx-auto flex min-h-[calc(100dvh-3rem)] max-w-5xl flex-col">
       <div className="flex items-center gap-3">
-        <button onClick={() => nav(backTo)} className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-line text-lg" aria-label="Close">✕</button>
+        <button onClick={() => back()} className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-line text-lg" aria-label="Close">✕</button>
         <div className="min-w-0 flex-1">
           <div className="truncate text-sm font-bold">{title}</div>
           <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-grey-200 dark:bg-ink-800"><div className="h-full bg-orange transition-all" style={{ width: `${(i / items.length) * 100}%` }} /></div>

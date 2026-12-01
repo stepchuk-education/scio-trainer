@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { BackLink } from '../../ui/Back'
 import { Link, useParams } from 'react-router-dom'
 import { useToday } from '../../lib/hooks'
 import { addDays, fmtUa, daysBetween } from '../../lib/dates'
@@ -30,7 +31,7 @@ export default function StudentDetail() {
   return (
     <div>
       <div className="mb-2 flex items-center justify-between">
-        <Link to="/" className="text-sm font-bold underline">← Учні</Link>
+        <BackLink fallback="/" label="Назад" />
         <button className="btn btn-ghost !min-h-9 text-sm" onClick={() => void reload()} disabled={loading}>{loading ? 'Оновлюю…' : '↻ Оновити'}</button>
       </div>
       <Header data={data} today={today} />

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { BackLink } from '../../../ui/Back'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useSession } from '../../../app/session'
 import { useAttempts, useSettings } from '../../../lib/hooks'
@@ -83,7 +84,7 @@ function Intro({ exam, ready, fresh, onStart }: { exam: Exam; ready: boolean; fr
   const rules = settings.rules.filter((r) => r.trim())
   return (
     <div className="mx-auto max-w-2xl py-4">
-      <Link to="/train" className="text-sm font-bold underline">← Train</Link>
+      <BackLink fallback="/train" />
       <div className="eyebrow mt-6">Mock test · as in the real exam</div>
       <h1 className="h-display mt-2 text-5xl md:text-6xl">{EXAM_META[exam].en} mock<span className="text-orange">.</span></h1>
       {exam === 'gap' && (

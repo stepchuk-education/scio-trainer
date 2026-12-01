@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useBack } from '../../../ui/Back'
 import { Link, useNavigate } from 'react-router-dom'
 import { useSession } from '../../../app/session'
 import { saveAttempt } from '../../../lib/repo'
@@ -20,6 +21,7 @@ export default function WfTrainer({ items, title, backTo = '/train', context = '
   const { profile } = useSession()
   const sid = profile!.id
   const nav = useNavigate()
+  const back = useBack(backTo)
   const [i, setI] = useState(0)
   const [val, setVal] = useState('')
   const [state, setState] = useState<'ask' | 'ok' | 'no'>('ask')
@@ -85,7 +87,7 @@ export default function WfTrainer({ items, title, backTo = '/train', context = '
   return (
     <div className="mx-auto flex min-h-[calc(100dvh-3rem)] max-w-2xl flex-col">
       <div className="flex items-center gap-3">
-        <button onClick={() => nav(backTo)} className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-line text-lg" aria-label="Close">✕</button>
+        <button onClick={() => back()} className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-line text-lg" aria-label="Close">✕</button>
         <div className="min-w-0 flex-1">
           <div className="truncate text-sm font-bold">{title}</div>
           <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-grey-200 dark:bg-ink-800"><div className="h-full bg-orange transition-all" style={{ width: `${(i / items.length) * 100}%` }} /></div>

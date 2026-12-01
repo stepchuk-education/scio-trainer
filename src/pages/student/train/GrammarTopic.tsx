@@ -1,4 +1,5 @@
 import { Link, useParams } from 'react-router-dom'
+import { BackLink } from '../../../ui/Back'
 import { grammarById } from '../../../content/grammar'
 import { Card, PageHead } from '../../../ui/kit'
 import { Gate } from '../../../ui/Gate'
@@ -11,7 +12,7 @@ export default function GrammarTopic() {
   return (
     <Gate week={topic.week}>
     <div className="mx-auto max-w-3xl">
-      <Link to="/train/c/grammar" className="text-sm font-bold underline">← Grammar</Link>
+      <BackLink fallback="/train/c/grammar" />
       <PageHead eyebrow={`Grammar · week ${topic.week}`} title={<>{topic.title}<span className="text-orange">.</span></>} ua={topic.ua} />
       <div className="flex flex-col gap-3">
         {topic.rule.map((r) => (
