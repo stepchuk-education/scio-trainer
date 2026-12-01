@@ -141,14 +141,14 @@ export default function Train() {
         </Section>
       ))}
 
-      <Section title="Official Scio tests" ua="Повні тести з відкритого архіву Scio — для ознайомлення (PDF, без аудіо)">
-        {OFFICIAL_TESTS.map((t) => {
+      <Section title="Official Scio tests" ua="Справжні тести з відкритого архіву Scio (PDF). Результат вносимо разом з Анастасією.">
+        {[...OFFICIAL_TESTS].sort((a, b) => a.week - b.week).map((t) => {
           const open = acc.isOpen(Math.min(t.week, 9))
           return (
             <Card key={t.id} className={`flex flex-col gap-3 ${open ? '' : 'opacity-60'}`}>
               <div className="flex items-start justify-between gap-2"><div className="text-xs font-bold uppercase tracking-wider text-muted">{t.note}</div>{!open && <OpensPill week={Math.min(t.week, 9)} />}</div>
               <div className="h-title text-xl">{t.title}</div>
-              <div className="text-xs text-muted" lang="uk">60 хв · 60 завдань. Аудіо в архіві немає — частину Listening тренуй у застосунку. Результат внеси разом з Анастасією.</div>
+              <div className="text-xs text-muted" lang="uk">{t.info ?? '60 хв · 60 завдань. Аудіо в архіві немає — частину Listening тренуй у застосунку.'}</div>
               {open && <a href={t.url} target="_blank" rel="noreferrer" className="btn btn-ghost self-start">Open PDF ↗</a>}
             </Card>
           )

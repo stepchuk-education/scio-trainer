@@ -45,7 +45,8 @@ function seeded(id: string) {
   return () => { h ^= h << 13; h ^= h >>> 17; h ^= h << 5; return ((h >>> 0) % 10000) / 10000 }
 }
 export function shuffleOptions(item: McqItem): McqItem {
-  if (FIXED_ORDER.has(item.type)) return item
+  // fixed-order types, and “Which two … I–IV” combinations (kept in natural order as in the test)
+  if (FIXED_ORDER.has(item.type) || item.stem.startsWith('Which two')) return item
   const rnd = seeded(item.id)
   const order = [0, 1, 2, 3]
   for (let i = 3; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [order[i], order[j]] = [order[j], order[i]] }
