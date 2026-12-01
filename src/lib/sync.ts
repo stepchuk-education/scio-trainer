@@ -70,7 +70,30 @@ async function push() {
   }
 }
 
+/** Wipe this student's data on this device (after the teacher reset it, or in local mode). */
+export async function wipeLocal(sid: string) {
+  await db.transaction('rw', [...TABLES.map((t) => db.table(t)), db.outbox, db.meta], async () => {
+    for (const t of TABLES) await db.table(t).where('student_id').equals(sid).delete()
+    await db.outbox.clear()
+    const keys = (await db.meta.toArray()).map((m) => m.key).filter((k) => k.startsWith(`pulled:${sid}:`))
+    await db.meta.bulkDelete(keys)
+  })
+  try { for (const k of Object.keys(localStorage)) if (k.startsWith(`scio.mock.${sid}.`)) localStorage.removeItem(k) } catch { /* ignore */ }
+}
+
+/** If the teacher reset the results on the server, clear this device too (once per reset). */
+async function checkReset(sid: string) {
+  const { data, error } = await supabase!.from('profiles').select('reset_at').eq('id', sid).maybeSingle()
+  if (error || !data?.reset_at) return // column not added yet (SQL 004) or never reset
+  const key = `reset:${sid}`
+  const seen = (await db.meta.get(key))?.value as string | undefined
+  if (seen && Date.parse(seen) >= Date.parse(data.reset_at)) return
+  await wipeLocal(sid)
+  await db.meta.put({ key, value: data.reset_at })
+}
+
 async function pull(sid: string) {
+  await checkReset(sid)
   for (const table of TABLES) {
     if (missing.has(table)) continue
     const metaKey = `pulled:${sid}:${table}`

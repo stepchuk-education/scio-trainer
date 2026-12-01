@@ -1,5 +1,5 @@
 import { db, uid, nowTs, type SyncTable } from './db'
-import { write } from './sync'
+import { write, wipeLocal } from './sync'
 import { supabase } from './supabase'
 import { apply, blank } from './srs'
 import { isoDay } from './dates'
@@ -98,4 +98,23 @@ export async function markTheory(sid: string, topic: string, status: TheoryStatu
     const ts = nowTs()
     await write('theory_marks', { ...m, status, first_seen: m.first_seen ?? ts, last_seen: ts, views: Math.max(1, m.views), updated_at: ts })
   })
+}
+
+/* ---------- teacher: reset results / remove a student ---------- */
+export async function resetStudentAsTeacher(sid: string) {
+  if (supabase) {
+    const { error } = await supabase.rpc('reset_student', { sid })
+    if (error) throw new Error(error.code === 'PGRST202' ? 'Спершу запустіть у Supabase SQL з файлу supabase/migrations/004_reset.sql' : error.message)
+    return
+  }
+  await wipeLocal(sid)
+}
+
+export async function removeStudentAsTeacher(sid: string) {
+  if (supabase) {
+    const { error } = await supabase.rpc('remove_student', { sid })
+    if (error) throw new Error(error.code === 'PGRST202' ? 'Спершу запустіть у Supabase SQL з файлу supabase/migrations/004_reset.sql' : error.message)
+    return
+  }
+  await wipeLocal(sid)
 }

@@ -1,12 +1,12 @@
 import { useMemo, useState } from 'react'
 import { BackLink } from '../../ui/Back'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useToday } from '../../lib/hooks'
 import { addDays, fmtUa, daysBetween } from '../../lib/dates'
 import { currentWeek, getWeeks, nextExam, weekTitle } from '../../lib/program'
 import { allWords, PACKS } from '../../lib/words'
 import { wordStats, paceInfo, streakOf, newWordsOn } from '../../lib/stats'
-import { saveSettingsAsTeacher, saveWeekStatus } from '../../lib/repo'
+import { saveSettingsAsTeacher, saveWeekStatus, resetStudentAsTeacher, removeStudentAsTeacher } from '../../lib/repo'
 import { openWeeks, isWeekOpen } from '../../lib/access'
 import ProgressPanel from '../../ui/ProgressPanel'
 import { theorySummary, theoryTopics, STATUS_UI, type TheoryTopic } from '../../lib/theory'
@@ -43,7 +43,7 @@ export default function StudentDetail() {
       {tab === 'Огляд' && <Overview data={data} today={today} />}
       {tab === 'Вправи' && <Practice data={data} today={today} />}
       {tab === 'Слова' && <WordsTab data={data} today={today} />}
-      {tab === 'Програма' && <ProgramTab data={data} sid={id} today={today} onSaved={reload} />}
+      {tab === 'Програма' && <><ProgramTab data={data} sid={id} today={today} onSaved={reload} /><ManageStudent sid={id} name={data.name} onReset={reload} /></>}
       {tab === 'Результати' && <Results data={data} sid={id} onSaved={reload} />}
     </div>
   )
@@ -421,6 +421,91 @@ function KnownWords({ data, words }: { data: StudentData; words: ReturnType<type
               ))}
             </tbody>
           </table>
+        </div>
+      )}
+    </Card>
+  )
+}
+
+/* ───────── Reset results / remove the student — always asked twice ───────── */
+
+type Danger = 'reset' | 'remove'
+const DANGER: Record<Danger, { title: string; what: string[]; button: string }> = {
+  reset: {
+    title: 'Обнулити результати',
+    what: ['Видаляться: прогрес слів і карток, усі відповіді у вправах, ігри, власні слова учня, результати тестів, статуси тижнів, відмітки в теорії.',
+      'Лишаться: акаунт учня, його ім’я, дати іспитів. Учень почне з нуля, ніби вперше.',
+      'Повернути видалене не можна.'],
+    button: 'Обнулити назавжди',
+  },
+  remove: {
+    title: 'Видалити учня',
+    what: ['Усі результати учня видаляться (як при обнуленні), і учень зникне з вашого списку.',
+      'Акаунт учня (email і пароль) лишиться: пізніше його можна знову додати через «Додати учня» — він почне з нуля.',
+      'Повернути видалене не можна.'],
+    button: 'Видалити назавжди',
+  },
+}
+
+function ManageStudent({ sid, name, onReset }: { sid: string; name: string; onReset: () => void }) {
+  const [danger, setDanger] = useState<Danger | null>(null)
+  const [step, setStep] = useState<1 | 2>(1)
+  const [typed, setTyped] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState('')
+  const [done, setDone] = useState('')
+  const nav = useNavigate()
+  const who = name || 'учень'
+  const close = () => { setDanger(null); setStep(1); setTyped(''); setErr('') }
+  const run = async () => {
+    if (!danger) return
+    setBusy(true); setErr('')
+    try {
+      if (danger === 'reset') { await resetStudentAsTeacher(sid); close(); setDone('Результати обнулено.'); onReset() }
+      else { await removeStudentAsTeacher(sid); close(); nav('/') }
+    } catch (e) { setErr((e as Error).message) } finally { setBusy(false) }
+  }
+  const d = danger ? DANGER[danger] : null
+  const nameOk = typed.trim().toLowerCase() === who.trim().toLowerCase()
+  return (
+    <Card tone="line" className="mt-6">
+      <div className="h-title text-lg">Керування учнем</div>
+      <p className="text-xs text-muted">Обидві дії незворотні, тому застосунок перепитає двічі.</p>
+      {done && <p className="mt-2 text-sm font-bold">✓ {done}</p>}
+      <div className="mt-3 flex flex-wrap gap-2">
+        <button className="btn btn-ghost !min-h-10 text-sm" onClick={() => { setDone(''); setDanger('reset') }}>Обнулити результати</button>
+        <button className="btn !min-h-10 border-2 border-orange-700 text-sm text-orange-700 dark:border-[#ff7a4a] dark:text-[#ff7a4a]" onClick={() => { setDone(''); setDanger('remove') }}>Видалити учня</button>
+      </div>
+
+      {d && (
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-ink/40 p-3 backdrop-blur-md md:items-center" onClick={close}>
+          <div className="pop w-full max-w-md overflow-hidden rounded-3xl bg-bg shadow-2xl" onClick={(e) => e.stopPropagation()} role="dialog">
+            <div className="flex items-center justify-between gap-3 bg-orange-700 px-5 py-3 text-white">
+              <div><div className="text-[11px] font-bold uppercase tracking-wider opacity-80">Крок {step} з 2</div><div className="h-title text-xl">{d.title}: {who}</div></div>
+              <button onClick={close} aria-label="Закрити" className="grid h-9 w-9 place-items-center rounded-full bg-black/15 text-lg">✕</button>
+            </div>
+            <div className="flex flex-col gap-3 px-5 py-5 text-sm">
+              {step === 1 ? (
+                <>
+                  <ul className="flex flex-col gap-2">{d.what.map((t) => <li key={t} className="font-semibold">• {t}</li>)}</ul>
+                  <div className="mt-2 flex justify-end gap-2">
+                    <button className="btn btn-ghost" onClick={close}>Скасувати</button>
+                    <button className="btn btn-dark" onClick={() => setStep(2)}>Так, продовжити</button>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <p className="font-semibold">Щоб підтвердити, впишіть ім’я учня: <b>{who}</b></p>
+                  <input className="field" value={typed} onChange={(e) => setTyped(e.target.value)} autoFocus placeholder={who} />
+                  {err && <p className="text-xs font-bold text-orange-700 dark:text-[#ff7a4a]">{err}</p>}
+                  <div className="mt-2 flex justify-end gap-2">
+                    <button className="btn btn-ghost" onClick={close}>Скасувати</button>
+                    <button className="btn bg-orange-700 text-white disabled:opacity-40" disabled={!nameOk || busy} onClick={() => void run()}>{busy ? '…' : d.button}</button>
+                  </div>
+                </>
+              )}
+            </div>
+          </div>
         </div>
       )}
     </Card>
