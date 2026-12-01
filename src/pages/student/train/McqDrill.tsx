@@ -18,8 +18,12 @@ const LETTERS2 = ['E', 'F', 'G', 'H'] as const
  * - +1 / −⅓ / 0 scoring in the summary
  * - passage beside the question on wide screens
  */
-export default function McqDrill({ items, title, context, strategy = true, backTo = '/train' }: {
+export default function McqDrill({ items, title, context, strategy = true, backTo = '/train', liveScore = false, seconds }: {
   items: McqItem[]; title: string; context: AttemptContext; strategy?: boolean; backTo?: string
+  /** Bet or pass: show the running Scio score */
+  liveScore?: boolean
+  /** Clock challenge: total time limit */
+  seconds?: number
 }) {
   const { profile } = useSession()
   const sid = profile!.id
@@ -33,7 +37,15 @@ export default function McqDrill({ items, title, context, strategy = true, backT
   const [results, setResults] = useState<Result[]>([])
   const t0 = useRef(Date.now())
   const item = items[i]
-  const done = i >= items.length
+  const [left, setLeft] = useState(seconds ?? 0)
+  const timeUp = !!seconds && left <= 0
+  const done = i >= items.length || timeUp
+  useEffect(() => {
+    if (!seconds || done) return
+    const tm = setTimeout(() => setLeft((l) => l - 1), 1000)
+    return () => clearTimeout(tm)
+  }, [seconds, left, done])
+  const running = results.reduce((a, r) => a + (r.correct ? 1 : r.choice == null ? 0 : -1 / 3), 0)
 
   const reset = () => { setChoice(null); setCrossed(new Set()); setChoice2(null); setCrossed2(new Set()); setChecked(false); t0.current = Date.now() }
 
@@ -88,7 +100,7 @@ export default function McqDrill({ items, title, context, strategy = true, backT
   }, [done, checked, crossed, crossed2, toggleCross, check, next, nav, backTo, item])
 
   if (!items.length) return <EmptyDrill title={title} backTo={backTo} />
-  if (done) return <Summary results={results} title={title} strategy={strategy} backTo={backTo} />
+  if (done) return <Summary results={results} title={title} strategy={strategy} backTo={backTo} timeUp={timeUp ? items.length - results.length : 0} />
 
   const passage = item.passage
   const isOddPart = !!passage?.parts
@@ -102,7 +114,11 @@ export default function McqDrill({ items, title, context, strategy = true, backT
           <div className="truncate text-sm font-bold">{title}</div>
           <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-grey-200 dark:bg-ink-800"><div className="h-full bg-orange transition-all" style={{ width: `${(i / items.length) * 100}%` }} /></div>
         </div>
-        <span className="text-sm font-bold tabular-nums">{i + 1}/{items.length}</span>
+        <span className="text-sm font-bold tabular-nums">
+          {seconds ? <span className={left <= 60 ? 'text-orange-700' : ''}>{Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')} · </span> : null}
+          {liveScore ? <span className="mr-1 rounded-full bg-fg px-2 py-0.5 text-bg">{running >= 0 ? '+' : ''}{round2(running)}</span> : null}
+          {i + 1}/{items.length}
+        </span>
       </div>
 
       <div className={`mt-6 grid flex-1 gap-6 ${passage || item.audio || item.chart ? 'md:grid-cols-2' : ''}`}>
@@ -219,7 +235,7 @@ function renderLine(line: string) {
   ))
 }
 
-function renderStem(stem: string) {
+export function renderStem(stem: string) {
   const lines = stem.split('\n')
   if (lines.length === 1) return <p>{renderLine(stem)}</p>
   return <div className="flex flex-col gap-1.5">{lines.map((l, k) => <p key={k} className={k ? 'rounded-xl border border-line bg-card px-3 py-2 text-base' : ''}>{renderLine(l)}</p>)}</div>
@@ -231,7 +247,7 @@ function PairHint({ a, b }: { a: number; b: number }) {
 }
 
 /** Text with numbered gaps “(3) ___”: current gap highlighted, solved gaps filled in. */
-function PassageText({ text, current, filled }: { text: string; current?: number; filled: Record<number, { word: string; ok: boolean }> }) {
+export function PassageText({ text, current, filled }: { text: string; current?: number; filled: Record<number, { word: string; ok: boolean }> }) {
   const ref = useRef<HTMLSpanElement>(null)
   useEffect(() => { ref.current?.scrollIntoView({ block: 'center', behavior: 'smooth' }) }, [current])
   return (
@@ -269,7 +285,7 @@ function StrategyFeedback({ r }: { r: Result }) {
   return <p className="text-sm" lang="uk">Викреслено {r.eliminated} → правильний вибір за стратегією{r.correct ? '' : ', навіть якщо цього разу не пощастило'}.</p>
 }
 
-function Summary({ results, title, strategy, backTo }: { results: Result[]; title: string; strategy: boolean; backTo: string }) {
+function Summary({ results, title, strategy, backTo, timeUp = 0 }: { results: Result[]; title: string; strategy: boolean; backTo: string; timeUp?: number }) {
   const c = results.filter((r) => r.correct).length
   const s = results.filter((r) => r.choice == null).length
   const w = results.length - c - s
@@ -280,6 +296,7 @@ function Summary({ results, title, strategy, backTo }: { results: Result[]; titl
   return (
     <div className="pop mx-auto max-w-2xl py-6">
       <div className="eyebrow">{title}</div>
+      {timeUp > 0 && <p className="mt-2 font-semibold">Time’s up — {timeUp} question{timeUp > 1 ? 's' : ''} left unanswered. <Ua>Правило 90 секунд: застрягла — позначила й далі.</Ua></p>}
       <div className="mt-3 flex items-end gap-4">
         <div className="h-display text-8xl tabular-nums">{round2(score)}</div>
         <div className="pb-3 font-bold">points<br /><span className="text-sm text-muted">of {results.length} · Scio scoring</span></div>
@@ -290,8 +307,13 @@ function Summary({ results, title, strategy, backTo }: { results: Result[]; titl
         <div className="rounded-3xl border border-line p-4"><div className="h-display text-4xl">{s}</div><div className="text-xs font-bold uppercase">skipped</div></div>
       </div>
       {perfect && <div className="mt-4 rounded-3xl bg-matcha p-4 text-lg font-bold text-ink">{c}/{c} — clean sweep ✓</div>}
+      {strategy && results.length > 0 && (
+        <p className="mt-4 text-sm" lang="uk">
+          Якби ти відповідала на все навмання — в середньому <b>0</b>. Якби пропускала все — <b>0</b>. Твій результат: <b>{round2(score)}</b>.
+        </p>
+      )}
       {strategy && (
-        <p className="mt-4 text-sm font-semibold">
+        <p className="mt-2 text-sm font-semibold">
           {blind === 0 ? <>No blind guesses — exactly the rule ✓</> : <>Blind guesses: {blind}. <Ua>На тесті це в середньому 0 балів, але з ризиком.</Ua></>}
         </p>
       )}

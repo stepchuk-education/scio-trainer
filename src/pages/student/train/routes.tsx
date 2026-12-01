@@ -104,3 +104,54 @@ export function WfExamRoute() {
   if (!set) return null
   return <Gate week={8}><WfTrainer items={set} title="53–60 · 8 gaps in 5 minutes" seconds={300} /></Gate>
 }
+
+/** Strategy-type items open for the student (no grammar), optionally without long sets / audio. */
+function useStrategyPool(singlesOnly: boolean) {
+  const { profile } = useSession()
+  const acc = useAccess(profile!.id, profile!.role === 'teacher')
+  return (all: typeof MCQ_ITEMS) => all.filter((i) => i.type !== 'grammar' && acc.isOpen(i.week) && (!singlesOnly || (!i.set && !i.audio)))
+}
+
+/** Bet or pass: 10 tasks, the Scio score is shown live. */
+export function BetRoute() {
+  const pool = useStrategyPool(true)
+  const set = useFrozen((a) => pickSet(pool(MCQ_ITEMS), a, 10))
+  if (!set) return null
+  return <McqDrill items={set} title="Bet or pass" context="drill" liveScore />
+}
+
+/** Clock challenge: 10 tasks in 12 minutes. */
+export function ClockRoute() {
+  const pool = useStrategyPool(true)
+  const set = useFrozen((a) => pickSet(pool(MCQ_ITEMS), a, 10))
+  if (!set) return null
+  return <McqDrill items={set} title="Clock challenge · 10 in 12 minutes" context="drill" seconds={12 * 60} />
+}
+
+/** Daily mix: 10 tasks from the task types with the lowest accuracy (and types not tried yet). */
+export function MixRoute() {
+  const pool = useStrategyPool(true)
+  const set = useFrozen((a) => {
+    const open = pool(MCQ_ITEMS)
+    const stats = new Map<string, { c: number; n: number }>()
+    for (const x of a) {
+      const m = mcqById(x.item_id)
+      if (!m || m.type === 'grammar' || x.skipped) continue
+      const s = stats.get(m.type) ?? { c: 0, n: 0 }
+      s.n++; if (x.correct) s.c++
+      stats.set(m.type, s)
+    }
+    const types = [...new Set(open.map((i) => i.type))]
+    const score = (t: string) => { const s = stats.get(t); return !s || s.n < 3 ? 0.5 : s.c / s.n }
+    const weakest = types.sort((p, q) => score(p) - score(q)).slice(0, 4)
+    const out: typeof open = []
+    for (let k = 0; out.length < 10 && k < 10; k++) {
+      const t = weakest[k % weakest.length]
+      const next = pickSet(open.filter((i) => i.type === t && !out.includes(i)), a, 1)
+      if (next[0]) out.push(next[0])
+    }
+    return out
+  })
+  if (!set) return null
+  return <McqDrill items={set} title="Daily mix · your growth areas" context="drill" />
+}

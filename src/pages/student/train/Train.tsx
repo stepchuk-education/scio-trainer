@@ -9,10 +9,15 @@ import { latestByItem, growthPoints } from '../../../lib/practice'
 import { currentWeek, getWeeks } from '../../../lib/program'
 import { fmtEn } from '../../../lib/dates'
 import { TASK_TYPES } from '../../../lib/taskTypes'
-import { Card, PageHead, Pill, Ua } from '../../../ui/kit'
+import { Card, PageHead, Pill, Tile, Ua } from '../../../ui/kit'
 import { FAMILIES } from './Builder'
 import { OFFICIAL_TESTS } from '../../../content/officialTests'
 
+
+function mockMeta(exam: 'en' | 'gap') {
+  const keys = Object.keys(localStorage).filter((k) => k.startsWith('scio.mock.') && k.endsWith('.' + exam))
+  return keys.length ? 'In progress — continue →' : 'Start →'
+}
 
 export default function Train() {
   const { profile } = useSession()
@@ -46,6 +51,14 @@ export default function Train() {
           </Card>
         </Link>
       )}
+
+      <Section title="Strategy & tests" ua="Стратегія штрафів і пробні тести як у Chrome">
+        <Tile to="/train/bet" tone="ink" title="Bet or pass" ua="Викресли — і вирішуй: ставити чи пропустити. Бал Scio видно наживо." meta="10 tasks" />
+        <Tile to="/train/mix" tone="matcha" title="Daily mix" ua="10 завдань з твоїх найслабших типів" meta="10 tasks · personal" />
+        <Tile to="/train/clock" title="Clock challenge" ua="10 завдань за 12 хвилин — тренуємо темп і правило 90 секунд" meta="12 minutes" />
+        <Tile to="/train/mock/en" tone="orange" title="English mock test" ua="60 завдань · 60 хв · таймер, навігація, позначки" meta={mockMeta('en')} />
+        <Tile to="/train/mock/gap" tone="orange" title="GAP mock test" ua="54 завдання · 80 хв · як справжній тест" meta={mockMeta('gap')} />
+      </Section>
 
       <Section title="Word formation" ua="Словотвір · Q53–60 · без штрафу">
         {(Object.keys(WF_GROUPS) as WfGroup[]).map((g) => {
