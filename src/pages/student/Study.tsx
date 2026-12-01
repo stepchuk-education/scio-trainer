@@ -146,14 +146,14 @@ export default function Study() {
           <div className="safe-bottom mt-auto">
             {isReview ? (
               <div className="grid grid-cols-2 gap-3">
-                <button className="btn btn-ghost !min-h-14" onClick={() => void act('review_fail')}>← Forgot <span className="kbd hidden md:inline">1</span></button>
-                <button className="btn btn-primary !min-h-14" onClick={() => void act('review_ok')}>Still know ✓ <span className="kbd hidden border-ink/30 text-ink md:inline">3</span></button>
+                <button className="btn btn-primary !min-h-14" onClick={() => void act('review_fail')}>← Forgot <span className="kbd hidden border-ink/30 text-ink md:inline">1</span></button>
+                <button className="btn btn-matcha !min-h-14" onClick={() => void act('review_ok')}>Still know ✓ <span className="kbd hidden border-ink/30 text-ink md:inline">3</span></button>
               </div>
             ) : (
               <div className="grid grid-cols-3 gap-2 md:gap-3">
                 <button className="btn btn-dark !min-h-14 !px-2" onClick={() => void act('know')}>Know it <span className="kbd hidden border-bg/30 text-bg md:inline">1</span></button>
-                <button className="btn btn-ghost !min-h-14 !px-2" onClick={() => void act('not_yet')}>Not yet <span className="kbd hidden md:inline">2</span></button>
-                <button className="btn btn-primary !min-h-14 !px-2" onClick={() => void act('learned')}>Learned ✓ <span className="kbd hidden border-ink/30 text-ink md:inline">3</span></button>
+                <button className="btn btn-primary !min-h-14 !px-2" onClick={() => void act('not_yet')}>Not yet <span className="kbd hidden border-ink/30 text-ink md:inline">2</span></button>
+                <button className="btn btn-matcha !min-h-14 !px-2" onClick={() => void act('learned')}>Learned ✓ <span className="kbd hidden border-ink/30 text-ink md:inline">3</span></button>
               </div>
             )}
             <div className="mt-3 flex items-center justify-between text-xs font-semibold text-muted">
@@ -239,9 +239,9 @@ function Summary({ tally, empty, onUndo, set }: { tally: Record<string, number>;
       <div className="eyebrow">Session done</div>
       <div className="h-display mt-3 text-6xl">Nice work<span className="text-orange">.</span></div>
       <div className="mt-8 grid grid-cols-3 gap-3">
-        <div className="rounded-3xl bg-orange p-4 text-ink"><div className="h-display text-4xl">{learned}</div><div className="text-xs font-bold uppercase">learned</div></div>
+        <div className="rounded-3xl bg-matcha p-4 text-ink"><div className="h-display text-4xl">{learned}</div><div className="text-xs font-bold uppercase">learned</div></div>
         <div className="rounded-3xl bg-fg p-4 text-bg"><div className="h-display text-4xl">{known}</div><div className="text-xs font-bold uppercase">knew it</div></div>
-        <div className="rounded-3xl bg-matcha p-4 text-ink"><div className="h-display text-4xl">{again}</div><div className="text-xs font-bold uppercase">growth points</div></div>
+        <div className="rounded-3xl bg-orange p-4 text-ink"><div className="h-display text-4xl">{again}</div><div className="text-xs font-bold uppercase">growth points</div></div>
       </div>
       {again > 0 && <p className="mt-4 text-sm"><Ua>«Not yet» — це нормально. Ці слова повернуться завтра.</Ua></p>}
       <div className="mt-8 flex flex-wrap justify-center gap-3">

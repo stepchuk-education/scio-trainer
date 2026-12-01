@@ -121,8 +121,8 @@ function Overview({ data, today }: { data: StudentData; today: string }) {
       <Card className="flex flex-col gap-3">
         <div className="h-title text-xl">Слова</div>
         <Bar parts={[
-          { value: s.known, color: 'var(--color-ink-700)' }, { value: s.learned, color: 'var(--color-orange)' },
-          { value: s.notYet, color: 'var(--color-matcha)' }, { value: s.fresh, color: 'transparent' },
+          { value: s.known, color: 'var(--fg)' }, { value: s.learned, color: 'var(--color-matcha)' },
+          { value: s.notYet, color: 'var(--color-orange)' }, { value: s.fresh, color: 'transparent' },
         ]} />
         <ul className="space-y-1 text-sm font-semibold">
           <li className="flex justify-between"><span>Знала</span><b>{s.known}</b></li>
@@ -164,7 +164,7 @@ function WordsTab({ data, today }: { data: StudentData; today: string }) {
               const s = wordStats(p.words, map, today)
               return (
                 <tr key={p.pack}><td className="py-2.5 font-bold">{p.pack}. {p.title}</td><td>{s.known}</td><td>{s.learned}</td><td>{s.notYet}</td><td>{s.fresh}</td>
-                  <td><Bar parts={[{ value: s.known, color: 'var(--color-ink-700)' }, { value: s.learned, color: 'var(--color-orange)' }, { value: s.notYet, color: 'var(--color-matcha)' }, { value: s.fresh, color: 'transparent' }]} /></td></tr>
+                  <td><Bar parts={[{ value: s.known, color: 'var(--fg)' }, { value: s.learned, color: 'var(--color-matcha)' }, { value: s.notYet, color: 'var(--color-orange)' }, { value: s.fresh, color: 'transparent' }]} /></td></tr>
               )
             })}
             {(() => { const mine = words.filter((w) => w.pack === 'mine'); const s = wordStats(mine, map, today); return (
@@ -191,7 +191,7 @@ function WordsTab({ data, today }: { data: StudentData; today: string }) {
 function StatusPill({ p }: { p?: WordProgress }) {
   const st = p?.status ?? 'new'
   const l = { new: 'нове', not_yet: 'ще ні', learned: 'вивчила', known: 'знала' }[st]
-  return <Pill tone={st === 'learned' ? 'orange' : st === 'not_yet' ? 'matcha' : 'line'}>{l}</Pill>
+  return <Pill tone={st === 'learned' ? 'matcha' : st === 'not_yet' ? 'orange' : 'line'}>{l}</Pill>
 }
 
 function ProgramTab({ data, sid, today, onSaved }: { data: StudentData; sid: string; today: string; onSaved: () => void }) {

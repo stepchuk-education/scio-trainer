@@ -53,9 +53,9 @@ export default function Words() {
                 {isNow ? <Pill tone="line">this week</Pill> : studentLocked && wk ? <Pill>{access.teacher ? `у учня з ${wk.start.slice(8)}.${wk.start.slice(5, 7)}` : `🔒 ${fmtEn(wk.start)}`}</Pill> : null}
               </div>
               <Bar parts={[
-                { value: s.known, color: 'var(--color-ink-700)' },
-                { value: s.learned, color: isNow ? 'var(--color-ink)' : 'var(--color-orange)' },
-                { value: s.notYet, color: 'var(--color-matcha)' },
+                { value: s.known, color: isNow ? 'var(--color-ink)' : 'var(--fg)' },
+                { value: s.learned, color: 'var(--color-matcha)' },
+                { value: s.notYet, color: isNow ? 'var(--color-orange-700)' : 'var(--color-orange)' },
                 { value: s.fresh, color: 'transparent' },
               ]} />
               <div className="text-sm font-semibold">{s.known + s.learned}/{s.total} done · {s.notYet} not yet · {s.due} to review</div>
@@ -111,7 +111,7 @@ function WordList({ words, map, sid }: { words: Word[]; map: Map<string, WordPro
           <li key={w.id} className="flex items-center justify-between gap-3 py-2 text-sm">
             <div className="flex min-w-0 flex-1 items-start gap-1">{isPair(w) ? <WordScheme w={w} /> : <div><span className="font-bold">{w.en}</span> <Ua>— {w.ua}</Ua></div>}{w.seen && <span title="Seen in a real Scio test" className="ml-1 text-orange-700">●</span>}</div>
             <div className="flex shrink-0 items-center gap-2">
-              {label[st] && <Pill tone={st === 'not_yet' ? 'matcha' : st === 'learned' ? 'orange' : 'line'}>{label[st]}</Pill>}
+              {label[st] && <Pill tone={st === 'not_yet' ? 'orange' : st === 'learned' ? 'matcha' : 'line'}>{label[st]}</Pill>}
               {st !== 'new' && <button className="text-xs font-bold underline" title="Put back to new" onClick={() => void resetWord(sid, w.id)}>reset</button>}
             </div>
           </li>

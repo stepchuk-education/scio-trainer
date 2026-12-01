@@ -26,7 +26,7 @@ export default function Review() {
             </Card>
           )}
           {mcq.length > 0 && (
-            <Card tone="matcha" className="flex flex-col gap-3">
+            <Card tone="orange" className="flex flex-col gap-3">
               <div className="h-title text-2xl">Grammar & tasks · {mcq.length}</div>
               <div className="text-sm font-semibold" lang="uk">Граматика і завдання GAP / English</div>
               <Link to="/train/review/go?kind=mcq" className="btn btn-dark self-start">Review {Math.min(10, mcq.length)}</Link>

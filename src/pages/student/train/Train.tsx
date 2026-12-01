@@ -83,7 +83,7 @@ function useUnits() {
   for (const t of GRAMMAR) {
     units.grammar.push({ key: `g-${t.id}`, week: t.week, eyebrow: `Week ${t.week}`, title: t.title, ua: t.ua, meta: mastered(t.items.map((i) => i.id)), links: [{ to: `/train/grammar/${t.id}`, label: 'Rule + practice' }] })
   }
-  units.grammar.push({ key: 'g-top10', week: 8, eyebrow: 'Week 8', title: 'My top-10 growth points', ua: '10 граматичних завдань, де ти помилялася найчастіше', links: [{ to: '/train/top10', label: 'Start' }], tone: 'matcha' })
+  units.grammar.push({ key: 'g-top10', week: 8, eyebrow: 'Week 8', title: 'My top-10 growth points', ua: '10 граматичних завдань, де ти помилялася найчастіше', links: [{ to: '/train/top10', label: 'Start' }], tone: 'orange' })
 
   for (const exam of ['en', 'gap'] as const) {
     for (const t of TASK_TYPES.filter((x) => x.exam === exam && x.id !== 'en_word_formation')) {
@@ -103,7 +103,7 @@ function useUnits() {
 
   units.strategy.push(
     { key: 's-bet', week: 1, eyebrow: '10 tasks', title: 'Bet or pass', ua: 'Викресли — і вирішуй: ставити чи пропустити. Бал Scio видно наживо.', links: [{ to: '/train/bet', label: 'Play' }], tone: 'ink' },
-    { key: 's-mix', week: 1, eyebrow: '10 tasks · personal', title: 'Daily mix', ua: '10 завдань з твоїх найслабших типів', links: [{ to: '/train/mix', label: 'Start' }], tone: 'matcha' },
+    { key: 's-mix', week: 1, eyebrow: '10 tasks · personal', title: 'Daily mix', ua: '10 завдань з твоїх найслабших типів', links: [{ to: '/train/mix', label: 'Start' }], tone: 'orange' },
     { key: 's-clock', week: 1, eyebrow: '12 minutes', title: 'Clock challenge', ua: '10 завдань за 12 хвилин — темп і правило 90 секунд', links: [{ to: '/train/clock', label: 'Start' }] },
     { key: 's-mock-en', week: 1, eyebrow: '60 questions · 60 min', title: 'English mock test', ua: 'Таймер, навігація, позначки — як на справжньому іспиті', meta: mockMeta('en'), links: [{ to: '/train/mock/en', label: mockMeta('en') ? 'Continue' : 'Start' }], tone: 'orange' },
     { key: 's-mock-gap', week: 5, eyebrow: '54 questions · 80 min', title: 'GAP mock test', ua: 'Новий повний тест — жодного завдання з тренажерів', meta: mockMeta('gap'), links: [{ to: '/train/mock/gap', label: mockMeta('gap') ? 'Continue' : 'Start' }], tone: 'orange' },
@@ -183,7 +183,7 @@ export default function Train() {
 
       {gp > 0 && (
         <Link to="/train/review" className="mb-8 block">
-          <Card tone="matcha" className="flex items-center justify-between gap-4">
+          <Card tone="orange" className="flex items-center justify-between gap-4">
             <div><div className="h-title text-2xl">Growth points · {gp}</div><div className="text-sm font-semibold" lang="uk">Завдання, де була помилка чи пропуск. Повтори — і вони зникнуть зі списку.</div></div>
             <span className="btn btn-dark shrink-0">Review →</span>
           </Card>

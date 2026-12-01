@@ -106,13 +106,13 @@ export default function Today() {
           <div className="flex items-center gap-4">
             <Donut total={stats.total} center={`${stats.known + stats.learned}`} sub={`of ${stats.total} done`} parts={[
               { value: stats.known, color: 'var(--fg)', label: 'Knew it' },
-              { value: stats.learned, color: 'var(--color-orange)', label: 'Learned' },
-              { value: stats.notYet, color: 'var(--color-matcha)', label: 'Not yet' },
+              { value: stats.learned, color: 'var(--color-matcha)', label: 'Learned' },
+              { value: stats.notYet, color: 'var(--color-orange)', label: 'Not yet' },
             ]} />
             <ul className="flex flex-col gap-1.5 text-sm font-semibold">
               <li><Dot c="var(--fg)" />Knew it · <b>{stats.known}</b></li>
-              <li><Dot c="var(--color-orange)" />Learned · <b>{stats.learned}</b></li>
-              <li><Dot c="var(--color-matcha)" />Not yet · <b>{stats.notYet}</b></li>
+              <li><Dot c="var(--color-matcha)" />Learned · <b>{stats.learned}</b></li>
+              <li><Dot c="var(--color-orange)" />Not yet · <b>{stats.notYet}</b></li>
               <li><Dot c="transparent" />New · <b>{stats.fresh}</b></li>
             </ul>
           </div>
