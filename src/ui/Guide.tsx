@@ -38,7 +38,7 @@ export function GuideList() {
 export function GuideFooter() {
   return (
     <p className="mt-3 text-xs font-semibold text-muted" lang="uk">
-      Щодня: <b className="text-fg">Today</b> → картки слів → завдання з «Start here». Бали рахуються як на іспиті Scio: +1 / −⅓ / 0.
+      Щодня: <b className="text-fg">Today</b> → картки слів → завдання з «Start here». Бали рахуються як на іспиті SCIO: +1 / −⅓ / 0.
     </p>
   )
 }

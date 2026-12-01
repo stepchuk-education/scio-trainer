@@ -207,7 +207,7 @@ function ReadinessDetails({ en, gap, input, teacher }: { en: R; gap: R; input: P
   return (
     <div className="flex flex-col gap-5">
       <p className="text-sm font-semibold" lang="uk">
-        {L('Your Scio score if the test were today.', 'Бал Scio, якби тест був сьогодні.')} <span className="text-muted">{L('Starting point = your first test', 'Старт = перший тест')} ({fmtEn(en.startDate)} English, {fmtEn(gap.startDate)} GAP). {L('Practice moves the line up.', 'Тренування піднімають лінію.')}</span>
+        {L('Your SCIO score if the test were today.', 'Бал SCIO, якби тест був сьогодні.')} <span className="text-muted">{L('Starting point = your first test', 'Старт = перший тест')} ({fmtEn(en.startDate)} English, {fmtEn(gap.startDate)} GAP). {L('Practice moves the line up.', 'Тренування піднімають лінію.')}</span>
       </p>
 
       <div className="flex flex-wrap gap-4 text-xs font-bold">

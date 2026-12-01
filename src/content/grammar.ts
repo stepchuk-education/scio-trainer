@@ -1,7 +1,7 @@
 import type { McqItem } from '../lib/items'
 import { GRAMMAR_2 } from './grammar2'
 
-/** Grammar topics. Rule = short, example-first; items are original Scio-format MCQs. */
+/** Grammar topics. Rule = short, example-first; items are original SCIO-format MCQs. */
 export interface GrammarTopic {
   id: string
   week: number
@@ -72,7 +72,7 @@ export const GRAMMAR: GrammarTopic[] = [
       { head: 'Present continuous — now / temporary', ua: 'Відбувається зараз або тимчасово. Сигнали: now, at the moment, today, Look!', examples: ['Look! It’s snowing.', 'This week I’m working from home.'] },
       { head: 'Present perfect — past → now', ua: 'Минуле, пов’язане з теперішнім: досвід, результат, період до сьогодні. Сигнали: ever, never, already, yet, just, for, since, so far.', examples: ['I’ve been to Paris three times.', 'Prices have risen since January.'] },
       { head: 'Past simple — finished time', ua: 'Конкретний завершений час. Сигнали: yesterday, last…, … ago, in 2019, When…?', examples: ['We watched it last night.', 'She moved here in 2019.'] },
-      { head: 'Scio trap', ua: 'Якщо в реченні є точний минулий час (last night, in 2019, ago) — тільки past simple. Якщо період ще триває (for/since + досі) — present perfect.', examples: ['✗ I have seen him yesterday.', '✓ I saw him yesterday.'] },
+      { head: 'SCIO trap', ua: 'Якщо в реченні є точний минулий час (last night, in 2019, ago) — тільки past simple. Якщо період ще триває (for/since + досі) — present perfect.', examples: ['✗ I have seen him yesterday.', '✓ I saw him yesterday.'] },
     ],
     items: qs('tense-map', 1, TENSES),
   },

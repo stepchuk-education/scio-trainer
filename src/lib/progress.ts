@@ -109,7 +109,7 @@ export function planStatus(inp: ProgressInput) {
   return { rows, actual, expected, status, behindBy, missed, notStartedNow, done, target }
 }
 
-/* ─────────────── Readiness: estimated Scio score if the test were today ─────────────── */
+/* ─────────────── Readiness: estimated SCIO score if the test were today ─────────────── */
 
 type Triple = [number, number, number]
 const BASE_EN = baseline.find((b) => b.exam === 'en')!

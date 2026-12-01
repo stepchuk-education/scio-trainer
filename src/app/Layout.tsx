@@ -79,7 +79,7 @@ export default function Layout({ role, children }: { role: 'student' | 'teacher'
         {children}
         {!focus && (
           <footer className="mt-16 max-w-2xl text-[10px] leading-relaxed text-muted opacity-70" lang="uk">
-            Бета-версія: платформа в розробці й постійно оновлюється. Формат завдань — за зразком тестів Scio; це не офіційний продукт Scio.
+            Бета-версія: платформа в розробці й постійно оновлюється. Формат завдань — за зразком тестів SCIO; це не офіційний продукт SCIO.
             Приклади, пояснення та методика — © школа ABROAD · Анастасія Степчук.
           </footer>
         )}

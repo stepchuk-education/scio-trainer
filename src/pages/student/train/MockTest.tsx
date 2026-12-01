@@ -24,7 +24,7 @@ const LETTERS2 = ['E', 'F', 'G', 'H']
 const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.max(0, Math.floor(s % 60))).padStart(2, '0')}`
 
 /** The in-app GAP mock (the sealed set) opens with week 5 — GAP mock 2 in the program.
- *  The in-app English mock is for attempt 2 (phase 2): before 30 Jan English mocks are official Scio tests. */
+ *  The in-app English mock is for attempt 2 (phase 2): before 30 Jan English mocks are official SCIO tests. */
 export default function MockTest() {
   const { exam = 'en' } = useParams() as { exam: Exam }
   return <Gate week={exam === 'gap' ? 5 : 10}><MockTestInner /></Gate>

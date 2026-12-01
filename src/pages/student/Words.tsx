@@ -109,7 +109,7 @@ function WordList({ words, map, sid }: { words: Word[]; map: Map<string, WordPro
         const st = map.get(w.id)?.status ?? 'new'
         return (
           <li key={w.id} className="flex items-center justify-between gap-3 py-2 text-sm">
-            <div className="flex min-w-0 flex-1 items-start gap-1">{isPair(w) ? <WordScheme w={w} /> : <div><span className="font-bold">{w.en}</span> <Ua>— {w.ua}</Ua></div>}{w.seen && <span title="Seen in a real Scio test" className="ml-1 text-orange-700">●</span>}</div>
+            <div className="flex min-w-0 flex-1 items-start gap-1">{isPair(w) ? <WordScheme w={w} /> : <div><span className="font-bold">{w.en}</span> <Ua>— {w.ua}</Ua></div>}{w.seen && <span title="Seen in a real SCIO test" className="ml-1 text-orange-700">●</span>}</div>
             <div className="flex shrink-0 items-center gap-2">
               {label[st] && <Pill tone={st === 'not_yet' ? 'orange' : st === 'learned' ? 'matcha' : 'line'}>{label[st]}</Pill>}
               {st !== 'new' && <button className="text-xs font-bold underline" title="Put back to new" onClick={() => void resetWord(sid, w.id)}>reset</button>}
@@ -117,7 +117,7 @@ function WordList({ words, map, sid }: { words: Word[]; map: Map<string, WordPro
           </li>
         )
       })}
-      <li className="pt-2 text-xs text-muted"><span className="text-orange-700">●</span> seen in a real Scio test</li>
+      <li className="pt-2 text-xs text-muted"><span className="text-orange-700">●</span> seen in a real SCIO test</li>
     </ul>
   )
 }

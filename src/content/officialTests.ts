@@ -1,13 +1,13 @@
 /**
- * Official Scio tests (English NSZ and GAP) from the public archive (download.scio.cz) — linked, not copied.
+ * Official SCIO tests (English NSZ and GAP) from the public archive (download.scio.cz) — linked, not copied.
  * The audio for Listening (Q1–12) is not in the open archive: use the app’s listening practice instead.
  * `week` = the program week whose checkpoint this test suits.
  */
 export interface OfficialTest { id: string; exam: 'en' | 'gap'; title: string; url: string; week: number; note?: string; info?: string }
 
 export const OFFICIAL_TESTS: OfficialTest[] = [
-  { exam: 'gap', id: 'gapsampletest', title: 'GAP · official sample test', url: 'https://download.scio.cz/gapsampletest.pdf', week: 3, note: 'GAP mock 1', info: 'Офіційний зразок Scio, 25 завдань (≈35 хв). Перше знайомство з реальним форматом.' },
-  { exam: 'gap', id: 'scio-gap-online', title: 'GAP · Scio online practice test', url: 'https://www.scioexams.com/gap-online-test', week: 8, note: 'GAP mock 4 (paid, ≈5 €)', info: 'Офіційний онлайн-тест Scio (платний). Альтернатива — пробний GAP у застосунку.' },
+  { exam: 'gap', id: 'gapsampletest', title: 'GAP · official sample test', url: 'https://download.scio.cz/gapsampletest.pdf', week: 3, note: 'GAP mock 1', info: 'Офіційний зразок SCIO, 25 завдань (≈35 хв). Перше знайомство з реальним форматом.' },
+  { exam: 'gap', id: 'scio-gap-online', title: 'GAP · SCIO online practice test', url: 'https://www.scioexams.com/gap-online-test', week: 8, note: 'GAP mock 4 (paid, ≈5 €)', info: 'Офіційний онлайн-тест SCIO (платний). Альтернатива — пробний GAP у застосунку.' },
   { exam: 'gap', id: 'NCE-GAP-T5-2023', title: 'GAP · April 2023 (full test)', url: 'https://download.scio.cz/NCE-GAP-T5-2023.pdf', week: 7, note: 'GAP mock 3', info: 'Повний справжній тест: 54 завдання, 80 хв, без калькулятора. Друкуй або відкрий на екрані, засічи час.' },
   { exam: 'en', id: 'AJ-NSZ-2024-2025-T3', title: 'NSZ English 2024/25 · T3', url: 'https://download.scio.cz/2024-2025-testy-T3/AJ-NSZ-2024-2025-T3.pdf', week: 2, note: 'English mock 1' },
   { exam: 'en', id: 'AJ_NSZ_2024_2025_T4', title: 'NSZ English 2024/25 · T4', url: 'https://download.scio.cz/2024-2025-testy-T4/AJ_NSZ_2024_2025_T4.pdf', week: 4, note: 'English mock 2' },

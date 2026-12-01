@@ -26,11 +26,11 @@ type Cat = 'theory' | 'strategy' | 'wf' | 'grammar' | 'en' | 'gap' | 'official'
 export const CATS: Array<{ id: Cat; title: string; ua: string; tone: Tone }> = [
   { id: 'theory', title: 'Theory & secrets', ua: 'Секретики проходження тесту, схеми словотвору, правила. Повертайся будь-коли', tone: 'ink' },
   { id: 'wf', title: 'Word formation', ua: 'Словотвір · Q53–60 · без штрафу — 8 «безкоштовних» балів', tone: 'orange' },
-  { id: 'grammar', title: 'Grammar', ua: 'Правило-схема + вправи у форматі Scio', tone: 'card' },
+  { id: 'grammar', title: 'Grammar', ua: 'Правило-схема + вправи у форматі SCIO', tone: 'card' },
   { id: 'en', title: 'English · task types', ua: 'Аудіювання, читання, тексти з пропусками', tone: 'card' },
   { id: 'gap', title: 'GAP · task types', ua: 'Усі 12 типів завдань з викреслюванням', tone: 'card' },
   { id: 'strategy', title: 'Strategy & tests', ua: 'Стратегія штрафів і пробні тести, як на справжньому іспиті', tone: 'ink' },
-  { id: 'official', title: 'Official Scio tests', ua: 'Справжні тести з архіву Scio (PDF)', tone: 'matcha' },
+  { id: 'official', title: 'Official SCIO tests', ua: 'Справжні тести з архіву SCIO (PDF)', tone: 'matcha' },
 ]
 
 function mockMeta(exam: 'en' | 'gap') {
@@ -43,7 +43,6 @@ function useUnits() {
   const sid = profile!.id
   const attempts = useAttempts(sid) ?? []
   const acc = useAccess(sid, profile!.role === 'teacher')
-  const wnow = currentWeek(useToday(), useSettings(sid).attempt2)?.n ?? 1
   const last = latestByItem(attempts)
   const mastered = (ids: string[]) => {
     const seen = ids.filter((id) => last.has(id))
@@ -97,24 +96,22 @@ function useUnits() {
       for (const i of items) unitWeek.set(i.set ?? i.id, i.week)
       const all = unitWeek.size
       const openN = [...unitWeek.values()].filter((w) => acc.isOpen(w)).length
-      const fresh = [...unitWeek.values()].filter((w) => w === wnow && acc.isOpen(w)).length
-      const noun = t.id === 'en_listening' ? 'recordings' : texts || t.id.endsWith('short_texts') ? 'texts' : 'tasks'
       const links: UnitLink[] = []
       if (texts) links.push({ to: `/train/drill/${t.id}`, label: t.id === 'en_listening' ? 'Long recording' : 'Next text' })
       if (items.some((i) => !i.set)) links.push({ to: `/train/drill/${t.id}?mode=short`, label: t.id === 'en_listening' ? 'Short recordings' : 'Practise 8' })
       units[exam].push({
         key: t.id, week: Math.min(...items.map((i) => i.week)), eyebrow: `${exam === 'gap' ? 'GAP' : 'English'} · Q${t.range[0]}–${t.range[1]}`,
-        title: t.en, ua: t.ua, meta: mastered((open.length ? open : items).map((i) => i.id)), links,
-        meta2: `${fresh ? `${fresh} new this week · ` : ''}${openN} of ${all} ${noun} open`,
+        title: t.en, ua: '', meta: mastered((open.length ? open : items).map((i) => i.id)), links,
+        meta2: `${openN} of ${all} open`,
       })
     }
   }
 
   units.strategy.push(
-    { key: 's-bet', week: 1, eyebrow: '10 tasks', title: 'Bet or pass', ua: 'Викресли — і вирішуй: ставити чи пропустити. Бал Scio видно наживо.', links: [{ to: '/train/bet', label: 'Play' }], tone: 'ink' },
+    { key: 's-bet', week: 1, eyebrow: '10 tasks', title: 'Bet or pass', ua: 'Викресли — і вирішуй: ставити чи пропустити. Бал SCIO видно наживо.', links: [{ to: '/train/bet', label: 'Play' }], tone: 'ink' },
     { key: 's-mix', week: 2, eyebrow: '10 tasks · personal', title: 'Daily mix', ua: '10 завдань з твоїх найслабших типів', links: [{ to: '/train/mix', label: 'Start' }], tone: 'orange' },
     { key: 's-clock', week: 2, eyebrow: '12 minutes', title: 'Clock challenge', ua: '10 завдань за 12 хвилин — темп і правило 90 секунд', links: [{ to: '/train/clock', label: 'Start' }] },
-    { key: 's-mock-en', week: 10, eyebrow: '60 questions · 60 min · phase 2', title: 'English mock test', ua: 'Для спроби 2: таймер, навігація, позначки — як на іспиті. До 30.01 англійські пробні — офіційні тести Scio', meta: mockMeta('en'), links: [{ to: '/train/mock/en', label: mockMeta('en') ? 'Continue' : 'Start' }], tone: 'orange' },
+    { key: 's-mock-en', week: 10, eyebrow: '60 questions · 60 min · phase 2', title: 'English mock test', ua: 'Для спроби 2: таймер, навігація, позначки — як на іспиті. До 30.01 англійські пробні — офіційні тести SCIO', meta: mockMeta('en'), links: [{ to: '/train/mock/en', label: mockMeta('en') ? 'Continue' : 'Start' }], tone: 'orange' },
     { key: 's-mock-gap', week: 5, eyebrow: '54 questions · 80 min', title: 'GAP mock test', ua: 'Новий повний тест — жодного завдання з тренажерів', meta: mockMeta('gap'), links: [{ to: '/train/mock/gap', label: mockMeta('gap') ? 'Continue' : 'Start' }], tone: 'orange' },
   )
 
@@ -142,15 +139,20 @@ function UnitCard({ u, isNow }: { u: Unit; isNow: boolean }) {
     <Card tone={tone} className="flex h-full flex-col gap-3">
       <div className="flex items-start justify-between gap-2">
         <div className="text-xs font-bold uppercase tracking-wider opacity-70">{u.eyebrow}</div>
-        {isNow && open && <Pill>this week</Pill>}
-        {acc.teacher && !studentOpen && date && <Pill>у учня з {date.slice(8)}.{date.slice(5, 7)}</Pill>}
+        <div className="flex shrink-0 flex-col items-end gap-1">
+          {isNow && open && <Pill>this week</Pill>}
+          {acc.teacher && !studentOpen && date && <Pill>у учня з {date.slice(8)}.{date.slice(5, 7)}</Pill>}
+          {u.meta && <div className="text-xs font-bold">{u.meta}</div>}
+        </div>
       </div>
-      <div><div className="h-title text-xl">{u.title}</div><div className="text-sm opacity-80" lang="uk">{u.ua}</div></div>
-      {(u.meta || u.meta2) && <div>{u.meta && <div className="text-sm font-semibold">{u.meta}</div>}{u.meta2 && <div className="text-xs font-bold opacity-70">{u.meta2}</div>}</div>}
-      <div className="mt-auto flex flex-wrap gap-2">
-        {u.links.map((l, k) => l.external
-          ? <a key={l.to} href={l.to} target="_blank" rel="noreferrer" className={`btn !min-h-10 text-sm ${k === u.links.length - 1 ? 'btn-dark' : 'btn-ghost'}`}>{l.label}</a>
-          : <Link key={l.to} to={l.to} className={`btn !min-h-10 text-sm ${k === u.links.length - 1 || u.links.length === 1 ? 'btn-dark' : 'btn-ghost'}`}>{l.label}</Link>)}
+      <div><div className="h-title text-xl">{u.title}</div>{u.ua && <div className="text-sm opacity-80" lang="uk">{u.ua}</div>}</div>
+      <div className="mt-auto flex items-end justify-between gap-3">
+        <div className="flex flex-wrap gap-2">
+          {u.links.map((l, k) => l.external
+            ? <a key={l.to} href={l.to} target="_blank" rel="noreferrer" className={`btn !min-h-10 text-sm ${k === u.links.length - 1 ? 'btn-dark' : 'btn-ghost'}`}>{l.label}</a>
+            : <Link key={l.to} to={l.to} className={`btn !min-h-10 text-sm ${k === u.links.length - 1 || u.links.length === 1 ? 'btn-dark' : 'btn-ghost'}`}>{l.label}</Link>)}
+        </div>
+        {u.meta2 && <div className="shrink-0 pb-1 text-right text-xs font-bold opacity-70">{u.meta2}</div>}
       </div>
     </Card>
   )

@@ -1,7 +1,7 @@
 import type { GrammarTopic } from './grammar'
 import type { McqItem } from '../lib/items'
 
-/** Grammar topics for weeks 2–7. Original Scio-format items (4 options, one correct). */
+/** Grammar topics for weeks 2–7. Original SCIO-format items (4 options, one correct). */
 type Q = [string, [string, string, string, string], 0 | 1 | 2 | 3, string]
 const qs = (topic: string, week: number, rows: Q[]): McqItem[] =>
   rows.map(([stem, options, answer, explain], i) => ({
@@ -21,7 +21,7 @@ const PAST_PERFECT: Q[] = [
   ['It was the first time I ___ such a beautiful view.', ['ever saw', 'had ever seen', 'have ever seen', 'was ever seeing'], 1, 'It was the first time + past perfect (it is the first time + present perfect).'],
   ['When I got to the station, I realised I ___ my ticket at home.', ['left', 'had left', 'have left', 'was leaving'], 1, 'Залишила квиток ДО того, як зрозуміла → past perfect.'],
   ['The bridge ___ only two years earlier when it collapsed.', ['was built', 'has been built', 'had been built', 'built'], 2, 'Пасив + раніша дія: had been + V3.'],
-  ['Hardly ___ home when the phone rang.', ['I had got', 'had I got', 'I got', 'did I get'], 1, 'Hardly / No sooner на початку речення → інверсія: had I got. Типова пастка Scio.'],
+  ['Hardly ___ home when the phone rang.', ['I had got', 'had I got', 'I got', 'did I get'], 1, 'Hardly / No sooner на початку речення → інверсія: had I got. Типова пастка SCIO.'],
   ['They were tired because they ___ for hours.', ['are walking', 'have been walking', 'had been walking', 'were walked'], 2, 'Причина втоми — тривала дія до моменту в минулому → had been + -ing.'],
 ]
 
@@ -121,7 +121,7 @@ const MODAL_PERFECTS: Q[] = [
 const GERUND_INF: Q[] = [
   ['I regret ___ him the truth — now he’s upset.', ['to tell', 'telling', 'tell', 'to have told'], 1, 'regret + -ing = шкодую, що зробила. (regret to inform = з жалем повідомляю.)'],
   ['She insisted on ___ for the meal.', ['to pay', 'pay', 'paying', 'paid'], 2, 'Після прийменника (on) → -ing.'],
-  ['Many residents object to ___ a new road through the park.', ['build', 'building', 'to build', 'be built'], 1, 'object TO — to тут прийменник → -ing. Пастка Scio!'],
+  ['Many residents object to ___ a new road through the park.', ['build', 'building', 'to build', 'be built'], 1, 'object TO — to тут прийменник → -ing. Пастка SCIO!'],
   ['Remember ___ the door when you leave.', ['locking', 'to lock', 'lock', 'locked'], 1, 'remember + to-inf = не забудь зробити (у майбутньому).'],
   ['I remember ___ this film as a child.', ['to watch', 'watching', 'watch', 'to have watched'], 1, 'remember + -ing = пам’ятаю, що робила (спогад).'],
   ['He stopped ___ because it was bad for his health.', ['to smoke', 'smoking', 'smoke', 'smoked'], 1, 'stop + -ing = кинути робити. (stop to smoke = зупинитися, щоб покурити.)'],
@@ -247,12 +247,12 @@ export const GRAMMAR_2: GrammarTopic[] = [
     { head: 'had + V3 — earlier past', ua: 'Дія, що сталася раніше за іншу дію в минулому.', examples: ['When we arrived, the film had already started.'] },
     { head: 'Passive: had been + V3', ua: 'Кімнату не прибирали тижнями (до того моменту).', examples: ['The room hadn’t been cleaned for weeks.'] },
     { head: 'had been + -ing', ua: 'Тривала дія до моменту в минулому.', examples: ['The streets were wet — it had been raining.'] },
-    { head: 'Scio trap', ua: 'By the time / after / before / It was the first time → часто past perfect. Hardly / No sooner на початку → інверсія: Hardly had I…', examples: ['Hardly had I got home when the phone rang.'] },
+    { head: 'SCIO trap', ua: 'By the time / after / before / It was the first time → часто past perfect. Hardly / No sooner на початку → інверсія: Hardly had I…', examples: ['Hardly had I got home when the phone rang.'] },
   ], PAST_PERFECT),
   T('pp-continuous', 2, 'Present perfect continuous', 'Present perfect continuous vs simple', [
     { head: 'have been + -ing — process', ua: 'Тривала дія від минулого до зараз; акцент на процесі або видимому наслідку.', examples: ['I’ve been waiting for an hour.', 'Your eyes are red — have you been crying?'] },
     { head: 'have + V3 — result / number', ua: 'Результат, кількість (how many, so far, three times).', examples: ['She has written three novels.'] },
-    { head: 'Scio trap', ua: 'Дієслова стану (know, believe, own, understand) — тільки simple: I have known him for years.', examples: ['✗ I have been knowing him.', '✓ I have known him.'] },
+    { head: 'SCIO trap', ua: 'Дієслова стану (know, believe, own, understand) — тільки simple: I have known him for years.', examples: ['✗ I have been knowing him.', '✓ I have known him.'] },
   ], PP_CONTINUOUS),
   T('time-preps', 2, 'for · since · by · until · during', 'Прийменники часу', [
     { head: 'by vs until', ua: 'by — дедлайн (не пізніше ніж). until — дія триває аж до моменту.', examples: ['Finish it by Friday.', 'The shop is open until 9.'] },
@@ -264,12 +264,12 @@ export const GRAMMAR_2: GrammarTopic[] = [
     { head: 'be going to', ua: 'План-намір або прогноз за ознаками зараз.', examples: ['Look at the clouds — it’s going to rain.'] },
     { head: 'present continuous / simple', ua: 'Домовленість (I’m visiting…) / розклад (The train leaves at 6).', examples: ['I’m meeting Ann tonight.', 'The film starts at 8.'] },
     { head: 'future perfect & continuous', ua: 'will have + V3 — завершиться ДО моменту (by…). will be + -ing — процес у момент майбутнього.', examples: ['By 2030 they will have finished.', 'This time tomorrow I’ll be flying.'] },
-    { head: 'Scio trap', ua: 'Після when / as soon as / until / before / if про майбутнє — present simple, не will.', examples: ['✓ I’ll call you when I get home.'] },
+    { head: 'SCIO trap', ua: 'Після when / as soon as / until / before / if про майбутнє — present simple, не will.', examples: ['✓ I’ll call you when I get home.'] },
   ], FUTURE),
   T('passive', 3, 'Passive in all tenses', 'Пасив у всіх часах', [
     { head: 'be + V3', ua: 'Час показує дієслово be: is built / was built / is being built / has been built / will be built / had been built.', examples: ['The hospital is being built.', 'Three people have been injured.'] },
     { head: 'Modals + be + V3', ua: 'must be solved, should have been sent.', examples: ['The letters should have been sent last week.'] },
-    { head: 'It is said / He is said to…', ua: 'Безособовий пасив — частий у текстах Scio.', examples: ['It is believed that…', 'He is said to be rich.'] },
+    { head: 'It is said / He is said to…', ua: 'Безособовий пасив — частий у текстах SCIO.', examples: ['It is believed that…', 'He is said to be rich.'] },
   ], PASSIVE),
   T('conditionals', 4, 'Conditionals 0–3, unless', 'Умовні речення 0–3, unless, provided', [
     { head: '0 & 1', ua: 'If + present → present (факт) / will (реальне майбутнє).', examples: ['If you heat ice, it melts.', 'If it rains, we’ll stay in.'] },

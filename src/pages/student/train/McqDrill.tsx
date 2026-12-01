@@ -15,7 +15,7 @@ interface Result { item: McqItem; choice: number | null; choice2?: number | null
 const LETTERS2 = ['E', 'F', 'G', 'H'] as const
 
 /**
- * Scio-style multiple-choice practice.
+ * SCIO-style multiple-choice practice.
  * - cross out options (✕ / Shift+1–4) — trains the “crossed one out → answer” rule
  * - +1 / −⅓ / 0 scoring in the summary
  * - passage beside the question on wide screens
@@ -23,7 +23,7 @@ const LETTERS2 = ['E', 'F', 'G', 'H'] as const
 export default function McqDrill({ items, title, context, strategy = true, backTo = '/train', liveScore = false, seconds, headerExtra }: {
   headerExtra?: React.ReactNode
   items: McqItem[]; title: string; context: AttemptContext; strategy?: boolean; backTo?: string
-  /** Bet or pass: show the running Scio score */
+  /** Bet or pass: show the running SCIO score */
   liveScore?: boolean
   /** Clock challenge: total time limit */
   seconds?: number
@@ -322,7 +322,7 @@ function Summary({ results, title, strategy, backTo, timeUp = 0 }: { results: Re
       {timeUp > 0 && <p className="mt-2 font-semibold">Time’s up — {timeUp} question{timeUp > 1 ? 's' : ''} left unanswered. <Ua>Правило 90 секунд: застрягла — позначила й далі.</Ua></p>}
       <div className="mt-3 flex items-end gap-4">
         <div className="h-display text-8xl tabular-nums">{round2(score)}</div>
-        <div className="pb-3 font-bold">points<br /><span className="text-sm text-muted">of {results.length} · Scio scoring</span></div>
+        <div className="pb-3 font-bold">points<br /><span className="text-sm text-muted">of {results.length} · SCIO scoring</span></div>
       </div>
       <div className="mt-6 grid grid-cols-3 gap-3">
         <div className="rounded-3xl bg-matcha p-4 text-ink"><div className="h-display text-4xl">{c}</div><div className="text-xs font-bold uppercase">correct</div></div>

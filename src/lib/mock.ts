@@ -5,7 +5,7 @@ import { pickSet, pickTextSet } from './practice'
 import { normalize } from './words'
 import type { ItemAttempt } from './types'
 
-/** One question in a mock test, numbered as in the real Scio test. */
+/** One question in a mock test, numbered as in the real SCIO test. */
 export interface MockQ { n: number; type: string; id: string; kind: 'mcq' | 'wf' }
 
 export type Answer = number | string | [number | null, number | null]

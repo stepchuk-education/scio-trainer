@@ -1,5 +1,5 @@
 /**
- * Word formation (Scio English Q53–60 format): form a word from the one in CAPITALS.
+ * Word formation (SCIO English Q53–60 format): form a word from the one in CAPITALS.
  * All sentences are original. `answers` — every accepted form (first = main).
  * `affix` — the affix used (for the constructor game); null for irregular forms.
  * IDs are permanent: progress is stored against them.

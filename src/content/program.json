@@ -65,8 +65,8 @@
         "wordBuilding": 25
       },
       "checkpoint": {
-        "en": "English mock test 1 — official Scio test 2024/25 T3",
-        "ua": "Англ. пробний 1 — офіційний тест Scio 2024/25 T3",
+        "en": "English mock test 1 — official SCIO test 2024/25 T3",
+        "ua": "Англ. пробний 1 — офіційний тест SCIO 2024/25 T3",
         "mock": "en",
         "link": "https://download.scio.cz/2024-2025-testy-T3/AJ-NSZ-2024-2025-T3.pdf"
       }
@@ -100,8 +100,8 @@
         "wordBuilding": 25
       },
       "checkpoint": {
-        "en": "GAP mock 1 — official Scio sample test (25 questions)",
-        "ua": "GAP пробний 1 — офіційний зразок Scio (25 завдань)",
+        "en": "GAP mock 1 — official SCIO sample test (25 questions)",
+        "ua": "GAP пробний 1 — офіційний зразок SCIO (25 завдань)",
         "mock": "gap",
         "link": "https://download.scio.cz/gapsampletest.pdf"
       }
@@ -135,8 +135,8 @@
         "wordBuilding": 20
       },
       "checkpoint": {
-        "en": "English mock test 2 — official Scio test 2024/25 T4",
-        "ua": "Англ. пробний 2 — офіційний тест Scio 2024/25 T4",
+        "en": "English mock test 2 — official SCIO test 2024/25 T4",
+        "ua": "Англ. пробний 2 — офіційний тест SCIO 2024/25 T4",
         "mock": "en",
         "link": "https://download.scio.cz/2024-2025-testy-T4/AJ_NSZ_2024_2025_T4.pdf"
       }
@@ -205,8 +205,8 @@
         "wordBuilding": 25
       },
       "checkpoint": {
-        "en": "English mock test 3 — official Scio test 2024/25 T5",
-        "ua": "Англ. пробний 3 — офіційний тест Scio 2024/25 T5",
+        "en": "English mock test 3 — official SCIO test 2024/25 T5",
+        "ua": "Англ. пробний 3 — офіційний тест SCIO 2024/25 T5",
         "mock": "en",
         "link": "https://download.scio.cz/2024-2025-testy-T5/AJ_NSZ_2024_2025_T5.pdf"
       }
@@ -275,8 +275,8 @@
         "wordBuilding": 20
       },
       "checkpoint": {
-        "en": "English mock 4 (official 2025/26 T5) + GAP mock 4 (Scio online test or the app), at exam time of day",
-        "ua": "Англ. пробний 4 (офіційний 2025/26 T5) + GAP пробний 4 (онлайн-тест Scio або застосунок), у час іспиту",
+        "en": "English mock 4 (official 2025/26 T5) + GAP mock 4 (SCIO online test or the app), at exam time of day",
+        "ua": "Англ. пробний 4 (офіційний 2025/26 T5) + GAP пробний 4 (онлайн-тест SCIO або застосунок), у час іспиту",
         "mock": "both",
         "link": "/train"
       }
@@ -341,8 +341,8 @@
         "ua": "Розбір: що було важко, де нервувала, що пропустила"
       },
       "gapSkill": {
-        "en": "Enter Scio results when they arrive",
-        "ua": "Внести результати Scio, коли прийдуть"
+        "en": "Enter SCIO results when they arrive",
+        "ua": "Внести результати SCIO, коли прийдуть"
       },
       "homework": {
         "pack": null,

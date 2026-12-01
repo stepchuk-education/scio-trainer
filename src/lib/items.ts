@@ -8,7 +8,7 @@ import { GAP_ITEMS_2, type Chart, type Grid } from '../content/gap2'
 import { SEALED_GAP_MOCK } from '../content/gapMock'
 import { GAP_ITEMS_3 } from '../content/gap3'
 
-/** A 4-option multiple-choice item (Scio format: one correct answer). */
+/** A 4-option multiple-choice item (SCIO format: one correct answer). */
 export interface McqItem {
   id: string
   /** task type id (see taskTypes.ts) or 'grammar' */

@@ -16,7 +16,7 @@ export default function GrammarTopic() {
       <PageHead eyebrow={`Grammar · week ${topic.week}`} title={<>{topic.title}<span className="text-orange">.</span></>} ua={topic.ua} />
       <div className="flex flex-col gap-3">
         {topic.rule.map((r) => (
-          <Card key={r.head} tone={r.head.startsWith('Scio') ? 'matcha' : 'card'}>
+          <Card key={r.head} tone={r.head.startsWith('SCIO') ? 'matcha' : 'card'}>
             <div className="h-title text-lg">{r.head}</div>
             <p className="mt-1 text-sm" lang="uk">{r.ua}</p>
             <ul className="mt-2 space-y-0.5">{r.examples.map((e) => <li key={e} className="font-semibold">{e}</li>)}</ul>

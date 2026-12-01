@@ -118,7 +118,7 @@ function useStrategyPool(singlesOnly: boolean) {
   return (all: typeof MCQ_ITEMS) => all.filter((i) => i.type !== 'grammar' && acc.isOpen(i.week) && (!singlesOnly || (!i.set && !i.audio)))
 }
 
-/** Bet or pass: 10 tasks, the Scio score is shown live. */
+/** Bet or pass: 10 tasks, the SCIO score is shown live. */
 export function BetRoute() {
   const pool = useStrategyPool(true)
   const intro = useSecretIntro(GENERAL)
