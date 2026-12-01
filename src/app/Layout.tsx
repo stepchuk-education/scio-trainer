@@ -1,17 +1,19 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
 import { useSyncState } from '../lib/hooks'
 import { useSession } from './session'
 import DictCatcher from '../ui/DictCatcher'
 import { SidebarDoodles } from '../ui/Ink'
+import { GuideModal } from '../ui/Guide'
 
-const STUDENT_NAV: Array<{ to: string; label: string; icon: string; short?: string; desktopOnly?: boolean }> = [
+const STUDENT_NAV: Array<{ to: string; label: string; icon: string; short?: string; desktopOnly?: boolean; mobileOnly?: boolean }> = [
   { to: '/', label: 'Today', icon: '◐' },
   { to: '/words', label: 'Words', icon: '▤' },
   { to: '/train', label: 'Train', icon: '◆' },
   { to: '/play', label: 'Play', icon: '▶' },
+  { to: '/guide', label: 'How it works', short: 'Guide', icon: '?', mobileOnly: true },
 ]
-const TEACHER_NAV: Array<{ to: string; label: string; icon: string; short?: string; desktopOnly?: boolean }> = [
+const TEACHER_NAV: Array<{ to: string; label: string; icon: string; short?: string; desktopOnly?: boolean; mobileOnly?: boolean }> = [
   { to: '/', label: 'Учні', icon: '◐' },
   { to: '/content', label: 'Контент', icon: '✎' },
   { to: '/train', label: 'Тренажери', icon: '◆' },
@@ -25,6 +27,8 @@ export default function Layout({ role, children }: { role: 'student' | 'teacher'
   const nav = role === 'student' ? STUDENT_NAV : TEACHER_NAV
   const loc = useLocation()
   const { profile } = useSession()
+  const [guide, setGuide] = useState(() => role === 'student' && !localStorage.getItem('scio.guideSeen'))
+  const closeGuide = () => { localStorage.setItem('scio.guideSeen', '1'); setGuide(false) }
   const focus = loc.pathname === '/study' || loc.pathname.startsWith('/play/') || /^\/train\/(wf-exam|wf|bet|clock|mix|mock|builder|sorter|drill|item|top10|review\/go|grammar\/[^/]+\/practice)/.test(loc.pathname)
 
   return (
@@ -35,7 +39,7 @@ export default function Layout({ role, children }: { role: 'student' | 'teacher'
         <NavLink to="/" className="relative h-display text-3xl">SCIO<span className="text-orange">.</span></NavLink>
         <div className="eyebrow relative mt-1">{role === 'student' ? 'by ABROAD' : 'Кабінет викладача'}</div>
         <nav className="relative mt-10 flex flex-col gap-1">
-          {nav.map((n) => (
+          {nav.filter((n) => !n.mobileOnly).map((n) => (
             <NavLink key={n.to} to={n.to} end={n.to === '/'}
               className={({ isActive }) => `rounded-full px-4 py-2 text-sm font-bold transition-colors ${isActive ? 'bg-fg text-bg' : 'hover:bg-grey-200 dark:hover:bg-ink-800'}`}>
               {n.label}
@@ -46,6 +50,9 @@ export default function Layout({ role, children }: { role: 'student' | 'teacher'
           )}
           {role === 'student' && (
             <NavLink to="/settings" className={({ isActive }) => `rounded-full px-4 py-2 text-sm font-bold ${isActive ? 'bg-fg text-bg' : 'hover:bg-grey-200 dark:hover:bg-ink-800'}`}>Settings</NavLink>
+          )}
+          {role === 'student' && (
+            <NavLink to="/guide" className={({ isActive }) => `rounded-full px-4 py-2 text-sm font-bold ${isActive ? 'bg-fg text-bg' : 'text-muted hover:bg-grey-200 dark:hover:bg-ink-800'}`}>? How it works</NavLink>
           )}
         </nav>
         <div className="relative mt-auto self-start rounded-full bg-bg px-3 py-1.5"><SyncBadge /></div>
@@ -78,6 +85,7 @@ export default function Layout({ role, children }: { role: 'student' | 'teacher'
         )}
       </main>
       {role === 'student' && profile && <DictCatcher sid={profile.id} />}
+      {guide && !focus && <GuideModal onClose={closeGuide} />}
 
       {/* mobile tab bar */}
       {!focus && (
