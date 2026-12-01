@@ -81,16 +81,21 @@ export async function saveAttempt(sid: string, a: { item_id: string; answer: str
 /* ---------- theory: views + the student's own mark ---------- */
 const blankMark = (sid: string, topic: string): TheoryMark => ({ student_id: sid, topic, status: null, views: 0, first_seen: null, last_seen: null, updated_at: new Date(0).toISOString() })
 
-/** Counts an opening of a theory page (at most once per 10 minutes, so re-renders don't inflate it). */
+/** Counts an opening of a theory page (at most once per 10 minutes, so re-renders don't inflate it).
+ *  Read and write in one transaction: a mark clicked right after opening must not be overwritten. */
 export async function viewTheory(sid: string, topic: string) {
-  const m = (await db.theory_marks.get([sid, topic])) ?? blankMark(sid, topic)
-  const ts = nowTs()
-  if (m.last_seen && Date.parse(ts) - Date.parse(m.last_seen) < 10 * 60_000) return
-  await write('theory_marks', { ...m, views: m.views + 1, first_seen: m.first_seen ?? ts, last_seen: ts, updated_at: ts })
+  await db.transaction('rw', 'theory_marks', 'outbox', async () => {
+    const m = (await db.theory_marks.get([sid, topic])) ?? blankMark(sid, topic)
+    const ts = nowTs()
+    if (m.last_seen && Date.parse(ts) - Date.parse(m.last_seen) < 10 * 60_000) return
+    await write('theory_marks', { ...m, views: m.views + 1, first_seen: m.first_seen ?? ts, last_seen: ts, updated_at: ts })
+  })
 }
 
 export async function markTheory(sid: string, topic: string, status: TheoryStatus | null) {
-  const m = (await db.theory_marks.get([sid, topic])) ?? blankMark(sid, topic)
-  const ts = nowTs()
-  await write('theory_marks', { ...m, status, first_seen: m.first_seen ?? ts, last_seen: ts, views: Math.max(1, m.views), updated_at: ts })
+  await db.transaction('rw', 'theory_marks', 'outbox', async () => {
+    const m = (await db.theory_marks.get([sid, topic])) ?? blankMark(sid, topic)
+    const ts = nowTs()
+    await write('theory_marks', { ...m, status, first_seen: m.first_seen ?? ts, last_seen: ts, views: Math.max(1, m.views), updated_at: ts })
+  })
 }

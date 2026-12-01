@@ -214,45 +214,101 @@ export default function Train() {
 
 /** “Start here”: this week's theory as compact chips with her own marks. */
 function WeekSecrets({ week }: { week: number }) {
+  return <section className="mb-8"><TheoryWeek week={week} variant="start" /></section>
+}
+
+/** Course-wide counter: all secrets, how many she marked “Got it”. */
+function CourseCounter() {
+  const { profile } = useSession()
+  const all = secretsTotal(useTheoryMarks(profile!.id))
+  return (
+    <Link to="/train/c/theory" className="shrink-0 md:text-right" title="All secrets of the course">
+      <div className="h-display text-4xl tabular-nums">{all.got}<span className="opacity-50">/{all.total}</span></div>
+      <div className="text-[11px] font-bold uppercase opacity-70">secrets in the course</div>
+      <div className="text-[11px] font-semibold opacity-60" lang="uk">усі, що треба запам’ятати</div>
+    </Link>
+  )
+}
+
+/** Footnote: what the chip marks mean. */
+function MarkLegend() {
+  return (
+    <div className="flex flex-wrap justify-end gap-x-3 gap-y-1 text-[11px] font-semibold opacity-60" lang="uk">
+      <span>✓ зрозуміла</span><span>↻ треба повторити</span><span>? не розумію</span><span>👁 прочитала, без позначки</span><span>💡 📘 ще не читала</span>
+    </div>
+  )
+}
+
+/** The light block = theory & secrets of one week (the same look everywhere). */
+function TheoryWeek({ week, variant }: { week: number; variant: 'start' | 'now' | 'past' | 'future' }) {
   const { profile } = useSession()
   const marks = useTheoryMarks(profile!.id)
   const acc = useAccess(profile!.id, profile!.role === 'teacher')
-  const list = theoryTopics().filter((t) => t.week === week && acc.isOpen(t.week))
-  if (!list.length) return null
+  const list = theoryTopics().filter((t) => t.week === week)
+  if (!list.length || (variant === 'start' && !acc.isOpen(week))) return null
+  const locked = !acc.isOpen(week)
+  const date = opensOn(week, acc.attempt2)
   const got = list.filter((t) => marks.get(t.id)?.status === 'got').length
-  const all = secretsTotal(marks)
-  return (
-    <section className="mb-8">
-      <Card tone="ink" className="flex flex-col gap-4">
-        <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between md:gap-8">
-          <div className="min-w-0">
-            <div className="text-xs font-bold uppercase tracking-wider opacity-60">Start here · week {week}</div>
-            <div className="h-title mt-1 text-2xl">Secrets & theory of the week</div>
-            <div className="text-sm opacity-80" lang="uk">Спершу прочитай, як проходити завдання, потім тренуйся. Після читання познач: ✓ зрозуміла · ↻ повторити · ? не розумію.</div>
-          </div>
-          <Link to="/train/c/theory" className="shrink-0 md:text-right" title="All secrets of the course">
-            <div className="h-display text-4xl tabular-nums">{all.got}<span className="opacity-50">/{all.total}</span></div>
-            <div className="text-[11px] font-bold uppercase opacity-70">secrets in the course</div>
-            <div className="text-[11px] font-semibold opacity-60" lang="uk">усі, що треба запам’ятати</div>
+  const chips = (
+    <div className="flex flex-wrap gap-2">
+      {list.map((t) => {
+        const m = marks.get(t.id)
+        const st = m?.status ? STATUS_UI[m.status] : null
+        return (
+          <Link key={t.id} to={t.to} className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-bold ${st ? st.cls : m?.views ? 'bg-bg/15' : 'border border-bg/40'}`}>
+            <span className="text-center">{st ? st.icon : m?.views ? '👁' : t.kind === 'secret' ? '💡' : '📘'}</span>{t.title}
           </Link>
+        )
+      })}
+    </div>
+  )
+  return (
+    <Card tone="ink" className={`relative flex flex-col gap-4 ${variant === 'now' ? 'ring-4 ring-orange' : ''}`}>
+      <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between md:gap-8">
+        <div className="min-w-0">
+          <div className="text-xs font-bold uppercase tracking-wider opacity-60">{variant === 'start' ? `Start here · week ${week}` : `Week ${week}`}{date ? ` · ${fmtEn(date)}` : ''}{variant === 'now' ? ' · this week' : ''}</div>
+          <div className="h-title mt-1 text-2xl">{variant === 'start' ? 'Secrets & theory of the week' : `Secrets & theory · week ${week}`}</div>
+          {variant === 'start' && <div className="mt-0.5 text-sm opacity-80" lang="uk">Спершу прочитай, як проходити завдання, потім тренуйся. Після читання залиш позначку.</div>}
         </div>
+        {variant === 'start' && <CourseCounter />}
+      </div>
+      {!locked && (
         <div className="flex items-center gap-3">
           <div className="h-2 flex-1 overflow-hidden rounded-full bg-bg/15"><div className="h-full rounded-full bg-orange" style={{ width: `${(got / list.length) * 100}%` }} /></div>
-          <span className="shrink-0 text-xs font-bold opacity-70">this week {got}/{list.length}</span>
+          <span className="shrink-0 text-xs font-bold opacity-70">{variant === 'start' ? 'this week ' : ''}{got}/{list.length} got it</span>
         </div>
-        <div className="flex flex-wrap gap-2">
-          {list.map((t) => {
-            const m = marks.get(t.id)
-            const st = m?.status ? STATUS_UI[m.status] : null
-            return (
-              <Link key={t.id} to={t.to} className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-bold ${st ? st.cls : m?.views ? 'bg-bg/15' : 'border border-bg/40'}`}>
-                <span className="w-4 text-center">{st ? st.icon : m?.views ? '·' : t.kind === 'secret' ? '💡' : '📘'}</span>{t.title}
-              </Link>
-            )
-          })}
+      )}
+      {locked ? (
+        <div className="relative">
+          <div className="pointer-events-none select-none opacity-60 blur-[3px]" aria-hidden>{chips}</div>
+          <div className="absolute inset-0 grid place-items-center"><div className="rounded-2xl bg-fg px-4 py-2 text-center text-bg shadow-lg"><div className="text-sm font-bold">🔒 Opens {date ? fmtEn(date) : 'later'}</div><div className="text-xs opacity-70" lang="uk">відкриється за програмою</div></div></div>
         </div>
-      </Card>
-    </section>
+      ) : chips}
+      {variant === 'start' && <MarkLegend />}
+    </Card>
+  )
+}
+
+/** Theory & secrets: the same light blocks, one per week. */
+function TheoryCategory() {
+  const { profile } = useSession()
+  const today = useToday()
+  const settings = useSettings(profile!.id)
+  const wnow = currentWeek(today, settings.attempt2)?.n ?? 1
+  const weeks = [...new Set(theoryTopics().map((t) => t.week))].sort((a, b) => a - b)
+  const meta = CATS.find((c) => c.id === 'theory')!
+  return (
+    <div>
+      <Link to="/train" className="text-sm font-bold underline">← Train</Link>
+      <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+        <PageHead title={<>{meta.title}<span className="text-orange">.</span></>} ua={meta.ua} />
+        <div className="mb-8"><CourseCounter /></div>
+      </div>
+      <div className="mb-4"><MarkLegend /></div>
+      <div className="flex flex-col gap-4">
+        {weeks.map((w) => <TheoryWeek key={w} week={w} variant={w === wnow ? 'now' : w < wnow ? 'past' : 'future'} />)}
+      </div>
+    </div>
   )
 }
 
@@ -265,6 +321,7 @@ export function TrainCategory() {
   const wnow = currentWeek(today, settings.attempt2)?.n ?? 1
   const { units, acc } = useUnits()
   const meta = CATS.find((c) => c.id === cat) ?? CATS[0]
+  if (cat === 'theory') return <TheoryCategory />
   const list = [...units[cat]].sort((a, b) => Number(!acc.isOpen(a.week)) - Number(!acc.isOpen(b.week)) || a.week - b.week)
   return (
     <div>
