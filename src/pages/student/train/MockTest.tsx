@@ -14,13 +14,21 @@ import { round2 } from '../../../lib/scoring'
 import { Card, Ua } from '../../../ui/kit'
 import { ChartView, GridScratch } from './GapVisuals'
 import { PassageText, renderStem } from './McqDrill'
+import { Gate } from '../../../ui/Gate'
 import type { TestResult } from '../../../lib/types'
 
 const KEY = (sid: string, exam: Exam) => `scio.mock.${sid}.${exam}`
 const LETTERS2 = ['E', 'F', 'G', 'H']
 const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.max(0, Math.floor(s % 60))).padStart(2, '0')}`
 
+/** The in-app GAP mock (the sealed set) opens with week 5 — GAP mock 2 in the program. */
 export default function MockTest() {
+  const { exam = 'en' } = useParams() as { exam: Exam }
+  if (exam === 'gap') return <Gate week={5}><MockTestInner /></Gate>
+  return <MockTestInner />
+}
+
+function MockTestInner() {
   const { exam = 'en' } = useParams() as { exam: Exam }
   const { profile } = useSession()
   const sid = profile!.id

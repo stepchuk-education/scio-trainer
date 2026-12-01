@@ -187,8 +187,11 @@ function WeekCard({ w, isCurrent, today, comment, attempts }: { w: Week; isCurre
           </div>
         )}
         {hw.note && <p className="font-semibold">{hw.note.en} <Ua className="text-sm">· {hw.note.ua}</Ua></p>}
-        <div className="rounded-2xl bg-matcha-100 p-3 text-sm font-semibold text-ink">
-          ✦ Checkpoint: {w.checkpoint.en}
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-matcha-100 p-3 text-sm font-semibold text-ink">
+          <span>✦ Checkpoint: {w.checkpoint.en}</span>
+          {w.checkpoint.link && (w.checkpoint.link.startsWith('http')
+            ? <a href={w.checkpoint.link} target="_blank" rel="noreferrer" className="btn btn-dark !min-h-9 text-xs">Open test ↗</a>
+            : <Link to={w.checkpoint.link} className="btn btn-dark !min-h-9 text-xs">Start →</Link>)}
         </div>
       </Card>
     </section>

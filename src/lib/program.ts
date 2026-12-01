@@ -13,7 +13,7 @@ export interface Week {
   engSkill: Bi
   gapSkill: Bi
   homework: { pack: number | null; listening: number; reading: number; gapTexts: number; wordBuilding: number; note?: Bi }
-  checkpoint: Bi & { mock?: 'en' | 'gap' | 'both'; exam?: 1 | 2 }
+  checkpoint: Bi & { mock?: 'en' | 'gap' | 'both'; exam?: 1 | 2; link?: string }
 }
 
 export const ATTEMPT1 = raw.attempt1

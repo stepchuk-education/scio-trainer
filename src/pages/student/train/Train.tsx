@@ -57,7 +57,7 @@ export default function Train() {
         <Tile to="/train/mix" tone="matcha" title="Daily mix" ua="10 завдань з твоїх найслабших типів" meta="10 tasks · personal" />
         <Tile to="/train/clock" title="Clock challenge" ua="10 завдань за 12 хвилин — тренуємо темп і правило 90 секунд" meta="12 minutes" />
         <Tile to="/train/mock/en" tone="orange" title="English mock test" ua="60 завдань · 60 хв · таймер, навігація, позначки" meta={mockMeta('en')} />
-        <Tile to="/train/mock/gap" tone="orange" title="GAP mock test" ua="54 завдання · 80 хв · як справжній тест" meta={mockMeta('gap')} />
+        <Tile to={acc.isOpen(5) ? '/train/mock/gap' : undefined} onClick={acc.isOpen(5) ? undefined : () => {}} tone={acc.isOpen(5) ? 'orange' : 'card'} title="GAP mock test" ua="54 завдання · 80 хв · новий тест, якого немає в тренажерах" meta={acc.isOpen(5) ? mockMeta('gap') : <OpensPill week={5} />} />
       </Section>
 
       <Section title="Word formation" ua="Словотвір · Q53–60 · без штрафу">
