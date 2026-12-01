@@ -34,9 +34,9 @@ export const SECRETS: Secret[] = [
       { h: '53–60 → never empty', t: 'Словотвір без штрафу: пусте поле = втрачений бал. Пиши завжди, навіть здогадку.' },
     ],
     example: { label: 'Чому так (в середньому на одне питання)', lines: [
-      '4 варіанти навмання: ¼ × 1 − ¾ × ⅓ = 0',
-      '3 варіанти (1 викреслено): ⅓ × 1 − ⅔ × ⅓ = +0,11',
-      '2 варіанти (2 викреслено): ½ × 1 − ½ × ⅓ = +0,33',
+      '4 варіанти навмання: ¼ × 1 − ¾ × ⅓ = ==0== → ~~пропускай~~',
+      '3 варіанти (1 викреслено): ⅓ × 1 − ⅔ × ⅓ = ==+0,11== → ~~відповідай~~',
+      '2 варіанти (2 викреслено): ½ × 1 − ½ × ⅓ = ==+0,33== → ~~відповідай~~',
     ] },
     trap: 'Пропускати все, у чому не впевнена на 100%. Якщо щось викреслила — це вже не «навмання».',
   },
@@ -77,8 +77,9 @@ export const SECRETS: Secret[] = [
     ],
     example: { label: 'Як це звучить', lines: [
       'Питання: Why didn’t Tom go to the concert?',
-      'Запис: «I’d already spent my money on the train ticket…»',
-      '✓ He couldn’t afford it.   ✗ He missed the train (слово «train» є, але зміст інший)',
+      'Запис: «I’d already ==spent my money== on the ==train== ticket…»',
+      '✓ He ==couldn’t afford== it. (spent my money = couldn’t afford: ~~той самий зміст, інші слова~~)',
+      '✗ He missed the ==train==. (слово ==train== є, ~~але зміст інший~~)',
     ] },
     trap: 'Варіант, де звучать ті самі слова, що й у записі, часто пастка.',
   },
@@ -93,11 +94,11 @@ export const SECRETS: Secret[] = [
       { h: 'Watch negatives', t: '«not», «hardly», «no longer», «un-» перевертають зміст.' },
     ],
     example: { label: 'Типові пари', lines: [
-      'It wasn’t cheap → expensive',
-      'I couldn’t make it → didn’t come',
-      'The trip was called off → cancelled',
-      'I’m not keen on it → don’t like it',
-      'She ended up staying → finally stayed',
+      'It ==wasn’t cheap== → ~~expensive~~',
+      'I ==couldn’t make it== → ~~didn’t come~~',
+      'The trip was ==called off== → ~~cancelled~~',
+      'I’m ==not keen on== it → ~~don’t like~~ it',
+      'She ==ended up== staying → ~~finally~~ stayed',
     ] },
   },
   {
@@ -135,9 +136,9 @@ export const SECRETS: Secret[] = [
       { h: 'Then meaning', t: 'З тих, що лишилися, вибери за змістом і прочитай речення з відповіддю ще раз.' },
     ],
     example: { label: 'Приклад', lines: [
-      'She has ___ in London since 2019.',
-      'A live   B lived   C living   D lives',
-      'has + 3-тя форма → B. Інші викреслюємо за граматикою.',
+      'She ==has== ___ in London since 2019.',
+      'A live   B ==lived==   C living   D lives',
+      '==has== + 3-тя форма → B. ~~Інші викреслюємо за граматикою, навіть не перекладаючи.~~',
     ] },
   },
   {
@@ -175,8 +176,8 @@ export const SECRETS: Secret[] = [
       { h: 'Two gaps', t: 'Два пропуски: почни з легшого, викресли варіанти, де він не підходить.' },
     ],
     example: { label: 'Приклад', lines: [
-      'Although the task looked ___, it took hours.',
-      '«Although» → протилежне до «took hours» → easy / simple.',
+      '==Although== the task looked ___, it ==took hours==.',
+      '==Although== → протилежне до ==took hours== → ~~easy / simple~~',
     ] },
   },
   {
@@ -234,7 +235,8 @@ export const SECRETS: Secret[] = [
     ],
     example: { label: 'Приклад', lines: [
       'A: x²    B: x',
-      'x = 2 → A більше; x = ½ → B більше → не можна визначити.',
+      'x = ==2== → A більше;  x = ==½== → B більше',
+      'Результати різні → ~~не можна визначити~~',
     ] },
   },
   {

@@ -6,6 +6,7 @@ import { markTheory, viewTheory } from '../lib/repo'
 import { secretWeek, STATUS_UI } from '../lib/theory'
 import { secretById, type Secret } from '../content/secrets'
 import { Explain } from './Explain'
+import { ink } from './Ink'
 import type { TheoryStatus } from '../lib/types'
 
 /** A secret as a scheme: the idea, numbered steps, an example and the trap. */
@@ -28,9 +29,9 @@ export function SecretView({ s, compact }: { s: Secret; compact?: boolean }) {
         ))}
       </ol>
       {s.example && (
-        <div className="rounded-2xl bg-matcha-100 p-4 text-ink">
+        <div className="rounded-2xl border border-line bg-[#fffdf7] p-4 text-ink">
           <div className="text-[11px] font-bold uppercase tracking-wider opacity-70" lang="uk">{s.example.label}</div>
-          <ul className="mt-1.5 flex flex-col gap-1 text-sm font-semibold">{s.example.lines.map((l, k) => <li key={k}>{l}</li>)}</ul>
+          <ul className="mt-2 flex flex-col gap-1.5 text-[15px] font-semibold leading-relaxed">{s.example.lines.map((l, k) => <li key={k}>{ink(l)}</li>)}</ul>
         </div>
       )}
       {s.trap && (

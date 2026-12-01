@@ -1,4 +1,5 @@
 import { useEffect, type ReactNode } from 'react'
+import { Marker, HandUnderline } from './Ink'
 
 /* ─────────────────────────── Word diff ───────────────────────────
    Shows how a base word turns into the answer: letters that disappear (red, struck)
@@ -71,7 +72,7 @@ export function WordDiff({ base, target, size = 'lg' }: { base: string; target: 
    The first sentence (usually the rule) is shown larger. */
 
 // no look-behind (unsupported on iOS < 16.4)
-const TOKEN = /«[^»]+»|→|(^|[\s(«“/])(-[a-zA-Z]+(?:\/-[a-zA-Z]+)*)|([a-zA-Z]+-)(?=[\s,.)»/]|$)|[A-Za-z][A-Za-z'’.…]*(?:[ -](?:[A-Za-z][A-Za-z'’.…]*|\+))*/g
+const TOKEN = /==[^=]+?==|~~[^~]+?~~|«[^»]+»|→|(^|[\s(«“/])(-[a-zA-Z]+(?:\/-[a-zA-Z]+)*)|([a-zA-Z]+-)(?=[\s,.)»/]|$)|[A-Za-z][A-Za-z'’.…]*(?:[ -](?:[A-Za-z][A-Za-z'’.…]*|\+))*/g
 
 function fmt(text: string): ReactNode[] {
   const out: ReactNode[] = []
@@ -89,7 +90,9 @@ function fmt(text: string): ReactNode[] {
     }
     if (i > last) out.push(text.slice(last, i))
     if (t === '→') out.push(<span key={i} className="mx-0.5 font-black text-orange">→</span>)
-    else if (t.startsWith('«')) out.push(<mark key={i} className="rounded bg-matcha px-1 text-ink">{t.slice(1, -1)}</mark>)
+    else if (t.startsWith('==')) out.push(<Marker key={i}>{t.slice(2, -2)}</Marker>)
+    else if (t.startsWith('~~')) out.push(<HandUnderline key={i}>{t.slice(2, -2)}</HandUnderline>)
+    else if (t.startsWith('«')) out.push(<Marker key={i}>{t.slice(1, -1)}</Marker>)
     else if (m[3]) out.push(<span key={i} className="mx-0.5 inline-block rounded-md bg-orange px-1.5 font-black text-ink">{t}</span>)
     else out.push(<b key={i} className="font-extrabold text-accent">{t}</b>)
     last = i + t.length

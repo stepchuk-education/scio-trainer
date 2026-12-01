@@ -3,6 +3,7 @@ import { NavLink, useLocation } from 'react-router-dom'
 import { useSyncState } from '../lib/hooks'
 import { useSession } from './session'
 import DictCatcher from '../ui/DictCatcher'
+import { SidebarDoodles } from '../ui/Ink'
 
 const STUDENT_NAV: Array<{ to: string; label: string; icon: string; short?: string; desktopOnly?: boolean }> = [
   { to: '/', label: 'Today', icon: '◐' },
@@ -30,10 +31,11 @@ export default function Layout({ role, children }: { role: 'student' | 'teacher'
   return (
     <div className="min-h-screen md:flex">
       {/* desktop sidebar */}
-      <aside className="sticky top-0 hidden h-screen w-56 shrink-0 flex-col border-r border-line p-6 md:flex">
-        <NavLink to="/" className="h-display text-3xl">SCIO<span className="text-orange">.</span></NavLink>
-        <div className="eyebrow mt-1">{role === 'student' ? 'by ABROAD' : 'Кабінет викладача'}</div>
-        <nav className="mt-10 flex flex-col gap-1">
+      <aside className="sticky top-0 hidden h-screen w-56 shrink-0 flex-col overflow-hidden border-r border-line p-6 md:flex">
+        <SidebarDoodles />
+        <NavLink to="/" className="relative h-display text-3xl">SCIO<span className="text-orange">.</span></NavLink>
+        <div className="eyebrow relative mt-1">{role === 'student' ? 'by ABROAD' : 'Кабінет викладача'}</div>
+        <nav className="relative mt-10 flex flex-col gap-1">
           {nav.map((n) => (
             <NavLink key={n.to} to={n.to} end={n.to === '/'}
               className={({ isActive }) => `rounded-full px-4 py-2 text-sm font-bold transition-colors ${isActive ? 'bg-fg text-bg' : 'hover:bg-grey-200 dark:hover:bg-ink-800'}`}>
@@ -47,7 +49,7 @@ export default function Layout({ role, children }: { role: 'student' | 'teacher'
             <NavLink to="/settings" className={({ isActive }) => `rounded-full px-4 py-2 text-sm font-bold ${isActive ? 'bg-fg text-bg' : 'hover:bg-grey-200 dark:hover:bg-ink-800'}`}>Settings</NavLink>
           )}
         </nav>
-        <div className="mt-auto"><SyncBadge /></div>
+        <div className="relative mt-auto"><SyncBadge /></div>
       </aside>
 
       {/* mobile top bar */}
