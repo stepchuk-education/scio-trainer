@@ -1,8 +1,8 @@
 /* ─────────────────────────── Test secrets ───────────────────────────
    Short strategy lessons: HOW to do a task type, before practising it.
    Each one is a schematic list of steps + an example + the typical trap.
-   `week` is given for the general rules; for task-type secrets it is taken
-   from the first week the trainer opens (see lib/theory.ts).
+   `week` follows the program: a secret opens in the week its skill is trained
+   (program.json engSkill / gapSkill), not when the trainer opens.
    Text formatting (ui/Explain): «…» → highlight, English words → bold, → → orange arrow. */
 
 export interface Secret {
@@ -53,7 +53,7 @@ export const SECRETS: Secret[] = [
     trap: 'Незнайоме слово ≠ неправильний варіант. Не викреслюй тільки тому, що не знаєш слова.',
   },
   {
-    id: 'time', exam: 'all', types: [], week: 1,
+    id: 'time', exam: 'all', types: [], week: 2,
     title: 'Time budget', ua: 'Час: не застрягати',
     idea: 'Англійська: 60 питань за 60 хв. GAP: 54 за 80 хв. Одне важке питання не варте трьох легких.',
     steps: [
@@ -65,7 +65,7 @@ export const SECRETS: Secret[] = [
 
   /* ───────── English ───────── */
   {
-    id: 'listening', exam: 'en', types: ['en_listening'],
+    id: 'listening', exam: 'en', types: ['en_listening'], week: 1,
     title: 'Questions first, then listen', ua: 'Аудіювання: спершу питання',
     idea: 'До початку запису прочитай питання й варіанти. Тоді ти знаєш, що саме слухати.',
     steps: [
@@ -84,7 +84,7 @@ export const SECRETS: Secret[] = [
     trap: 'Варіант, де звучать ті самі слова, що й у записі, часто пастка.',
   },
   {
-    id: 'paraphrase', exam: 'en', types: ['en_listening', 'en_long_text', 'en_short_texts'],
+    id: 'paraphrase', exam: 'en', types: ['en_listening', 'en_long_text', 'en_short_texts'], week: 1,
     title: 'Catch the paraphrase', ua: 'Перефразування',
     idea: 'Правильна відповідь означає те саме, що в тексті, але іншими словами.',
     steps: [
@@ -102,7 +102,7 @@ export const SECRETS: Secret[] = [
     ] },
   },
   {
-    id: 'reading-long', exam: 'en', types: ['en_long_text'],
+    id: 'reading-long', exam: 'en', types: ['en_long_text'], week: 2,
     title: 'Questions first, then the text', ua: 'Довгий текст: спершу питання',
     idea: 'Спершу питання (без варіантів), потім текст. Питання йдуть у тому ж порядку, що й текст.',
     steps: [
@@ -115,7 +115,7 @@ export const SECRETS: Secret[] = [
     trap: 'Варіант правдивий у житті, але в тексті цього немає. Викреслюй.',
   },
   {
-    id: 'short-texts', exam: 'en', types: ['en_short_texts'],
+    id: 'short-texts', exam: 'en', types: ['en_short_texts'], week: 2,
     title: 'One text, one question', ua: 'Короткі тексти: мета й тип тексту',
     idea: 'Оголошення, лист, повідомлення: спершу питання, потім текст. Часто питають про мету.',
     steps: [
@@ -126,7 +126,7 @@ export const SECRETS: Secret[] = [
     ],
   },
   {
-    id: 'gap-text', exam: 'en', types: ['en_gap_text'],
+    id: 'gap-text', exam: 'en', types: ['en_gap_text'], week: 3,
     title: 'Grammar fit first', ua: 'Текст із пропусками: спершу граматика',
     idea: 'Спершу перевір, що підходить граматично, і лише потім думай про зміст.',
     steps: [
@@ -142,7 +142,7 @@ export const SECRETS: Secret[] = [
     ] },
   },
   {
-    id: 'sentence-gap', exam: 'en', types: ['en_sentence_gap'],
+    id: 'sentence-gap', exam: 'en', types: ['en_sentence_gap'], week: 7,
     title: 'Look around the gap', ua: 'Пропуск у реченні: сусідні слова',
     idea: 'Відповідь підказують слова поруч: прийменник після пропуску, стійкі вирази.',
     steps: [
@@ -153,7 +153,7 @@ export const SECRETS: Secret[] = [
     ],
   },
   {
-    id: 'wf-strategy', exam: 'en', types: ['en_word_formation'],
+    id: 'wf-strategy', exam: 'en', types: ['en_word_formation'], week: 1,
     title: '53–60: free points', ua: 'Словотвір: 8 балів без ризику',
     idea: 'Тут немає штрафу. Спершу визнач частину мови, потім добери суфікс.',
     steps: [
@@ -167,7 +167,7 @@ export const SECRETS: Secret[] = [
 
   /* ───────── GAP ───────── */
   {
-    id: 'gap-sentence', exam: 'gap', types: ['gap_sentence_completion'],
+    id: 'gap-sentence', exam: 'gap', types: ['gap_sentence_completion'], week: 1,
     title: 'Find the signal word', ua: 'Пропуски в реченні: слово-сигнал',
     idea: 'Сполучник показує напрям думки: так само, протилежне чи причина.',
     steps: [
@@ -181,7 +181,7 @@ export const SECRETS: Secret[] = [
     ] },
   },
   {
-    id: 'gap-odd', exam: 'gap', types: ['gap_odd_part'],
+    id: 'gap-odd', exam: 'gap', types: ['gap_odd_part'], week: 1,
     title: 'The part that doesn’t belong', ua: 'Зайва частина тексту',
     idea: 'Знайди лінію думки тексту. Зайва частина говорить про інше або ламає логіку.',
     steps: [
@@ -192,7 +192,7 @@ export const SECRETS: Secret[] = [
     ],
   },
   {
-    id: 'analogies', exam: 'gap', types: ['gap_analogies'],
+    id: 'analogies', exam: 'gap', types: ['gap_analogies'], week: 2,
     title: 'Make a sentence about the pair', ua: 'Аналогії: речення-зв’язок',
     idea: 'Опиши зв’язок пари одним реченням і перевір його на кожному варіанті.',
     steps: [
@@ -203,7 +203,7 @@ export const SECRETS: Secret[] = [
     ],
   },
   {
-    id: 'syn-ant', exam: 'gap', types: ['gap_syn_ant'],
+    id: 'syn-ant', exam: 'gap', types: ['gap_syn_ant'], week: 2,
     title: 'Both parts must be right', ua: 'Синонім + антонім',
     idea: 'Бал дають, лише якщо правильні обидві частини. Почни з тієї, у якій впевнена.',
     steps: [
@@ -213,7 +213,7 @@ export const SECRETS: Secret[] = [
     ],
   },
   {
-    id: 'gap-reading', exam: 'gap', types: ['gap_short_texts', 'gap_long_text'],
+    id: 'gap-reading', exam: 'gap', types: ['gap_short_texts', 'gap_long_text'], week: 3,
     title: 'Only what the text says', ua: 'Тексти в GAP: тільки текст',
     idea: 'Відповідай лише на основі тексту, навіть якщо знаєш про тему більше.',
     steps: [
@@ -224,7 +224,7 @@ export const SECRETS: Secret[] = [
     ],
   },
   {
-    id: 'compare', exam: 'gap', types: ['gap_compare'],
+    id: 'compare', exam: 'gap', types: ['gap_compare'], week: 3,
     title: 'Test the tricky numbers', ua: 'Порівняння величин: 0, мінус, дроби',
     idea: '4 сталі відповіді: A більше, B більше, рівні, не можна визначити. Перевір «незручні» числа.',
     steps: [
@@ -240,7 +240,7 @@ export const SECRETS: Secret[] = [
     ] },
   },
   {
-    id: 'sufficiency', exam: 'gap', types: ['gap_sufficiency'],
+    id: 'sufficiency', exam: 'gap', types: ['gap_sufficiency'], week: 4,
     title: 'Don’t solve, decide', ua: 'Достатньо даних?',
     idea: 'Не треба знаходити відповідь, лише вирішити, чи можна її знайти однозначно.',
     steps: [
@@ -251,7 +251,7 @@ export const SECRETS: Secret[] = [
     ],
   },
   {
-    id: 'graphs', exam: 'gap', types: ['gap_graphs'],
+    id: 'graphs', exam: 'gap', types: ['gap_graphs'], week: 5,
     title: 'Axes and units first', ua: 'Графіки: спершу осі й одиниці',
     idea: 'Перш ніж читати числа, подивись на назву, осі, одиниці й легенду.',
     steps: [
@@ -262,7 +262,7 @@ export const SECRETS: Secret[] = [
     ],
   },
   {
-    id: 'maths', exam: 'gap', types: ['gap_maths', 'gap_word_problems'],
+    id: 'maths', exam: 'gap', types: ['gap_maths', 'gap_word_problems'], week: 6,
     title: 'Estimate and plug in', ua: 'Математика: оцінити й підставити',
     idea: 'Не завжди треба розв’язувати: можна підставити варіанти або оцінити.',
     steps: [
@@ -273,7 +273,7 @@ export const SECRETS: Secret[] = [
     ],
   },
   {
-    id: 'logic', exam: 'gap', types: ['gap_logic'],
+    id: 'logic', exam: 'gap', types: ['gap_logic'], week: 7,
     title: 'Draw a table', ua: 'Логічні задачі: таблиця на чернетці',
     idea: 'Не тримай умови в голові: таблиця з ✓ і ✗ на чернетці.',
     steps: [

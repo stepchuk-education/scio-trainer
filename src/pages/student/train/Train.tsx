@@ -1,7 +1,7 @@
 import { Link, useParams } from 'react-router-dom'
 import { useSession } from '../../../app/session'
 import { useAccess, useAttempts, useSettings, useTheoryMarks, useToday } from '../../../lib/hooks'
-import { theoryTopics, STATUS_UI } from '../../../lib/theory'
+import { theoryTopics, secretsTotal, STATUS_UI } from '../../../lib/theory'
 import { WF_ITEMS, WF_GROUPS, type WfGroup } from '../../../content/wordFormation'
 import { GRAMMAR } from '../../../content/grammar'
 import { MCQ_ITEMS, mcqByType } from '../../../lib/items'
@@ -220,18 +220,26 @@ function WeekSecrets({ week }: { week: number }) {
   const list = theoryTopics().filter((t) => t.week === week && acc.isOpen(t.week))
   if (!list.length) return null
   const got = list.filter((t) => marks.get(t.id)?.status === 'got').length
+  const all = secretsTotal(marks)
   return (
     <section className="mb-8">
       <Card tone="ink" className="flex flex-col gap-4">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
+        <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between md:gap-8">
+          <div className="min-w-0">
             <div className="text-xs font-bold uppercase tracking-wider opacity-60">Start here · week {week}</div>
             <div className="h-title mt-1 text-2xl">Secrets & theory of the week</div>
             <div className="text-sm opacity-80" lang="uk">Спершу прочитай, як проходити завдання, потім тренуйся. Після читання познач: ✓ зрозуміла · ↻ повторити · ? не розумію.</div>
           </div>
-          <div className="text-right"><div className="h-display text-4xl tabular-nums">{got}<span className="opacity-50">/{list.length}</span></div><div className="text-[11px] font-bold uppercase opacity-70">got it</div></div>
+          <Link to="/train/c/theory" className="shrink-0 md:text-right" title="All secrets of the course">
+            <div className="h-display text-4xl tabular-nums">{all.got}<span className="opacity-50">/{all.total}</span></div>
+            <div className="text-[11px] font-bold uppercase opacity-70">secrets in the course</div>
+            <div className="text-[11px] font-semibold opacity-60" lang="uk">усі, що треба запам’ятати</div>
+          </Link>
         </div>
-        <div className="h-2 overflow-hidden rounded-full bg-bg/15"><div className="h-full rounded-full bg-orange" style={{ width: `${(got / list.length) * 100}%` }} /></div>
+        <div className="flex items-center gap-3">
+          <div className="h-2 flex-1 overflow-hidden rounded-full bg-bg/15"><div className="h-full rounded-full bg-orange" style={{ width: `${(got / list.length) * 100}%` }} /></div>
+          <span className="shrink-0 text-xs font-bold opacity-70">this week {got}/{list.length}</span>
+        </div>
         <div className="flex flex-wrap gap-2">
           {list.map((t) => {
             const m = marks.get(t.id)

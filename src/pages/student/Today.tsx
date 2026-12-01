@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom'
 import { useSession } from '../../app/session'
 import { useAccess, useAllWords, useAttempts, useGames, useLocalResults, useLocalWeekStatus, useLogs, useProgressMap, useSettings, useTheoryMarks, useToday } from '../../lib/hooks'
 import ProgressPanel from '../../ui/ProgressPanel'
-import { theorySummary } from '../../lib/theory'
+import { secretsTotal } from '../../lib/theory'
 import { WF_GROUPS, type WfGroup } from '../../content/wordFormation'
 import { GRAMMAR } from '../../content/grammar'
 import { mcqByType, wfById, typesWithItems } from '../../lib/items'
@@ -30,7 +30,7 @@ export default function Today() {
   const access = useAccess(sid, profile!.role === 'teacher')
   const marks = useTheoryMarks(sid)
   const results = useLocalResults(sid)
-  const th = theorySummary(marks, access.isOpen)
+  const sec = secretsTotal(marks)
 
   const weeks = getWeeks(settings.attempt2)
   const week = currentWeek(today, settings.attempt2)
@@ -60,7 +60,7 @@ export default function Today() {
         <div className="grid grid-cols-3 gap-3">
           <Card className="text-center"><div className="h-display text-3xl">{streak}</div><div className="text-[11px] font-bold uppercase">day streak</div></Card>
           <Card className="text-center"><div className="h-display text-3xl">{stats.known + stats.learned}</div><div className="text-[11px] font-bold uppercase">words done</div></Card>
-          <Link to="/train/c/theory"><Card className="h-full text-center"><div className="h-display text-3xl">{th.got.length}<span className="text-lg text-muted">/{th.open.length}</span></div><div className="text-[11px] font-bold uppercase">secrets got</div></Card></Link>
+          <Link to="/train/c/theory"><Card className="h-full text-center"><div className="h-display text-3xl">{sec.got}<span className="text-lg text-muted">/{sec.total}</span></div><div className="text-[11px] font-bold uppercase">secrets got</div></Card></Link>
           {exam && <div className="col-span-3 text-right text-xs font-semibold text-muted">Best result counts · <span lang="uk">зараховується кращий із двох</span></div>}
         </div>
       </section>

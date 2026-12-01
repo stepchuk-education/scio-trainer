@@ -41,6 +41,12 @@ export const STATUS_UI: Record<TheoryStatus, { en: string; ua: string; icon: str
   lost: { en: 'Don’t get it', ua: 'Не розумію', icon: '?', cls: 'bg-orange-700 text-white' },
 }
 
+/** All secrets of the whole course: how many she has marked “Got it”. */
+export function secretsTotal(marks: Map<string, TheoryMark>) {
+  const all = theoryTopics().filter((t) => t.kind === 'secret')
+  return { total: all.length, got: all.filter((t) => marks.get(t.id)?.status === 'got').length }
+}
+
 /** Summary over the topics open so far. */
 export function theorySummary(marks: Map<string, TheoryMark> | TheoryMark[], isOpen: (week: number) => boolean) {
   const m = marks instanceof Map ? marks : new Map(marks.map((x) => [x.topic, x]))
