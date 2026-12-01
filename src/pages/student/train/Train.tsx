@@ -10,7 +10,7 @@ import { latestByItem, growthPoints } from '../../../lib/practice'
 import { currentWeek } from '../../../lib/program'
 import { fmtEn } from '../../../lib/dates'
 import { opensOn } from '../../../lib/access'
-import { TASK_TYPES } from '../../../lib/taskTypes'
+import { SECTIONS, sectionItems, sectionCounts, sectionWeek, nextUnit } from '../../../lib/sections'
 import { Card, PageHead, Pill } from '../../../ui/kit'
 import { FAMILIES } from './Builder'
 import { OFFICIAL_TESTS } from '../../../content/officialTests'
@@ -69,54 +69,50 @@ function useUnits() {
     const meta = WF_GROUPS[g]
     const ids = WF_ITEMS.filter((w) => w.group === g).map((w) => w.id)
     units.wf.push({
-      key: `wf-${g}`, week: meta.week, eyebrow: `Week ${meta.week}`, title: meta.en, ua: meta.ua, meta: mastered(ids),
+      key: `wf-${g}`, week: meta.week, eyebrow: `Word formation · week ${meta.week}`, title: meta.en, ua: meta.ua, meta: mastered(ids),
       links: [
         { to: `/train/theory/${g}`, label: 'Theory' },
         { to: `/train/wf?group=${g}`, label: '8 gaps' },
-        ...(FAMILIES[g] ? [{ to: `/train/builder?group=${g}`, label: 'Builder' }] : []),
       ],
     })
   }
-  units.wf.push({ key: 'wf-sorter', week: 1, eyebrow: 'Game', title: 'Suffix sorter', ua: 'Іменник, прикметник, дієслово чи прислівник? Визнач за суфіксом.', links: [{ to: '/train/sorter', label: 'Play' }] })
-  units.wf.push({ key: 'wf-exam', week: 8, eyebrow: 'Week 8 · exam mode', title: '8 gaps in 5 minutes', ua: 'Повний набір 53–60 з таймером, слова з усіх тижнів', links: [{ to: '/train/wf-exam', label: 'Start' }], tone: 'ink' })
+  units.wf.push({ key: 'wf-sorter', week: 1, eyebrow: 'Word formation · game', title: 'Suffix sorter', ua: 'Іменник, прикметник, дієслово чи прислівник? Визнач за суфіксом.', links: [{ to: '/train/sorter', label: 'Play' }] })
+  units.wf.push({ key: 'wf-exam', week: 8, eyebrow: 'Word formation · week 8 · exam', title: '8 gaps in 5 minutes', ua: 'Повний набір 53–60 з таймером, слова з усіх тижнів', links: [{ to: '/train/wf-exam', label: 'Start' }], tone: 'ink' })
 
   for (const t of GRAMMAR) {
-    units.grammar.push({ key: `g-${t.id}`, week: t.week, eyebrow: `Week ${t.week}`, title: t.title, ua: t.ua, meta: mastered(t.items.map((i) => i.id)), links: [{ to: `/train/grammar/${t.id}`, label: 'Rule + practice' }] })
+    units.grammar.push({ key: `g-${t.id}`, week: t.week, eyebrow: `Grammar · week ${t.week}`, title: t.title, ua: t.ua, meta: mastered(t.items.map((i) => i.id)), links: [{ to: `/train/grammar/${t.id}`, label: 'Rule + practice' }] })
   }
-  units.grammar.push({ key: 'g-top10', week: 8, eyebrow: 'Week 8', title: 'My top-10 growth points', ua: '10 граматичних завдань, де ти помилялася найчастіше', links: [{ to: '/train/top10', label: 'Start' }], tone: 'orange' })
+  units.grammar.push({ key: 'g-top10', week: 8, eyebrow: 'Grammar · week 8', title: 'My top-10 growth points', ua: '10 граматичних завдань, де ти помилялася найчастіше', links: [{ to: '/train/top10', label: 'Start' }], tone: 'orange' })
 
-  for (const exam of ['en', 'gap'] as const) {
-    for (const t of TASK_TYPES.filter((x) => x.exam === exam && x.id !== 'en_word_formation')) {
-      const items = mcqByType(t.id)
-      if (!items.length) continue
-      const open = items.filter((i) => acc.isOpen(i.week))
-      const texts = new Set(items.map((i) => i.set).filter(Boolean)).size
-      // one unit = a text / recording (a set) or a single task
-      const unitWeek = new Map<string, number>()
-      for (const i of items) unitWeek.set(i.set ?? i.id, i.week)
-      const all = unitWeek.size
-      const openN = [...unitWeek.values()].filter((w) => acc.isOpen(w)).length
-      const links: UnitLink[] = []
-      if (texts) links.push({ to: `/train/drill/${t.id}`, label: t.id === 'en_listening' ? 'Long recording' : 'Next text' })
-      if (items.some((i) => !i.set)) links.push({ to: `/train/drill/${t.id}?mode=short`, label: t.id === 'en_listening' ? 'Short recordings' : 'Practise 8' })
-      units[exam].push({
-        key: t.id, week: Math.min(...items.map((i) => i.week)), eyebrow: `${exam === 'gap' ? 'GAP' : 'English'} · Q${t.range[0]}–${t.range[1]}`,
-        title: t.en, ua: '', meta: mastered((open.length ? open : items).map((i) => i.id)), links,
-        meta2: `${openN} of ${all} open`,
-      })
-    }
+  for (const sec of SECTIONS) {
+    const items = sectionItems(sec)
+    if (!items.length) continue
+    const open = items.filter((i) => acc.isOpen(i.week))
+    const c = sectionCounts(sec, acc.isOpen)
+    const next = nextUnit(sec, attempts, acc.isOpen)
+    const started = open.some((i) => last.has(i.id))
+    const what = sec.id === 'listening' ? 'recordings' : sec.shelves.some((x) => x.sets) ? 'texts' : 'tasks'
+    units[sec.exam].push({
+      key: sec.id, week: sectionWeek(sec), eyebrow: `${sec.exam === 'gap' ? 'GAP' : 'English'} · ${sec.range}`,
+      title: sec.title, ua: '', meta: mastered((open.length ? open : items).map((i) => i.id)),
+      meta2: `${c.open} of ${c.all} open`,
+      links: [
+        { to: `/train/s/${sec.id}`, label: `All ${what}` },
+        ...(next ? [{ to: next.to, label: started ? 'Continue' : 'Start' }] : []),
+      ],
+    })
   }
 
   units.strategy.push(
-    { key: 's-bet', week: 1, eyebrow: '10 tasks', title: 'Bet or pass', ua: 'Викресли — і вирішуй: ставити чи пропустити. Бал SCIO видно наживо.', links: [{ to: '/train/bet', label: 'Play' }], tone: 'ink' },
-    { key: 's-mix', week: 2, eyebrow: '10 tasks · personal', title: 'Daily mix', ua: '10 завдань з твоїх найслабших типів', links: [{ to: '/train/mix', label: 'Start' }], tone: 'orange' },
-    { key: 's-clock', week: 2, eyebrow: '12 minutes', title: 'Clock challenge', ua: '10 завдань за 12 хвилин — темп і правило 90 секунд', links: [{ to: '/train/clock', label: 'Start' }] },
-    { key: 's-mock-en', week: 10, eyebrow: '60 questions · 60 min · phase 2', title: 'English mock test', ua: 'Для спроби 2: таймер, навігація, позначки — як на іспиті. До 30.01 англійські пробні — офіційні тести SCIO', meta: mockMeta('en'), links: [{ to: '/train/mock/en', label: mockMeta('en') ? 'Continue' : 'Start' }], tone: 'orange' },
-    { key: 's-mock-gap', week: 5, eyebrow: '54 questions · 80 min', title: 'GAP mock test', ua: 'Новий повний тест — жодного завдання з тренажерів', meta: mockMeta('gap'), links: [{ to: '/train/mock/gap', label: mockMeta('gap') ? 'Continue' : 'Start' }], tone: 'orange' },
+    { key: 's-bet', week: 1, eyebrow: 'Strategy · 10 tasks', title: 'Bet or pass', ua: 'Викресли — і вирішуй: ставити чи пропустити. Бал SCIO видно наживо.', links: [{ to: '/train/bet', label: 'Play' }], tone: 'ink' },
+    { key: 's-mix', week: 2, eyebrow: 'Strategy · 10 tasks · personal', title: 'Daily mix', ua: '10 завдань з твоїх найслабших типів', links: [{ to: '/train/mix', label: 'Start' }], tone: 'orange' },
+    { key: 's-clock', week: 2, eyebrow: 'Strategy · 12 minutes', title: 'Clock challenge', ua: '10 завдань за 12 хвилин — темп і правило 90 секунд', links: [{ to: '/train/clock', label: 'Start' }] },
+    { key: 's-mock-en', week: 10, eyebrow: 'Mock test · 60 questions · phase 2', title: 'English mock test', ua: 'Для спроби 2: таймер, навігація, позначки — як на іспиті. До 30.01 англійські пробні — офіційні тести SCIO', meta: mockMeta('en'), links: [{ to: '/train/mock/en', label: mockMeta('en') ? 'Continue' : 'Start' }], tone: 'orange' },
+    { key: 's-mock-gap', week: 5, eyebrow: 'Mock test · 54 questions · 80 min', title: 'GAP mock test', ua: 'Новий повний тест — жодного завдання з тренажерів', meta: mockMeta('gap'), links: [{ to: '/train/mock/gap', label: mockMeta('gap') ? 'Continue' : 'Start' }], tone: 'orange' },
   )
 
   for (const t of [...OFFICIAL_TESTS].sort((a, b) => a.week - b.week)) {
-    units.official.push({ key: t.id, week: Math.min(t.week, 9), eyebrow: t.note ?? '', title: t.title, ua: t.info ?? '60 хв · 60 завдань. Аудіо в архіві немає — частину Listening тренуй у застосунку.', links: [{ to: t.url, label: 'Open PDF ↗', external: true }] })
+    units.official.push({ key: t.id, week: Math.min(t.week, 9), eyebrow: `Official test${t.note ? ` · ${t.note}` : ''}`, title: t.title, ua: t.info ?? '60 хв · 60 завдань. Аудіо в архіві немає — частину Listening тренуй у застосунку.', links: [{ to: t.url, label: 'Open PDF ↗', external: true }] })
   }
   return { units, acc, attempts }
 }

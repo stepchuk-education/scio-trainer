@@ -56,15 +56,23 @@ export function DrillRoute() {
   const { profile } = useSession()
   const acc = useAccess(profile!.id, profile!.role === 'teacher')
   const intro = useSecretIntro([...secretsForType(type).map((s) => s.id), ...GENERAL])
+  const setKey = params.get('set')
+  const wk = params.get('week')
+  const all = mcqByType(type)
   const set = useFrozen((a) => {
-    const open = mcqByType(type).filter((i) => acc.isOpen(i.week))
+    const open = all.filter((i) => acc.isOpen(i.week))
+    if (setKey) return open.filter((i) => i.set === setKey)                                 // one exact text / recording
+    if (wk) return pickSet(open.filter((i) => !i.set && i.week === Number(wk)), a, 8)       // the single tasks of one week
     const sets = open.filter((i) => i.set)
     const singles = open.filter((i) => !i.set)
     if (mode === 'short' || !sets.length) return pickSet(singles, a, type === 'en_listening' ? 6 : 8)
     return pickTextSet(sets, a)
   })
   if (!set) return null
-  if (!set.length) return <Gate week={Math.min(...mcqByType(type).map((i) => i.week))}>{null}</Gate>
+  if (!set.length) {
+    const scope = setKey ? all.filter((i) => i.set === setKey) : wk ? all.filter((i) => i.week === Number(wk)) : all
+    return <Gate week={Math.min(...scope.map((i) => i.week), 99)}>{null}</Gate>
+  }
   const name = t ? `${t.exam === 'gap' ? 'GAP' : 'English'} · ${t.en}` : type
   return <>{intro.node}<McqDrill items={set} title={set[0].set && set[0].passage?.title ? `${name} · ${set[0].passage.title}` : name} context="drill" headerExtra={intro.button} /></>
 }

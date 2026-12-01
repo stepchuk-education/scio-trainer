@@ -14,6 +14,7 @@ import { fmtEn, daysBetween } from '../../lib/dates'
 import { wordStats, paceInfo, streakOf, newWordsOn, reviewsOn } from '../../lib/stats'
 import { buildQueue } from '../../lib/queue'
 import { PACKS } from '../../lib/words'
+import { SECTIONS, sectionItems } from '../../lib/sections'
 import { Card, Ua, Pill } from '../../ui/kit'
 import Donut from '../../ui/Donut'
 
@@ -142,8 +143,8 @@ function WeekCard({ w, isCurrent, today, comment, attempts, map, marks }: { w: W
   const group = (Object.keys(WF_GROUPS) as WfGroup[]).find((g) => WF_GROUPS[g].week === w.n)
   const wfDone = attemptedBetween(attempts, w.start, w.end, (a) => !!wfById(a.item_id))
   const topics = GRAMMAR.filter((g) => g.week === w.n)
-  const drills = typesWithItems().filter((t) => mcqByType(t).some((i) => i.week === w.n))
-  const hasTrainers = !!group || topics.length > 0 || drills.length > 0 || STRATEGY.some((x) => x.week === w.n)
+  const secs = SECTIONS.filter((sec) => sectionItems(sec).some((i) => i.week === w.n))
+  const hasTrainers = !!group || topics.length > 0 || secs.length > 0 || STRATEGY.some((x) => x.week === w.n)
   /** distinct texts (a short text = one item; a long/gap text = one set) worked on this week */
   const textsDone = (types: string[]) => {
     const ids = new Set(attempts.filter((a) => a.day >= w.start && a.day <= w.end).map((a) => a.item_id))
@@ -166,7 +167,7 @@ function WeekCard({ w, isCurrent, today, comment, attempts, map, marks }: { w: W
     ...(group ? [{ key: 'wf', label: 'Word formation', to: `/train/wf?group=${group}`, done: wfDone, n: hw.wordBuilding || 20 }] : []),
     ...topics.map((t) => ({ key: t.id, label: t.title, to: `/train/grammar/${t.id}`, done: distinct(t.items.map((i) => i.id)), n: Math.min(8, t.items.length) })),
     ...STRATEGY.filter((x) => x.week === w.n).map((x) => ({ key: x.key, label: x.label, to: x.to, done: Math.min(10, attempts.filter((t) => t.context === x.ctx).length), n: 10 })),
-    ...drills.map((d) => { const items = mcqByType(d).filter((i) => i.week === w.n); return { key: d, label: `${typeById(d)!.exam === 'gap' ? 'GAP' : 'English'} · ${typeById(d)!.en}`, to: `/train/drill/${d}`, done: distinct(items.map((i) => i.id)), n: Math.min(8, items.length) } }),
+    ...secs.map((sec) => { const items = sectionItems(sec).filter((i) => i.week === w.n); return { key: sec.id, label: `${sec.exam === 'gap' ? 'GAP' : 'English'} · ${sec.title}`, to: `/train/s/${sec.id}`, done: distinct(items.map((i) => i.id)), n: items.length } }),
   ]
   const day = daysBetween(w.start, today) + 1
   const attn = isCurrent ? needsAttention(norms, day) : new Set<string>()
