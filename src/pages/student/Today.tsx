@@ -128,6 +128,13 @@ export default function Today() {
   )
 }
 
+/** Strategy games that are part of a week's plan (same weeks as on the Train page). */
+const STRATEGY = [
+  { key: 's-bet', week: 1, label: 'Bet or pass', to: '/train/bet', ctx: 'bet' },
+  { key: 's-clock', week: 2, label: 'Clock challenge', to: '/train/clock', ctx: 'clock' },
+  { key: 's-mix', week: 2, label: 'Daily mix', to: '/train/mix', ctx: 'mix' },
+] as const
+
 function WeekCard({ w, isCurrent, today, comment, attempts, map, marks }: { w: Week; isCurrent: boolean; today: string; comment?: string; attempts: ItemAttempt[]; map: Map<string, WordProgress>; marks: Map<string, TheoryMark> }) {
   const pack = w.homework.pack ? PACKS.find((p) => p.pack === w.homework.pack) : null
   const daysLeft = daysBetween(today, w.end)
@@ -136,7 +143,7 @@ function WeekCard({ w, isCurrent, today, comment, attempts, map, marks }: { w: W
   const wfDone = attemptedBetween(attempts, w.start, w.end, (a) => !!wfById(a.item_id))
   const topics = GRAMMAR.filter((g) => g.week === w.n)
   const drills = typesWithItems().filter((t) => mcqByType(t).some((i) => i.week === w.n))
-  const hasTrainers = !!group || topics.length > 0 || drills.length > 0
+  const hasTrainers = !!group || topics.length > 0 || drills.length > 0 || STRATEGY.some((x) => x.week === w.n)
   /** distinct texts (a short text = one item; a long/gap text = one set) worked on this week */
   const textsDone = (types: string[]) => {
     const ids = new Set(attempts.filter((a) => a.day >= w.start && a.day <= w.end).map((a) => a.item_id))
@@ -158,6 +165,7 @@ function WeekCard({ w, isCurrent, today, comment, attempts, map, marks }: { w: W
   const trainers: TrainerItem[] = [
     ...(group ? [{ key: 'wf', label: 'Word formation', to: `/train/wf?group=${group}`, done: wfDone, n: hw.wordBuilding || 20 }] : []),
     ...topics.map((t) => ({ key: t.id, label: t.title, to: `/train/grammar/${t.id}`, done: distinct(t.items.map((i) => i.id)), n: Math.min(8, t.items.length) })),
+    ...STRATEGY.filter((x) => x.week === w.n).map((x) => ({ key: x.key, label: x.label, to: x.to, done: Math.min(10, attempts.filter((t) => t.context === x.ctx).length), n: 10 })),
     ...drills.map((d) => { const items = mcqByType(d).filter((i) => i.week === w.n); return { key: d, label: `${typeById(d)!.exam === 'gap' ? 'GAP' : 'English'} · ${typeById(d)!.en}`, to: `/train/drill/${d}`, done: distinct(items.map((i) => i.id)), n: Math.min(8, items.length) } }),
   ]
   const day = daysBetween(w.start, today) + 1

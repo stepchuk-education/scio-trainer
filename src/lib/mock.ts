@@ -28,12 +28,13 @@ export const MOCK_META: Record<Exam, { minutes: number; items: number; half: num
   gap: { minutes: 80, items: 54, half: 40 },
 }
 
-const byType = (t: string) => MCQ_ITEMS.filter((i) => i.type === t)
+type Open = (week: number) => boolean
+const byType = (t: string, open: Open) => MCQ_ITEMS.filter((i) => i.type === t && open(i.week))
 
 /** n items of a set-based type: whole texts first, topped up from another text. */
-function fromSets(type: string, n: number, a: ItemAttempt[]): McqItem[] {
+function fromSets(type: string, n: number, a: ItemAttempt[], open: Open): McqItem[] {
   const out: McqItem[] = []
-  let pool = byType(type).filter((i) => i.set)
+  let pool = byType(type, open).filter((i) => i.set)
   while (out.length < n && pool.length) {
     const set = pickTextSet(pool, a)
     out.push(...set.slice(0, n - out.length))
@@ -41,7 +42,7 @@ function fromSets(type: string, n: number, a: ItemAttempt[]): McqItem[] {
   }
   return out
 }
-const singles = (type: string, n: number, a: ItemAttempt[]) => pickSet(byType(type).filter((i) => !i.set), a, n)
+const singles = (type: string, n: number, a: ItemAttempt[], open: Open) => pickSet(byType(type, open).filter((i) => !i.set), a, n)
 
 /** Has the student already taken the sealed GAP mock? */
 export const sealedGapUsed = (a: ItemAttempt[]) => SEALED_GAP_MOCK.some((i) => a.some((x) => x.item_id === i.id))
@@ -50,32 +51,33 @@ export const sealedGapUsed = (a: ItemAttempt[]) => SEALED_GAP_MOCK.some((i) => a
  * Build a full mock test with the real section order.
  * GAP: the first in-app mock is the sealed set (never seen in practice); later ones draw from the practice bank.
  */
-export function buildMock(exam: Exam, a: ItemAttempt[]): MockQ[] {
+/** `open`: only items from weeks already open for the student, so a mock never shows future material. */
+export function buildMock(exam: Exam, a: ItemAttempt[], open: Open = () => true): MockQ[] {
   if (exam === 'gap' && !sealedGapUsed(a) && SEALED_GAP_MOCK.length === 54) {
     return SEALED_GAP_MOCK.map((it, k) => ({ n: k + 1, type: it.type, id: it.id, kind: 'mcq' as const }))
   }
   const parts: Array<{ type: string; items: Array<McqItem | WfItem>; kind: 'mcq' | 'wf' }> = []
   const m = (type: string, items: McqItem[]) => parts.push({ type, items, kind: 'mcq' })
   if (exam === 'en') {
-    m('en_listening', [...fromSets('en_listening', 6, a), ...singles('en_listening', 6, a)])
-    m('en_long_text', fromSets('en_long_text', 11, a))
-    m('en_short_texts', singles('en_short_texts', 4, a))
-    m('en_gap_text', fromSets('en_gap_text', 16, a))
-    m('en_sentence_gap', singles('en_sentence_gap', 9, a))
-    parts.push({ type: 'en_word_formation', items: pickSet(WF_ITEMS, a, 8), kind: 'wf' })
+    m('en_listening', [...fromSets('en_listening', 6, a, open), ...singles('en_listening', 6, a, open)])
+    m('en_long_text', fromSets('en_long_text', 11, a, open))
+    m('en_short_texts', singles('en_short_texts', 4, a, open))
+    m('en_gap_text', fromSets('en_gap_text', 16, a, open))
+    m('en_sentence_gap', singles('en_sentence_gap', 9, a, open))
+    parts.push({ type: 'en_word_formation', items: pickSet(WF_ITEMS.filter((w) => open(w.week)), a, 8), kind: 'wf' })
   } else {
-    m('gap_sentence_completion', singles('gap_sentence_completion', 3, a))
-    m('gap_analogies', singles('gap_analogies', 3, a))
-    m('gap_syn_ant', singles('gap_syn_ant', 3, a))
-    m('gap_odd_part', singles('gap_odd_part', 5, a))
-    m('gap_short_texts', singles('gap_short_texts', 6, a))
-    m('gap_long_text', fromSets('gap_long_text', 6, a))
-    m('gap_graphs', fromSets('gap_graphs', 6, a))
-    m('gap_compare', singles('gap_compare', 6, a))
-    m('gap_sufficiency', singles('gap_sufficiency', 2, a))
-    m('gap_maths', singles('gap_maths', 5, a))
-    m('gap_word_problems', singles('gap_word_problems', 3, a))
-    m('gap_logic', fromSets('gap_logic', 6, a))
+    m('gap_sentence_completion', singles('gap_sentence_completion', 3, a, open))
+    m('gap_analogies', singles('gap_analogies', 3, a, open))
+    m('gap_syn_ant', singles('gap_syn_ant', 3, a, open))
+    m('gap_odd_part', singles('gap_odd_part', 5, a, open))
+    m('gap_short_texts', singles('gap_short_texts', 6, a, open))
+    m('gap_long_text', fromSets('gap_long_text', 6, a, open))
+    m('gap_graphs', fromSets('gap_graphs', 6, a, open))
+    m('gap_compare', singles('gap_compare', 6, a, open))
+    m('gap_sufficiency', singles('gap_sufficiency', 2, a, open))
+    m('gap_maths', singles('gap_maths', 5, a, open))
+    m('gap_word_problems', singles('gap_word_problems', 3, a, open))
+    m('gap_logic', fromSets('gap_logic', 6, a, open))
   }
   const qs: MockQ[] = []
   for (const p of parts) for (const it of p.items) qs.push({ n: qs.length + 1, type: p.type, id: it.id, kind: p.kind })

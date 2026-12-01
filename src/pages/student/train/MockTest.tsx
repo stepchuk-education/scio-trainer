@@ -16,17 +16,18 @@ import { Card, Ua } from '../../../ui/kit'
 import { ChartView, GridScratch } from './GapVisuals'
 import { PassageText, renderStem } from './McqDrill'
 import { Gate } from '../../../ui/Gate'
+import { useAccess } from '../../../lib/hooks'
 import type { TestResult } from '../../../lib/types'
 
 const KEY = (sid: string, exam: Exam) => `scio.mock.${sid}.${exam}`
 const LETTERS2 = ['E', 'F', 'G', 'H']
 const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.max(0, Math.floor(s % 60))).padStart(2, '0')}`
 
-/** The in-app GAP mock (the sealed set) opens with week 5 — GAP mock 2 in the program. */
+/** The in-app GAP mock (the sealed set) opens with week 5 — GAP mock 2 in the program.
+ *  The in-app English mock is for attempt 2 (phase 2): before 30 Jan English mocks are official Scio tests. */
 export default function MockTest() {
   const { exam = 'en' } = useParams() as { exam: Exam }
-  if (exam === 'gap') return <Gate week={5}><MockTestInner /></Gate>
-  return <MockTestInner />
+  return <Gate week={exam === 'gap' ? 5 : 10}><MockTestInner /></Gate>
 }
 
 function MockTestInner() {
@@ -34,6 +35,7 @@ function MockTestInner() {
   const { profile } = useSession()
   const sid = profile!.id
   const attempts = useAttempts(sid)
+  const acc = useAccess(sid, profile!.role === 'teacher')
   const [state, setState] = useState<MockState | null>(() => {
     try { const s = JSON.parse(localStorage.getItem(KEY(sid, exam)) ?? 'null') as MockState | null; return s && !s.finished ? s : null } catch { return null }
   })
@@ -44,7 +46,7 @@ function MockTestInner() {
   if (result) return <Results s={result} />
   if (!state) {
     return <Intro exam={exam} ready={!!attempts} fresh={exam === 'gap' && !!attempts && !sealedGapUsed(attempts)} onStart={() => {
-      const qs = buildMock(exam, attempts ?? [])
+      const qs = buildMock(exam, attempts ?? [], acc.isOpen)
       const now = Date.now()
       setState({ exam, qs, answers: {}, crossed: {}, crossed2: {}, flags: [], plays: {}, startedAt: now, endsAt: now + MOCK_META[exam].minutes * 60_000 })
     }} />

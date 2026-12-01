@@ -103,9 +103,9 @@ function useUnits() {
 
   units.strategy.push(
     { key: 's-bet', week: 1, eyebrow: '10 tasks', title: 'Bet or pass', ua: 'Викресли — і вирішуй: ставити чи пропустити. Бал Scio видно наживо.', links: [{ to: '/train/bet', label: 'Play' }], tone: 'ink' },
-    { key: 's-mix', week: 1, eyebrow: '10 tasks · personal', title: 'Daily mix', ua: '10 завдань з твоїх найслабших типів', links: [{ to: '/train/mix', label: 'Start' }], tone: 'orange' },
-    { key: 's-clock', week: 1, eyebrow: '12 minutes', title: 'Clock challenge', ua: '10 завдань за 12 хвилин — темп і правило 90 секунд', links: [{ to: '/train/clock', label: 'Start' }] },
-    { key: 's-mock-en', week: 1, eyebrow: '60 questions · 60 min', title: 'English mock test', ua: 'Таймер, навігація, позначки — як на справжньому іспиті', meta: mockMeta('en'), links: [{ to: '/train/mock/en', label: mockMeta('en') ? 'Continue' : 'Start' }], tone: 'orange' },
+    { key: 's-mix', week: 2, eyebrow: '10 tasks · personal', title: 'Daily mix', ua: '10 завдань з твоїх найслабших типів', links: [{ to: '/train/mix', label: 'Start' }], tone: 'orange' },
+    { key: 's-clock', week: 2, eyebrow: '12 minutes', title: 'Clock challenge', ua: '10 завдань за 12 хвилин — темп і правило 90 секунд', links: [{ to: '/train/clock', label: 'Start' }] },
+    { key: 's-mock-en', week: 10, eyebrow: '60 questions · 60 min · phase 2', title: 'English mock test', ua: 'Для спроби 2: таймер, навігація, позначки — як на іспиті. До 30.01 англійські пробні — офіційні тести Scio', meta: mockMeta('en'), links: [{ to: '/train/mock/en', label: mockMeta('en') ? 'Continue' : 'Start' }], tone: 'orange' },
     { key: 's-mock-gap', week: 5, eyebrow: '54 questions · 80 min', title: 'GAP mock test', ua: 'Новий повний тест — жодного завдання з тренажерів', meta: mockMeta('gap'), links: [{ to: '/train/mock/gap', label: mockMeta('gap') ? 'Continue' : 'Start' }], tone: 'orange' },
   )
 
@@ -113,6 +113,11 @@ function useUnits() {
     units.official.push({ key: t.id, week: Math.min(t.week, 9), eyebrow: t.note ?? '', title: t.title, ua: t.info ?? '60 хв · 60 завдань. Аудіо в архіві немає — частину Listening тренуй у застосунку.', links: [{ to: t.url, label: 'Open PDF ↗', external: true }] })
   }
   return { units, acc, attempts }
+}
+
+/** One rule for “this week”: what is in the week's plan (theory has its own block; games are extras). */
+function inThisWeek(u: Unit, wnow: number) {
+  return u.week === wnow && !u.key.startsWith('th-') && u.key !== 'wf-sorter'
 }
 
 /* ───────────── Card (open or blurred-locked) ───────────── */
@@ -166,7 +171,7 @@ export default function Train() {
   const wnow = week?.n ?? 1
   const { units, acc, attempts } = useUnits()
   const gp = growthPoints(WF_ITEMS.filter((i) => acc.isOpen(i.week)), attempts).length + growthPoints(MCQ_ITEMS.filter((i) => acc.isOpen(i.week)), attempts).length
-  const thisWeek = (Object.values(units).flat() as Unit[]).filter((u) => u.week === wnow && !u.key.startsWith('s-') && u.key !== 'wf-sorter' && !u.key.startsWith('th-'))
+  const thisWeek = (Object.values(units).flat() as Unit[]).filter((u) => inThisWeek(u, wnow))
 
   return (
     <div>
@@ -329,7 +334,7 @@ export function TrainCategory() {
       <BackLink fallback="/train" />
       <PageHead title={<>{meta.title}<span className="text-orange">.</span></>} ua={meta.ua} />
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-        {list.map((u) => <UnitCard key={u.key} u={u} isNow={u.week === wnow} />)}
+        {list.map((u) => <UnitCard key={u.key} u={u} isNow={inThisWeek(u, wnow)} />)}
       </div>
     </div>
   )

@@ -68,6 +68,10 @@ export function shuffleOptions(item: McqItem): McqItem {
 for (const g of GRAMMAR) g.items.forEach(shuffleOptions)
 TYPE_ITEMS.forEach(shuffleOptions)
 
+/** Task types that open later than their first items, to follow the program (skill of the week). */
+export const TYPE_OPEN: Record<string, number> = { en_sentence_gap: 7 }
+for (const i of TYPE_ITEMS) if (TYPE_OPEN[i.type]) i.week = Math.max(i.week, TYPE_OPEN[i.type])
+
 export const MCQ_ITEMS: McqItem[] = [...GRAMMAR.flatMap((g) => g.items), ...TYPE_ITEMS]
 
 let mcqIndex = new Map([...MCQ_ITEMS, ...SEALED_GAP_MOCK].map((i) => [i.id, i]))
