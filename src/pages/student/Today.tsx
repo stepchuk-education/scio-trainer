@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import { useSession } from '../../app/session'
 import { useAccess, useAllWords, useAttempts, useGames, useLocalResults, useLocalWeekStatus, useLogs, useProgressMap, useSettings, useTheoryMarks, useToday } from '../../lib/hooks'
 import ProgressPanel from '../../ui/ProgressPanel'
+import { planStatus } from '../../lib/progress'
 import MoreWords from '../../ui/MoreWords'
 import { dailyPortion } from '../../lib/dailyWords'
 import { secretsTotal, theoryTopics } from '../../lib/theory'
@@ -18,7 +19,6 @@ import { buildQueue } from '../../lib/queue'
 import { PACKS } from '../../lib/words'
 import { SECTIONS, sectionItems, shelfUnits, unitState } from '../../lib/sections'
 import { Card, Ua, Pill } from '../../ui/kit'
-import Donut from '../../ui/Donut'
 
 export default function Today() {
   const { profile } = useSession()
@@ -34,6 +34,7 @@ export default function Today() {
   const access = useAccess(sid, profile!.role === 'teacher')
   const marks = useTheoryMarks(sid)
   const results = useLocalResults(sid)
+  const ps = planStatus({ today, attempt1: settings.attempt1, attempt2: settings.attempt2, attempts, progress: map, marks, results })
   const sec = secretsTotal(marks)
 
   const weeks = getWeeks(settings.attempt2)
@@ -61,6 +62,7 @@ export default function Today() {
           <div className="eyebrow mb-3">{fmtEn(today)} · {upcoming ? (week ? weekTitle(upcoming, 'en') : `Starts ${fmtEn(upcoming.start)}`) : 'Program'}</div>
           <h1 className="h-display text-5xl md:text-7xl">Hi, {profile!.name}<span className="text-orange">.</span></h1>
           <p className="mt-3 max-w-lg text-lg font-semibold">{greeting(streak, goalDone)}</p>
+          <p className="mt-1 text-sm font-semibold text-muted" lang="uk">Сьогодні досить 20–30 хвилин.{ps.status === 'behind' ? ' Почни зі «Start here» — і повернешся в план.' : ps.status === 'ahead' ? ' Ти випереджаєш план — так тримати!' : ps.status === 'on' ? ' Все за планом ✓' : ''}</p>
         </div>
         <div className="grid grid-cols-3 gap-3">
           <Card className="text-center"><div className="h-display text-3xl">{streak}</div><div className="text-[11px] font-bold uppercase">day streak</div></Card>
@@ -70,13 +72,13 @@ export default function Today() {
         </div>
       </section>
 
-      <ProgressPanel input={{ today, attempt1: settings.attempt1, attempt2: settings.attempt2, attempts, progress: map, marks, results }} />
+      <ProgressPanel collapsible input={{ today, attempt1: settings.attempt1, attempt2: settings.attempt2, attempts, progress: map, marks, results }} />
 
       <div className="rule" />
 
       {/* today's plan */}
-      <section className="grid gap-4 md:grid-cols-3">
-        <Card tone={goalDone ? 'matcha' : 'orange'} className="flex flex-col justify-between gap-5 md:col-span-2">
+      <section>
+        <Card tone={goalDone ? 'matcha' : 'orange'} className="flex flex-col justify-between gap-5">
           <div>
             <div className="text-xs font-bold uppercase tracking-wider">Today · words</div>
             {goalDone ? (
@@ -104,26 +106,6 @@ export default function Today() {
           </div>
         </Card>
 
-        <Card className="flex flex-col gap-3">
-          <div className="text-xs font-bold uppercase tracking-wider text-muted">Words · goal {stats.total}</div>
-          <div className="flex items-center gap-4">
-            <Donut total={stats.total} center={`${stats.known + stats.learned}`} sub={`of ${stats.total} done`} parts={[
-              { value: stats.known, color: 'var(--fg)', label: 'Knew it' },
-              { value: stats.learned, color: 'var(--color-matcha)', label: 'Learned' },
-              { value: stats.notYet, color: 'var(--color-orange)', label: 'Not yet' },
-            ]} />
-            <ul className="flex flex-col gap-1.5 text-sm font-semibold">
-              <li><Dot c="var(--fg)" />Knew it · <b>{stats.known}</b></li>
-              <li><Dot c="var(--color-matcha)" />Learned · <b>{stats.learned}</b></li>
-              <li><Dot c="var(--color-orange)" />Not yet · <b>{stats.notYet}</b></li>
-              <li><Dot c="transparent" />New · <b>{stats.fresh}</b></li>
-            </ul>
-          </div>
-          <div className="mt-auto flex gap-2 text-sm">
-            <Link to="/add" className="btn btn-ghost flex-1 !min-h-10">+ Add a word</Link>
-          </div>
-          {gamesToday > 0 && <div className="text-xs font-bold text-muted">{gamesToday} game{gamesToday > 1 ? 's' : ''} played today</div>}
-        </Card>
       </section>
 
       {upcoming && <WeekCard w={upcoming} isCurrent={!!week} today={today} comment={comment} attempts={attempts} map={map} marks={marks} wordsToday={portion} />}
@@ -241,6 +223,8 @@ interface NormItem { key: string; n: number; done: number; en: string; ua: strin
 function needsAttention(list: Array<{ key: string; done: number; n: number }>, day: number): Set<string> {
   const r = list.map((x) => ({ key: x.key, ratio: x.n ? Math.min(1, x.done / x.n) : 1 }))
   const started = r.some((x) => x.ratio > 0)
+  // nothing started yet: the very first step of the week is “Start here”
+  if (!started) return new Set(r.length ? [r[0].key] : [])
   const picks = r.filter((x) => {
     if (x.ratio >= 1) return false
     if (x.ratio === 0) return started || day >= 3
@@ -279,7 +263,6 @@ const Norm = ({ n, en, ua, done, to, attention }: NormItem & { attention: boolea
   )
 }
 
-const Dot = ({ c }: { c: string }) => <span className="mr-1.5 inline-block h-2 w-2 rounded-full border border-line align-middle" style={{ background: c }} />
 
 function greeting(streak: number, done: boolean) {
   if (done) return 'Today’s goal is done. Everything else is a bonus.'

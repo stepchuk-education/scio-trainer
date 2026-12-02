@@ -11,8 +11,9 @@ import { weekTitle } from '../lib/program'
 type Panel = 'time' | 'plan' | 'ready'
 const pctS = (x: number) => `${Math.round(x * 100)}%`
 
-export default function ProgressPanel({ input, teacher = false }: { input: ProgressInput; teacher?: boolean }) {
+export default function ProgressPanel({ input, teacher = false, collapsible = false }: { input: ProgressInput; teacher?: boolean; collapsible?: boolean }) {
   const [open, setOpen] = useState<Panel | null>(null)
+  const [expanded, setExpanded] = useState(!collapsible)
   const tl = timeline(input.today, input.attempt1, input.attempt2)
   const plan = planStatus(input)
   const en = readiness(input, 'en')
@@ -28,8 +29,21 @@ export default function ProgressPanel({ input, teacher = false }: { input: Progr
     behind: L(`Behind · ${plan.behindBy} tasks`, `Відставання · ${plan.behindBy} завд.`),
   }[plan.status]
 
+  if (!expanded) {
+    const status = { notStarted: 'starts soon', ahead: 'ahead of plan ↑', on: 'on track ✓', behind: "let's catch up · start here" }[plan.status]
+    return (
+      <button onClick={() => setExpanded(true)} className="flex w-full flex-wrap items-center gap-x-5 gap-y-1 rounded-2xl border border-line px-4 py-3 text-left text-sm font-semibold hover:bg-grey-200/40 dark:hover:bg-ink-800/60">
+        <span><b className="tabular-nums">{tl.daysLeft}</b> days to the exam</span>
+        <span className={plan.status === 'behind' ? 'font-bold text-accent' : ''}>{status}</span>
+        <span className="text-muted">Readiness · English <b className="text-fg">{pctS(en.estimate)}</b> · GAP <b className="text-fg">{pctS(gap.estimate)}</b></span>
+        <span className="ml-auto text-xs font-bold text-muted">details ↓</span>
+      </button>
+    )
+  }
+
   return (
     <section className="flex flex-col gap-3">
+      {collapsible && <button onClick={() => { setExpanded(false); setOpen(null) }} className="self-end text-xs font-bold text-muted underline">hide details ↑</button>}
       <div className="grid gap-3 md:grid-cols-3">
         {/* ── time ── */}
         <Tile active={open === 'time'} onClick={() => toggle('time')} cls="bg-fg text-bg">

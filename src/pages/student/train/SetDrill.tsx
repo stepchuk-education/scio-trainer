@@ -55,7 +55,7 @@ function gistOf(item: McqItem): string {
 }
 const draftKey = (sid: string, set: string) => `scio.draft.${sid}.${set}`
 
-interface Draft { answers: Record<string, number>; crossed: Record<string, number[]>; skipped: string[]; retry: string[] }
+interface Draft { answers: Record<string, number>; crossed: Record<string, number[]>; skipped: string[]; retry: string[]; tries?: number }
 const emptyDraft = (): Draft => ({ answers: {}, crossed: {}, skipped: [], retry: [] })
 
 function loadDraft(sid: string, set: string): Draft {
@@ -122,7 +122,9 @@ export default function SetDrill({ items, title, context = 'drill', backTo = '/t
   }
 
   /** start the whole text again: every question, right or wrong, becomes empty */
-  const tryAgain = () => setDraft({ answers: {}, crossed: {}, skipped: [], retry: items.map((i) => i.id) })
+  const MAX_TRIES = 3
+  const triesLeft = MAX_TRIES - (draft.tries ?? 0)
+  const tryAgain = () => setDraft((d) => ({ answers: {}, crossed: {}, skipped: [], retry: items.map((i) => i.id), tries: (d.tries ?? 0) + 1 }))
 
   const first = items[0]
   const score = round2(sectionScore({ correct: correctN, wrong: wrongN, skipped: skippedN }))
@@ -225,7 +227,9 @@ export default function SetDrill({ items, title, context = 'drill', backTo = '/t
             {pending.length > 0 && <span className="ml-2 text-muted">· {pending.length} ready to check</span>}
           </div>
           <div className="flex gap-2">
-            {gradedN > 0 && <button className="btn btn-ghost !min-h-11" onClick={tryAgain}>Try again</button>}
+            {gradedN > 0 && (triesLeft > 0
+              ? <button className="btn btn-ghost !min-h-11" onClick={tryAgain} title={`${triesLeft} of ${MAX_TRIES} left`}>Try again{triesLeft < MAX_TRIES ? ` · ${triesLeft} left` : ''}</button>
+              : <span className="self-center text-xs font-semibold text-muted" lang="uk">3 спроби використано — переглянь пояснення</span>)}
             <button className="btn btn-primary !min-h-11" disabled={pending.length === 0} onClick={() => void checkAll()}>Check answers{pending.length ? ` (${pending.length})` : ''}</button>
           </div>
         </div>

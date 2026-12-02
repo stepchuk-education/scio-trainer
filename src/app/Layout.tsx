@@ -9,14 +9,14 @@ import { GuideModal } from '../ui/Guide'
 const STUDENT_NAV: Array<{ to: string; label: string; icon: string; short?: string; desktopOnly?: boolean; mobileOnly?: boolean }> = [
   { to: '/', label: 'Today', icon: '◐' },
   { to: '/words', label: 'Words', icon: '▤' },
-  { to: '/train', label: 'Train', icon: '◆' },
   { to: '/play', label: 'Play', icon: '▶' },
+  { to: '/train', label: 'Library', icon: '◆' },
   { to: '/guide', label: 'How it works', short: 'Guide', icon: '?', mobileOnly: true },
 ]
 const TEACHER_NAV: Array<{ to: string; label: string; icon: string; short?: string; desktopOnly?: boolean; mobileOnly?: boolean }> = [
   { to: '/', label: 'Students', icon: '◐' },
   { to: '/content', label: 'Content', icon: '✎' },
-  { to: '/train', label: 'Train', icon: '◆' },
+  { to: '/train', label: 'Library', icon: '◆' },
   { to: '/words', label: 'Words', icon: '▤' },
   { to: '/play', label: 'Play', icon: '▶', desktopOnly: true },
   { to: '/settings', label: 'Settings', icon: '⚙' },
@@ -41,8 +41,8 @@ export default function Layout({ role, children }: { role: 'student' | 'teacher'
         <nav className="relative mt-10 flex flex-col gap-1">
           {nav.filter((n) => !n.mobileOnly).map((n) => (
             <NavLink key={n.to} to={n.to} end={n.to === '/'}
-              className={({ isActive }) => `rounded-full px-4 py-2 text-sm font-bold transition-colors ${isActive ? 'bg-fg text-bg' : 'hover:bg-grey-200 dark:hover:bg-ink-800'}`}>
-              {n.label}
+              className={({ isActive }) => `rounded-full px-4 py-2 text-sm font-bold transition-colors ${isActive ? (role === 'student' && n.to === '/' ? 'bg-orange text-ink' : 'bg-fg text-bg') : role === 'student' && n.to === '/' ? 'text-accent hover:bg-grey-200 dark:hover:bg-ink-800' : 'hover:bg-grey-200 dark:hover:bg-ink-800'}`}>
+              {role === 'student' && n.to === '/' ? <span className="flex items-center justify-between">{n.label}<span className="h-2 w-2 rounded-full bg-orange" /></span> : n.label}
             </NavLink>
           ))}
           {role === 'student' && (
@@ -95,7 +95,7 @@ export default function Layout({ role, children }: { role: 'student' | 'teacher'
               <NavLink key={n.to} to={n.to} end={n.to === '/'}
                 className={({ isActive }) => `flex flex-1 flex-col items-center gap-0.5 py-2.5 text-[11px] font-bold ${isActive ? 'text-fg' : 'text-muted'}`}>
                 {({ isActive }) => (<>
-                  <span className={`grid h-8 w-12 place-items-center rounded-full text-lg ${isActive ? (n.to === '/add' ? 'bg-orange text-ink' : 'bg-fg text-bg') : n.to === '/add' ? 'bg-orange-100 text-orange-700' : ''}`}>{n.icon}</span>
+                  <span className={`grid h-8 w-12 place-items-center rounded-full text-lg ${isActive ? (n.to === '/' && role === 'student' ? 'bg-orange text-ink' : 'bg-fg text-bg') : n.to === '/' && role === 'student' ? 'bg-orange-100 text-orange-700' : ''}`}>{n.icon}</span>
                   {n.short ?? n.label}
                 </>)}
               </NavLink>

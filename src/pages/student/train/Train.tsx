@@ -146,7 +146,7 @@ function UnitCard({ u, isNow, wnow, attention = false }: { u: Unit; isNow: boole
   // an open task from a past week that is still not done: its week instead of “this week”
   const overdue = open && u.done === false && u.week < wnow
   const body = (
-    <Card tone={tone} className={`flex h-full flex-col gap-3 ${attention ? 'attn' : ''}`}>
+    <Card tone={tone} className={`group flex h-full flex-col gap-3 ${attention ? 'attn' : ''}`}>
       <div className="flex items-start justify-between gap-2">
         <div className="text-xs font-bold uppercase tracking-wider opacity-70">{u.eyebrow}</div>
         <div className="flex shrink-0 flex-col items-end gap-1">
@@ -163,7 +163,7 @@ function UnitCard({ u, isNow, wnow, attention = false }: { u: Unit; isNow: boole
             ? <a key={l.to} href={l.to} target="_blank" rel="noreferrer" className={`btn !min-h-10 text-sm ${k === u.links.length - 1 ? 'btn-dark' : 'btn-ghost'}`}>{l.label}</a>
             : <Link key={l.to} to={l.to} className={`btn !min-h-10 text-sm ${k === u.links.length - 1 || u.links.length === 1 ? 'btn-dark' : 'btn-ghost'}`}>{l.label}</Link>)}
         </div>
-        {u.meta2 && <div className="shrink-0 pb-1 text-right text-xs font-bold opacity-70">{u.meta2}</div>}
+        {u.meta2 && <div className="shrink-0 pb-1 text-right text-xs font-bold opacity-0 transition-opacity group-hover:opacity-70 group-focus-within:opacity-70">{u.meta2}</div>}
       </div>
     </Card>
   )
@@ -193,20 +193,10 @@ export default function Train() {
   const wnow = week?.n ?? 1
   const { units, acc, attempts } = useUnits()
   const gp = growthPoints(WF_ITEMS.filter((i) => acc.isOpen(i.week)), attempts).length + growthPoints(MCQ_ITEMS.filter((i) => acc.isOpen(i.week)), attempts).length
-  const thisWeek = (Object.values(units).flat() as Unit[]).filter((u) => inThisWeek(u, wnow))
 
   return (
     <div>
-      <PageHead eyebrow={week ? `Week ${week.n}` : 'Program starts 1 Dec'} title={<>Train<span className="text-orange">.</span></>} ua="Почни зі «Start here»: як проходити завдання. Потім «This week». Помилки автоматично стають «точками росту»." />
-
-      <WeekSecrets week={wnow} />
-
-      {thisWeek.length > 0 && (
-        <section className="mb-8">
-          <h2 className="h-title mb-3 text-2xl">This week</h2>
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">{thisWeek.map((u) => <UnitCard key={u.key} u={u} isNow wnow={wnow} />)}</div>
-        </section>
-      )}
+      <PageHead eyebrow="All materials" title={<>Library<span className="text-orange">.</span></>} ua="Тут усе за темами: теорія, секретики, усі завдання. Повертайся сюди, щоб повторити. План на сьогодні — у Today." />
 
       {gp > 0 && (
         <Link to="/train/review" className="mb-8 block">
@@ -217,7 +207,7 @@ export default function Train() {
         </Link>
       )}
 
-      <h2 className="h-title mb-3 text-2xl">All trainers</h2>
+      <h2 className="h-title mb-3 text-2xl">By topic</h2>
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
         {CATS.map((c) => {
           const list = units[c.id]
@@ -243,9 +233,6 @@ export default function Train() {
 }
 
 /** “Start here”: this week's theory as compact chips with her own marks. */
-function WeekSecrets({ week }: { week: number }) {
-  return <section className="mb-8"><TheoryWeek week={week} variant="start" /></section>
-}
 
 /** Course-wide counter: all secrets, how many she marked “Got it”. */
 function CourseCounter() {
@@ -329,7 +316,7 @@ function TheoryCategory() {
   const meta = CATS.find((c) => c.id === 'theory')!
   return (
     <div>
-      <BackLink fallback="/train" />
+      <BackLink fallback="/train" label="Library" />
       <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
         <PageHead title={<>{meta.title}<span className="text-orange">.</span></>} ua={meta.ua} />
         <div className="mb-8"><CourseCounter /></div>
@@ -361,7 +348,7 @@ export function TrainCategory() {
   const attention = new Set(all.filter((u) => acc.isOpen(u.week) && u.done === false && u.week < wnow).sort((a, b) => a.week - b.week).slice(0, 2).map((u) => u.key))
   return (
     <div>
-      <BackLink fallback="/train" />
+      <BackLink fallback="/train" label="Library" />
       <PageHead title={<>{meta.title}<span className="text-orange">.</span></>} ua={meta.ua} />
       {groups.length > 1 && (
         <div className="-mt-2 mb-5 flex flex-wrap gap-2">

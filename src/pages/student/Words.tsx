@@ -10,6 +10,7 @@ import { wordStats } from '../../lib/stats'
 import { resetWord, updateCustomWord } from '../../lib/repo'
 import { Bar, Card, PageHead, Pill, Ua } from '../../ui/kit'
 import { useCardMode } from './useCardMode'
+import Donut from '../../ui/Donut'
 import { WordScheme, isPair } from '../../ui/WordScheme'
 import type { Word, WordProgress } from '../../lib/types'
 
@@ -39,6 +40,22 @@ export default function Words() {
 
       <div className="mb-6 flex items-center justify-between gap-3 md:hidden"><ModeSwitch mode={mode} setMode={setMode} /><Link to="/add" className="btn btn-primary !min-h-10">+ Add</Link></div>
 
+      {(() => { const st = wordStats(words.filter((w) => w.pack !== 'mine'), map, today); return (
+        <Card className="mb-6 flex flex-wrap items-center gap-6">
+          <Donut total={st.total} center={`${st.known + st.learned}`} sub={`of ${st.total} done`} parts={[
+            { value: st.known, color: 'var(--fg)', label: 'Knew it' },
+            { value: st.learned, color: 'var(--color-matcha)', label: 'Got it' },
+            { value: st.notYet, color: 'var(--color-orange)', label: 'Not yet' },
+          ]} />
+          <ul className="flex flex-col gap-1.5 text-sm font-semibold">
+            <li><Dot c="var(--fg)" />Knew it · <b>{st.known}</b></li>
+            <li><Dot c="var(--color-matcha)" />Got it · <b>{st.learned}</b></li>
+            <li><Dot c="var(--color-orange)" />Not yet · <b>{st.notYet}</b></li>
+            <li><Dot c="transparent" />New · <b>{st.fresh}</b></li>
+          </ul>
+          <p className="max-w-xs text-sm text-muted" lang="uk">Усі слова курсу. Вивчені повертаються на повторення самі — <Link to="/words/how" className="font-bold underline">як це працює</Link>.</p>
+        </Card>
+      ) })()}
       <div className="grid gap-4 md:grid-cols-2">
         {PACKS.map((p) => {
           const ws = words.filter((w) => w.pack === p.pack)
@@ -143,3 +160,5 @@ export function ModeSwitch({ mode, setMode }: { mode: 'en_ua' | 'ua_en'; setMode
     </div>
   )
 }
+
+const Dot = ({ c }: { c: string }) => <span className="mr-1.5 inline-block h-2 w-2 rounded-full border border-line align-middle" style={{ background: c }} />
