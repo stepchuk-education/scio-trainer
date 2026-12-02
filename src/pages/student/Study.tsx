@@ -13,6 +13,8 @@ import type { ReviewAction, Word, WordProgress } from '../../lib/types'
 import { useCardMode } from './useCardMode'
 import { WordScheme, isPair } from '../../ui/WordScheme'
 import { ModeSwitch } from './Words'
+import MoreWords from '../../ui/MoreWords'
+import { dailyPortion } from '../../lib/dailyWords'
 import { Ua } from '../../ui/kit'
 
 interface Snap { token: UndoToken; deck: QueueItem[]; i: number; tally: Record<string, number> }
@@ -37,6 +39,9 @@ export default function Study() {
   const [flipped, setFlipped] = useState(false)
   const [tally, setTally] = useState<Record<string, number>>({})
   const [undo, setUndo] = useState<Snap[]>([])
+  // “+5 more” opens a fresh deck (same page, new ?r=)
+  const again = params.get('r')
+  useEffect(() => { if (again) { setDeck(null); setI(0); setTally({}); setUndo([]); setFlipped(false) } }, [again])
   const progress = useRef(new Map<string, WordProgress>())
   const busy = useRef(false)
 
@@ -47,10 +52,10 @@ export default function Study() {
     progress.current = map
     const words = allWords(custom)
     const week = currentWeek(today, settings.attempt2)
-    const { goal } = paceInfo(wordStats(words, map, today), today)
+    const portion = dailyPortion(profile!.id, today, logs)
     const packWeek = pack ? PACKS.find((p) => p.pack === pack)?.week ?? 1 : 1
     if (set === 'pack' && !access.isOpen(packWeek)) { setDeck([]); return }
-    setDeck(buildQueue({ set, words, map, today, pack, weekN: week?.n ?? null, newLeftToday: goal - newWordsOn(logs, today), isOpen: access.isOpen }))
+    setDeck(buildQueue({ set, words, map, today, pack, weekN: week?.n ?? null, newLeftToday: portion.left, isOpen: access.isOpen }))
   }, [rows, custom, deck, set, pack, today, settings.attempt2, logs])
 
   // keep progress snapshot fresh (for undo / prev state)
@@ -124,7 +129,8 @@ export default function Study() {
       </div>
 
       {finished ? (
-        <Summary tally={tally} empty={total === 0} onUndo={undo.length ? doUndo : undefined} set={set} />
+        <Summary tally={tally} empty={total === 0} onUndo={undo.length ? doUndo : undefined} set={set}
+          more={set !== 'mine' && set !== 'review' && dailyPortion(profile!.id, today, logs).left === 0 ? <MoreWords sid={profile!.id} day={today} canAddMore={dailyPortion(profile!.id, today, logs).canAddMore} /> : null} />
       ) : (
         <>
           <div className="mt-4 flex items-center justify-between">
@@ -221,7 +227,7 @@ function SwipeCard({ front, back, frontLang, example, seen, flipped, onFlip, onS
   )
 }
 
-function Summary({ tally, empty, onUndo, set }: { tally: Record<string, number>; empty: boolean; onUndo?: () => void; set: QueueSet }) {
+function Summary({ tally, empty, onUndo, set, more }: { tally: Record<string, number>; empty: boolean; onUndo?: () => void; set: QueueSet; more?: React.ReactNode }) {
   const learned = (tally.learned ?? 0) + (tally.review_ok ?? 0)
   const known = tally.know ?? 0
   const again = (tally.not_yet ?? 0) + (tally.review_fail ?? 0)
@@ -229,8 +235,9 @@ function Summary({ tally, empty, onUndo, set }: { tally: Record<string, number>;
     return (
       <div className="pop my-auto text-center">
         <div className="h-display text-5xl">All clear<span className="text-orange">.</span></div>
-        <p className="mt-3 font-semibold">{set === 'today' ? 'Nothing due right now. Come back tomorrow, or grab more words.' : 'No cards here right now.'}</p>
-        <div className="mt-8 flex justify-center gap-3"><Link to="/words" className="btn btn-primary">More words</Link><Link to="/play" className="btn btn-ghost">Play a game</Link></div>
+        <p className="mt-3 font-semibold">{more ? 'Today’s new words are done.' : 'No cards here right now.'}</p>
+        {more && <div className="mx-auto mt-6 flex max-w-sm justify-center text-left">{more}</div>}
+        <div className="mt-8 flex justify-center gap-3"><Link to="/" className="btn btn-dark">Back to Today</Link><Link to="/play" className="btn btn-ghost">Play a game</Link></div>
       </div>
     )
   }
@@ -244,6 +251,7 @@ function Summary({ tally, empty, onUndo, set }: { tally: Record<string, number>;
         <div className="rounded-3xl bg-orange p-4 text-ink"><div className="h-display text-4xl">{again}</div><div className="text-xs font-bold uppercase">growth points</div></div>
       </div>
       {again > 0 && <p className="mt-4 text-sm"><Ua>«Not yet» — це нормально. Ці слова повернуться завтра.</Ua></p>}
+      {more && <div className="mx-auto mt-6 flex max-w-sm justify-center rounded-3xl border border-line p-4 text-left">{more}</div>}
       <div className="mt-8 flex flex-wrap justify-center gap-3">
         <Link to="/" className="btn btn-dark">Back to Today</Link>
         <Link to="/play" className="btn btn-ghost">Play a game</Link>

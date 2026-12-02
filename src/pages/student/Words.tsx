@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useSession } from '../../app/session'
-import { useAccess, useAllWords, useCustomWords, useProgressMap, useSettings, useToday } from '../../lib/hooks'
+import { useAccess, useAllWords, useCustomWords, useLogs, useProgressMap, useSettings, useToday } from '../../lib/hooks'
+import { dailyPortion } from '../../lib/dailyWords'
 import { PACKS } from '../../lib/words'
 import { currentWeek, getWeeks } from '../../lib/program'
 import { fmtEn } from '../../lib/dates'
@@ -26,6 +27,10 @@ export default function Words() {
   const weeks = getWeeks(settings.attempt2)
   const mine = words.filter((w) => w.pack === 'mine')
   const access = useAccess(sid, profile!.role === 'teacher')
+  const logs = useLogs(sid)
+  const portion = dailyPortion(sid, today, logs)
+  // new words she can open today (the same order the cards use); the rest wait for the next days
+  const upcoming = new Set(words.filter((w) => typeof w.pack === 'number' && access.isOpen(PACKS.find((p) => p.pack === w.pack)?.week ?? 99) && (map.get(w.id)?.status ?? 'new') === 'new').slice(0, portion.left).map((w) => w.id))
 
   return (
     <div>
@@ -65,7 +70,7 @@ export default function Words() {
                 <button className="btn" onClick={() => setOpen(open === p.pack ? null : p.pack)}>{open === p.pack ? 'Hide list' : 'List'}</button>
               </div>}
               {locked && <div className="text-sm font-semibold" lang="uk">Відкриється за програмою{wk ? ` ${fmtEn(wk.start)}` : ''}.</div>}
-              {open === p.pack && <WordList words={ws} map={map} sid={sid} />}
+              {open === p.pack && <WordList words={ws} map={map} sid={sid} upcoming={upcoming} />}
             </Card>
           )
         })}
@@ -101,22 +106,27 @@ export default function Words() {
   )
 }
 
-function WordList({ words, map, sid }: { words: Word[]; map: Map<string, WordProgress>; sid: string }) {
+function WordList({ words, map, sid, upcoming }: { words: Word[]; map: Map<string, WordProgress>; sid: string; upcoming: Set<string> }) {
   const label = { new: '', not_yet: 'not yet', learned: 'learned', known: 'knew it' } as const
   return (
     <ul className="divide-y divide-line rounded-2xl bg-card p-3 text-fg">
       {words.map((w) => {
         const st = map.get(w.id)?.status ?? 'new'
+        const later = st === 'new' && !upcoming.has(w.id)
         return (
-          <li key={w.id} className="flex items-center justify-between gap-3 py-2 text-sm">
-            <div className="flex min-w-0 flex-1 items-start gap-1">{isPair(w) ? <WordScheme w={w} /> : <div><span className="font-bold">{w.en}</span> <Ua>— {w.ua}</Ua></div>}{w.seen && <span title="Seen in a real SCIO test" className="ml-1 text-orange-700">●</span>}</div>
+          <li key={w.id} className={`flex items-center justify-between gap-3 py-2 text-sm ${later ? 'pointer-events-none select-none opacity-50 blur-[3px]' : ''}`} aria-hidden={later}>
+            <div className="flex min-w-0 flex-1 items-start gap-1">{isPair(w) ? <WordScheme w={w} /> : <div><span className="font-bold">{w.en}</span> <Ua>— {w.ua}</Ua></div>}{w.seen && <span title="Seen in a real Scio test" className="ml-1 text-orange-700">●</span>}</div>
             <div className="flex shrink-0 items-center gap-2">
               {label[st] && <Pill tone={st === 'not_yet' ? 'orange' : st === 'learned' ? 'matcha' : 'line'}>{label[st]}</Pill>}
+              {st === 'new' && !later && <Pill tone="line">today</Pill>}
               {st !== 'new' && <button className="text-xs font-bold underline" title="Put back to new" onClick={() => void resetWord(sid, w.id)}>reset</button>}
             </div>
           </li>
         )
       })}
+      {words.some((w) => (map.get(w.id)?.status ?? 'new') === 'new' && !upcoming.has(w.id)) && (
+        <li className="py-2 text-xs font-semibold text-muted" lang="uk">Розмиті слова відкриються наступними днями: по 5 нових на день.</li>
+      )}
       <li className="pt-2 text-xs text-muted"><span className="text-orange-700">●</span> seen in a real SCIO test</li>
     </ul>
   )

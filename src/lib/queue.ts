@@ -37,7 +37,9 @@ export function buildQueue(opts: {
       const k = kindOf(map.get(w.id), today)
       return k ? [{ word: w, kind: k }] : []
     })
-    return [...items.filter((i) => i.kind === 'review'), ...items.filter((i) => i.kind === 'again'), ...items.filter((i) => i.kind === 'new')]
+    // a pack gives only today's portion of new words; her own words are not limited
+    const fresh = items.filter((i) => i.kind === 'new')
+    return [...items.filter((i) => i.kind === 'review'), ...items.filter((i) => i.kind === 'again'), ...(set === 'mine' ? fresh : fresh.slice(0, Math.max(0, opts.newLeftToday)))]
   }
   if (set === 'review') {
     // practise everything already learned in the chosen pack (or all), regardless of due date

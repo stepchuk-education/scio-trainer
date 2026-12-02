@@ -2,6 +2,8 @@ import { Link } from 'react-router-dom'
 import { useSession } from '../../app/session'
 import { useAccess, useAllWords, useAttempts, useGames, useLocalResults, useLocalWeekStatus, useLogs, useProgressMap, useSettings, useTheoryMarks, useToday } from '../../lib/hooks'
 import ProgressPanel from '../../ui/ProgressPanel'
+import MoreWords from '../../ui/MoreWords'
+import { dailyPortion } from '../../lib/dailyWords'
 import { secretsTotal, theoryTopics } from '../../lib/theory'
 import { WF_GROUPS, type WfGroup } from '../../content/wordFormation'
 import { GRAMMAR } from '../../content/grammar'
@@ -39,14 +41,15 @@ export default function Today() {
   const upcoming = week ?? weeks.find((w) => w.start > today) ?? null
   const exam = nextExam(today, settings.attempt1, settings.attempt2)
   const stats = wordStats(words, map, today)
-  const { pace, goal } = paceInfo(stats, today)
+  const portion = dailyPortion(sid, today, logs)
+  const goal = portion.allowance
   const newToday = newWordsOn(logs, today)
   const queue = buildQueue({ set: 'today', words, map, today, weekN: week?.n ?? null, newLeftToday: goal - newToday, isOpen: access.isOpen })
   const reviewsDue = queue.filter((q) => q.kind !== 'new').length
   const newLeft = queue.filter((q) => q.kind === 'new').length
   const streak = streakOf(logs, games, today, attempts)
   const progress = programProgress(today, settings.attempt2)
-  const goalDone = newToday >= goal && reviewsDue === 0
+  const goalDone = portion.left === 0 && reviewsDue === 0
   const comment = upcoming ? weekStatus.find((w) => w.week_n === upcoming.n)?.comment : undefined
   const gamesToday = games.filter((g) => g.day === today).length
 
@@ -80,7 +83,7 @@ export default function Today() {
               <>
                 <div className="h-display mt-2 text-4xl">Done for today ✓</div>
                 <p className="mt-2 font-semibold">{newToday} new words · all reviews done. Small win — it adds up.</p>
-                <p className="text-sm opacity-80" lang="uk">Хочеш ще? Можна взяти наступні слова з набору або зіграти.</p>
+                <div className="mt-3"><MoreWords sid={sid} day={today} canAddMore={portion.canAddMore} dark /></div>
               </>
             ) : (
               <>
@@ -90,14 +93,13 @@ export default function Today() {
                   {newLeft > 0 && <>{newLeft} new</>}
                   {reviewsDue === 0 && newLeft === 0 && <>All caught up</>}
                 </div>
-                <p className="mt-2 font-semibold">Goal: {goal} new words a day · {newToday}/{goal} today</p>
-                <p className="text-sm opacity-80" lang="uk">≈ {pace ? pace.toFixed(1) : '—'} слова на день до 29.01, щоб пройти всі {stats.total}</p>
+                <p className="mt-2 font-semibold">Today: {newToday}/{goal} new words</p>
+                <p className="text-sm opacity-80" lang="uk">Нові слова — по 5 на день, щоб не все одразу. Повторення без обмежень.</p>
               </>
             )}
           </div>
           <div className="flex flex-wrap gap-3">
             {queue.length > 0 && <Link to="/study?set=today" className="btn btn-dark">Start cards →</Link>}
-            {goalDone && <Link to="/words" className="btn btn-dark">More words</Link>}
             <Link to="/play" className="btn btn-ghost border-ink text-ink">Quick game</Link>
           </div>
         </Card>
@@ -124,7 +126,7 @@ export default function Today() {
         </Card>
       </section>
 
-      {upcoming && <WeekCard w={upcoming} isCurrent={!!week} today={today} comment={comment} attempts={attempts} map={map} marks={marks} />}
+      {upcoming && <WeekCard w={upcoming} isCurrent={!!week} today={today} comment={comment} attempts={attempts} map={map} marks={marks} wordsToday={portion} />}
     </div>
   )
 }
@@ -136,7 +138,7 @@ const STRATEGY = [
   { key: 's-mix', week: 2, label: 'Daily mix', to: '/train/mix', ctx: 'mix' },
 ] as const
 
-function WeekCard({ w, isCurrent, today, comment, attempts, map, marks }: { w: Week; isCurrent: boolean; today: string; comment?: string; attempts: ItemAttempt[]; map: Map<string, WordProgress>; marks: Map<string, TheoryMark> }) {
+function WeekCard({ w, isCurrent, today, comment, attempts, map, marks, wordsToday }: { w: Week; isCurrent: boolean; today: string; comment?: string; attempts: ItemAttempt[]; map: Map<string, WordProgress>; marks: Map<string, TheoryMark>; wordsToday: { done: number; allowance: number } }) {
   const pack = w.homework.pack ? PACKS.find((p) => p.pack === w.homework.pack) : null
   const daysLeft = daysBetween(today, w.end)
   const hw = w.homework
@@ -170,7 +172,7 @@ function WeekCard({ w, isCurrent, today, comment, attempts, map, marks }: { w: W
   }
   const norms: NormItem[] = [
     ...(theory.length ? [{ key: 'theory', n: theory.length, done: theory.filter((t) => marks.get(t.id)?.status === 'got').length, en: 'secrets & theory · got it', ua: 'тем тижня з позначкою «Got it»', to: '/train' }] : []),
-    ...(pack ? [{ key: 'words', n: pack.words.length, done: pack.words.filter((x) => { const st = map.get(x.id)?.status; return st === 'known' || st === 'learned' }).length, en: `words · pack ${pack.pack}`, ua: pack.title, to: '/words' }] : []),
+    ...(pack ? [{ key: 'words', n: pack.words.length, done: pack.words.filter((x) => { const st = map.get(x.id)?.status; return st === 'known' || st === 'learned' }).length, en: `words · pack ${pack.pack}`, ua: `today ${wordsToday.done}/${wordsToday.allowance} · 5 a day`, to: '/study?set=today' }] : []),
     ...(hw.wordBuilding > 0 && group ? [{ key: 'wf', n: hw.wordBuilding, done: wfDone, en: 'word formation', ua: WF_GROUPS[group].ua, to: `/train/wf?group=${group}` }] : []),
     ...topics.map((t) => ({ key: `gr-${t.id}`, n: Math.min(8, t.items.length), done: distinct(t.items.map((i) => i.id)), en: `grammar · ${t.title}`, ua: 'граматика: правило + вправи', to: `/train/grammar/${t.id}` })),
     ...Object.entries(homeworkTexts).flatMap(([id, h]) => {
