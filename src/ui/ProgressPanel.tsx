@@ -1,3 +1,4 @@
+import baseline from '../content/baseline-results.json'
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { planStatus, readiness, timeline, type ProgressInput, type PlanItem } from '../lib/progress'
@@ -14,6 +15,7 @@ const pctS = (x: number) => `${Math.round(x * 100)}%`
 export default function ProgressPanel({ input, teacher = false, collapsible = false }: { input: ProgressInput; teacher?: boolean; collapsible?: boolean }) {
   const [open, setOpen] = useState<Panel | null>(null)
   const [expanded, setExpanded] = useState(!collapsible)
+  const [prev, setPrev] = useState(false)
   const tl = timeline(input.today, input.attempt1, input.attempt2)
   const plan = planStatus(input)
   const en = readiness(input, 'en')
@@ -38,7 +40,7 @@ export default function ProgressPanel({ input, teacher = false, collapsible = fa
     const coursePct = course * 100 < 10 ? (Math.round(course * 1000) / 10).toString().replace('.', ',') : String(Math.round(course * 100))
     const nowRow = plan.rows.find((r) => r.expected > 0 && r.expected < 1)
     return (
-      <button onClick={() => setExpanded(true)} className="group w-full rounded-3xl bg-fg p-5 text-left text-bg transition hover:-translate-y-0.5 md:p-6">
+      <div role="button" tabIndex={0} onClick={() => setExpanded(true)} onKeyDown={(e) => { if (e.key === 'Enter') setExpanded(true) }} className="group w-full cursor-pointer rounded-3xl bg-fg p-5 text-left text-bg transition hover:-translate-y-0.5 md:p-6">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <div className="text-[11px] font-bold uppercase tracking-wider opacity-60">Your path to {fmtEn(input.attempt1)}</div>
@@ -60,26 +62,19 @@ export default function ProgressPanel({ input, teacher = false, collapsible = fa
           })}
           <div className="w-6 shrink-0"><div className="grid h-4 place-items-center rounded-full bg-orange text-[9px] font-black text-ink">★</div><div className="mt-1.5 text-center text-[10px] font-bold opacity-60">exam</div></div>
         </div>
-        <div className="mt-4 grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
-          {[['English', en], ['GAP', gap]].map(([name, r]) => {
-            const x = r as typeof en
-            return (
-              <div key={name as string}>
-                <div className="flex justify-between text-xs font-bold"><span className="opacity-70">Readiness · {name as string}</span><span>{pctS(x.estimate)}</span></div>
-                <div className="relative mt-1 h-2 rounded-full bg-bg/15"><div className="h-full rounded-full bg-orange" style={{ width: pctS(Math.min(1, x.estimate)) }} /><div className="absolute -top-0.5 h-3 w-0.5 bg-bg/70" style={{ left: pctS(x.start) }} /></div>
-              </div>
-            )
-          })}
+        <div className="mt-4 flex items-center justify-between gap-3">
+          <button onClick={(e) => { e.stopPropagation(); setPrev(true) }} className="rounded-full border border-bg/30 px-3 py-1 text-xs font-bold hover:bg-bg/10">Previous results</button>
           <span className="text-xs font-bold opacity-60 group-hover:opacity-100">details ↓</span>
         </div>
-      </button>
+        {prev && <PreviousResults results={input.results} onClose={() => setPrev(false)} />}
+      </div>
     )
   }
 
   return (
     <section className="flex flex-col gap-3">
       {collapsible && <button onClick={() => { setExpanded(false); setOpen(null) }} className="self-end text-xs font-bold text-muted underline">hide details ↑</button>}
-      <div className="grid gap-3 md:grid-cols-3">
+      <div className={`grid gap-3 ${collapsible ? 'md:grid-cols-2' : 'md:grid-cols-3'}`}>
         {/* ── time ── */}
         <Tile active={open === 'time'} onClick={() => toggle('time')} cls="bg-fg text-bg">
           <div className="flex items-start justify-between gap-2">
@@ -123,7 +118,8 @@ export default function ProgressPanel({ input, teacher = false, collapsible = fa
           {plan.missed.length > 0 && <div className="mt-2 text-xs font-bold">⚠ {L(`${plan.missed.length} unfinished from past weeks`, `${plan.missed.length} незавершених з минулих тижнів`)}</div>}
         </Tile>
 
-        {/* ── readiness ── */}
+        {/* ── readiness (teacher only for now) ── */}
+        {!collapsible && <>
         <Tile active={open === 'ready'} onClick={() => toggle('ready')} cls="bg-card border border-line">
           <Eyebrow>{L('Readiness · est. score today', 'Готовність · оцінка бала')}</Eyebrow>
           <div className="mt-2 flex flex-col gap-3">
@@ -132,6 +128,7 @@ export default function ProgressPanel({ input, teacher = false, collapsible = fa
           </div>
           <div className="mt-2 text-[11px] font-semibold text-muted">▮ {L('starting point · your first test', 'старт · перший тест')}</div>
         </Tile>
+        </>}
       </div>
 
       {open === 'time' && <Details onClose={() => setOpen(null)} title={L('The calendar', 'Календар')}>
@@ -314,6 +311,30 @@ function ReadinessDetails({ en, gap, input, teacher }: { en: R; gap: R; input: P
         ))}
       </div>
       <button className="self-start text-sm font-bold underline" onClick={() => setAll(!all)}>{all ? L('Show less', 'Менше') : L('All task types', 'Усі типи завдань')}</button>
+    </div>
+  )
+}
+
+/** The student's earlier test results, as they were — no estimate, no “starting point”. */
+function PreviousResults({ results, onClose }: { results: ProgressInput['results']; onClose: () => void }) {
+  const rows = [
+    ...(baseline as Array<{ id: string; exam: 'en' | 'gap'; date: string; correct: number; wrong: number; skipped: number }>).map((b) => ({ id: b.id, exam: b.exam, date: b.date, c: b.correct, w: b.wrong, s: b.skipped, note: 'diagnostic' })),
+    ...results.filter((r) => !r.note.startsWith('baseline')).map((r) => ({ id: r.id, exam: r.exam, date: r.date, c: r.correct, w: r.wrong, s: r.skipped, note: r.kind === 'mock' ? 'mock test' : 'test' })),
+  ].sort((a, b) => a.date.localeCompare(b.date))
+  return (
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-ink/30 p-3 text-fg backdrop-blur-md md:items-center" onClick={(e) => { e.stopPropagation(); onClose() }}>
+      <div className="pop w-full max-w-lg overflow-hidden rounded-3xl bg-bg shadow-2xl" onClick={(e) => e.stopPropagation()} role="dialog">
+        <div className="flex items-center justify-between bg-fg px-5 py-3 text-bg"><div className="h-title text-xl">Previous results</div><button onClick={onClose} aria-label="Close" className="grid h-9 w-9 place-items-center rounded-full bg-bg/15">✕</button></div>
+        <div className="px-5 py-4">
+          <table className="w-full text-sm">
+            <thead><tr className="text-left text-xs uppercase tracking-wider text-muted"><th className="py-2">Date</th><th>Test</th><th>✓</th><th>✗</th><th>skip</th></tr></thead>
+            <tbody className="divide-y divide-line">
+              {rows.map((r) => <tr key={r.id}><td className="py-2">{fmtEn(r.date)}</td><td className="font-bold">{r.exam === 'en' ? 'English' : 'GAP'} <span className="text-xs font-semibold text-muted">· {r.note}</span></td><td>{r.c}</td><td>{r.w}</td><td>{r.s}</td></tr>)}
+            </tbody>
+          </table>
+          <p className="mt-3 text-xs text-muted" lang="uk">Це результати як вони були. Новий результат з’явиться тут після пробного тесту.</p>
+        </div>
+      </div>
     </div>
   )
 }

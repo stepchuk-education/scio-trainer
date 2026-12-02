@@ -56,9 +56,9 @@ export default function Today() {
           <p className="mt-1 text-sm font-semibold text-muted" lang="uk">{greeting(streak, goalDone)}{ps.status === 'ahead' ? ' Ти випереджаєш план — так тримати!' : ps.status === 'on' ? ' Все за планом ✓' : ''}</p>
         </div>
         <div className="grid grid-cols-3 gap-3">
-          <Card className="text-center"><div className="h-display text-3xl">{streak}</div><div className="text-[11px] font-bold uppercase">day streak</div></Card>
+          <Card tone="matcha" className="text-center"><div className="h-display text-3xl">{streak}</div><div className="text-[11px] font-bold uppercase">day streak</div></Card>
+          <Link to="/train/c/theory"><Card tone="grey" className="h-full text-center"><div className="h-display text-3xl">{sec.got}<span className="text-lg opacity-60">/{sec.total}</span></div><div className="text-[11px] font-bold uppercase">secrets got</div></Card></Link>
           {exam ? <Card tone="orange" className="text-center"><div className="h-display text-3xl tabular-nums">{exam.days}</div><div className="text-[11px] font-bold uppercase">days to the exam</div></Card> : <Card className="text-center"><div className="h-display text-3xl">✓</div><div className="text-[11px] font-bold uppercase">exams done</div></Card>}
-          <Link to="/train/c/theory"><Card className="h-full text-center"><div className="h-display text-3xl">{sec.got}<span className="text-lg text-muted">/{sec.total}</span></div><div className="text-[11px] font-bold uppercase">secrets got</div></Card></Link>
           {exam && <div className="col-span-3 text-right text-xs font-semibold text-muted">Best result counts · <span lang="uk">зараховується кращий із двох</span></div>}
         </div>
       </section>
