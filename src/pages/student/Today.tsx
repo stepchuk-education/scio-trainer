@@ -2,23 +2,16 @@ import { Link } from 'react-router-dom'
 import { useSession } from '../../app/session'
 import { useAccess, useAllWords, useAttempts, useGames, useLocalResults, useLocalWeekStatus, useLogs, useProgressMap, useSettings, useTheoryMarks, useToday } from '../../lib/hooks'
 import ProgressPanel from '../../ui/ProgressPanel'
+import WeekTodo from '../../ui/WeekTodo'
+import { useWeekTodo } from '../../lib/todo'
 import { planStatus } from '../../lib/progress'
-import MoreWords from '../../ui/MoreWords'
 import { dailyPortion } from '../../lib/dailyWords'
-import { secretsTotal, theoryTopics } from '../../lib/theory'
-import { WF_GROUPS, type WfGroup } from '../../content/wordFormation'
-import { GRAMMAR } from '../../content/grammar'
-import { mcqByType, wfById, typesWithItems } from '../../lib/items'
-import { attemptedBetween } from '../../lib/practice'
-import { typeById } from '../../lib/taskTypes'
-import type { ItemAttempt, TheoryMark, WordProgress } from '../../lib/types'
-import { currentWeek, getWeeks, nextExam, programProgress, weekTitle, type Week } from '../../lib/program'
-import { fmtEn, daysBetween } from '../../lib/dates'
-import { wordStats, paceInfo, streakOf, newWordsOn, reviewsOn } from '../../lib/stats'
+import { secretsTotal } from '../../lib/theory'
+import { currentWeek, getWeeks, nextExam, weekTitle } from '../../lib/program'
+import { fmtEn } from '../../lib/dates'
+import { wordStats, streakOf, newWordsOn } from '../../lib/stats'
 import { buildQueue } from '../../lib/queue'
-import { PACKS } from '../../lib/words'
-import { SECTIONS, sectionItems, shelfUnits, unitState } from '../../lib/sections'
-import { Card, Ua, Pill } from '../../ui/kit'
+import { Card } from '../../ui/kit'
 
 export default function Today() {
   const { profile } = useSession()
@@ -36,6 +29,7 @@ export default function Today() {
   const results = useLocalResults(sid)
   const ps = planStatus({ today, attempt1: settings.attempt1, attempt2: settings.attempt2, attempts, progress: map, marks, results })
   const sec = secretsTotal(marks)
+  const todo = useWeekTodo()
 
   const weeks = getWeeks(settings.attempt2)
   const week = currentWeek(today, settings.attempt2)
@@ -47,12 +41,9 @@ export default function Today() {
   const newToday = newWordsOn(logs, today)
   const queue = buildQueue({ set: 'today', words, map, today, weekN: week?.n ?? null, newLeftToday: goal - newToday, isOpen: access.isOpen })
   const reviewsDue = queue.filter((q) => q.kind !== 'new').length
-  const newLeft = queue.filter((q) => q.kind === 'new').length
   const streak = streakOf(logs, games, today, attempts)
-  const progress = programProgress(today, settings.attempt2)
   const goalDone = portion.left === 0 && reviewsDue === 0
   const comment = upcoming ? weekStatus.find((w) => w.week_n === upcoming.n)?.comment : undefined
-  const gamesToday = games.filter((g) => g.day === today).length
 
   return (
     <div className="flex flex-col gap-6">
@@ -61,8 +52,8 @@ export default function Today() {
         <div>
           <div className="eyebrow mb-3">{fmtEn(today)} · {upcoming ? (week ? weekTitle(upcoming, 'en') : `Starts ${fmtEn(upcoming.start)}`) : 'Program'}</div>
           <h1 className="h-display text-5xl md:text-7xl">Hi, {profile!.name}<span className="text-orange">.</span></h1>
-          <p className="mt-3 max-w-lg text-lg font-semibold">{greeting(streak, goalDone)}</p>
-          <p className="mt-1 text-sm font-semibold text-muted" lang="uk">Сьогодні досить 20–30 хвилин.{ps.status === 'behind' ? ' Почни зі «Start here» — і повернешся в план.' : ps.status === 'ahead' ? ' Ти випереджаєш план — так тримати!' : ps.status === 'on' ? ' Все за планом ✓' : ''}</p>
+          <p className="mt-3 max-w-xl text-lg font-semibold">{todo.todayMin ? <>Today ≈ {todo.todayMin} min: {todo.words.done ? '' : '5 words'}{!todo.words.done && todo.todayRows.length ? ' + ' : ''}{todo.todayRows.length ? `${todo.todayRows.length} ${todo.todayRows.length === 1 ? 'task' : 'tasks'}` : ''}. Everything else is a bonus.</> : <>Today’s portion is done ✓ Everything else is a bonus.</>}</p>
+          <p className="mt-1 text-sm font-semibold text-muted" lang="uk">{greeting(streak, goalDone)}{ps.status === 'ahead' ? ' Ти випереджаєш план — так тримати!' : ps.status === 'on' ? ' Все за планом ✓' : ''}</p>
         </div>
         <div className="grid grid-cols-3 gap-3">
           <Card className="text-center"><div className="h-display text-3xl">{streak}</div><div className="text-[11px] font-bold uppercase">day streak</div></Card>
@@ -74,195 +65,17 @@ export default function Today() {
 
       <ProgressPanel collapsible input={{ today, attempt1: settings.attempt1, attempt2: settings.attempt2, attempts, progress: map, marks, results }} />
 
-      <div className="rule" />
+      {comment && (
+        <div className="rounded-2xl bg-orange-100 p-4 text-ink">
+          <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-orange-700"><span className="h-1.5 w-1.5 rounded-full bg-orange" />From Anastasia</div>
+          <p className="hand text-2xl leading-tight">{comment}</p>
+        </div>
+      )}
 
-      {/* today's plan */}
-      <section>
-        <Card tone={goalDone ? 'matcha' : 'orange'} className="flex flex-col justify-between gap-5">
-          <div>
-            <div className="text-xs font-bold uppercase tracking-wider">Today · words</div>
-            {goalDone ? (
-              <>
-                <div className="h-display mt-2 text-4xl">Done for today ✓</div>
-                <p className="mt-2 font-semibold">{newToday} new words · all reviews done. Small win — it adds up.</p>
-                <div className="mt-3"><MoreWords sid={sid} day={today} canAddMore={portion.canAddMore} dark /></div>
-              </>
-            ) : (
-              <>
-                <div className="h-display mt-2 text-4xl">
-                  {reviewsDue > 0 && <>{reviewsDue} to review</>}
-                  {reviewsDue > 0 && newLeft > 0 && <> · </>}
-                  {newLeft > 0 && <>{newLeft} new</>}
-                  {reviewsDue === 0 && newLeft === 0 && <>All caught up</>}
-                </div>
-                <p className="mt-2 font-semibold">Today: {newToday}/{goal} new words</p>
-                <p className="text-sm opacity-80" lang="uk">Нові слова — по 5 на день, щоб не все одразу. Повторення без обмежень.</p>
-              </>
-            )}
-          </div>
-          <div className="flex flex-wrap gap-3">
-            {queue.length > 0 && <Link to="/study?set=today" className="btn btn-dark">Start cards →</Link>}
-            <Link to="/play" className="btn btn-ghost border-ink text-ink">Quick game</Link>
-          </div>
-        </Card>
-
-      </section>
-
-      {upcoming && <WeekCard w={upcoming} isCurrent={!!week} today={today} comment={comment} attempts={attempts} map={map} marks={marks} wordsToday={portion} />}
+      <WeekTodo />
     </div>
   )
 }
-
-/** Strategy games that are part of a week's plan (same weeks as on the Train page). */
-const STRATEGY = [
-  { key: 's-bet', week: 1, label: 'Bet or pass', to: '/train/bet', ctx: 'bet' },
-  { key: 's-clock', week: 2, label: 'Clock challenge', to: '/train/clock', ctx: 'clock' },
-  { key: 's-mix', week: 2, label: 'Daily mix', to: '/train/mix', ctx: 'mix' },
-] as const
-
-function WeekCard({ w, isCurrent, today, comment, attempts, map, marks, wordsToday }: { w: Week; isCurrent: boolean; today: string; comment?: string; attempts: ItemAttempt[]; map: Map<string, WordProgress>; marks: Map<string, TheoryMark>; wordsToday: { done: number; allowance: number } }) {
-  const pack = w.homework.pack ? PACKS.find((p) => p.pack === w.homework.pack) : null
-  const daysLeft = daysBetween(today, w.end)
-  const hw = w.homework
-  const group = (Object.keys(WF_GROUPS) as WfGroup[]).find((g) => WF_GROUPS[g].week === w.n)
-  const wfDone = attemptedBetween(attempts, w.start, w.end, (a) => !!wfById(a.item_id))
-  const topics = GRAMMAR.filter((g) => g.week === w.n)
-  const secs = SECTIONS.filter((sec) => sectionItems(sec).some((i) => i.week === w.n))
-  /** distinct texts (a short text = one item; a long/gap text = one set) worked on this week */
-  const textsDone = (types: string[]) => {
-    const ids = new Set(attempts.filter((a) => a.day >= w.start && a.day <= w.end).map((a) => a.item_id))
-    const keys = new Set<string>()
-    for (const t of types) for (const i of mcqByType(t)) if (ids.has(i.id)) keys.add(i.set ?? i.id)
-    return keys.size
-  }
-  const seen = new Set(attempts.map((a) => a.item_id))
-  const theory = theoryTopics().filter((t) => t.week === w.n)
-  const distinct = (ids: string[]) => ids.filter((id) => seen.has(id)).length
-  /** a section's tasks of this week: done count + the first unfinished text to open */
-  const secWeek = (id: string) => {
-    const sec = secs.find((x) => x.id === id)
-    if (!sec) return null
-    const units = sec.shelves.flatMap((sh) => shelfUnits(sh)).filter((u) => u.week === w.n)
-    const next = units.find((u) => unitState(u, attempts).state !== 'done') ?? units[0]
-    return { sec, items: sectionItems(sec).filter((i) => i.week === w.n), to: next?.to ?? `/train/c/${sec.exam}` }
-  }
-  // ONE list: every task of the week appears exactly once (texts counted from the homework plan)
-  const homeworkTexts: Record<string, { n: number; types: string[]; en: string; ua: string }> = {
-    listening: { n: hw.listening, types: ['en_listening'], en: 'listening', ua: 'аудіювання' },
-    reading: { n: hw.reading, types: ['en_short_texts', 'en_long_text'], en: 'reading texts', ua: 'тексти для читання' },
-    gaptext: { n: hw.gapTexts, types: ['en_gap_text'], en: 'gap texts', ua: 'тексти з пропусками' },
-  }
-  const norms: NormItem[] = [
-    ...(theory.length ? [{ key: 'theory', n: theory.length, done: theory.filter((t) => marks.get(t.id)?.status === 'got').length, en: 'secrets & theory · got it', ua: 'тем тижня з позначкою «Got it»', to: '/train' }] : []),
-    ...(pack ? [{ key: 'words', n: pack.words.length, done: pack.words.filter((x) => { const st = map.get(x.id)?.status; return st === 'known' || st === 'learned' }).length, en: `words · pack ${pack.pack}`, ua: `today ${wordsToday.done}/${wordsToday.allowance} · 5 a day`, to: '/study?set=today' }] : []),
-    ...(hw.wordBuilding > 0 && group ? [{ key: 'wf', n: hw.wordBuilding, done: wfDone, en: 'word formation', ua: WF_GROUPS[group].ua, to: `/train/wf?group=${group}` }] : []),
-    ...topics.map((t) => ({ key: `gr-${t.id}`, n: Math.min(8, t.items.length), done: distinct(t.items.map((i) => i.id)), en: `grammar · ${t.title}`, ua: 'граматика: правило + вправи', to: `/train/grammar/${t.id}` })),
-    ...Object.entries(homeworkTexts).flatMap(([id, h]) => {
-      const sw = secWeek(id)
-      if (h.n <= 0 || !sw) return []
-      return [{ key: id, n: h.n, done: textsDone(h.types), en: h.en, ua: h.ua, to: sw.to }]
-    }),
-    ...secs.filter((sec) => !(sec.id in homeworkTexts)).map((sec) => {
-      const sw = secWeek(sec.id)!
-      return { key: sec.id, n: sw.items.length, done: distinct(sw.items.map((i) => i.id)), en: `${sec.exam === 'gap' ? 'GAP · ' : ''}${sec.title.toLowerCase()}`, ua: typeById(sec.shelves[0].type)?.ua ?? '', to: sw.to }
-    }),
-    ...STRATEGY.filter((x) => x.week === w.n).map((x) => ({ key: x.key, n: 10, done: Math.min(10, attempts.filter((t) => t.context === x.ctx).length), en: x.label.toLowerCase(), ua: 'стратегія: 10 завдань', to: x.to })),
-  ]
-  const day = daysBetween(w.start, today) + 1
-  const attn = isCurrent ? needsAttention(norms, day) : new Set<string>()
-  return (
-    <section className="grid gap-4 md:grid-cols-[1fr_1fr]">
-      <Card>
-        <div className="flex items-baseline justify-between">
-          <div className="text-xs font-bold uppercase tracking-wider text-muted">{isCurrent ? 'This week' : 'Coming up'} · {fmtEn(w.start)}–{fmtEn(w.end)}</div>
-          {isCurrent && <Pill>{daysLeft + 1} day{daysLeft ? 's' : ''} left</Pill>}
-        </div>
-        <h2 className="h-title mt-2 text-3xl">{weekTitle(w, 'en')}</h2>
-        <dl className="mt-4 divide-y divide-line">
-          <Row k="Grammar" en={w.grammar.en} />
-          <Row k="Word formation" en={w.wordBuilding.en} />
-          <Row k="English skill" en={w.engSkill.en} />
-          <Row k="GAP skill" en={w.gapSkill.en} />
-        </dl>
-        {comment && (
-          <div className="mt-4 rounded-2xl bg-orange-100 p-3 text-ink">
-            <div className="text-[11px] font-bold uppercase tracking-wider text-orange-700">From Anastasia</div>
-            <p className="hand text-2xl leading-tight">{comment}</p>
-          </div>
-        )}
-      </Card>
-      <Card tone="line" className="flex flex-col gap-4">
-        <div className="flex items-baseline justify-between gap-3">
-          <div className="text-xs font-bold uppercase tracking-wider text-muted">Weekly plan</div>
-          <div className="text-xs font-bold text-muted">{norms.filter((x) => x.done >= x.n).length}/{norms.length} done</div>
-        </div>
-        <ul className="grid grid-cols-2 gap-2">
-          {norms.map((x) => <Norm {...x} key={x.key} attention={attn.has(x.key)} />)}
-        </ul>
-        {hw.note && <p className="font-semibold">{hw.note.en} <Ua className="text-sm">· {hw.note.ua}</Ua></p>}
-        {w.checkpoint.link && <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-matcha-100 p-3 text-sm font-semibold text-ink">
-          <span>✦ Test of the week: {w.checkpoint.en}</span>
-          {w.checkpoint.link && (w.checkpoint.link.startsWith('http')
-            ? <a href={w.checkpoint.link} target="_blank" rel="noreferrer" className="btn btn-dark !min-h-9 text-xs">Open test ↗</a>
-            : <Link to={w.checkpoint.link} className="btn btn-dark !min-h-9 text-xs">Start →</Link>)}
-        </div>}
-      </Card>
-    </section>
-  )
-}
-
-const Row = ({ k, en }: { k: string; en: string }) => (
-  <div className="grid grid-cols-[7.5rem_1fr] gap-3 py-2.5 text-sm">
-    <dt className="font-bold">{k}</dt><dd className="font-semibold text-muted">{en}</dd>
-  </div>
-)
-interface NormItem { key: string; n: number; done: number; en: string; ua: string; to: string }
-
-/** What needs her attention: not started while others are moving (or the week is under way),
- *  or barely started while everything else is nearly done. At most two, so it stays a signal. */
-function needsAttention(list: Array<{ key: string; done: number; n: number }>, day: number): Set<string> {
-  const r = list.map((x) => ({ key: x.key, ratio: x.n ? Math.min(1, x.done / x.n) : 1 }))
-  const started = r.some((x) => x.ratio > 0)
-  // nothing started yet: the very first step of the week is “Start here”
-  if (!started) return new Set(r.length ? [r[0].key] : [])
-  const picks = r.filter((x) => {
-    if (x.ratio >= 1) return false
-    if (x.ratio === 0) return started || day >= 3
-    return x.ratio < 0.34 && r.every((o) => o.key === x.key || o.ratio >= 0.66)
-  }).sort((a, b) => a.ratio - b.ratio).slice(0, 2)
-  return new Set(picks.map((x) => x.key))
-}
-
-/** grey = not started · orange = in progress · matcha ✓ = done · pulsing = start here */
-const Check = ({ done, n }: { done: number; n: number }) => {
-  const r = Math.min(1, n ? done / n : 0)
-  if (r >= 1) return <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-matcha text-xs font-black text-ink">✓</span>
-  const C = 2 * Math.PI * 9
-  return (
-    <svg width="24" height="24" viewBox="0 0 24 24" className="shrink-0 -rotate-90" aria-label={`${done} of ${n}`}>
-      <circle cx="12" cy="12" r="9" fill="none" strokeWidth="3" className="stroke-grey-300 dark:stroke-ink-700" />
-      {r > 0 && <circle cx="12" cy="12" r="9" fill="none" stroke="var(--color-orange)" strokeWidth="3" strokeLinecap="round" strokeDasharray={`${Math.max(2, r * C)} ${C}`} />}
-    </svg>
-  )
-}
-
-const Norm = ({ n, en, ua, done, to, attention }: NormItem & { attention: boolean }) => {
-  const state = done >= n ? 'done' : done > 0 ? 'doing' : 'todo'
-  return (
-    <li>
-      <Link to={to} className={`flex h-full flex-col gap-1 rounded-2xl border p-3 transition hover:-translate-y-0.5 ${state === 'done' ? 'border-matcha bg-matcha/15' : 'border-line'} ${attention ? 'attn border-orange' : ''}`}>
-        <div className="flex items-start justify-between gap-2">
-          <div className={`h-display text-3xl tabular-nums ${state === 'todo' ? 'text-muted' : state === 'doing' ? 'text-accent' : ''}`}>{Math.min(done, n)}<span className="text-lg text-muted">/{n}</span></div>
-          <Check done={done} n={n} />
-        </div>
-        <div className={`text-sm font-bold ${state === 'todo' ? 'text-muted' : ''}`}>{en} →</div>
-        <div className="text-xs text-muted" lang="uk">{ua}</div>
-        {attention && <div className="text-[11px] font-black uppercase tracking-wider text-accent">Start here</div>}
-      </Link>
-    </li>
-  )
-}
-
 
 function greeting(streak: number, done: boolean) {
   if (done) return 'Today’s goal is done. Everything else is a bonus.'

@@ -8,6 +8,7 @@ import { expectedValue, expectedValuePair, round2 } from '../../../lib/scoring'
 import type { AttemptContext } from '../../../lib/types'
 import { Ua } from '../../../ui/kit'
 import AudioPanel from './AudioPanel'
+import { NextUp } from '../../../ui/WeekTodo'
 import { Explain, FeedbackModal } from '../../../ui/Explain'
 import { ChartView, GridScratch } from './GapVisuals'
 
@@ -360,6 +361,7 @@ function Summary({ results, title, strategy, backTo, timeUp = 0 }: { results: Re
         </div>
       )}
       <div className="mt-8 flex flex-wrap gap-3">
+        <div className="w-full max-w-md"><NextUp /></div>
         <Link to={backTo} className="btn btn-dark">Done</Link>
         <Link to="/" className="btn btn-ghost">Today</Link>
       </div>

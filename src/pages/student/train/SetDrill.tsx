@@ -9,6 +9,7 @@ import { Explain, FeedbackModal } from '../../../ui/Explain'
 import { Marker } from '../../../ui/Ink'
 import { useBack } from '../../../ui/Back'
 import AudioPanel from './AudioPanel'
+import { NextUp } from '../../../ui/WeekTodo'
 import { PassageText, renderStem } from './McqDrill'
 import { ChartView, GridScratch } from './GapVisuals'
 import type { AttemptContext } from '../../../lib/types'
@@ -212,6 +213,8 @@ export default function SetDrill({ items, title, context = 'drill', backTo = '/t
           })}
         </ol>
       </div>
+
+      {allGraded && <div className="mx-auto w-full max-w-md"><NextUp /></div>}
 
       {explainId && (() => {
         const item = items.find((i) => i.id === explainId)!

@@ -30,11 +30,11 @@ export default function ProgressPanel({ input, teacher = false, collapsible = fa
   }[plan.status]
 
   if (!expanded) {
-    const status = { notStarted: 'starts soon', ahead: 'ahead of plan ↑', on: 'on track ✓', behind: "let's catch up · start here" }[plan.status]
+    const status = { notStarted: 'starts soon', ahead: 'ahead of plan ↑', on: 'on track ✓', behind: 'a little behind — that’s ok' }[plan.status]
     return (
       <button onClick={() => setExpanded(true)} className="flex w-full flex-wrap items-center gap-x-5 gap-y-1 rounded-2xl border border-line px-4 py-3 text-left text-sm font-semibold hover:bg-grey-200/40 dark:hover:bg-ink-800/60">
         <span><b className="tabular-nums">{tl.daysLeft}</b> days to the exam</span>
-        <span className={plan.status === 'behind' ? 'font-bold text-accent' : ''}>{status}</span>
+        <span>{status}</span>
         <span className="text-muted">Readiness · English <b className="text-fg">{pctS(en.estimate)}</b> · GAP <b className="text-fg">{pctS(gap.estimate)}</b></span>
         <span className="ml-auto text-xs font-bold text-muted">details ↓</span>
       </button>

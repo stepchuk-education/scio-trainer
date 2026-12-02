@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { NextUp } from '../../../ui/WeekTodo'
 import { useBack } from '../../../ui/Back'
 import { Link, useNavigate } from 'react-router-dom'
 import { useSession } from '../../../app/session'
@@ -78,7 +79,8 @@ export default function WfTrainer({ items, title, backTo = '/train', context = '
             </ul>
           </div>
         )}
-        <div className="mt-8 flex flex-wrap gap-3"><Link to={backTo} className="btn btn-dark">Done</Link><button className="btn btn-ghost" onClick={() => nav(0)}>Another set</button></div>
+        <div className="mx-auto mt-8 max-w-md"><NextUp /></div>
+        <div className="mt-4 flex flex-wrap gap-3"><Link to={backTo} className="btn btn-dark">Done</Link><button className="btn btn-ghost" onClick={() => nav(0)}>Another set</button></div>
       </div>
     )
   }

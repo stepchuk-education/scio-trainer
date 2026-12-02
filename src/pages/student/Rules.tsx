@@ -27,16 +27,16 @@ export default function Rules() {
       </div>
       <div className="flex flex-col gap-4">
         <Card tone="ink">
-          <div className="text-xs font-bold uppercase tracking-wider opacity-70">The penalty maths</div>
-          <div className="h-title mt-2 text-2xl">Crossed one out — answer.<br />Crossed none — skip.</div>
-          <p className="mt-2 text-sm opacity-80" lang="uk">Викреслила одну — відповідаю. Не викреслила жодної — пропускаю.</p>
+          <div className="text-xs font-bold uppercase tracking-wider opacity-70">The penalty rule · +1 / −⅓ / 0</div>
+          <div className="h-title mt-2 text-2xl">Cross out first.<br />Then decide.</div>
+          <p className="mt-2 text-sm opacity-80" lang="uk">Кожна помилка забирає ⅓ бала, пропуск — нуль. Тому рішення залежить від того, скільки ти викреслила.</p>
           <table className="mt-4 w-full text-sm">
             <tbody className="divide-y divide-bg/20">
-              <tr><td className="py-1.5">Blind guess</td><td className="text-right font-bold">0</td></tr>
-              <tr><td className="py-1.5">1 option crossed out</td><td className="text-right font-bold">+0.11</td></tr>
-              <tr><td className="py-1.5">2 options crossed out</td><td className="text-right font-bold">+0.33</td></tr>
-              <tr><td className="py-1.5">GAP synonym + antonym, blind</td><td className="text-right font-bold">−0.25</td></tr>
-              <tr><td className="py-1.5">English 53–60</td><td className="text-right font-bold text-orange">always ≥ 0</td></tr>
+              <tr><td className="py-1.5 font-bold">0 crossed out</td><td className="text-right" lang="uk">стоп: спершу ✕ або пропусти</td></tr>
+              <tr><td className="py-1.5 font-bold">1 crossed out</td><td className="text-right" lang="uk">подумай: є фаворит? ні — пропусти</td></tr>
+              <tr><td className="py-1.5 font-bold">2 crossed out</td><td className="text-right" lang="uk">50/50 — сміливо обирай</td></tr>
+              <tr><td className="py-1.5 font-bold">3 crossed out</td><td className="text-right font-bold text-matcha" lang="uk">відповідай впевнено!</td></tr>
+              <tr><td className="py-1.5 font-bold">English 53–60</td><td className="text-right font-bold text-orange" lang="uk">ніколи не лишай порожнім</td></tr>
             </tbody>
           </table>
         </Card>
@@ -48,7 +48,7 @@ export default function Rules() {
             <li>Last 2 minutes: no empty 53–60, no blind guesses.</li>
           </ul>
         </Card>
-        <p className="text-xs"><Ua>Синонім + антонім: навіть якщо в кожній частині викреслено по одному варіанту, очікуваний бал усе ще мінусовий (−0,19). Тому цей тип поки пропускаємо.</Ua></p>
+        <p className="text-xs"><Ua>Синонім + антонім: бал лише тоді, коли правильні обидві частини. Відповідай, якщо в кожній частині лишилось не більше двох варіантів; інакше пропускай.</Ua></p>
       </div>
     </div>
   )
