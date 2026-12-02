@@ -2,12 +2,12 @@ import type { ReviewLog } from './types'
 import { newWordsOn } from './stats'
 
 /* New words come in small daily portions instead of a whole pack at once:
-   5 a day; when they are done she may take “+5 more” at most twice (busy weekend ahead),
+   5 a day; when they are done she may take “+5 more” once (busy days ahead) — 10 a day at most,
    then “that's all for today”. Reviews are not limited. Extra portions are kept on the device. */
 
 export const DAILY_NEW = 5
 export const EXTRA_STEP = 5
-export const MAX_EXTRA = 10
+export const MAX_EXTRA = 5
 
 const key = (sid: string, day: string) => `scio.extraWords.${sid}.${day}`
 

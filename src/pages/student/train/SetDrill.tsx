@@ -4,8 +4,9 @@ import { useAttempts } from '../../../lib/hooks'
 import { saveAttempt } from '../../../lib/repo'
 import { latestByItem } from '../../../lib/practice'
 import { LETTERS, type McqItem } from '../../../lib/items'
-import { sectionScore, round2 } from '../../../lib/scoring'
-import { Explain } from '../../../ui/Explain'
+import { sectionScore, round2, expectedValue } from '../../../lib/scoring'
+import { Explain, FeedbackModal } from '../../../ui/Explain'
+import { Marker } from '../../../ui/Ink'
 import { useBack } from '../../../ui/Back'
 import AudioPanel from './AudioPanel'
 import { PassageText, renderStem } from './McqDrill'
@@ -19,6 +20,37 @@ import type { AttemptContext } from '../../../lib/types'
    so she can redo them with a fresh head, without seeing the key. */
 
 const SKIP_KEY = 'scio.skipShowsAnswer'
+
+/** Nudge to cross out more before answering (our strategy: the more crossed out, the safer). */
+function crossHint(n: number, chosen: boolean): { text: string; tone: string } {
+  if (n === 0) return { text: chosen ? 'Спершу викресли ✕ хоча б один варіант — тоді відповідати вигідно' : 'Почни з ✕: викресли те, що точно ні', tone: chosen ? 'text-accent font-bold' : 'text-muted' }
+  if (n === 1) return { text: 'Викреслено 1 — вже можна відповідати (+0,11). Спробуй викреслити ще один', tone: 'font-semibold' }
+  if (n === 2) return { text: 'Викреслено 2 — шанси 50/50 (+0,33). Сміливо обирай', tone: 'font-bold' }
+  return { text: 'Викреслено 3 — лишилась одна відповідь, обирай впевнено', tone: 'font-bold text-[#5b6b12] dark:text-matcha' }
+}
+
+const STOP = new Set('the a an and or of to in on at for with from by is are was were be been it its that this these those he she they we you i his her their our your not no do does did have has had as but so than then there what which who when where how very more most some any can could will would should may might just also only about into over after before because if out up off all one two'.split(' '))
+const words = (t: string) => (t.toLowerCase().match(/[a-z']{3,}/g) ?? []).filter((w) => !STOP.has(w))
+const hasEnglish = (t: string) => (t.match(/[A-Za-z]{2,}/g) ?? []).length >= 3 || /«[^»]*[A-Za-z]/.test(t)
+
+/** The sentence of the recording / text that proves the answer (best word overlap with the key and the explanation). */
+function evidenceOf(item: McqItem): { quote: string; index: number; sentences: string[] } | null {
+  const src = item.audio ? item.audio.transcript.map(([, l]) => l).join(' ') : item.passage?.text
+  if (!src) return null
+  const sentences = src.replace(/\(\d+\) ___/g, '___').replace(/([.!?])\s+/g, '$1\u0000').split('\u0000').filter((x) => x.trim())
+  const key = new Set([...words(item.options[item.answer]), ...words(item.explain)])
+  let best = -1, score = 0
+  sentences.forEach((x, k) => { const sc = words(x).filter((w) => key.has(w)).length; if (sc > score) { score = sc; best = k } })
+  return best >= 0 && score >= 2 ? { quote: sentences[best].trim(), index: best, sentences } : null
+}
+
+/** Short gist: English evidence (highlighted) + the Ukrainian point; gap texts show the missing word. */
+function gistOf(item: McqItem): string {
+  if (hasEnglish(item.explain)) return item.explain
+  if (item.gap) return `==${item.options[item.answer]}== — ${item.explain}`
+  const ev = evidenceOf(item)
+  return ev ? `==${ev.quote}== — ${item.explain}` : `==${item.options[item.answer]}== — ${item.explain}`
+}
 const draftKey = (sid: string, set: string) => `scio.draft.${sid}.${set}`
 
 interface Draft { answers: Record<string, number>; crossed: Record<string, number[]>; skipped: string[]; retry: string[] }
@@ -40,6 +72,7 @@ export default function SetDrill({ items, title, context = 'drill', backTo = '/t
   const [draft, setDraft] = useState<Draft>(() => loadDraft(sid, set))
   const [skipShows, setSkipShows] = useState(() => { try { return localStorage.getItem(SKIP_KEY) === '1' } catch { return false } })
   const [focus, setFocus] = useState(items[0].id)
+  const [explainId, setExplainId] = useState<string | null>(null)
   const [t0] = useState(Date.now())
 
   useEffect(() => { try { localStorage.setItem(draftKey(sid, set), JSON.stringify(draft)) } catch { /* ignore */ } }, [draft, sid, set])
@@ -164,16 +197,27 @@ export default function SetDrill({ items, title, context = 'drill', backTo = '/t
                 </div>
                 {!g && (
                   <div className="mt-2 flex items-center justify-between gap-2 text-xs">
-                    <span className="text-muted" lang="uk">{crossed.size ? `Викреслено ${crossed.size}` : 'Викресли ✕ те, що точно ні'}</span>
+                    {(() => { const h = crossHint(crossed.size, choice != null); return <span className={h.tone} lang="uk">{h.text}</span> })()}
                     <button onClick={() => void skip(item)} className="rounded-full border border-line px-3 py-1 font-bold">Skip</button>
                   </div>
                 )}
-                {g && !g.correct && <div className="mt-3 rounded-2xl bg-bg/60 p-3 text-sm"><Explain text={item.explain} lead={false} /></div>}
+                {g && !g.correct && (
+                  <div className="mt-3 rounded-2xl bg-[#fffdf7] p-3 text-sm text-ink [&_b]:!text-orange-700">
+                    <Explain text={gistOf(item)} lead={false} />
+                    <button onClick={() => setExplainId(item.id)} className="mt-2 rounded-full bg-ink px-3 py-1 text-xs font-bold text-white">Show explanation</button>
+                  </div>
+                )}
               </li>
             )
           })}
         </ol>
       </div>
+
+      {explainId && (() => {
+        const item = items.find((i) => i.id === explainId)!
+        const g = last.get(item.id)
+        return <FullExplanation item={item} chosen={g && !g.skipped ? Number(g.answer) : null} crossed={g?.eliminated ?? 0} onClose={() => setExplainId(null)} />
+      })()}
 
       {/* bottom bar: check / results / try again */}
       <div className="safe-bottom fixed inset-x-0 bottom-0 z-20 border-t border-line bg-bg/95 backdrop-blur md:left-56">
@@ -189,5 +233,34 @@ export default function SetDrill({ items, title, context = 'drill', backTo = '/t
         </div>
       </div>
     </div>
+  )
+}
+
+/** The full explanation, like the single-question trainers: key vs her answer, where it is in the recording / text, why, strategy. */
+function FullExplanation({ item, chosen, crossed, onClose }: { item: McqItem; chosen: number | null; crossed: number; onClose: () => void }) {
+  const ev = evidenceOf(item)
+  const ctx = ev ? ev.sentences.slice(Math.max(0, ev.index - 1), ev.index + 2) : []
+  const ev2 = expectedValue(crossed)
+  return (
+    <FeedbackModal tone={chosen == null ? 'skip' : 'no'} title={chosen == null ? 'Skipped · explanation' : 'Growth point · explanation'} onNext={onClose} onClose={onClose} nextLabel="Got it">
+      <div className="flex flex-col gap-4">
+        <div className="text-base font-semibold">{item.gap ? `Gap (${item.gap})` : renderStem(item.stem)}</div>
+        <div className="grid gap-2 sm:grid-cols-2">
+          <div className="rounded-2xl border-2 border-matcha bg-matcha/15 p-3"><div className="text-[11px] font-bold uppercase text-muted">Correct</div><div className="font-bold">{LETTERS[item.answer]} · {item.passage?.parts ? `Part ${LETTERS[item.answer]}` : item.options[item.answer]}</div></div>
+          <div className="rounded-2xl border-2 border-orange p-3"><div className="text-[11px] font-bold uppercase text-muted">Your answer</div><div className="font-bold">{chosen == null ? '— skipped' : <s className="decoration-orange decoration-2">{LETTERS[chosen]} · {item.passage?.parts ? `Part ${LETTERS[chosen]}` : item.options[chosen]}</s>}</div></div>
+        </div>
+        {ctx.length > 0 && (
+          <div className="rounded-2xl border border-line p-3 text-sm leading-relaxed">
+            <div className="mb-1 text-[11px] font-bold uppercase tracking-wider text-muted">{item.audio ? 'In the recording' : 'In the text'}</div>
+            {ctx.map((x, k) => <span key={k}>{x === ev!.quote ? <Marker>{x}</Marker> : x} </span>)}
+          </div>
+        )}
+        <Explain text={item.explain} />
+        {item.audio && <p className="text-sm" lang="uk">Ключ: правильна відповідь означає те саме, що в записі, але іншими словами. Варіант з тими самими словами — часто пастка.</p>}
+        <p className="text-sm" lang="uk">{chosen == null
+          ? (crossed > 0 ? `Ти викреслила ${crossed}, але пропустила. Можна було відповідати: в середньому +${round2(ev2)}.` : 'Пропуск без жодного викресленого — за правилом нормально (0 балів, а не −⅓).')
+          : (crossed === 0 ? 'Відповідь без викреслювання — це вгадування навмання. Наступного разу спершу ✕.' : `Викреслено ${crossed} — відповідати було вигідно, просто цього разу не пощастило.`)}</p>
+      </div>
+    </FeedbackModal>
   )
 }
