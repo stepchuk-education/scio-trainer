@@ -31,12 +31,47 @@ export default function ProgressPanel({ input, teacher = false, collapsible = fa
 
   if (!expanded) {
     const status = { notStarted: 'starts soon', ahead: 'ahead of plan ↑', on: 'on track ✓', behind: 'a little behind — that’s ok' }[plan.status]
+    // the whole course: every task done moves it forward, it never goes back
+    const courseTarget = plan.rows.reduce((m, r) => m + r.target, 0)
+    const courseDone = plan.rows.reduce((m, r) => m + r.done, 0)
+    const course = courseTarget ? courseDone / courseTarget : 0
+    const coursePct = course * 100 < 10 ? (Math.round(course * 1000) / 10).toString().replace('.', ',') : String(Math.round(course * 100))
+    const nowRow = plan.rows.find((r) => r.expected > 0 && r.expected < 1)
     return (
-      <button onClick={() => setExpanded(true)} className="flex w-full flex-wrap items-center gap-x-5 gap-y-1 rounded-2xl border border-line px-4 py-3 text-left text-sm font-semibold hover:bg-grey-200/40 dark:hover:bg-ink-800/60">
-        <span><b className="tabular-nums">{tl.daysLeft}</b> days to the exam</span>
-        <span>{status}</span>
-        <span className="text-muted">Readiness · English <b className="text-fg">{pctS(en.estimate)}</b> · GAP <b className="text-fg">{pctS(gap.estimate)}</b></span>
-        <span className="ml-auto text-xs font-bold text-muted">details ↓</span>
+      <button onClick={() => setExpanded(true)} className="group w-full rounded-3xl bg-fg p-5 text-left text-bg transition hover:-translate-y-0.5 md:p-6">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <div className="text-[11px] font-bold uppercase tracking-wider opacity-60">Your path to {fmtEn(input.attempt1)}</div>
+            <div className="mt-1 flex items-baseline gap-2"><span className="h-display text-5xl tabular-nums">{coursePct}%</span><span className="text-sm font-bold opacity-80">of the course done{nowRow ? <> · this week <span className="text-orange">{Math.round(nowRow.ratio * 100)}%</span></> : null}</span></div>
+          </div>
+          <div className="text-right text-sm font-bold"><span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-orange" />{status}</div>
+        </div>
+        <div className="mt-4 flex gap-1.5">
+          {plan.rows.map((r) => {
+            const now = r.expected > 0 && r.expected < 1
+            return (
+              <div key={r.w.n} className="flex-1">
+                <div className={`relative h-4 overflow-hidden rounded-full bg-bg/15 ${now ? 'ring-2 ring-orange ring-offset-2 ring-offset-fg' : ''}`}>
+                  <div className="h-full rounded-full bg-matcha transition-all dark:bg-[#9aa53b]" style={{ width: `${r.ratio > 0 ? Math.max(8, Math.round(r.ratio * 100)) : 0}%` }} />
+                </div>
+                <div className={`mt-1.5 text-center text-[10px] font-bold ${now ? 'text-orange' : 'opacity-60'}`}>{now ? '● W' : 'W'}{r.w.n}</div>
+              </div>
+            )
+          })}
+          <div className="w-6 shrink-0"><div className="grid h-4 place-items-center rounded-full bg-orange text-[9px] font-black text-ink">★</div><div className="mt-1.5 text-center text-[10px] font-bold opacity-60">exam</div></div>
+        </div>
+        <div className="mt-4 grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+          {[['English', en], ['GAP', gap]].map(([name, r]) => {
+            const x = r as typeof en
+            return (
+              <div key={name as string}>
+                <div className="flex justify-between text-xs font-bold"><span className="opacity-70">Readiness · {name as string}</span><span>{pctS(x.estimate)}</span></div>
+                <div className="relative mt-1 h-2 rounded-full bg-bg/15"><div className="h-full rounded-full bg-orange" style={{ width: pctS(Math.min(1, x.estimate)) }} /><div className="absolute -top-0.5 h-3 w-0.5 bg-bg/70" style={{ left: pctS(x.start) }} /></div>
+              </div>
+            )
+          })}
+          <span className="text-xs font-bold opacity-60 group-hover:opacity-100">details ↓</span>
+        </div>
       </button>
     )
   }

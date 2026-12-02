@@ -57,7 +57,7 @@ export default function Today() {
         </div>
         <div className="grid grid-cols-3 gap-3">
           <Card className="text-center"><div className="h-display text-3xl">{streak}</div><div className="text-[11px] font-bold uppercase">day streak</div></Card>
-          <Card className="text-center"><div className="h-display text-3xl">{stats.known + stats.learned}</div><div className="text-[11px] font-bold uppercase">words done</div></Card>
+          {exam ? <Card tone="orange" className="text-center"><div className="h-display text-3xl tabular-nums">{exam.days}</div><div className="text-[11px] font-bold uppercase">days to the exam</div></Card> : <Card className="text-center"><div className="h-display text-3xl">✓</div><div className="text-[11px] font-bold uppercase">exams done</div></Card>}
           <Link to="/train/c/theory"><Card className="h-full text-center"><div className="h-display text-3xl">{sec.got}<span className="text-lg text-muted">/{sec.total}</span></div><div className="text-[11px] font-bold uppercase">secrets got</div></Card></Link>
           {exam && <div className="col-span-3 text-right text-xs font-semibold text-muted">Best result counts · <span lang="uk">зараховується кращий із двох</span></div>}
         </div>
