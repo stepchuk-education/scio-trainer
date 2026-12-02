@@ -144,7 +144,6 @@ function WeekCard({ w, isCurrent, today, comment, attempts, map, marks }: { w: W
   const wfDone = attemptedBetween(attempts, w.start, w.end, (a) => !!wfById(a.item_id))
   const topics = GRAMMAR.filter((g) => g.week === w.n)
   const secs = SECTIONS.filter((sec) => sectionItems(sec).some((i) => i.week === w.n))
-  const hasTrainers = !!group || topics.length > 0 || secs.length > 0 || STRATEGY.some((x) => x.week === w.n)
   /** distinct texts (a short text = one item; a long/gap text = one set) worked on this week */
   const textsDone = (types: string[]) => {
     const ids = new Set(attempts.filter((a) => a.day >= w.start && a.day <= w.end).map((a) => a.item_id))
@@ -154,30 +153,39 @@ function WeekCard({ w, isCurrent, today, comment, attempts, map, marks }: { w: W
   }
   const seen = new Set(attempts.map((a) => a.item_id))
   const theory = theoryTopics().filter((t) => t.week === w.n)
+  const distinct = (ids: string[]) => ids.filter((id) => seen.has(id)).length
+  /** a section's tasks of this week: done count + the first unfinished text to open */
+  const secWeek = (id: string) => {
+    const sec = secs.find((x) => x.id === id)
+    if (!sec) return null
+    const units = sec.shelves.flatMap((sh) => shelfUnits(sh)).filter((u) => u.week === w.n)
+    const next = units.find((u) => unitState(u, attempts).state !== 'done') ?? units[0]
+    return { sec, items: sectionItems(sec).filter((i) => i.week === w.n), to: next?.to ?? `/train/c/${sec.exam}` }
+  }
+  // ONE list: every task of the week appears exactly once (texts counted from the homework plan)
+  const homeworkTexts: Record<string, { n: number; types: string[]; en: string; ua: string }> = {
+    listening: { n: hw.listening, types: ['en_listening'], en: 'listening', ua: 'аудіювання' },
+    reading: { n: hw.reading, types: ['en_short_texts', 'en_long_text'], en: 'reading texts', ua: 'тексти для читання' },
+    gaptext: { n: hw.gapTexts, types: ['en_gap_text'], en: 'gap texts', ua: 'тексти з пропусками' },
+  }
   const norms: NormItem[] = [
     ...(theory.length ? [{ key: 'theory', n: theory.length, done: theory.filter((t) => marks.get(t.id)?.status === 'got').length, en: 'secrets & theory · got it', ua: 'тем тижня з позначкою «Got it»', to: '/train' }] : []),
     ...(pack ? [{ key: 'words', n: pack.words.length, done: pack.words.filter((x) => { const st = map.get(x.id)?.status; return st === 'known' || st === 'learned' }).length, en: `words · pack ${pack.pack}`, ua: pack.title, to: '/words' }] : []),
-    ...(hw.wordBuilding > 0 ? [{ key: 'wf', n: hw.wordBuilding, done: group ? wfDone : 0, en: 'word formation', ua: 'вправи на словотвір', to: group ? `/train/wf?group=${group}` : '/train' }] : []),
-    ...(hw.listening > 0 ? [{ key: 'listening', n: hw.listening, done: textsDone(['en_listening']), en: 'listenings', ua: 'аудіювання', to: '/train/drill/en_listening' }] : []),
-    ...(hw.reading > 0 ? [{ key: 'reading', n: hw.reading, done: textsDone(['en_short_texts', 'en_long_text']), en: 'reading texts', ua: 'тексти для читання', to: '/train/drill/en_long_text' }] : []),
-    ...(hw.gapTexts > 0 ? [{ key: 'gaptexts', n: hw.gapTexts, done: textsDone(['en_gap_text']), en: 'gap texts', ua: 'тексти з пропусками', to: '/train/drill/en_gap_text' }] : []),
-  ]
-  const distinct = (ids: string[]) => ids.filter((id) => seen.has(id)).length
-  const trainers: TrainerItem[] = [
-    ...(group ? [{ key: 'wf', label: 'Word formation', to: `/train/wf?group=${group}`, done: wfDone, n: hw.wordBuilding || 20 }] : []),
-    ...topics.map((t) => ({ key: t.id, label: t.title, to: `/train/grammar/${t.id}`, done: distinct(t.items.map((i) => i.id)), n: Math.min(8, t.items.length) })),
-    ...STRATEGY.filter((x) => x.week === w.n).map((x) => ({ key: x.key, label: x.label, to: x.to, done: Math.min(10, attempts.filter((t) => t.context === x.ctx).length), n: 10 })),
-    ...secs.map((sec) => {
-      const items = sectionItems(sec).filter((i) => i.week === w.n)
-      // straight to the first unfinished text of this week
-      const weekUnits = sec.shelves.flatMap((sh) => shelfUnits(sh)).filter((u) => u.week === w.n)
-      const next = weekUnits.find((u) => unitState(u, attempts).state !== 'done') ?? weekUnits[0]
-      return { key: sec.id, label: `${sec.exam === 'gap' ? 'GAP' : 'English'} · ${sec.title}`, to: next?.to ?? `/train/c/${sec.exam}`, done: distinct(items.map((i) => i.id)), n: items.length }
+    ...(hw.wordBuilding > 0 && group ? [{ key: 'wf', n: hw.wordBuilding, done: wfDone, en: 'word formation', ua: WF_GROUPS[group].ua, to: `/train/wf?group=${group}` }] : []),
+    ...topics.map((t) => ({ key: `gr-${t.id}`, n: Math.min(8, t.items.length), done: distinct(t.items.map((i) => i.id)), en: `grammar · ${t.title}`, ua: 'граматика: правило + вправи', to: `/train/grammar/${t.id}` })),
+    ...Object.entries(homeworkTexts).flatMap(([id, h]) => {
+      const sw = secWeek(id)
+      if (h.n <= 0 || !sw) return []
+      return [{ key: id, n: h.n, done: textsDone(h.types), en: h.en, ua: h.ua, to: sw.to }]
     }),
+    ...secs.filter((sec) => !(sec.id in homeworkTexts)).map((sec) => {
+      const sw = secWeek(sec.id)!
+      return { key: sec.id, n: sw.items.length, done: distinct(sw.items.map((i) => i.id)), en: `${sec.exam === 'gap' ? 'GAP · ' : ''}${sec.title.toLowerCase()}`, ua: typeById(sec.shelves[0].type)?.ua ?? '', to: sw.to }
+    }),
+    ...STRATEGY.filter((x) => x.week === w.n).map((x) => ({ key: x.key, n: 10, done: Math.min(10, attempts.filter((t) => t.context === x.ctx).length), en: x.label.toLowerCase(), ua: 'стратегія: 10 завдань', to: x.to })),
   ]
   const day = daysBetween(w.start, today) + 1
   const attn = isCurrent ? needsAttention(norms, day) : new Set<string>()
-  const attnT = isCurrent ? needsAttention(trainers, day) : new Set<string>()
   return (
     <section className="grid gap-4 md:grid-cols-[1fr_1fr]">
       <Card>
@@ -207,14 +215,6 @@ function WeekCard({ w, isCurrent, today, comment, attempts, map, marks }: { w: W
         <ul className="grid grid-cols-2 gap-2">
           {norms.map((x) => <Norm {...x} key={x.key} attention={attn.has(x.key)} />)}
         </ul>
-        {hasTrainers && (
-          <div className="flex flex-col gap-2">
-            <div className="text-xs font-bold uppercase tracking-wider text-muted">Trainers for this week</div>
-            <div className="flex flex-wrap gap-2">
-              {trainers.map((t) => <TrainerChip {...t} key={t.key} attention={attnT.has(t.key)} />)}
-            </div>
-          </div>
-        )}
         {hw.note && <p className="font-semibold">{hw.note.en} <Ua className="text-sm">· {hw.note.ua}</Ua></p>}
         {w.checkpoint.link && <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-matcha-100 p-3 text-sm font-semibold text-ink">
           <span>✦ Test of the week: {w.checkpoint.en}</span>
@@ -233,7 +233,6 @@ const Row = ({ k, en }: { k: string; en: string }) => (
   </div>
 )
 interface NormItem { key: string; n: number; done: number; en: string; ua: string; to: string }
-interface TrainerItem { key: string; label: string; to: string; done: number; n: number }
 
 /** What needs her attention: not started while others are moving (or the week is under way),
  *  or barely started while everything else is nearly done. At most two, so it stays a signal. */
@@ -278,14 +277,6 @@ const Norm = ({ n, en, ua, done, to, attention }: NormItem & { attention: boolea
   )
 }
 
-const TrainerChip = ({ label, to, done, n, attention }: TrainerItem & { attention: boolean }) => {
-  const state = done >= n ? 'done' : done > 0 ? 'doing' : 'todo'
-  return (
-    <Link to={to} className={`inline-flex min-h-10 items-center gap-2 rounded-full px-4 text-sm font-bold ${state === 'done' ? 'bg-matcha text-ink' : state === 'doing' ? 'border-2 border-orange' : 'border border-line text-muted'} ${attention ? 'attn' : ''}`}>
-      {state === 'done' && <span>✓</span>}{label}{state === 'doing' && <span className="text-xs tabular-nums text-accent">{done}/{n}</span>}
-    </Link>
-  )
-}
 const Dot = ({ c }: { c: string }) => <span className="mr-1.5 inline-block h-2 w-2 rounded-full border border-line align-middle" style={{ background: c }} />
 
 function greeting(streak: number, done: boolean) {
