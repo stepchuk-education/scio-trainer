@@ -13,6 +13,7 @@ import WfTrainer from './WfTrainer'
 import { Gate } from '../../../ui/Gate'
 import { useAccess } from '../../../lib/hooks'
 import McqDrill from './McqDrill'
+import SetDrill from './SetDrill'
 import { useSecretIntro } from '../../../ui/Secret'
 import { secretsForType } from '../../../content/secrets'
 
@@ -74,6 +75,11 @@ export function DrillRoute() {
     return <Gate week={Math.min(...scope.map((i) => i.week), 99)}>{null}</Gate>
   }
   const name = t ? `${t.exam === 'gap' ? 'GAP' : 'English'} · ${t.en}` : type
+  const label = set[0].passage?.title || set[0].audio?.title
+  // a text / recording with several questions: all questions on one page, as on the test
+  if (set[0].set && set.every((i) => i.set === set[0].set)) {
+    return <>{intro.node}<SetDrill key={set[0].set} items={set} title={label ? `${name} · ${label}` : name} context="drill" headerExtra={intro.button} /></>
+  }
   return <>{intro.node}<McqDrill items={set} title={set[0].set && set[0].passage?.title ? `${name} · ${set[0].passage.title}` : name} context="drill" headerExtra={intro.button} /></>
 }
 
