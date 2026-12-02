@@ -17,6 +17,7 @@ import Train, { TrainCategory } from './pages/student/train/Train'
 import WfTheory from './pages/student/train/WfTheory'
 import SecretPage from './pages/student/train/SecretPage'
 import GuidePage from './pages/student/GuidePage'
+import HowWords from './pages/student/HowWords'
 import GrammarTopic from './pages/student/train/GrammarTopic'
 import Review from './pages/student/train/Review'
 import Builder from './pages/student/train/Builder'
@@ -70,6 +71,7 @@ export default function App() {
 const studentRoutes = (
   <>
     <Route path="/words" element={<Words />} />
+    <Route path="/words/how" element={<HowWords />} />
     <Route path="/study" element={<Study />} />
     <Route path="/play" element={<Play />} />
     <Route path="/play/match" element={<MatchGame />} />

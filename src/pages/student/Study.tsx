@@ -156,16 +156,19 @@ export default function Study() {
                 <button className="btn btn-matcha !min-h-14" onClick={() => void act('review_ok')}>Still know ✓ <span className="kbd hidden border-ink/30 text-ink md:inline">3</span></button>
               </div>
             ) : (
-              <div className="grid grid-cols-3 gap-2 md:gap-3">
+              <div className="grid grid-cols-3 gap-x-2 gap-y-1.5 md:gap-x-3">
                 <button className="btn btn-dark !min-h-14 !px-2" onClick={() => void act('know')}>Know it <span className="kbd hidden border-bg/30 text-bg md:inline">1</span></button>
                 <button className="btn btn-primary !min-h-14 !px-2" onClick={() => void act('not_yet')}>Not yet <span className="kbd hidden border-ink/30 text-ink md:inline">2</span></button>
-                <button className="btn btn-matcha !min-h-14 !px-2" onClick={() => void act('learned')}>Learned ✓ <span className="kbd hidden border-ink/30 text-ink md:inline">3</span></button>
+                <button className="btn btn-matcha !min-h-14 !px-2" onClick={() => void act('learned')}>Got it now ✓ <span className="kbd hidden border-ink/30 text-ink md:inline">3</span></button>
+                <span className="text-center text-[10px] font-semibold leading-tight text-muted" lang="uk">знала раніше — зникне</span>
+                <span className="text-center text-[10px] font-semibold leading-tight text-muted" lang="uk">повернеться завтра</span>
+                <span className="text-center text-[10px] font-semibold leading-tight text-muted" lang="uk">повтор через 1, 3, 7… днів</span>
               </div>
             )}
             <div className="mt-3 flex items-center justify-between text-xs font-semibold text-muted">
-              <button disabled={!undo.length} onClick={() => void doUndo()} className="font-bold underline disabled:opacity-30">↶ Undo</button>
+              <span className="flex items-center gap-4"><button disabled={!undo.length} onClick={() => void doUndo()} className="font-bold underline disabled:opacity-30">↶ Undo</button><Link to="/words/how" className="font-bold underline">? How words work</Link></span>
               <span className="hidden md:inline">Space — flip · 1 2 3 — answer · Z — undo</span>
-              <span className="md:hidden" lang="uk">{isReview ? 'Свайп → пам’ятаю · ← забула' : 'Свайп ↑ знаю · ← ще ні · → вивчила'}</span>
+              <span className="md:hidden" lang="uk">{isReview ? 'Свайп → пам’ятаю · ← забула' : 'Свайп ↑ знаю · ← ще ні · → got it'}</span>
             </div>
           </div>
         </>
@@ -192,7 +195,7 @@ function SwipeCard({ front, back, frontLang, example, seen, flipped, onFlip, onS
     else if (y < -T) onSwipe('up')
     setD({ x: 0, y: 0 })
   }
-  const hint = d.x > T / 2 ? 'Learned ✓' : d.x < -T / 2 ? 'Not yet' : d.y < -T / 2 ? 'Know it' : ''
+  const hint = d.x > T / 2 ? 'Got it now ✓' : d.x < -T / 2 ? 'Not yet' : d.y < -T / 2 ? 'Know it' : ''
 
   return (
     <div className="relative my-6 flex flex-1 items-center justify-center" style={{ minHeight: '18rem' }}>

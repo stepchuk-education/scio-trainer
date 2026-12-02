@@ -4,7 +4,7 @@ import { useAttempts } from '../../../lib/hooks'
 import { saveAttempt } from '../../../lib/repo'
 import { latestByItem } from '../../../lib/practice'
 import { LETTERS, type McqItem } from '../../../lib/items'
-import { sectionScore, round2, expectedValue } from '../../../lib/scoring'
+import { sectionScore, round2 } from '../../../lib/scoring'
 import { Explain, FeedbackModal } from '../../../ui/Explain'
 import { Marker } from '../../../ui/Ink'
 import { useBack } from '../../../ui/Back'
@@ -238,7 +238,6 @@ export default function SetDrill({ items, title, context = 'drill', backTo = '/t
 function FullExplanation({ item, chosen, crossed, onClose }: { item: McqItem; chosen: number | null; crossed: number; onClose: () => void }) {
   const ev = evidenceOf(item)
   const ctx = ev ? ev.sentences.slice(Math.max(0, ev.index - 1), ev.index + 2) : []
-  const ev2 = expectedValue(crossed)
   return (
     <FeedbackModal tone={chosen == null ? 'skip' : 'no'} title={chosen == null ? 'Skipped · explanation' : 'Growth point · explanation'} onNext={onClose} onClose={onClose} nextLabel="Got it">
       <div className="flex flex-col gap-4">
@@ -256,8 +255,8 @@ function FullExplanation({ item, chosen, crossed, onClose }: { item: McqItem; ch
         <Explain text={item.explain} />
         {item.audio && <p className="text-sm" lang="uk">Ключ: правильна відповідь означає те саме, що в записі, але іншими словами. Варіант з тими самими словами — часто пастка.</p>}
         <p className="text-sm" lang="uk">{chosen == null
-          ? (crossed > 0 ? `Ти викреслила ${crossed}, але пропустила. Можна було відповідати: в середньому +${round2(ev2)}.` : 'Пропуск без жодного викресленого — за правилом нормально (0 балів, а не −⅓).')
-          : (crossed === 0 ? 'Відповідь без викреслювання — це вгадування навмання. Наступного разу спершу ✕.' : `Викреслено ${crossed} — відповідати було вигідно, просто цього разу не пощастило.`)}</p>
+          ? (crossed >= 2 ? `Ти викреслила ${crossed}, але пропустила. З двох чи одного варіанта вже можна було сміливо обирати.` : crossed === 1 ? 'Викреслила одну й пропустила — нормальне рішення, якщо жодна з трьох не здавалась правильнішою.' : 'Пропуск без жодного викресленого — за правилом нормально (0 балів, а не −⅓).')
+          : (crossed === 0 ? 'Відповідь без викреслювання — це вгадування. Наступного разу спершу ✕.' : `Викреслено ${crossed} — рішення за стратегією, просто цього разу не пощастило.`)}</p>
       </div>
     </FeedbackModal>
   )

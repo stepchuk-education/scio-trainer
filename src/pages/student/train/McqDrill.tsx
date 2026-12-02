@@ -293,19 +293,24 @@ export function PassageText({ text, current, filled }: { text: string; current?:
 }
 
 function StrategyHint({ crossed, chosen }: { crossed: number; chosen: boolean }) {
-  if (!chosen) return <span className="text-xs text-muted" lang="uk">✕ — викресли варіанти, у яких упевнена, що вони неправильні</span>
-  if (crossed === 0) return <span className="text-xs font-bold text-orange-700" lang="uk">Жодного не викреслено — за правилом краще пропустити</span>
-  return <span className="text-xs font-bold" lang="uk">Викреслено {crossed} → відповідати вигідно (+{round2(expectedValue(crossed))})</span>
+  if (crossed === 0) return chosen
+    ? <span className="text-xs font-bold text-orange-700" lang="uk">Стоп: ти нічого не викреслила. Спершу ✕ те, що точно ні — інакше це вгадування</span>
+    : <span className="text-xs text-muted" lang="uk">Почни з ✕: викресли те, що точно ні</span>
+  if (crossed === 1) return <span className="text-xs font-semibold" lang="uk">Викреслено 1. Подумай: чи якась із трьох справді здається правильнішою? Якщо ні — можна пропустити</span>
+  if (crossed === 2) return <span className="text-xs font-bold" lang="uk">Викреслено 2 — шанси 50/50. Сміливо обирай!</span>
+  return <span className="text-xs font-black text-[#5b6b12] dark:text-matcha" lang="uk">Викреслено 3 — лишилась одна. Це твоя відповідь, жодних вагань! 💪</span>
 }
 
 function StrategyFeedback({ r }: { r: Result }) {
   if (r.choice == null) {
-    return r.eliminated > 0
-      ? <p className="text-sm" lang="uk">Ти викреслила {r.eliminated}, але пропустила. За правилом можна було відповідати: в середньому +{round2(expectedValue(r.eliminated))}.</p>
-      : <p className="text-sm" lang="uk">Пропуск без викреслених варіантів — саме за правилом. 0 балів, 0 ризику.</p>
+    return r.eliminated >= 2
+      ? <p className="text-sm" lang="uk">Ти викреслила {r.eliminated}, але пропустила. З двох чи одного варіанта вже можна було сміливо обирати.</p>
+      : r.eliminated === 1
+        ? <p className="text-sm" lang="uk">Викреслила одну й пропустила — нормальне рішення, якщо жодна з трьох не здавалась правильнішою.</p>
+        : <p className="text-sm" lang="uk">Пропуск без викреслених варіантів — саме за правилом. 0 балів, без ризику.</p>
   }
-  if (r.eliminated === 0) return <p className="text-sm font-semibold text-orange-700" lang="uk">Сліпе вгадування: на тесті в середньому 0 балів і ризик −⅓. Спершу викресли хоча б один варіант.</p>
-  return <p className="text-sm" lang="uk">Викреслено {r.eliminated} → правильний вибір за стратегією{r.correct ? '' : ', навіть якщо цього разу не пощастило'}.</p>
+  if (r.eliminated === 0) return <p className="text-sm font-semibold text-orange-700" lang="uk">Відповідь без викреслювання — це вгадування, а помилка коштує ⅓ бала. Спершу ✕ хоча б один варіант.</p>
+  return <p className="text-sm" lang="uk">Викреслено {r.eliminated} → рішення за стратегією{r.correct ? '' : ', навіть якщо цього разу не пощастило'}.</p>
 }
 
 function Summary({ results, title, strategy, backTo, timeUp = 0 }: { results: Result[]; title: string; strategy: boolean; backTo: string; timeUp?: number }) {

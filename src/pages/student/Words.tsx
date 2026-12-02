@@ -34,7 +34,7 @@ export default function Words() {
 
   return (
     <div>
-      <PageHead eyebrow="240 words · 8 packs" title={<>Words<span className="text-orange">.</span></>} ua="Тап — перевернути картку. Know it — знаєш точно, слово зникає зі списку."
+      <PageHead eyebrow="240 words · 8 packs" title={<>Words<span className="text-orange">.</span></>} ua={<>Нові слова — по 5 на день, вивчені повертаються самі. <Link to="/words/how" className="font-bold underline">How words work →</Link></>}
         right={<div className="flex items-center gap-3"><Link to="/add" className="btn btn-primary">+ Add a word</Link><ModeSwitch mode={mode} setMode={setMode} /></div>} />
 
       <div className="mb-6 flex items-center justify-between gap-3 md:hidden"><ModeSwitch mode={mode} setMode={setMode} /><Link to="/add" className="btn btn-primary !min-h-10">+ Add</Link></div>
