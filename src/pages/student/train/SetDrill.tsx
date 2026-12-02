@@ -23,10 +23,12 @@ const SKIP_KEY = 'scio.skipShowsAnswer'
 
 /** Nudge to cross out more before answering (our strategy: the more crossed out, the safer). */
 function crossHint(n: number, chosen: boolean): { text: string; tone: string } {
-  if (n === 0) return { text: chosen ? 'Спершу викресли ✕ хоча б один варіант — тоді відповідати вигідно' : 'Почни з ✕: викресли те, що точно ні', tone: chosen ? 'text-accent font-bold' : 'text-muted' }
-  if (n === 1) return { text: 'Викреслено 1 — вже можна відповідати (+0,11). Спробуй викреслити ще один', tone: 'font-semibold' }
-  if (n === 2) return { text: 'Викреслено 2 — шанси 50/50 (+0,33). Сміливо обирай', tone: 'font-bold' }
-  return { text: 'Викреслено 3 — лишилась одна відповідь, обирай впевнено', tone: 'font-bold text-[#5b6b12] dark:text-matcha' }
+  if (n === 0) return chosen
+    ? { text: 'Стоп: ти нічого не викреслила. Спершу ✕ те, що точно ні — інакше це вгадування', tone: 'font-bold text-accent' }
+    : { text: 'Почни з ✕: викресли те, що точно ні', tone: 'text-muted' }
+  if (n === 1) return { text: 'Викреслено 1. Подумай: чи якась із трьох справді здається правильнішою? Якщо ні — можна пропустити', tone: 'font-semibold' }
+  if (n === 2) return { text: 'Викреслено 2 — шанси 50/50. Сміливо обирай!', tone: 'font-bold' }
+  return { text: 'Викреслено 3 — лишилась одна. Це твоя відповідь, жодних вагань! 💪', tone: 'font-black text-[#5b6b12] dark:text-matcha' }
 }
 
 const STOP = new Set('the a an and or of to in on at for with from by is are was were be been it its that this these those he she they we you i his her their our your not no do does did have has had as but so than then there what which who when where how very more most some any can could will would should may might just also only about into over after before because if out up off all one two'.split(' '))
@@ -87,7 +89,6 @@ export default function SetDrill({ items, title, context = 'drill', backTo = '/t
   const skippedN = results.filter((r) => r.g?.skipped).length
   const pending = items.filter((i) => !graded(i.id) && draft.answers[i.id] != null)
   const allGraded = gradedN === items.length
-  const mistakes = results.filter((r) => r.g && !r.g.correct).length
 
   const up = (f: (d: Draft) => Draft) => setDraft((d) => f({ ...d, answers: { ...d.answers }, crossed: { ...d.crossed }, skipped: [...d.skipped], retry: [...d.retry] }))
   const choose = (id: string, k: number) => up((d) => { d.answers[id] = k; d.skipped = d.skipped.filter((x) => x !== id); return d })
@@ -120,11 +121,8 @@ export default function SetDrill({ items, title, context = 'drill', backTo = '/t
     up((d) => { d.retry = d.retry.filter((x) => !ids.has(x)); for (const id of ids) delete d.answers[id]; return d })
   }
 
-  const tryAgain = () => up((d) => {
-    for (const r of results) if (r.g && !r.g.correct) { if (!d.retry.includes(r.i.id)) d.retry.push(r.i.id); delete d.answers[r.i.id]; d.crossed[r.i.id] = [] }
-    d.skipped = []
-    return d
-  })
+  /** start the whole text again: every question, right or wrong, becomes empty */
+  const tryAgain = () => setDraft({ answers: {}, crossed: {}, skipped: [], retry: items.map((i) => i.id) })
 
   const first = items[0]
   const score = round2(sectionScore({ correct: correctN, wrong: wrongN, skipped: skippedN }))
@@ -227,7 +225,7 @@ export default function SetDrill({ items, title, context = 'drill', backTo = '/t
             {pending.length > 0 && <span className="ml-2 text-muted">· {pending.length} ready to check</span>}
           </div>
           <div className="flex gap-2">
-            {mistakes > 0 && <button className="btn btn-ghost !min-h-11" onClick={tryAgain}>Try again ({mistakes})</button>}
+            {gradedN > 0 && <button className="btn btn-ghost !min-h-11" onClick={tryAgain}>Try again</button>}
             <button className="btn btn-primary !min-h-11" disabled={pending.length === 0} onClick={() => void checkAll()}>Check answers{pending.length ? ` (${pending.length})` : ''}</button>
           </div>
         </div>
