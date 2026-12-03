@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { rowState, type RowState, type SubRow, type TodoRow, useWeekTodo } from '../lib/todo'
+import { getWeeks, type Week } from '../lib/program'
 import { daysBetween, fmtEn } from '../lib/dates'
 import MoreWords from './MoreWords'
 import { useSession } from '../app/session'
@@ -65,7 +66,6 @@ const Sub = ({ x }: { x: SubRow }) => (
 /** Today's main block: a narrow to-do list on the left; the week's program and her own notes on the right. */
 export default function WeekTodo() {
   const t = useWeekTodo()
-  const [prog, setProg] = useState(false)
   if (!t.week) return null
   const w = t.week
   const rows = t.rows
@@ -121,21 +121,47 @@ export default function WeekTodo() {
 
       {/* ── right column: program + my notes ── */}
       <aside className="flex flex-col gap-4 lg:sticky lg:top-4">
-        <div className="rounded-3xl bg-fg p-5 text-bg">
-          <div className="text-[11px] font-bold uppercase tracking-wider opacity-60">Week {w.n} · {fmtEn(w.start)}–{fmtEn(w.end)}</div>
-          <button onClick={() => setProg(!prog)} className="mt-2 inline-flex items-center gap-2 rounded-full bg-orange px-4 py-2 text-sm font-black text-ink">Program {prog ? '▴' : '▾'}</button>
-          {prog ? (
-            <dl className="mt-4 flex flex-col gap-3 text-sm">
-              <div><dt className="text-[11px] font-bold uppercase tracking-wider opacity-60">Grammar</dt><dd className="font-semibold">{w.grammar.en}</dd></div>
-              <div><dt className="text-[11px] font-bold uppercase tracking-wider opacity-60">Word formation</dt><dd className="font-semibold">{w.wordBuilding.en}</dd></div>
-              <div><dt className="text-[11px] font-bold uppercase tracking-wider opacity-60">English skill</dt><dd className="font-semibold">{w.engSkill.en}</dd></div>
-              <div><dt className="text-[11px] font-bold uppercase tracking-wider opacity-60">GAP skill</dt><dd className="font-semibold">{w.gapSkill.en}</dd></div>
-              {w.checkpoint.link && <div><dt className="text-[11px] font-bold uppercase tracking-wider opacity-60">Test of the week</dt><dd className="font-semibold">{w.checkpoint.en}</dd></div>}
-            </dl>
-          ) : <p className="mt-3 text-sm font-semibold opacity-70" lang="uk">Що вивчаємо цього тижня — відкрий програму.</p>}
-        </div>
+        <ProgramCard current={w} />
         <MyNotes />
       </aside>
+    </div>
+  )
+}
+
+/** The week's program; ‹ › to look back at past weeks or ahead at the next ones (view only). */
+function ProgramCard({ current }: { current: Week }) {
+  const { profile } = useSession()
+  const settings = useSettings(profile!.id)
+  const weeks = getWeeks(settings.attempt2).filter((x) => x.phase === 1 && x.n >= 1 && x.n <= 9)
+  const [n, setN] = useState(current.n)
+  const [open, setOpen] = useState(false)
+  const w = weeks.find((x) => x.n === n) ?? current
+  const i = weeks.findIndex((x) => x.n === w.n)
+  const tag = w.n === current.n ? 'this week' : w.n < current.n ? 'past week' : 'coming up'
+  const go = (d: number) => { const x = weeks[i + d]; if (x) { setN(x.n); setOpen(true) } }
+  return (
+    <div className="rounded-3xl bg-fg p-5 text-bg">
+      <div className="flex items-center justify-between gap-2">
+        <div className="text-[11px] font-bold uppercase tracking-wider opacity-60">Week {w.n} · {fmtEn(w.start)}–{fmtEn(w.end)} · <span className={w.n === current.n ? 'text-orange opacity-100' : ''}>{tag}</span></div>
+        <div className="flex gap-1">
+          <button onClick={() => go(-1)} disabled={i <= 0} aria-label="Previous week" title="Previous week" className="grid h-8 w-8 place-items-center rounded-full border border-bg/30 text-sm font-black disabled:opacity-30">‹</button>
+          <button onClick={() => go(1)} disabled={i >= weeks.length - 1} aria-label="Next week" title="Next week" className="grid h-8 w-8 place-items-center rounded-full border border-bg/30 text-sm font-black disabled:opacity-30">›</button>
+        </div>
+      </div>
+      <div className="mt-2 flex flex-wrap items-center gap-2">
+        <button onClick={() => setOpen(!open)} className="inline-flex items-center gap-2 rounded-full bg-orange px-4 py-2 text-sm font-black text-ink">Program {open ? '▴' : '▾'}</button>
+        {w.n !== current.n && <button onClick={() => { setN(current.n) }} className="text-xs font-bold underline opacity-70">back to this week</button>}
+      </div>
+      {open ? (
+        <dl className="mt-4 flex flex-col gap-3 text-sm">
+          <div><dt className="text-[11px] font-bold uppercase tracking-wider opacity-60">Grammar</dt><dd className="font-semibold">{w.grammar.en}</dd></div>
+          <div><dt className="text-[11px] font-bold uppercase tracking-wider opacity-60">Word formation</dt><dd className="font-semibold">{w.wordBuilding.en}</dd></div>
+          <div><dt className="text-[11px] font-bold uppercase tracking-wider opacity-60">English skill</dt><dd className="font-semibold">{w.engSkill.en}</dd></div>
+          <div><dt className="text-[11px] font-bold uppercase tracking-wider opacity-60">GAP skill</dt><dd className="font-semibold">{w.gapSkill.en}</dd></div>
+          {(w.checkpoint.link || w.n > 1) && <div><dt className="text-[11px] font-bold uppercase tracking-wider opacity-60">Test of the week</dt><dd className="font-semibold">{w.checkpoint.en}</dd></div>}
+          {w.n < current.n && <Link to="/train" className="self-start text-xs font-bold underline">Review these topics in Library →</Link>}
+        </dl>
+      ) : <p className="mt-3 text-sm font-semibold opacity-70" lang="uk">Що вивчаємо цього тижня — відкрий програму. ‹ › — минулі й наступні тижні.</p>}
     </div>
   )
 }

@@ -58,7 +58,8 @@ export function buildWeekTodo(w: Week, ctx: { attempts: ItemAttempt[]; marks: Ma
   if (g && hw.wordBuilding > 0) {
     const n = hw.wordBuilding
     const done = Math.min(n, attemptedBetween(attempts, w.start, w.end, (a) => wfById(a.item_id)?.group === g))
-    const subs = [...secretsFor(['en_word_formation']), topicSub(`wf:${g}`)].filter((x): x is SubRow => !!x)
+    // theory first, then the secret, then practice
+    const subs = [topicSub(`wf:${g}`), ...secretsFor(['en_word_formation'])].filter((x): x is SubRow => !!x)
     subs.push({ key: 'wf-practice', title: `✍️ Practice · ${n} sentences`, state: rowState({ n, done }), to: `/train/wf?group=${g}`, cta: done >= n ? 'Review' : done ? 'Continue' : 'Start' })
     rows.push({ key: 'wf', title: `Word formation · ${WF_GROUPS[g].en}`, sub: `${n} sentences`, n, done, to: `/train/wf?group=${g}`, min: 0.6 * (n - done) + theoryMin(subs), subs })
   }
