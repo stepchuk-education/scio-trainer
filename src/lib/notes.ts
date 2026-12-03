@@ -4,7 +4,8 @@ import { saveSettings } from './repo'
 /* The student's own to-do notes (“ask the teacher about…”). Kept in student_settings.rules after
    her three rules, so they sync between laptop and phone and the teacher sees them — no new table. */
 
-export interface Note { id: string; t: string; d: boolean }
+/** t = text · d = done · p = priority (flag) */
+export interface Note { id: string; t: string; d: boolean; p?: boolean }
 const PREFIX = 'note:'
 
 export const isNote = (x: string) => typeof x === 'string' && x.startsWith(PREFIX)

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { rowState, type RowState, type SubRow, type TodoRow, useWeekTodo } from '../lib/todo'
 import { daysBetween, fmtEn } from '../lib/dates'
@@ -136,29 +136,66 @@ export default function WeekTodo() {
   )
 }
 
-/** Her own to-do notes: “ask the teacher…”, “re-read…”. Sync between devices; the teacher sees them. */
+/** Her own to-do notes: “ask the teacher…”, “re-read…”. Flag = priority (goes to the top, orange);
+ *  drag the ⋮⋮ handle to reorder (mouse or finger). Sync between devices; the teacher sees them. */
 function MyNotes() {
   const { profile } = useSession()
   const settings = useSettings(profile!.id)
-  const notes = readNotes(settings)
+  const saved = readNotes(settings)
   const [text, setText] = useState('')
-  const save = (n: Note[]) => void writeNotes(settings, n)
+  const [drag, setDrag] = useState<{ id: string; order: Note[] } | null>(null)
+  const listRef = useRef<HTMLUListElement>(null)
+  // flagged first, then the rest; done ones sink to the bottom of their group
+  const ordered = (ns: Note[]) => [...ns.filter((n) => n.p && !n.d), ...ns.filter((n) => !n.p && !n.d), ...ns.filter((n) => n.d)]
+  const notes = drag ? drag.order : ordered(saved)
+  const save = (n: Note[]) => void writeNotes(settings, ordered(n))
+
+  const onMove = (e: React.PointerEvent) => {
+    if (!drag || !listRef.current) return
+    const items = [...listRef.current.querySelectorAll<HTMLElement>('[data-note]')]
+    const from = drag.order.findIndex((n) => n.id === drag.id)
+    let to = items.findIndex((el) => { const r = el.getBoundingClientRect(); return e.clientY < r.top + r.height / 2 })
+    if (to < 0) to = items.length - 1
+    if (to === from) return
+    const next = [...drag.order]
+    const [m] = next.splice(from, 1)
+    next.splice(to, 0, m)
+    setDrag({ id: drag.id, order: next })
+  }
+  const onUp = () => {
+    if (!drag) return
+    // dropped among flagged notes -> flagged; dropped below them -> not flagged (done notes keep their flag)
+    const order = drag.order
+    const i = order.findIndex((n) => n.id === drag.id)
+    const me = order[i]
+    const below = order[i + 1]
+    const above = order[i - 1]
+    const p = me.d ? me.p : !!((below && below.p && !below.d) || (above && above.p && !above.d && (!below || below.p)))
+    setDrag(null)
+    void writeNotes(settings, order.map((n) => (n.id === me.id ? { ...n, p } : n)))
+  }
+
   return (
     <div className="rounded-3xl bg-matcha p-5 text-ink">
       <div className="h-title text-xl">My notes<span className="text-orange">.</span></div>
-      <p className="text-xs font-semibold opacity-70" lang="uk">Свої пункти: запитати вчителя, перечитати, повторити. Викладач теж їх бачить.</p>
-      <form className="mt-3 flex gap-2" onSubmit={(e) => { e.preventDefault(); const v = text.trim(); if (!v) return; save([...notes, { id: crypto.randomUUID(), t: v, d: false }]); setText('') }}>
+      <p className="text-xs font-semibold opacity-70" lang="uk">Свої пункти: запитати вчителя, перечитати, повторити. 🚩 — важливе, піднімається нагору; ⋮⋮ — перетягни, щоб змінити порядок. Викладач теж їх бачить.</p>
+      <form className="mt-3 flex gap-2" onSubmit={(e) => { e.preventDefault(); const v = text.trim(); if (!v) return; save([...saved, { id: crypto.randomUUID(), t: v, d: false }]); setText('') }}>
         <input value={text} onChange={(e) => setText(e.target.value)} placeholder="e.g. Ask about since vs for" className="min-w-0 flex-1 rounded-full border border-ink/20 bg-white/60 px-3 py-1.5 text-sm text-ink placeholder:text-ink/50" />
         <button className="shrink-0 rounded-full bg-ink px-3 py-1.5 text-sm font-bold text-white">+ Add</button>
       </form>
       {notes.length > 0 && (
-        <ul className="mt-3 flex flex-col gap-1.5">
+        <ul ref={listRef} className="mt-3 flex flex-col gap-1.5" onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}>
           {notes.map((n) => (
-            <li key={n.id} className="flex items-center gap-2 text-sm">
-              <button onClick={() => save(notes.map((x) => x.id === n.id ? { ...x, d: !x.d } : x))} aria-label={n.d ? 'Undo' : 'Done'}
+            <li key={n.id} data-note={n.id}
+              className={`flex items-center gap-2 rounded-xl px-2 py-1.5 text-sm transition-colors ${n.p && !n.d ? 'bg-orange text-ink' : 'bg-white/40'} ${drag?.id === n.id ? 'shadow-lg ring-2 ring-ink/40' : ''}`}>
+              <span onPointerDown={(e) => { e.preventDefault(); (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId); setDrag({ id: n.id, order: notes }) }}
+                className="cursor-grab touch-none select-none px-0.5 text-base font-black leading-none opacity-40 active:cursor-grabbing" aria-label="Drag to reorder" title="Drag to reorder">⋮⋮</span>
+              <button onClick={() => save(saved.map((x) => x.id === n.id ? { ...x, d: !x.d } : x))} aria-label={n.d ? 'Undo' : 'Done'}
                 className={`grid h-5 w-5 shrink-0 place-items-center rounded-full border-2 border-ink text-[10px] font-black ${n.d ? 'bg-ink text-matcha' : ''}`}>{n.d ? '✓' : ''}</button>
               <span className={`min-w-0 flex-1 font-semibold ${n.d ? 'line-through opacity-50' : ''}`}>{n.t}</span>
-              <button onClick={() => save(notes.filter((x) => x.id !== n.id))} aria-label="Delete" className="text-xs font-bold opacity-50 hover:opacity-100">✕</button>
+              {!n.d && <button onClick={() => save(saved.map((x) => x.id === n.id ? { ...x, p: !x.p } : x))} aria-label={n.p ? 'Remove priority' : 'Mark as priority'} title={n.p ? 'Remove priority' : 'Priority'}
+                className={`text-sm leading-none ${n.p ? '' : 'opacity-30 grayscale hover:opacity-70'}`}>🚩</button>}
+              <button onClick={() => save(saved.filter((x) => x.id !== n.id))} aria-label="Delete" className="text-xs font-bold opacity-50 hover:opacity-100">✕</button>
             </li>
           ))}
         </ul>

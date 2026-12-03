@@ -141,7 +141,7 @@ function Overview({ data, today }: { data: StudentData; today: string }) {
           <div className="h-title text-xl">Нотатки учня · {readNotes(data.settings).length}</div>
           <p className="text-xs font-semibold opacity-70">Пункти, які учень сам додав у свій to-do (питання до вас, що перечитати).</p>
           <ul className="mt-3 flex flex-col gap-1 text-sm">
-            {readNotes(data.settings).map((n) => <li key={n.id} className={n.d ? 'line-through opacity-50' : 'font-semibold'}>{n.d ? '✓' : '•'} {n.t}</li>)}
+            {readNotes(data.settings).map((n) => <li key={n.id} className={n.d ? 'line-through opacity-50' : 'font-semibold'}>{n.d ? '✓' : n.p ? '🚩' : '•'} {n.t}</li>)}
           </ul>
         </Card>
       )}
