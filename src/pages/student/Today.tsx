@@ -53,7 +53,7 @@ export default function Today() {
           <div className="eyebrow mb-3">{fmtEn(today)} · {upcoming ? (week ? weekTitle(upcoming, 'en') : `Starts ${fmtEn(upcoming.start)}`) : 'Program'}</div>
           <h1 className="h-display text-5xl md:text-7xl">Hi, {profile!.name}<span className="text-orange">.</span></h1>
           <p className="mt-3 max-w-xl text-lg font-semibold">{todo.todayMin ? <>Today ≈ {todo.todayMin} min: {todo.words.done ? '' : '5 words'}{!todo.words.done && todo.todayRows.length ? ' + ' : ''}{todo.todayRows.length ? `${todo.todayRows.length} ${todo.todayRows.length === 1 ? 'task' : 'tasks'}` : ''}. Everything else is a bonus.</> : <>Today’s portion is done ✓ Everything else is a bonus.</>}</p>
-          <p className="mt-1 text-sm font-semibold text-muted" lang="uk">{greeting(streak, goalDone)}{ps.status === 'ahead' ? ' Ти випереджаєш план — так тримати!' : ps.status === 'on' ? ' Все за планом ✓' : ''}</p>
+          <p className="hand mt-2 text-2xl leading-tight text-accent" lang="uk">{greeting(streak, goalDone)}{ps.status === 'ahead' ? ' Ти випереджаєш план — так тримати!' : ps.status === 'on' ? ' Все за планом ✓' : ''}</p>
         </div>
         <div className="grid grid-cols-3 gap-3">
           <Card tone="matcha" className="text-center"><div className="h-display text-3xl">{streak}</div><div className="text-[11px] font-bold uppercase">day streak</div></Card>
@@ -78,7 +78,7 @@ export default function Today() {
 }
 
 function greeting(streak: number, done: boolean) {
-  if (done) return 'Today’s goal is done. Everything else is a bonus.'
+  if (done) return 'Nice work today!'
   if (streak >= 7) return `${streak} days in a row. That’s a habit now.`
   if (streak >= 2) return `${streak} days in a row — keep the rhythm, not the pressure.`
   return 'A few minutes today is enough to move forward.'

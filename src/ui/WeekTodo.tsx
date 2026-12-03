@@ -38,7 +38,7 @@ function Row({ r, attn }: { r: TodoRow; attn: boolean }) {
           <div className={`text-sm font-bold ${st === 'done' ? 'line-through decoration-2' : ''}`}>{r.title}</div>
           {sub && <div className="truncate text-xs font-semibold text-muted">{st === 'doing' ? `${r.done} of ${r.n} · ` : ''}{sub}</div>}
         </div>
-        {attn && <span className="flex shrink-0 items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-accent"><span className="h-1.5 w-1.5 rounded-full bg-orange" />Start here</span>}
+        {attn && <span className="hand flex shrink-0 -rotate-2 items-center gap-1.5 text-xl leading-none text-accent"><span className="h-1.5 w-1.5 rounded-full bg-orange" />start here</span>}
         {r.today && !attn && st !== 'done' && <TodayPill />}
         {st !== 'done' && r.min > 0 && <span className="shrink-0 text-[11px] font-semibold text-muted">{minLabel(r.min)}</span>}
         <span className="shrink-0 text-muted">{expandable ? (open ? '▴' : '▾') : '→'}</span>

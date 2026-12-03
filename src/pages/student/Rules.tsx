@@ -4,6 +4,7 @@ import { useSettings } from '../../lib/hooks'
 import { saveSettings } from '../../lib/repo'
 import { isNote } from '../../lib/notes'
 import { Card, PageHead, Ua } from '../../ui/kit'
+import { Marker } from '../../ui/Ink'
 
 export default function Rules() {
   const { profile } = useSession()
@@ -36,7 +37,7 @@ export default function Rules() {
               <tr><td className="py-1.5 font-bold">0 crossed out</td><td className="text-right" lang="uk">стоп: спершу ✕ або пропусти</td></tr>
               <tr><td className="py-1.5 font-bold">1 crossed out</td><td className="text-right" lang="uk">подумай: є фаворит? ні — пропусти</td></tr>
               <tr><td className="py-1.5 font-bold">2 crossed out</td><td className="text-right" lang="uk">50/50 — сміливо обирай</td></tr>
-              <tr><td className="py-1.5 font-bold">3 crossed out</td><td className="text-right font-bold text-matcha" lang="uk">відповідай впевнено!</td></tr>
+              <tr><td className="py-1.5 font-bold">3 crossed out</td><td className="text-right" lang="uk"><Marker>відповідай впевнено!</Marker></td></tr>
               <tr><td className="py-1.5 font-bold">English 53–60</td><td className="text-right font-bold text-orange" lang="uk">ніколи не лишай порожнім</td></tr>
             </tbody>
           </table>
