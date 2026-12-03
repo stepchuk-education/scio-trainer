@@ -318,8 +318,12 @@ function ReadinessDetails({ en, gap, input, teacher }: { en: R; gap: R; input: P
 /** The student's earlier test results, as they were — no estimate, no “starting point”. */
 function PreviousResults({ results, onClose }: { results: ProgressInput['results']; onClose: () => void }) {
   const rows = [
-    ...(baseline as Array<{ id: string; exam: 'en' | 'gap'; date: string; correct: number; wrong: number; skipped: number }>).map((b) => ({ id: b.id, exam: b.exam, date: b.date, c: b.correct, w: b.wrong, s: b.skipped, note: 'diagnostic' })),
-    ...results.filter((r) => !r.note.startsWith('baseline')).map((r) => ({ id: r.id, exam: r.exam, date: r.date, c: r.correct, w: r.wrong, s: r.skipped, note: r.kind === 'mock' ? 'mock test' : 'test' })),
+    ...(baseline as Array<{ id: string; exam: 'en' | 'gap'; date: string; correct: number; wrong: number; skipped: number; bySection?: Record<string, [number, number, number]> }>).map((b) => {
+      // SCIO score: +1 right, −⅓ wrong, 0 skipped; wrong answers in 53–60 are not penalised
+      const wfWrong = b.bySection?.en_word_formation?.[1] ?? 0
+      return { id: b.id, exam: b.exam, date: b.date, c: b.correct, w: b.wrong, s: b.skipped, score: b.correct - (b.wrong - wfWrong) / 3, note: 'diagnostic' }
+    }),
+    ...results.filter((r) => !r.note.startsWith('baseline')).map((r) => ({ id: r.id, exam: r.exam, date: r.date, c: r.correct, w: r.wrong, s: r.skipped, score: r.score, note: r.kind === 'mock' ? 'mock test' : 'test' })),
   ].sort((a, b) => a.date.localeCompare(b.date))
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-ink/30 p-3 text-fg backdrop-blur-md md:items-center" onClick={(e) => { e.stopPropagation(); onClose() }}>
@@ -327,12 +331,12 @@ function PreviousResults({ results, onClose }: { results: ProgressInput['results
         <div className="flex items-center justify-between bg-fg px-5 py-3 text-bg"><div className="h-title text-xl">Previous results</div><button onClick={onClose} aria-label="Close" className="grid h-9 w-9 place-items-center rounded-full bg-bg/15">✕</button></div>
         <div className="px-5 py-4">
           <table className="w-full text-sm">
-            <thead><tr className="text-left text-xs uppercase tracking-wider text-muted"><th className="py-2">Date</th><th>Test</th><th>✓</th><th>✗</th><th>skip</th></tr></thead>
+            <thead><tr className="text-left text-xs uppercase tracking-wider text-muted"><th className="py-2">Date</th><th>Test</th><th>✓</th><th>✗</th><th>skip</th><th className="text-right">score</th></tr></thead>
             <tbody className="divide-y divide-line">
-              {rows.map((r) => <tr key={r.id}><td className="py-2">{fmtEn(r.date)}</td><td className="font-bold">{r.exam === 'en' ? 'English' : 'GAP'} <span className="text-xs font-semibold text-muted">· {r.note}</span></td><td>{r.c}</td><td>{r.w}</td><td>{r.s}</td></tr>)}
+              {rows.map((r) => <tr key={r.id}><td className="py-2">{fmtEn(r.date)}</td><td className="font-bold">{r.exam === 'en' ? 'English' : 'GAP'} <span className="text-xs font-semibold text-muted">· {r.note}</span></td><td>{r.c}</td><td>{r.w}</td><td>{r.s}</td><td className="text-right font-black tabular-nums">{(Math.round(r.score * 10) / 10).toString().replace('.', ',')}<span className="text-xs font-semibold text-muted"> / {r.exam === 'en' ? 60 : 54}</span></td></tr>)}
             </tbody>
           </table>
-          <p className="mt-3 text-xs text-muted" lang="uk">Це результати як вони були. Новий результат з’явиться тут після пробного тесту.</p>
+          <p className="mt-3 text-xs text-muted" lang="uk">Score — бал за правилами SCIO: +1 за правильну, −⅓ за неправильну, 0 за пропуск (у 53–60 штрафу немає). Новий результат з’явиться тут після пробного тесту.</p>
         </div>
       </div>
     </div>

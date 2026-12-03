@@ -3,6 +3,9 @@ import { Link, useNavigate } from 'react-router-dom'
 import { rowState, type RowState, type SubRow, type TodoRow, useWeekTodo } from '../lib/todo'
 import { daysBetween, fmtEn } from '../lib/dates'
 import MoreWords from './MoreWords'
+import { useSession } from '../app/session'
+import { useSettings } from '../lib/hooks'
+import { readNotes, writeNotes, type Note } from '../lib/notes'
 
 const Ring = ({ st, r = 0 }: { st: RowState; r?: number }) => {
   if (st === 'done') return <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-matcha text-xs font-black text-ink">✓</span>
@@ -33,7 +36,7 @@ function Row({ r, attn }: { r: TodoRow; attn: boolean }) {
         </div>
         {attn && <span className="flex shrink-0 items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-accent"><span className="h-1.5 w-1.5 rounded-full bg-orange" />Start here</span>}
         {r.today && !attn && st !== 'done' && <TodayPill />}
-        {r.today && st !== 'done' && <span className="hidden shrink-0 text-[11px] font-semibold text-muted sm:inline">{minLabel(r.min)}</span>}
+        {st !== 'done' && r.min > 0 && <span className="shrink-0 text-[11px] font-semibold text-muted">{minLabel(r.min)}</span>}
         <span className="shrink-0 text-muted">{expandable ? (open ? '▴' : '▾') : '→'}</span>
       </button>
       {expandable && open && (
@@ -55,7 +58,7 @@ const Sub = ({ x }: { x: SubRow }) => (
   </li>
 )
 
-/** Today's main block: daily words + the week's to-do list. */
+/** Today's main block: a narrow to-do list on the left; the week's program and her own notes on the right. */
 export default function WeekTodo() {
   const t = useWeekTodo()
   const [prog, setProg] = useState(false)
@@ -66,14 +69,19 @@ export default function WeekTodo() {
   const attnKey = rows.find((r) => r.done < r.n)?.key
   const daysLeft = Math.max(0, daysBetween(t.today, w.end) + 1)
   const wd = t.words
-  const chips = [w.wordBuilding.en.split(/ -/)[0], w.grammar.en.split(/[:;]/)[0], w.engSkill.en.split(':')[0], `GAP: ${w.gapSkill.en.split(/ · |,/)[0]}`]
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
+      {/* ── to-do list ── */}
       <section className="flex flex-col gap-3">
-        <h2 className="h-title text-2xl">Every day<span className="text-orange">.</span></h2>
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="h-title text-2xl">To-do list<span className="text-orange">.</span></h2>
+          <span className="text-xs font-bold text-muted">Week {w.n} · {doneN} of {rows.length} done · {daysLeft} {daysLeft === 1 ? 'day' : 'days'} left</span>
+        </div>
+
+        <div className="text-[11px] font-black uppercase tracking-wider text-muted">Every day</div>
         <ul className="flex flex-col gap-2">
-          <li className={`rounded-2xl border bg-card ${wd.done ? 'border-line' : 'border-orange/60'}`}>
+          <li className={`rounded-2xl border bg-card ${wd.done ? 'border-line opacity-70' : 'border-orange/60'}`}>
             <Link to="/study?set=today" className="flex items-center gap-3 px-4 py-3">
               <Ring st={wd.done ? 'done' : wd.portion.done > 0 ? 'doing' : 'todo'} r={wd.portion.done / Math.max(1, wd.portion.allowance)} />
               <div className="min-w-0 flex-1">
@@ -81,34 +89,15 @@ export default function WeekTodo() {
                 <div className="truncate text-xs font-semibold text-muted">{wd.portion.done} of {wd.portion.allowance} new today · learned words come back by themselves</div>
               </div>
               {!wd.done && <TodayPill />}
-              {!wd.done && <span className="hidden text-[11px] font-semibold text-muted sm:inline">≈ 8 min</span>}
+              {!wd.done && <span className="shrink-0 text-[11px] font-semibold text-muted">≈ 8 min</span>}
               <span className="text-muted">→</span>
             </Link>
             {wd.done && <div className="px-4 pb-3 pl-12"><MoreWords sid={t.sid} day={t.today} canAddMore={wd.portion.canAddMore} /></div>}
           </li>
         </ul>
-      </section>
 
-      <section className="flex flex-col gap-3">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="h-title text-2xl">This week<span className="text-orange">.</span></h2>
-          <span className="text-xs font-bold text-muted">{doneN} of {rows.length} done · {daysLeft} {daysLeft === 1 ? 'day' : 'days'} left · {fmtEn(w.start)}–{fmtEn(w.end)}</span>
-        </div>
-        <div className="rounded-2xl bg-card px-4 py-2.5 text-sm">
-          <button onClick={() => setProg(!prog)} className="flex w-full flex-wrap items-center gap-2 text-left">
-            <span className="font-bold">Week {w.n}:</span>
-            {chips.filter(Boolean).map((c) => <span key={c} className="rounded-full border border-line px-2.5 py-0.5 text-xs font-semibold">{c}</span>)}
-            <span className="ml-auto text-xs font-bold text-muted">Program {prog ? '▴' : '▾'}</span>
-          </button>
-          {prog && (
-            <dl className="mt-3 grid gap-1.5 border-t border-line pt-3 text-xs">
-              <div><b>Grammar:</b> {w.grammar.en}</div>
-              <div><b>Word formation:</b> {w.wordBuilding.en}</div>
-              <div><b>English:</b> {w.engSkill.en}</div>
-              <div><b>GAP:</b> {w.gapSkill.en}</div>
-              {w.checkpoint.link && <div><b>Test of the week:</b> {w.checkpoint.en}</div>}
-            </dl>
-          )}
+        <div className="mt-2 flex items-center justify-between gap-3">
+          <span className="text-[11px] font-black uppercase tracking-wider text-muted">This week · {fmtEn(w.start)}–{fmtEn(w.end)}</span>
         </div>
         <div className="flex h-2 gap-1" aria-hidden>
           {rows.map((r) => <span key={r.key} className={`flex-1 rounded-full ${r.done >= r.n ? 'bg-matcha' : r.today ? 'bg-orange' : 'bg-grey-200 dark:bg-ink-800'}`} />)}
@@ -125,6 +114,55 @@ export default function WeekTodo() {
           </div>
         )}
       </section>
+
+      {/* ── right column: program + my notes ── */}
+      <aside className="flex flex-col gap-4 lg:sticky lg:top-4">
+        <div className="rounded-3xl bg-fg p-5 text-bg">
+          <div className="text-[11px] font-bold uppercase tracking-wider opacity-60">Week {w.n} · {fmtEn(w.start)}–{fmtEn(w.end)}</div>
+          <button onClick={() => setProg(!prog)} className="mt-2 inline-flex items-center gap-2 rounded-full bg-orange px-4 py-2 text-sm font-black text-ink">Program {prog ? '▴' : '▾'}</button>
+          {prog ? (
+            <dl className="mt-4 flex flex-col gap-3 text-sm">
+              <div><dt className="text-[11px] font-bold uppercase tracking-wider opacity-60">Grammar</dt><dd className="font-semibold">{w.grammar.en}</dd></div>
+              <div><dt className="text-[11px] font-bold uppercase tracking-wider opacity-60">Word formation</dt><dd className="font-semibold">{w.wordBuilding.en}</dd></div>
+              <div><dt className="text-[11px] font-bold uppercase tracking-wider opacity-60">English skill</dt><dd className="font-semibold">{w.engSkill.en}</dd></div>
+              <div><dt className="text-[11px] font-bold uppercase tracking-wider opacity-60">GAP skill</dt><dd className="font-semibold">{w.gapSkill.en}</dd></div>
+              {w.checkpoint.link && <div><dt className="text-[11px] font-bold uppercase tracking-wider opacity-60">Test of the week</dt><dd className="font-semibold">{w.checkpoint.en}</dd></div>}
+            </dl>
+          ) : <p className="mt-3 text-sm font-semibold opacity-70" lang="uk">Що вивчаємо цього тижня — відкрий програму.</p>}
+        </div>
+        <MyNotes />
+      </aside>
+    </div>
+  )
+}
+
+/** Her own to-do notes: “ask the teacher…”, “re-read…”. Sync between devices; the teacher sees them. */
+function MyNotes() {
+  const { profile } = useSession()
+  const settings = useSettings(profile!.id)
+  const notes = readNotes(settings)
+  const [text, setText] = useState('')
+  const save = (n: Note[]) => void writeNotes(settings, n)
+  return (
+    <div className="rounded-3xl bg-matcha p-5 text-ink">
+      <div className="h-title text-xl">My notes<span className="text-orange">.</span></div>
+      <p className="text-xs font-semibold opacity-70" lang="uk">Свої пункти: запитати вчителя, перечитати, повторити. Викладач теж їх бачить.</p>
+      <form className="mt-3 flex gap-2" onSubmit={(e) => { e.preventDefault(); const v = text.trim(); if (!v) return; save([...notes, { id: crypto.randomUUID(), t: v, d: false }]); setText('') }}>
+        <input value={text} onChange={(e) => setText(e.target.value)} placeholder="e.g. Ask about since vs for" className="min-w-0 flex-1 rounded-full border border-ink/20 bg-white/60 px-3 py-1.5 text-sm text-ink placeholder:text-ink/50" />
+        <button className="shrink-0 rounded-full bg-ink px-3 py-1.5 text-sm font-bold text-white">+ Add</button>
+      </form>
+      {notes.length > 0 && (
+        <ul className="mt-3 flex flex-col gap-1.5">
+          {notes.map((n) => (
+            <li key={n.id} className="flex items-center gap-2 text-sm">
+              <button onClick={() => save(notes.map((x) => x.id === n.id ? { ...x, d: !x.d } : x))} aria-label={n.d ? 'Undo' : 'Done'}
+                className={`grid h-5 w-5 shrink-0 place-items-center rounded-full border-2 border-ink text-[10px] font-black ${n.d ? 'bg-ink text-matcha' : ''}`}>{n.d ? '✓' : ''}</button>
+              <span className={`min-w-0 flex-1 font-semibold ${n.d ? 'line-through opacity-50' : ''}`}>{n.t}</span>
+              <button onClick={() => save(notes.filter((x) => x.id !== n.id))} aria-label="Delete" className="text-xs font-bold opacity-50 hover:opacity-100">✕</button>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   )
 }

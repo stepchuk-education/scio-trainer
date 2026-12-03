@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useSession } from '../../app/session'
 import { useSettings } from '../../lib/hooks'
 import { saveSettings } from '../../lib/repo'
+import { isNote } from '../../lib/notes'
 import { Card, PageHead, Ua } from '../../ui/kit'
 
 export default function Rules() {
@@ -15,7 +16,7 @@ export default function Rules() {
     <div className="grid gap-8 md:grid-cols-[1.2fr_1fr]">
       <div>
         <PageHead eyebrow="Before every mock test" title={<>My 3 rules<span className="text-orange">.</span></>} ua="Три правила твоїми словами. Вони показуватимуться перед кожним пробним тестом." />
-        <form className="flex flex-col gap-4" onSubmit={async (e) => { e.preventDefault(); await saveSettings({ ...settings, rules }); setSaved(true); setTimeout(() => setSaved(false), 2000) }}>
+        <form className="flex flex-col gap-4" onSubmit={async (e) => { e.preventDefault(); await saveSettings({ ...settings, rules: [...rules, ...(settings.rules ?? []).filter(isNote)] }); setSaved(true); setTimeout(() => setSaved(false), 2000) }}>
           {rules.map((r, k) => (
             <label key={k} className="flex items-start gap-4">
               <span className="h-display w-8 pt-2 text-4xl text-orange">{k + 1}</span>
@@ -47,6 +48,19 @@ export default function Rules() {
             <li>Half-way check: GAP at 40 min, English at 30 min.</li>
             <li>Last 2 minutes: no empty 53–60, no blind guesses.</li>
           </ul>
+        </Card>
+        <Card className="flex flex-col gap-3">
+          <div className="text-xs font-bold uppercase tracking-wider text-muted">Official rules · simply</div>
+          <div className="h-title text-xl">How the SCIO test works</div>
+          <ul className="flex flex-col gap-2.5 text-sm" lang="uk">
+            <li><b>English (NSZ):</b> 60 завдань за 60 хвилин. Аудіювання, читання, тексти з пропусками, граматика, словотвір.</li>
+            <li><b>GAP:</b> 54 завдання за 80 хвилин: мовні, текстові, математичні й логічні. Калькулятора немає.</li>
+            <li><b>Бали:</b> правильна відповідь +1, неправильна −⅓, без відповіді 0. Тому вгадувати навмання невигідно.</li>
+            <li><b>Словотвір 53–60:</b> слово треба вписати самій; за помилку бал не знімають — пиши завжди.</li>
+            <li><b>Дві спроби:</b> зараховується кращий результат. Перша спроба — тренування для другої.</li>
+            <li><b>Результат:</b> SCIO порівнює тебе з іншими учасниками (перцентиль): важливо не «ідеально», а краще, ніж більшість.</li>
+          </ul>
+          <a href="https://www.scio.cz/nsz/" target="_blank" rel="noreferrer" className="self-start text-xs font-bold underline">Повні офіційні правила — на сайті SCIO ↗</a>
         </Card>
         <p className="text-xs"><Ua>Синонім + антонім: бал лише тоді, коли правильні обидві частини. Відповідай, якщо в кожній частині лишилось не більше двох варіантів; інакше пропускай.</Ua></p>
       </div>

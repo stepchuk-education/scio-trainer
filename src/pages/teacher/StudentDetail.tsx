@@ -9,6 +9,7 @@ import { wordStats, paceInfo, streakOf, newWordsOn } from '../../lib/stats'
 import { saveSettingsAsTeacher, saveWeekStatus, resetStudentAsTeacher, removeStudentAsTeacher } from '../../lib/repo'
 import { openWeeks, isWeekOpen } from '../../lib/access'
 import ProgressPanel from '../../ui/ProgressPanel'
+import { readNotes } from '../../lib/notes'
 import { theorySummary, theoryTopics, STATUS_UI, type TheoryTopic } from '../../lib/theory'
 import { Bar, Card, Pill, Stat } from '../../ui/kit'
 import { useStudentData, type StudentData } from './useStudentData'
@@ -135,6 +136,15 @@ function Overview({ data, today }: { data: StudentData; today: string }) {
         <div className="text-sm">Нових сьогодні: <b>{newWordsOn(data.logs, today)}</b> · ігор сьогодні: <b>{data.games.filter((g) => g.day === today).length}</b></div>
       </Card>
       <TheoryCard data={data} today={today} />
+      {readNotes(data.settings).length > 0 && (
+        <Card tone="matcha" className="md:col-span-3">
+          <div className="h-title text-xl">Нотатки учня · {readNotes(data.settings).length}</div>
+          <p className="text-xs font-semibold opacity-70">Пункти, які учень сам додав у свій to-do (питання до вас, що перечитати).</p>
+          <ul className="mt-3 flex flex-col gap-1 text-sm">
+            {readNotes(data.settings).map((n) => <li key={n.id} className={n.d ? 'line-through opacity-50' : 'font-semibold'}>{n.d ? '✓' : '•'} {n.t}</li>)}
+          </ul>
+        </Card>
+      )}
       <NewWords data={data} limit={8} span="md:col-span-3" />
       <Card tone="line" className="md:col-span-3">
         <div className="h-title text-lg">Вправи</div>
