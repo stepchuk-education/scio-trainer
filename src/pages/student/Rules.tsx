@@ -26,6 +26,19 @@ export default function Rules() {
           ))}
           <button className="btn btn-primary self-start">{saved ? 'Saved ✓' : 'Save my rules'}</button>
         </form>
+        <Card tone="ink" className="mt-8">
+          <div className="flex items-baseline justify-between gap-3">
+            <div className="text-xs font-bold uppercase tracking-wider opacity-60">Official rules · simply</div>
+            <a href="https://www.scio.cz/nsz/" target="_blank" rel="noreferrer" className="shrink-0 text-xs font-bold underline">Full rules on scio.cz ↗</a>
+          </div>
+          <div className="h-title mt-1 text-xl">How the SCIO test works</div>
+          <div className="mt-4 grid grid-cols-2 gap-3 text-sm" lang="uk">
+            <Fact big="60 / 60′" label="English" text="завдань / хвилин: аудіювання, читання, тексти, граматика, словотвір" />
+            <Fact big="54 / 80′" label="GAP" text="завдань / хвилин: мовні, текстові, математика, логіка. Без калькулятора" />
+            <Fact big="2" label="Attempts" text="спроби — зараховується краща. Перша — тренування для другої" />
+            <Fact big="Top %" label="Result" text="перцентиль: важливо не «ідеально», а краще, ніж більшість" />
+          </div>
+        </Card>
       </div>
       <div className="flex flex-col gap-4">
         <Card tone="ink">
@@ -50,23 +63,18 @@ export default function Rules() {
             <li>Last 2 minutes: no empty 53–60, no blind guesses.</li>
           </ul>
         </Card>
-        <Card className="flex flex-col gap-3">
-          <div className="text-xs font-bold uppercase tracking-wider text-muted">Official rules · simply</div>
-          <div className="h-title text-xl">How the SCIO test works</div>
-          <ul className="flex flex-col gap-2.5 text-sm" lang="uk">
-            <li><b>English (NSZ):</b> 60 завдань за 60 хвилин. Аудіювання, читання, тексти з пропусками, граматика, словотвір.</li>
-            <li><b>GAP:</b> 54 завдання за 80 хвилин: мовні, текстові, математичні й логічні. Калькулятора немає.</li>
-            <li><b>Бали:</b> правильна відповідь +1, неправильна −⅓, без відповіді 0. Тому вгадувати навмання невигідно.</li>
-            <li><b>Словотвір 53–60:</b> слово треба вписати самій; за помилку бал не знімають — пиши завжди.</li>
-            <li><b>Дві спроби:</b> зараховується кращий результат. Перша спроба — тренування для другої.</li>
-            <li><b>Результат:</b> SCIO порівнює тебе з іншими учасниками (перцентиль): важливо не «ідеально», а краще, ніж більшість.</li>
-          </ul>
-          <a href="https://www.scio.cz/nsz/" target="_blank" rel="noreferrer" className="self-start text-xs font-bold underline">Повні офіційні правила — на сайті SCIO ↗</a>
-        </Card>
         <p className="text-xs"><Ua>Синонім + антонім: бал лише тоді, коли правильні обидві частини. Відповідай, якщо в кожній частині лишилось не більше двох варіантів; інакше пропускай.</Ua></p>
       </div>
     </div>
   )
 }
+
+const Fact = ({ big, label, text }: { big: string; label: string; text: string }) => (
+  <div className="rounded-2xl border border-bg/15 p-3">
+    <div className="text-[10px] font-black uppercase tracking-wider opacity-60">{label}</div>
+    <div className="h-display text-2xl leading-none mt-1">{big}</div>
+    <div className="mt-1.5 text-xs leading-snug opacity-80">{text}</div>
+  </div>
+)
 
 const PLACEHOLDERS = ['e.g. 53–60: never leave one empty', 'e.g. No cross-out, no answer', 'e.g. 90 seconds, then move on']
