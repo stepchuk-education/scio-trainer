@@ -56,9 +56,9 @@ export default function Words() {
             </ul>
           </Card>
           <Link to="/words/how" className="group block">
-            <Card className="flex h-full flex-col justify-between gap-4 transition group-hover:border-orange">
+            <Card tone="ink" className="flex h-full flex-col justify-between gap-4 transition group-hover:-translate-y-0.5">
               <div>
-                <div className="text-xs font-bold uppercase tracking-wider text-muted">Memo</div>
+                <div className="text-xs font-bold uppercase tracking-wider opacity-60">Memo</div>
                 <div className="h-title mt-1 text-2xl">How words work</div>
                 <ul className="mt-3 flex flex-col gap-1.5 text-sm font-semibold" lang="uk">
                   <li>· Нові слова — по 5 на день</li>
