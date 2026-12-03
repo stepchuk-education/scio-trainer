@@ -25,7 +25,10 @@ function Row({ r, attn }: { r: TodoRow; attn: boolean }) {
   const [open, setOpen] = useState(false)
   const nav = useNavigate()
   const expandable = !!r.subs && r.subs.length > 1
-  const sub = r.sub || (r.subs ? r.subs.map((x) => x.title.replace(/^[💡📘] /u, '')).slice(0, 2).join(' · ') + (r.subs.length > 2 ? ' …' : '') : '')
+  const tasks = r.subs?.filter((x) => !x.secret) ?? []
+  const secrets = r.subs?.filter((x) => x.secret) ?? []
+  const base = r.sub || tasks.map((x) => (x.tag ? `${x.tag}: ` : '') + x.title).slice(0, 2).join(' · ') + (tasks.length > 2 ? ' …' : '')
+  const sub = base + (secrets.length ? ` · 💡 ${secrets.filter((x) => x.state === 'done').length}/${secrets.length}` : '')
   return (
     <li className={`rounded-2xl border bg-card transition ${st === 'done' ? 'border-line opacity-70' : attn ? 'attn border-orange' : st === 'doing' ? 'border-orange/60' : 'border-line'}`}>
       <button onClick={() => (expandable ? setOpen(!open) : nav(r.to))} className="flex w-full items-center gap-3 px-4 py-3 text-left">
@@ -50,9 +53,10 @@ function Row({ r, attn }: { r: TodoRow; attn: boolean }) {
 
 const Sub = ({ x }: { x: SubRow }) => (
   <li>
-    <Link to={x.to} className="flex items-center gap-3 rounded-xl border border-line px-3 py-2 hover:border-fg/40">
+    <Link to={x.to} className={`flex items-center gap-3 rounded-xl border px-3 py-2 hover:border-fg/40 ${x.secret ? 'border-dashed border-line bg-bg/40' : 'border-line'}`}>
       <Ring st={x.state} r={0.5} />
-      <span className={`min-w-0 flex-1 truncate text-sm font-semibold ${x.state === 'done' ? 'text-muted line-through' : ''}`}>{x.title}</span>
+      {x.tag && <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-black uppercase tracking-wider ${x.tag === 'long' ? 'bg-fg text-bg' : 'border border-line'}`}>{x.tag}</span>}
+      <span className={`min-w-0 flex-1 truncate text-sm ${x.secret ? 'font-bold' : 'font-semibold'} ${x.state === 'done' ? 'text-muted line-through' : ''}`}>{x.title}</span>
       <span className={`shrink-0 rounded-full px-3 py-1 text-xs font-bold ${x.state === 'done' ? 'border border-line' : 'bg-fg text-bg'}`}>{x.cta}</span>
     </Link>
   </li>
