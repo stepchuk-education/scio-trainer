@@ -35,26 +35,41 @@ export default function Words() {
 
   return (
     <div>
-      <PageHead eyebrow="240 words · 8 packs" title={<>Words<span className="text-orange">.</span></>} ua={<>Нові слова — по 5 на день, вивчені повертаються самі. <Link to="/words/how" className="font-bold underline">How words work →</Link></>}
+      <PageHead eyebrow="240 words · 8 packs" title={<>Words<span className="text-orange">.</span></>}
         right={<div className="flex items-center gap-3"><Link to="/add" className="btn btn-primary">+ Add a word</Link><ModeSwitch mode={mode} setMode={setMode} /></div>} />
 
       <div className="mb-6 flex items-center justify-between gap-3 md:hidden"><ModeSwitch mode={mode} setMode={setMode} /><Link to="/add" className="btn btn-primary !min-h-10">+ Add</Link></div>
 
       {(() => { const st = wordStats(words.filter((w) => w.pack !== 'mine'), map, today); return (
-        <Card className="mb-6 flex flex-wrap items-center gap-6">
-          <Donut total={st.total} center={`${st.known + st.learned}`} sub={`of ${st.total} done`} parts={[
-            { value: st.known, color: 'var(--fg)', label: 'Knew it' },
-            { value: st.learned, color: 'var(--color-matcha)', label: 'Got it' },
-            { value: st.notYet, color: 'var(--color-orange)', label: 'Not yet' },
-          ]} />
-          <ul className="flex flex-col gap-1.5 text-sm font-semibold">
-            <li><Dot c="var(--fg)" />Knew it · <b>{st.known}</b></li>
-            <li><Dot c="var(--color-matcha)" />Got it · <b>{st.learned}</b></li>
-            <li><Dot c="var(--color-orange)" />Not yet · <b>{st.notYet}</b></li>
-            <li><Dot c="transparent" />New · <b>{st.fresh}</b></li>
-          </ul>
-          <p className="max-w-xs text-sm text-muted" lang="uk">Усі слова курсу. Вивчені повертаються на повторення самі — <Link to="/words/how" className="font-bold underline">як це працює</Link>.</p>
-        </Card>
+        <div className="mb-6 grid gap-4 md:grid-cols-2">
+          <Card className="flex flex-wrap items-center gap-6">
+            <Donut total={st.total} center={`${st.known + st.learned}`} sub={`of ${st.total} done`} parts={[
+              { value: st.known, color: 'var(--fg)', label: 'Knew it' },
+              { value: st.learned, color: 'var(--color-matcha)', label: 'Got it' },
+              { value: st.notYet, color: 'var(--color-orange)', label: 'Not yet' },
+            ]} />
+            <ul className="flex flex-col gap-1.5 text-sm font-semibold">
+              <li><Dot c="var(--fg)" />Knew it · <b>{st.known}</b></li>
+              <li><Dot c="var(--color-matcha)" />Got it · <b>{st.learned}</b></li>
+              <li><Dot c="var(--color-orange)" />Not yet · <b>{st.notYet}</b></li>
+              <li><Dot c="transparent" />New · <b>{st.fresh}</b></li>
+            </ul>
+          </Card>
+          <Link to="/words/how" className="group block">
+            <Card className="flex h-full flex-col justify-between gap-4 transition group-hover:border-orange">
+              <div>
+                <div className="text-xs font-bold uppercase tracking-wider text-muted">Memo</div>
+                <div className="h-title mt-1 text-2xl">How words work</div>
+                <ul className="mt-3 flex flex-col gap-1.5 text-sm font-semibold" lang="uk">
+                  <li>· Нові слова — по 5 на день</li>
+                  <li>· Вивчені повертаються на повторення самі</li>
+                  <li>· Нічого не треба пам’ятати — усе буде в Today</li>
+                </ul>
+              </div>
+              <span className="text-sm font-bold underline">Read the memo →</span>
+            </Card>
+          </Link>
+        </div>
       ) })()}
       <div className="grid gap-4 md:grid-cols-2">
         {PACKS.map((p) => {
