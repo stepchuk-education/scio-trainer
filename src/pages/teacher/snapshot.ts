@@ -1,0 +1,85 @@
+import { addDays, daysBetween } from '../../lib/dates'
+import { currentWeek } from '../../lib/program'
+import { planStatus } from '../../lib/progress'
+import { streakOf, newWordsOn, wordStats } from '../../lib/stats'
+import { DAILY_NEW } from '../../lib/dailyWords'
+import { latestByItem } from '../../lib/practice'
+import { statKey } from '../../lib/items'
+import { typeById } from '../../lib/taskTypes'
+import { GRAMMAR } from '../../content/grammar'
+import { allWords } from '../../lib/words'
+import { readNotes } from '../../lib/notes'
+import { openWeeks, isWeekOpen } from '../../lib/access'
+import { theorySummary } from '../../lib/theory'
+import type { StudentData } from './useStudentData'
+
+/* One look at a student: where she is in the program and what she needs help with.
+   Used on the teacher's home (one card per student) and at the top of the student page. */
+
+export interface Flag { text: string; tone: 'alert' | 'warn' | 'ok' }
+
+export const typeLabel = (key: string) => {
+  if (key.startsWith('grammar:')) return GRAMMAR.find((x) => x.id === key.slice(8))?.title ?? key
+  return typeById(key)?.ua ?? key
+}
+
+export function snapshot(data: StudentData, today: string) {
+  const week = currentWeek(today, data.settings.attempt2)
+  const map = new Map(data.progress.map((p) => [p.word_id, p]))
+  const plan = planStatus({
+    today, attempt1: data.settings.attempt1, attempt2: data.settings.attempt2, attempts: data.attempts,
+    progress: map, marks: new Map(data.marks.map((m) => [m.topic, m])), results: data.results,
+  })
+  const nowRow = plan.rows.find((r) => r.expected > 0 && r.expected < 1) ?? plan.rows.find((r) => r.w.n === week?.n)
+  const days = [...data.logs, ...data.games, ...data.attempts].map((x) => x.day)
+  const last = [...data.logs.map((l) => l.created_at), ...data.games.map((g) => g.created_at), ...data.attempts.map((a) => a.created_at)].sort().pop() ?? null
+  const lastDay = days.length ? days.reduce((a, b) => (a > b ? a : b)) : null
+  const idle = lastDay ? daysBetween(lastDay, today) : null
+  const streak = streakOf(data.logs, data.games, today, data.attempts)
+  const week7 = Array.from({ length: 7 }, (_, k) => addDays(today, k - 6))
+  const activeDays = week7.filter((d) => days.includes(d)).length
+  const words = wordStats(allWords(data.custom), map, today)
+  const newToday = newWordsOn(data.logs, today)
+
+  // mistakes of the current week that she has not fixed later
+  const latest = latestByItem(data.attempts)
+  const inWeek = week ? data.attempts.filter((a) => a.day >= week.start && a.day <= week.end) : []
+  const open = new Map<string, typeof inWeek[number]>()
+  for (const a of inWeek) if (!a.correct && !latest.get(a.item_id)?.correct) open.set(a.item_id, a)
+  const openMistakes = [...open.values()]
+
+  // weakest task type this week (at least 4 answers, accuracy under 50%)
+  const byType = new Map<string, { c: number; w: number }>()
+  for (const a of inWeek) { if (a.skipped) continue; const k = statKey(a.item_id); const r = byType.get(k) ?? { c: 0, w: 0 }; if (a.correct) r.c++; else r.w++; byType.set(k, r) }
+  const weak = [...byType.entries()].filter(([, r]) => r.c + r.w >= 4 && r.c / (r.c + r.w) < 0.5)
+    .sort((a, b) => a[1].c / (a[1].c + a[1].w) - b[1].c / (b[1].c + b[1].w)).map(([k, r]) => ({ key: k, label: typeLabel(k), acc: r.c / (r.c + r.w) }))
+
+  const access = openWeeks(today, data.settings.attempt2, data.weeks)
+  const theory = theorySummary(data.marks, (w) => isWeekOpen(w, access))
+  const notes = readNotes(data.settings)
+  const openNotes = notes.filter((n) => !n.d)
+  const flagged = openNotes.filter((n) => n.p)
+  const mocks = [...data.results].sort((a, b) => b.date.localeCompare(a.date))
+
+  // unfinished items of weeks that are over (not the current one)
+  const missed = plan.missed.filter((i) => i.week !== week?.n)
+  const flags: Flag[] = []
+  if (idle == null) flags.push({ text: 'Ще не займалася', tone: 'alert' })
+  else if (idle >= 2) flags.push({ text: `Не займалася ${idle} дн.`, tone: 'alert' })
+  if (plan.status === 'behind') flags.push({ text: `Відстає від плану · ${plan.behindBy} завд.`, tone: 'alert' })
+  if (missed.length) flags.push({ text: `${missed.length} незавершених з минулих тижнів`, tone: 'warn' })
+  if (flagged.length) flags.push({ text: `🚩 ${flagged.length} ${flagged.length === 1 ? 'важливе питання' : 'важливих питань'} у нотатках`, tone: 'alert' })
+  if (theory.lost.length) flags.push({ text: `Не розуміє теорію: ${theory.lost.map((t) => t.title).join(', ')}`, tone: 'alert' })
+  if (theory.review.length) flags.push({ text: `Повторити теорію: ${theory.review.length}`, tone: 'warn' })
+  for (const w of weak.slice(0, 2)) flags.push({ text: `Слабко: ${w.label} · ${Math.round(w.acc * 100)}%`, tone: 'warn' })
+  if (openMistakes.length >= 5) flags.push({ text: `${openMistakes.length} невиправлених помилок цього тижня`, tone: 'warn' })
+  if (!flags.length) flags.push({ text: plan.status === 'ahead' ? 'Випереджає план' : 'Все за планом', tone: 'ok' })
+
+  return {
+    week, plan, nowRow, missed, last, idle, streak, activeDays, words, newToday, wordsGoalMet: newToday >= DAILY_NEW,
+    openMistakes, weak, theory, notes, openNotes, flagged, mocks, flags,
+    needsHelp: flags.some((f) => f.tone === 'alert'),
+  }
+}
+
+export type Snapshot = ReturnType<typeof snapshot>

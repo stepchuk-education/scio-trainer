@@ -8,7 +8,8 @@ import { allWords, PACKS } from '../../lib/words'
 import { wordStats, paceInfo, streakOf, newWordsOn } from '../../lib/stats'
 import { saveSettingsAsTeacher, saveWeekStatus, resetStudentAsTeacher, removeStudentAsTeacher } from '../../lib/repo'
 import { openWeeks, isWeekOpen } from '../../lib/access'
-import ProgressPanel from '../../ui/ProgressPanel'
+import { snapshot } from './snapshot'
+import { Flags, MockList, WeekProgress } from './SnapshotUI'
 import { readNotes } from '../../lib/notes'
 import { theorySummary, theoryTopics, STATUS_UI, type TheoryTopic } from '../../lib/theory'
 import { Bar, Card, Pill, Stat } from '../../ui/kit'
@@ -65,15 +66,22 @@ function Header({ data, today }: { data: StudentData; today: string }) {
         <h1 className="h-display text-4xl md:text-6xl">{data.name || 'Учень'}<span className="text-orange">.</span></h1>
         <p className="mt-2 text-sm text-muted">{last ? `Остання активність: ${new Date(last).toLocaleString('uk-UA', { dateStyle: 'medium', timeStyle: 'short' })}` : 'Ще не займалася'}</p>
       </div>
-      <div className="grid grid-cols-3 gap-4 md:gap-8">
-        <Stat value={streak} label="днів поспіль" />
-        <Stat value={`${s.known + s.learned}/${s.total}`} label="слів пройдено" />
-        <Stat value={exam?.days ?? '—'} label={exam ? `днів до спроби ${exam.n}` : 'спроби завершено'} />
+      <div className="grid grid-cols-3 gap-3 md:gap-8">
+        <HeadStat value={streak} label="днів поспіль" />
+        <HeadStat value={<>{s.known + s.learned}<span className="text-base text-muted md:text-xl">/{s.total}</span></>} label="слів пройдено" />
+        <HeadStat value={exam?.days ?? '—'} label={exam ? `днів до спроби ${exam.n}` : 'спроби завершено'} />
       </div>
     </section>
   )
 }
 
+
+const HeadStat = ({ value, label }: { value: React.ReactNode; label: string }) => (
+  <div className="min-w-0">
+    <div className="h-display text-3xl tabular-nums md:text-4xl">{value}</div>
+    <div className="mt-1 text-[10px] font-bold uppercase leading-tight tracking-wider md:text-xs">{label}</div>
+  </div>
+)
 
 function Overview({ data, today }: { data: StudentData; today: string }) {
   const words = allWords(data.custom)
@@ -89,25 +97,42 @@ function Overview({ data, today }: { data: StudentData; today: string }) {
     tasks: data.attempts.filter((a) => a.day === d).length,
   }))
   const max = Math.max(5, ...perDay.map((p) => p.cards + p.games * 5 + p.tasks))
+  const snap = snapshot(data, today)
   const weekDays = days.slice(-7)
   const activeThisWeek = weekDays.filter((d) => { const p = perDay.find((x) => x.d === d)!; return p.cards + p.games + p.tasks > 0 }).length
 
   return (
     <div className="grid gap-4 md:grid-cols-3">
-      <div className="md:col-span-3"><ProgressPanel teacher input={{ today, attempt1: data.settings.attempt1, attempt2: data.settings.attempt2, attempts: data.attempts, progress: map, marks: new Map(data.marks.map((m) => [m.topic, m])), results: data.results }} /></div>
+      <Card tone="ink" className="md:col-span-2">
+        <div className="text-[11px] font-bold uppercase tracking-wider opacity-60">Де вона зараз</div>
+        <div className="mt-2"><WeekProgress s={snap} chips /></div>
+      </Card>
+      <Card className={`order-first md:order-none ${snap.needsHelp ? 'border-orange' : ''}`}>
+        <div className="text-[11px] font-bold uppercase tracking-wider text-muted">З чим допомогти</div>
+        <div className="mt-3"><Flags flags={snap.flags} /></div>
+        {snap.openMistakes.length > 0 && <p className="mt-3 text-xs text-muted">Невиправлені помилки й пропуски цього тижня — у вкладці «Вправи».</p>}
+      </Card>
+      <NotesCard data={data} />
+      <Card className="md:col-span-2">
+        <div className="flex items-baseline justify-between gap-3">
+          <div className="h-title text-xl">Пробні тести</div>
+          <span className="text-xs font-semibold text-muted">додати результат — вкладка «Результати»</span>
+        </div>
+        <div className="mt-2"><MockList results={snap.mocks} max={4} /></div>
+      </Card>
       <Card className="md:col-span-2">
         <div className="flex items-baseline justify-between">
           <div className="h-title text-xl">Активність · 14 днів</div>
           <div className="text-sm font-bold">{activeThisWeek}/7 днів цього тижня</div>
         </div>
-        <div className="mt-6 flex h-40 items-end gap-1.5">
+        <div className="mt-6 flex items-end gap-1.5">
           {perDay.map((p) => {
             const h = ((p.cards + p.games * 5 + p.tasks) / max) * 100
             const met = p.fresh >= goal
             return (
-              <div key={p.d} className="flex flex-1 flex-col items-center gap-1" title={`${fmtUa(p.d)}: ${p.cards} карток, ${p.fresh} нових слів, ${p.games} ігор, ${p.tasks} завдань`}>
-                <div className="flex w-full flex-1 items-end">
-                  <div className={`w-full rounded-t-md ${p.cards + p.games + p.tasks === 0 ? 'bg-grey-200 dark:bg-ink-800' : met ? 'bg-orange' : 'bg-ink-700 dark:bg-grey-300'}`} style={{ height: `${Math.max(4, h)}%` }} />
+              <div key={p.d} className="flex min-w-0 flex-1 flex-col items-center gap-1" title={`${fmtUa(p.d)}: ${p.cards} карток, ${p.fresh} нових слів, ${p.games} ігор, ${p.tasks} завдань`}>
+                <div className="flex h-32 w-full items-end">
+                  <div className={`w-full rounded-t-md ${p.cards + p.games + p.tasks === 0 ? 'bg-grey-200 dark:bg-ink-800' : met ? 'bg-orange' : 'bg-ink-700 dark:bg-grey-300'}`} style={{ height: `${Math.max(4, Math.round(h * 1.28))}px` }} />
                 </div>
                 <div className={`text-[10px] font-bold ${p.d === today ? 'text-accent' : 'text-muted'}`}>{p.d.slice(8)}</div>
               </div>
@@ -116,7 +141,7 @@ function Overview({ data, today }: { data: StudentData; today: string }) {
         </div>
         <div className="mt-3 flex flex-wrap gap-4 text-xs font-semibold text-muted">
           <span><span className="mr-1 inline-block h-2 w-2 rounded-full bg-orange" />денну норму нових слів виконано</span>
-          <span><span className="mr-1 inline-block h-2 w-2 rounded-full bg-ink-700" />займалася</span>
+          <span><span className="mr-1 inline-block h-2 w-2 rounded-full bg-ink-700 dark:bg-grey-300" />займалася</span>
         </div>
       </Card>
       <Card className="flex flex-col gap-3">
@@ -136,21 +161,27 @@ function Overview({ data, today }: { data: StudentData; today: string }) {
         <div className="text-sm">Нових сьогодні: <b>{newWordsOn(data.logs, today)}</b> · ігор сьогодні: <b>{data.games.filter((g) => g.day === today).length}</b></div>
       </Card>
       <TheoryCard data={data} today={today} />
-      {readNotes(data.settings).length > 0 && (
-        <Card tone="matcha" className="md:col-span-3">
-          <div className="h-title text-xl">Нотатки учня · {readNotes(data.settings).length}</div>
-          <p className="text-xs font-semibold opacity-70">Пункти, які учень сам додав у свій to-do (питання до вас, що перечитати).</p>
-          <ul className="mt-3 flex flex-col gap-1 text-sm">
-            {readNotes(data.settings).map((n) => <li key={n.id} className={n.d ? 'line-through opacity-50' : 'font-semibold'}>{n.d ? '✓' : n.p ? '🚩' : '•'} {n.t}</li>)}
-          </ul>
-        </Card>
-      )}
       <NewWords data={data} limit={8} span="md:col-span-3" />
       <Card tone="line" className="md:col-span-3">
         <div className="h-title text-lg">Вправи</div>
         <p className="mt-1 text-sm">Відповідей усього: <b>{data.attempts.length}</b> · сьогодні: <b>{data.attempts.filter((a) => a.day === today).length}</b>. Точність за типами й журнал помилок — у вкладці «Вправи».</p>
       </Card>
     </div>
+  )
+}
+
+function NotesCard({ data }: { data: StudentData }) {
+  const notes = [...readNotes(data.settings)].sort((a, b) => Number(a.d) - Number(b.d) || Number(!!b.p) - Number(!!a.p))
+  return (
+    <Card tone="matcha" className="flex flex-col">
+      <div className="h-title text-xl">Нотатки учня · {notes.filter((n) => !n.d).length}</div>
+      <p className="text-xs font-semibold opacity-70">Що учень записав собі в to-do: питання до вас, що перечитати.</p>
+      {notes.length === 0 ? <p className="mt-3 text-sm opacity-70">Поки немає нотаток.</p> : (
+        <ul className="mt-3 flex flex-col gap-1.5 text-sm">
+          {notes.map((n) => <li key={n.id} className={n.d ? 'line-through opacity-50' : 'font-semibold'}>{n.d ? '✓' : n.p ? '🚩' : '•'} {n.t}</li>)}
+        </ul>
+      )}
+    </Card>
   )
 }
 
@@ -166,21 +197,33 @@ function WordsTab({ data, today }: { data: StudentData; today: string }) {
 
   return (
     <div className="grid gap-4 md:grid-cols-2">
-      <Card className="md:col-span-2 overflow-x-auto">
-        <table className="w-full min-w-[34rem] text-sm">
-          <thead><tr className="text-left text-xs uppercase tracking-wider text-muted"><th className="py-2">Набір</th><th>Знала</th><th>Вивчила</th><th>Ще ні</th><th>Нові</th><th className="w-1/4">Прогрес</th></tr></thead>
-          <tbody className="divide-y divide-line">
-            {PACKS.map((p) => {
-              const s = wordStats(p.words, map, today)
-              return (
-                <tr key={p.pack}><td className="py-2.5 font-bold">{p.pack}. {p.title}</td><td>{s.known}</td><td>{s.learned}</td><td>{s.notYet}</td><td>{s.fresh}</td>
-                  <td><Bar parts={[{ value: s.known, color: 'var(--fg)' }, { value: s.learned, color: 'var(--color-matcha)' }, { value: s.notYet, color: 'var(--color-orange)' }, { value: s.fresh, color: 'transparent' }]} /></td></tr>
-              )
-            })}
-            {(() => { const mine = words.filter((w) => w.pack === 'mine'); const s = wordStats(mine, map, today); return (
-              <tr><td className="py-2.5 font-bold">Власні слова</td><td>{s.known}</td><td>{s.learned}</td><td>{s.notYet}</td><td>{s.fresh}</td><td /></tr>) })()}
-          </tbody>
-        </table>
+      <Card className="md:col-span-2">
+        <div className="flex flex-wrap items-baseline justify-between gap-3">
+          <div className="h-title text-xl">Слова за наборами</div>
+          <div className="flex flex-wrap gap-3 text-xs font-semibold text-muted">
+            <span><span className="mr-1 inline-block h-2 w-2 rounded-full bg-fg" />знала</span>
+            <span><span className="mr-1 inline-block h-2 w-2 rounded-full bg-matcha" />вивчила</span>
+            <span><span className="mr-1 inline-block h-2 w-2 rounded-full bg-orange" />ще ні</span>
+            <span><span className="mr-1 inline-block h-2 w-2 rounded-full border border-line" />нові</span>
+          </div>
+        </div>
+        <ul className="mt-3 divide-y divide-line">
+          {[...PACKS.map((p) => ({ key: String(p.pack), title: `${p.pack}. ${p.title}`, words: p.words })), { key: 'mine', title: 'Власні слова', words: words.filter((w) => w.pack === 'mine') }].map((row) => {
+            const s = wordStats(row.words, map, today)
+            if (row.key === 'mine' && !s.total) return null
+            const touched = s.known + s.learned + s.notYet > 0
+            return (
+              <li key={row.key} className={`py-3 ${touched ? '' : 'opacity-50'}`}>
+                <div className="flex items-baseline justify-between gap-3">
+                  <span className="truncate text-sm font-bold">{row.title}</span>
+                  <span className="shrink-0 text-sm font-black tabular-nums">{s.known + s.learned}<span className="text-xs font-semibold text-muted">/{s.total}</span></span>
+                </div>
+                <div className="mt-1.5"><Bar parts={[{ value: s.known, color: 'var(--fg)' }, { value: s.learned, color: 'var(--color-matcha)' }, { value: s.notYet, color: 'var(--color-orange)' }, { value: s.fresh, color: 'transparent' }]} /></div>
+                {touched && <div className="mt-1 text-xs font-semibold text-muted tabular-nums">знала {s.known} · вивчила {s.learned} · <span className={s.notYet ? 'text-accent' : ''}>ще ні {s.notYet}</span> · нові {s.fresh}</div>}
+              </li>
+            )
+          })}
+        </ul>
       </Card>
       <Card>
         <div className="h-title text-lg">Точки росту</div>

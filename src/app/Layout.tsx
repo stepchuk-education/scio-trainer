@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react'
+import FloatNav from '../ui/FloatNav'
 import { NavLink, useLocation } from 'react-router-dom'
 import { useSyncState } from '../lib/hooks'
 import { useSession } from './session'
@@ -85,6 +86,7 @@ export default function Layout({ role, children }: { role: 'student' | 'teacher'
         )}
       </main>
       {role === 'student' && profile && <DictCatcher sid={profile.id} />}
+      {role === 'teacher' && TEACHER_PAGES.test(loc.pathname) && <FloatNav />}
       {guide && !focus && <GuideModal onClose={closeGuide} />}
 
       {/* mobile tab bar */}
