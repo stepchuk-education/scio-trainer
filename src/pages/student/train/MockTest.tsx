@@ -264,7 +264,7 @@ function Runner({ s, set, onFinish }: { s: MockState; set: (f: (x: MockState | n
               const it = qItem(qx) as McqItem | WfItem
               const isCur = qx.n === q.n
               return (
-                <div key={qx.n} id={`mq-${qx.n}`} onClickCapture={() => { if (!isCur) setCur(qx.n) }} className={grp.length > 1 ? `rounded-3xl p-3 transition ${isCur ? 'bg-card ring-2 ring-orange/60' : ''}` : ''}>
+                <div key={qx.n} id={`mq-${qx.n}`} onClickCapture={() => { if (!isCur) { lastCur.current = qx.n; setCur(qx.n) } }} className={grp.length > 1 ? `rounded-3xl p-3 transition ${isCur ? 'bg-card ring-2 ring-orange/60' : ''}` : ''}>
                   <div className="mb-2 flex items-center justify-between">
                     <span className={`h-title ${grp.length > 1 ? 'text-xl' : 'text-2xl'}`}>Question {qx.n}</span>
                     <button onClick={() => toggleFlagQ(qx)} className={`rounded-full px-3 py-1.5 text-sm font-bold ${s.flags.includes(qx.n) ? 'bg-orange text-ink' : 'border border-line'}`}>⚑ {s.flags.includes(qx.n) ? 'Flagged' : grp.length > 1 ? 'Flag' : 'Flag to come back'}</button>
