@@ -25,6 +25,7 @@ import Sorter from './pages/student/train/Sorter'
 import { WfRoute, GrammarPracticeRoute, DrillRoute, ReviewRoute, ItemRoute, Top10Route, WfExamRoute, BetRoute, ClockRoute, MixRoute } from './pages/student/train/routes'
 import ContentEditor from './pages/teacher/ContentEditor'
 import MockTest from './pages/student/train/MockTest'
+import PdfTest from './pages/student/train/PdfTest'
 import Settings from './pages/Settings'
 import TeacherHome from './pages/teacher/TeacherHome'
 import StudentDetail from './pages/teacher/StudentDetail'
@@ -98,6 +99,7 @@ const studentRoutes = (
     <Route path="/train/clock" element={<ClockRoute />} />
     <Route path="/train/mix" element={<MixRoute />} />
     <Route path="/train/mock/:exam" element={<MockTest />} />
+    <Route path="/train/pdf/:id" element={<PdfTest />} />
   </>
 )
 

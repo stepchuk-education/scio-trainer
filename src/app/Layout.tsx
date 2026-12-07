@@ -31,7 +31,7 @@ export default function Layout({ role, children }: { role: 'student' | 'teacher'
   const { profile } = useSession()
   const [guide, setGuide] = useState(() => role === 'student' && !localStorage.getItem('scio.guideSeen'))
   const closeGuide = () => { localStorage.setItem('scio.guideSeen', '1'); setGuide(false) }
-  const focus = loc.pathname === '/study' || loc.pathname.startsWith('/play/') || /^\/train\/(wf-exam|wf|bet|clock|mix|mock|builder|sorter|drill|item|top10|review\/go|grammar\/[^/]+\/practice)/.test(loc.pathname)
+  const focus = loc.pathname === '/study' || loc.pathname.startsWith('/play/') || /^\/train\/(wf-exam|wf|bet|clock|mix|mock|pdf|builder|sorter|drill|item|top10|review\/go|grammar\/[^/]+\/practice)/.test(loc.pathname)
 
   return (
     <div className="min-h-screen md:flex">

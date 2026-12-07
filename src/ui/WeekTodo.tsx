@@ -1,13 +1,12 @@
 import { useRef, useState } from 'react'
-import AddResult from './AddResult'
-import { OFFICIAL_TESTS } from '../content/officialTests'
+import { weekTests, weekTestDone } from '../lib/mock'
 import { Link, useNavigate } from 'react-router-dom'
 import { rowState, type RowState, type SubRow, type TodoRow, useWeekTodo } from '../lib/todo'
 import { getWeeks, type Week } from '../lib/program'
 import { daysBetween, fmtEn } from '../lib/dates'
 import MoreWords from './MoreWords'
 import { useSession } from '../app/session'
-import { useSettings } from '../lib/hooks'
+import { useAttempts, useLocalResults, useSettings } from '../lib/hooks'
 import { readNotes, writeNotes, type Note } from '../lib/notes'
 
 const Ring = ({ st, r = 0 }: { st: RowState; r?: number }) => {
@@ -111,17 +110,7 @@ export default function WeekTodo() {
         <ul className="flex flex-col gap-2">
           {rows.map((r) => <Row key={r.key} r={r} attn={r.key === attnKey} />)}
         </ul>
-        {w.checkpoint.link && (
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-matcha-100 p-3 text-sm font-semibold text-ink">
-            <span>✦ Test of the week: {w.checkpoint.en}</span>
-            <span className="flex flex-wrap gap-2">
-              {w.checkpoint.link.startsWith('http')
-                ? <a href={w.checkpoint.link} target="_blank" rel="noreferrer" className="btn btn-dark !min-h-9 text-xs">Open test ↗</a>
-                : <Link to={w.checkpoint.link} className="btn btn-dark !min-h-9 text-xs">{w.checkpoint.link === '/train' ? 'Open →' : 'Start →'}</Link>}
-              {(w.checkpoint.link.startsWith('http') || w.checkpoint.mock === 'both') && <AddResult testId={OFFICIAL_TESTS.find((t) => t.url === w.checkpoint.link)?.id ?? OFFICIAL_TESTS.find((t) => t.week === w.n)?.id} className="btn !min-h-9 border border-ink/30 text-xs" />}
-            </span>
-          </div>
-        )}
+        {w.checkpoint.link && <TestOfWeek w={w} sid={t.sid} />}
       </section>
 
       {/* ── right column: program + my notes ── */}
@@ -250,5 +239,30 @@ export function NextUp({ exclude }: { exclude?: string }) {
       <span className="min-w-0"><span className="block text-[11px] font-black uppercase tracking-wider text-accent">✓ Done · next</span><span className="block truncate text-sm font-bold">{next.title}</span></span>
       <span className="shrink-0 rounded-full bg-fg px-3 py-1 text-xs font-bold text-bg">Go →</span>
     </Link>
+  )
+}
+
+/** The week's test(s): start each one; a test is ticked off once its result is saved. */
+function TestOfWeek({ w, sid }: { w: Week; sid: string }) {
+  const results = useLocalResults(sid)
+  const attempts = useAttempts(sid) ?? []
+  const tests = weekTests(w.n)
+  const done = tests.map((x) => weekTestDone(x, results, attempts))
+  const all = tests.length > 0 && done.every(Boolean)
+  return (
+    <div className={`flex flex-col gap-2 rounded-2xl p-3 text-sm font-semibold text-ink ${all ? 'bg-matcha' : 'bg-matcha-100'}`}>
+      <span className={all ? 'line-through decoration-2' : ''}>✦ Test of the week: {w.checkpoint.en}</span>
+      {tests.length > 0 ? (
+        <div className="flex flex-wrap gap-2">
+          {tests.map((x, k) => {
+            const to = x.kind === 'app' ? `/train/mock/${x.set.exam}` : `/train/pdf/${x.test.id}`
+            const label = x.kind === 'app' ? `${x.set.exam === 'en' ? 'English' : 'GAP'} · in the app` : `${x.test.exam === 'en' ? 'English' : 'GAP'} · PDF`
+            return done[k]
+              ? <span key={to} className="rounded-full bg-ink/10 px-3 py-1.5 text-xs font-black">✓ {label} · done</span>
+              : <Link key={to} to={to} className="btn btn-dark !min-h-9 text-xs">{label} →</Link>
+          })}
+        </div>
+      ) : <Link to={w.checkpoint.link!} className="btn btn-dark !min-h-9 self-start text-xs">Open →</Link>}
+    </div>
   )
 }

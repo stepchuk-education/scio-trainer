@@ -32,7 +32,7 @@ function Form({ testId, onClose }: { testId?: string; onClose: () => void }) {
     if (!ok || !profile) return
     setBusy(true)
     try {
-      await saveOwnResult({ id: uid(), student_id: profile.id, exam: t.exam, kind: 'mock', date: f.date, correct: n(f.correct), wrong: n(f.wrong), skipped: n(f.skipped), wf_filled: null, score: Math.round(score * 100) / 100, percentile: null, by_section: null, note: `PDF · ${t.title}`, updated_at: '', deleted: false })
+      await saveOwnResult({ id: uid(), student_id: profile.id, exam: t.exam, kind: 'mock', date: f.date, correct: n(f.correct), wrong: n(f.wrong), skipped: n(f.skipped), wf_filled: null, score: Math.round(score * 100) / 100, percentile: null, by_section: null, note: `PDF · ${t.title} · ${t.id}`, updated_at: '', deleted: false })
       onClose()
     } finally { setBusy(false) }
   }

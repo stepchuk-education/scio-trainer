@@ -1,3 +1,5 @@
+import { OFFICIAL_TESTS, type OfficialTest } from '../content/officialTests'
+import type { TestResult } from './types'
 import { SEALED_GAP_MOCK, SEALED_GAP_MOCK_2, SEALED_EN_MOCK, SEALED_EN_MOCK_WF, SEALED_EN_MOCK_2, SEALED_EN_MOCK_2_WF, mcqById, wfById, type McqItem } from './items'
 import type { WfItem } from '../content/wordFormation'
 import { TASK_TYPES, type Exam } from './taskTypes'
@@ -112,4 +114,18 @@ export function scoreMock(s: MockState): MockResult {
     }
   }
   return { score, correct, wrong, skipped, wfFilled, blind, bySection }
+}
+
+/* ───────── “Test of the week”: which tests a program week asks for, and are they done? ───────── */
+
+export type WeekTest = { kind: 'pdf'; test: OfficialTest } | { kind: 'app'; set: SealedSet }
+export function weekTests(week: number): WeekTest[] {
+  return [
+    ...SEALED_SETS.filter((x) => x.week === week).map((set) => ({ kind: 'app' as const, set })),
+    ...OFFICIAL_TESTS.filter((t) => t.week === week && !t.note?.startsWith('Extra') && !t.url.includes('online')).map((test) => ({ kind: 'pdf' as const, test })),
+  ]
+}
+export function weekTestDone(wt: WeekTest, results: TestResult[], a: ItemAttempt[]): boolean {
+  if (wt.kind === 'app') return setUsed(wt.set, a)
+  return results.some((r) => !r.deleted && (r.note.includes(`· ${wt.test.id}`) || r.note === `PDF · ${wt.test.title}`))
 }
