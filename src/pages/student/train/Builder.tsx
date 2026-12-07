@@ -7,6 +7,7 @@ import { useBack } from '../../../ui/Back'
 import { shuffle } from '../../../lib/words'
 import { Ua } from '../../../ui/kit'
 import { Explain, WordDiff } from '../../../ui/Explain'
+import { HandUnderline } from '../../../ui/Ink'
 import { theoryOf, POS_UI, type AffixCard, type Pos } from '../../../content/wfTheory'
 import { Gate } from '../../../ui/Gate'
 
@@ -177,7 +178,7 @@ function Feedback({ item, pick, ok }: { item: WfItem; pick: string; ok: boolean 
             <span className="font-black text-orange">→</span>
             <span className="font-black">{word}</span><PosChip p={to} />
           </div>
-          <p className="mt-2"><b>Значення:</b> {card.meaning}.</p>
+          <p className="mt-2"><b>Значення:</b> <HandUnderline>{card.meaning}</HandUnderline>.</p>
           {card.analogy && <p className="mt-1 text-muted">{card.analogy}</p>}
           {like.length > 0 && <p className="mt-2"><b>Так само:</b> {like.map(([b, d]) => `${b} → ${d}`).join(' · ')}</p>}
           {card.note && <p className="mt-1 text-xs text-muted">✎ {card.note}</p>}

@@ -1,4 +1,5 @@
 import { Link, useParams } from 'react-router-dom'
+import { HandUnderline } from '../../../ui/Ink'
 import { BackLink } from '../../../ui/Back'
 import { theoryOf, SIGNALS, POS_UI, type Pos } from '../../../content/wfTheory'
 import { WF_GROUPS, type WfGroup } from '../../../content/wordFormation'
@@ -51,7 +52,7 @@ export default function WfTheory() {
                   <span className="text-xl text-orange">→</span>
                   <PosChip p={c.to} />
                 </div>
-                <p className="text-lg font-extrabold leading-snug" lang="uk">{c.meaning}</p>
+                <p className="text-lg font-extrabold leading-snug" lang="uk"><HandUnderline>{c.meaning}</HandUnderline></p>
                 <ul className="flex flex-col gap-1.5 text-lg">
                   {c.examples.map(([b, d]) => <li key={b + d}><InlineDiff base={b} target={d} /></li>)}
                 </ul>

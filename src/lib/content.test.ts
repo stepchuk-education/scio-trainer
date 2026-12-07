@@ -111,13 +111,11 @@ describe('sealed GAP mock', () => {
     const dist = [0, 0, 0, 0]; SEALED_GAP_MOCK.forEach((i) => dist[i.answer]++)
     expect(Math.min(...dist)).toBeGreaterThanOrEqual(8)
   })
-  it('first GAP mock uses the sealed set; later mocks use the bank', () => {
-    const first = buildMock('gap', [])
+  it('first GAP mock uses the sealed set; there is never a mock from the practice bank', () => {
+    const first = buildMock('gap', [])!
     expect(first.map((q) => q.id)).toEqual(SEALED_GAP_MOCK.map((i) => i.id))
     const used = [{ id: 'x', student_id: 's', item_id: SEALED_GAP_MOCK[0].id, answer: '', correct: true, skipped: false, eliminated: 0, time_ms: 0, context: 'mock' as const, day: '2027-01-15', created_at: '', updated_at: '', deleted: false }]
-    const second = buildMock('gap', used)
-    expect(second).toHaveLength(54)
-    expect(second.some((q) => q.id.startsWith('gm1-'))).toBe(false)
+    expect(buildMock('gap', used)).toBeNull()
   })
 })
 
@@ -138,7 +136,7 @@ describe('sealed English mock 1', () => {
     SEALED_EN_MOCK.forEach((i) => { expect(i.options).toHaveLength(4); expect(i.answer).toBeGreaterThanOrEqual(0); expect(i.answer).toBeLessThan(4) })
     const dist = [0, 0, 0, 0]; SEALED_EN_MOCK.forEach((i) => dist[i.answer]++)
     expect(Math.min(...dist)).toBeGreaterThanOrEqual(7)
-    const qs = buildMockEn('en', [])
+    const qs = buildMockEn('en', [])!
     expect(qs).toHaveLength(60)
     expect(qs[59]).toMatchObject({ n: 60, kind: 'wf' })
   })

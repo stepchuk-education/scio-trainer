@@ -1,4 +1,6 @@
 import { useRef, useState } from 'react'
+import AddResult from './AddResult'
+import { OFFICIAL_TESTS } from '../content/officialTests'
 import { Link, useNavigate } from 'react-router-dom'
 import { rowState, type RowState, type SubRow, type TodoRow, useWeekTodo } from '../lib/todo'
 import { getWeeks, type Week } from '../lib/program'
@@ -112,9 +114,12 @@ export default function WeekTodo() {
         {w.checkpoint.link && (
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-matcha-100 p-3 text-sm font-semibold text-ink">
             <span>✦ Test of the week: {w.checkpoint.en}</span>
-            {w.checkpoint.link.startsWith('http')
-              ? <a href={w.checkpoint.link} target="_blank" rel="noreferrer" className="btn btn-dark !min-h-9 text-xs">Open test ↗</a>
-              : <Link to={w.checkpoint.link} className="btn btn-dark !min-h-9 text-xs">Start →</Link>}
+            <span className="flex flex-wrap gap-2">
+              {w.checkpoint.link.startsWith('http')
+                ? <a href={w.checkpoint.link} target="_blank" rel="noreferrer" className="btn btn-dark !min-h-9 text-xs">Open test ↗</a>
+                : <Link to={w.checkpoint.link} className="btn btn-dark !min-h-9 text-xs">{w.checkpoint.link === '/train' ? 'Open →' : 'Start →'}</Link>}
+              {(w.checkpoint.link.startsWith('http') || w.checkpoint.mock === 'both') && <AddResult testId={OFFICIAL_TESTS.find((t) => t.url === w.checkpoint.link)?.id ?? OFFICIAL_TESTS.find((t) => t.week === w.n)?.id} className="btn !min-h-9 border border-ink/30 text-xs" />}
+            </span>
           </div>
         )}
       </section>

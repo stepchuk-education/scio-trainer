@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react'
+import AddResult from './AddResult'
 import { Link } from 'react-router-dom'
 import { planStatus, readiness, timeline, type ProgressInput, type PlanItem } from '../lib/progress'
 import { fmtEn } from '../lib/dates'
@@ -397,7 +398,8 @@ function PreviousResults({ results, onClose }: { results: ProgressInput['results
               {rows.map((r) => <tr key={r.id}><td className="py-2">{fmtEn(r.date)}</td><td className="font-bold">{r.exam === 'en' ? 'English' : 'GAP'} <span className="text-xs font-semibold text-muted">· {r.note}</span></td><td>{r.c}</td><td>{r.w}</td><td>{r.s}</td><td className="text-right font-black tabular-nums">{(Math.round(r.score * 10) / 10).toString().replace('.', ',')}<span className="text-xs font-semibold text-muted"> / {r.exam === 'en' ? 60 : 54}</span></td></tr>)}
             </tbody>
           </table>}
-          <p className="mt-3 text-xs text-muted" lang="uk">Score — бал за правилами SCIO: +1 за правильну, −⅓ за неправильну, 0 за пропуск (у 53–60 штрафу немає). Новий результат з’явиться тут після пробного тесту.</p>
+          <p className="mt-3 text-xs text-muted" lang="uk">Score — бал за правилами SCIO: +1 за правильну, −⅓ за неправильну, 0 за пропуск (у 53–60 штрафу немає). Пробні в застосунку додаються самі; результат офіційного тесту у PDF внеси вручну.</p>
+          <div className="mt-3"><AddResult /></div>
         </div>
       </div>
     </div>

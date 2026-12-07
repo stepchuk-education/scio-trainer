@@ -4,7 +4,7 @@ import { BackLink } from '../../../ui/Back'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useSession } from '../../../app/session'
 import { useAttempts, useSettings } from '../../../lib/hooks'
-import { buildMock, isAnswered, isCorrect, qItem, scoreMock, sealedUsed, MOCK_META, type Answer, type MockQ, type MockState } from '../../../lib/mock'
+import { mockQuestions, nextMock, isAnswered, isCorrect, qItem, scoreMock, MOCK_META, type Answer, type MockQ, type MockState } from '../../../lib/mock'
 import { LETTERS, type McqItem } from '../../../lib/items'
 import type { WfItem } from '../../../content/wordFormation'
 import { TASK_TYPES, EXAM_META, type Exam } from '../../../lib/taskTypes'
@@ -46,8 +46,10 @@ function MockTestInner() {
 
   if (result) return <Results s={result} />
   if (!state) {
-    return <Intro exam={exam} ready={!!attempts} fresh={!!attempts && !sealedUsed(exam, attempts)} onStart={() => {
-      const qs = buildMock(exam, attempts ?? [], acc.isOpen)
+    const nm = nextMock(exam, attempts ?? [], acc.isOpen)
+    return <Intro exam={exam} ready={!!attempts} next={nm} onStart={() => {
+      if (!nm.set) return
+      const qs = mockQuestions(nm.set)
       const now = Date.now()
       setState({ exam, qs, answers: {}, crossed: {}, crossed2: {}, flags: [], plays: {}, startedAt: now, endsAt: now + MOCK_META[exam].minutes * 60_000 })
     }} />
@@ -80,7 +82,7 @@ async function saveMock(sid: string, s: MockState) {
   await write('test_results', row)
 }
 
-function Intro({ exam, ready, fresh, onStart }: { exam: Exam; ready: boolean; fresh: boolean; onStart: () => void }) {
+function Intro({ exam, ready, next, onStart }: { exam: Exam; ready: boolean; next: ReturnType<typeof nextMock>; onStart: () => void }) {
   const { profile } = useSession()
   const settings = useSettings(profile!.id)
   const meta = MOCK_META[exam]
@@ -90,9 +92,14 @@ function Intro({ exam, ready, fresh, onStart }: { exam: Exam; ready: boolean; fr
       <BackLink fallback="/train" />
       <div className="eyebrow mt-6">Mock test · as in the real exam</div>
       <h1 className="h-display mt-2 text-5xl md:text-6xl">{EXAM_META[exam].en} mock<span className="text-orange">.</span></h1>
-      <p className={`mt-4 rounded-2xl p-3 text-sm font-semibold ${fresh ? 'bg-matcha text-ink' : 'border border-line'}`} lang="uk">
-        {fresh ? `Це повністю новий тест: жодне з цих ${meta.items} завдань не трапляється в тренажерах.` : 'Новий тест ти вже проходила — цей пробний складено з завдань тренажерів (частина може бути знайома).'}
-      </p>
+      {next.set ? (
+        <p className="mt-4 rounded-2xl bg-matcha p-3 text-sm font-semibold text-ink" lang="uk">Пробний тест {next.done + 1} з {next.planned} у застосунку. Це повністю новий тест: жодне з цих {meta.items} завдань не трапляється в тренажерах.</p>
+      ) : (
+        <div className="mt-4 rounded-2xl border border-line p-4 text-sm" lang="uk">
+          <p className="font-bold">Пробних у застосунку пройдено: {next.done} з {next.planned}.</p>
+          <p className="mt-1">{next.nextWeek ? `Наступний новий тест відкриється на тижні ${next.nextWeek}.` : 'Усі пробні тести в застосунку пройдено.'} Між ними — офіційні тести SCIO у PDF: Library → Official tests. Результат можна внести самостійно.</p>
+        </div>
+      )}
       <p className="mt-2 text-xs text-muted" lang="uk">Завдання створені школою ABROAD за форматом SCIO; це не офіційний тест SCIO.</p>
       <ul className="mt-6 space-y-2 font-semibold">
         <li>• {meta.items} questions · {meta.minutes} minutes · one timer for the whole test</li>
@@ -111,7 +118,7 @@ function Intro({ exam, ready, fresh, onStart }: { exam: Exam; ready: boolean; fr
         <p className="mt-3 text-sm font-semibold">Crossed one out — answer. Crossed none — skip. Stuck for 90 seconds — flag it and move on.</p>
       </Card>
       <p className="mt-4 text-sm"><Ua>Пробний тест можна закрити й продовжити пізніше — таймер іде далі, як на справжньому іспиті. Результат побачить Анастасія.</Ua></p>
-      <button className="btn btn-primary mt-6 !min-h-14 !px-10 text-lg" disabled={!ready} onClick={onStart}>Start the {meta.minutes}-minute test</button>
+      <button className="btn btn-primary mt-6 !min-h-14 !px-10 text-lg" disabled={!ready || !next.set} onClick={onStart}>Start the {meta.minutes}-minute test</button>
     </div>
   )
 }
@@ -150,26 +157,44 @@ function Runner({ s, set, onFinish }: { s: MockState; set: (f: (x: MockState | n
     if (left <= 0 && !saving) void finish()
   }, [now, left, meta, answeredCount, s, finish, saving])
 
-  const setAnswer = (a: Answer | undefined) => set((x) => x && ({ ...x, answers: { ...x.answers, [q.n]: a as Answer } }))
-  const toggleCross = (k: number, second = false) => set((x) => {
+  const setAnswerQ = (qx: MockQ, a: Answer | undefined) => set((x) => x && ({ ...x, answers: { ...x.answers, [qx.n]: a as Answer } }))
+  const setAnswer = (a: Answer | undefined) => setAnswerQ(q, a)
+  const toggleCrossQ = (qx: MockQ, k: number, second = false) => set((x) => {
     if (!x) return x
     const key = second ? 'crossed2' : 'crossed'
-    const list = x[key][q.n] ?? []
+    const list = x[key][qx.n] ?? []
     const next = list.includes(k) ? list.filter((v) => v !== k) : [...list, k]
-    const ans = x.answers[q.n]
+    const ans = x.answers[qx.n]
     let answers = x.answers
-    if (!second && ans === k) { answers = { ...answers }; delete answers[q.n] }
-    if (Array.isArray(ans) && ans[second ? 1 : 0] === k) answers = { ...answers, [q.n]: second ? [ans[0], null] : [null, ans[1]] }
-    return { ...x, [key]: { ...x[key], [q.n]: next }, answers }
+    if (!second && ans === k) { answers = { ...answers }; delete answers[qx.n] }
+    if (Array.isArray(ans) && ans[second ? 1 : 0] === k) answers = { ...answers, [qx.n]: second ? [ans[0], null] : [null, ans[1]] }
+    return { ...x, [key]: { ...x[key], [qx.n]: next }, answers }
   })
-  const toggleFlag = () => set((x) => x && ({ ...x, flags: x.flags.includes(q.n) ? x.flags.filter((f) => f !== q.n) : [...x.flags, q.n] }))
+  const toggleCross = (k: number, second = false) => toggleCrossQ(q, k, second)
+  const toggleFlagQ = (qx: MockQ) => set((x) => x && ({ ...x, flags: x.flags.includes(qx.n) ? x.flags.filter((f) => f !== qx.n) : [...x.flags, qx.n] }))
+  const toggleFlag = () => toggleFlagQ(q)
+
+  /** questions that share one text or recording are shown together, as on the paper test */
+  const groupOf = (qx: MockQ): MockQ[] => {
+    const it = qx.kind === 'mcq' ? (qItem(qx) as McqItem | undefined) : undefined
+    return it?.set ? s.qs.filter((y) => y.kind === 'mcq' && (qItem(y) as McqItem | undefined)?.set === it.set) : [qx]
+  }
+  const grp = groupOf(q)
+  // jumping to a question inside a shared text: bring it into view
+  const lastCur = useRef(cur)
+  useEffect(() => {
+    if (lastCur.current !== cur && grp.length > 1 && grp[0].n !== cur) document.getElementById(`mq-${cur}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    lastCur.current = cur
+  }, [cur]) // eslint-disable-line react-hooks/exhaustive-deps
   const go = (n: number) => setCur(Math.min(s.qs.length, Math.max(1, n)))
+  const goNext = () => go(grp[grp.length - 1].n + 1)
+  const goPrev = () => { const p = grp[0].n - 1; if (p >= 1) go(groupOf(s.qs[p - 1])[0].n) }
 
   useEffect(() => {
     const h = (e: KeyboardEvent) => {
-      if ((e.target as HTMLElement)?.tagName === 'INPUT') { if (e.key === 'Enter') go(cur + 1); return }
-      if (e.key === 'ArrowRight') go(cur + 1)
-      if (e.key === 'ArrowLeft') go(cur - 1)
+      if ((e.target as HTMLElement)?.tagName === 'INPUT') { if (e.key === 'Enter') goNext(); return }
+      if (e.key === 'ArrowRight') goNext()
+      if (e.key === 'ArrowLeft') goPrev()
       if (e.key.toLowerCase() === 'f') toggleFlag()
       if (q.kind !== 'mcq') return
       const m = item as McqItem
@@ -183,15 +208,16 @@ function Runner({ s, set, onFinish }: { s: MockState; set: (f: (x: MockState | n
     return () => window.removeEventListener('keydown', h)
   })
 
-  const pick = (k: number, second = false) => {
-    const m = item as McqItem
-    const cx = (second ? s.crossed2 : s.crossed)[q.n] ?? []
+  const pickQ = (qx: MockQ, k: number, second = false) => {
+    const m = qItem(qx) as McqItem
+    const cx = (second ? s.crossed2 : s.crossed)[qx.n] ?? []
     if (cx.includes(k)) return
     if (m.pair) {
-      const a = (s.answers[q.n] as [number | null, number | null] | undefined) ?? [null, null]
-      setAnswer(second ? [a[0], k] : [k, a[1]])
-    } else setAnswer(s.answers[q.n] === k ? undefined : k)
+      const a = (s.answers[qx.n] as [number | null, number | null] | undefined) ?? [null, null]
+      setAnswerQ(qx, second ? [a[0], k] : [k, a[1]])
+    } else setAnswerQ(qx, s.answers[qx.n] === k ? undefined : k)
   }
+  const pick = (k: number, second = false) => pickQ(q, k, second)
 
   const sectionLabel = TASK_TYPES.find((t) => t.id === q.type)
   const unanswered = s.qs.filter((x) => !isAnswered(x, s.answers[x.n]))
@@ -230,21 +256,32 @@ function Runner({ s, set, onFinish }: { s: MockState; set: (f: (x: MockState | n
       )}
 
       <div className={`mt-4 grid flex-1 gap-6 ${q.kind === 'mcq' && ((item as McqItem).passage || (item as McqItem).audio || (item as McqItem).chart) ? 'md:grid-cols-2' : ''}`}>
-        {q.kind === 'mcq' && <LeftPanel item={item as McqItem} s={s} q={q} set={set} />}
+        {q.kind === 'mcq' && <div className="md:sticky md:top-36 md:self-start"><LeftPanel item={item as McqItem} s={s} q={q} set={set} /></div>}
         <div className="flex flex-col">
-          <div className="mb-2 flex items-center justify-between">
-            <span className="h-title text-2xl">Question {q.n}</span>
-            <button onClick={toggleFlag} className={`rounded-full px-3 py-1.5 text-sm font-bold ${s.flags.includes(q.n) ? 'bg-orange text-ink' : 'border border-line'}`}>⚑ {s.flags.includes(q.n) ? 'Flagged' : 'Flag to come back'}</button>
+          {grp.length > 1 && <p className="mb-3 text-xs font-semibold text-muted" lang="uk">Питання {grp[0].n}–{grp[grp.length - 1].n} до цього {(item as McqItem).audio ? 'запису' : 'тексту'}. Спершу прочитай питання — потім {(item as McqItem).audio ? 'слухай' : 'текст'}.</p>}
+          <div className="flex flex-col gap-6">
+            {grp.map((qx) => {
+              const it = qItem(qx) as McqItem | WfItem
+              const isCur = qx.n === q.n
+              return (
+                <div key={qx.n} id={`mq-${qx.n}`} onClickCapture={() => { if (!isCur) setCur(qx.n) }} className={grp.length > 1 ? `rounded-3xl p-3 transition ${isCur ? 'bg-card ring-2 ring-orange/60' : ''}` : ''}>
+                  <div className="mb-2 flex items-center justify-between">
+                    <span className={`h-title ${grp.length > 1 ? 'text-xl' : 'text-2xl'}`}>Question {qx.n}</span>
+                    <button onClick={() => toggleFlagQ(qx)} className={`rounded-full px-3 py-1.5 text-sm font-bold ${s.flags.includes(qx.n) ? 'bg-orange text-ink' : 'border border-line'}`}>⚑ {s.flags.includes(qx.n) ? 'Flagged' : grp.length > 1 ? 'Flag' : 'Flag to come back'}</button>
+                  </div>
+                  {qx.kind === 'wf' ? (
+                    <WfQuestion item={it as WfItem} value={(s.answers[qx.n] as string) ?? ''} onChange={(v) => setAnswerQ(qx, v)} />
+                  ) : (
+                    <McqQuestion item={it as McqItem} ans={s.answers[qx.n]} crossed={s.crossed[qx.n] ?? []} crossed2={s.crossed2[qx.n] ?? []} pick={(k, sec) => pickQ(qx, k, sec)} cross={(k, sec) => toggleCrossQ(qx, k, sec)} compact={grp.length > 1} />
+                  )}
+                </div>
+              )
+            })}
           </div>
-          {q.kind === 'wf' ? (
-            <WfQuestion item={item as WfItem} value={(s.answers[q.n] as string) ?? ''} onChange={(v) => setAnswer(v)} />
-          ) : (
-            <McqQuestion item={item as McqItem} ans={s.answers[q.n]} crossed={s.crossed[q.n] ?? []} crossed2={s.crossed2[q.n] ?? []} pick={pick} cross={toggleCross} />
-          )}
           <div className="safe-bottom mt-auto flex items-center justify-between gap-3 pt-6">
-            <button className="btn btn-ghost" disabled={cur === 1} onClick={() => go(cur - 1)}>← Previous</button>
+            <button className="btn btn-ghost" disabled={grp[0].n === 1} onClick={goPrev}>← Previous</button>
             <span className="hidden text-center text-xs text-muted lg:inline">1–4 choose · Shift+1–4 cross out · F flag · ← → move</span>
-            <button className="btn btn-dark" disabled={cur === s.qs.length} onClick={() => go(cur + 1)}>Next →</button>
+            <button className="btn btn-dark" disabled={grp[grp.length - 1].n === s.qs.length} onClick={goNext}>Next →</button>
           </div>
         </div>
       </div>
@@ -281,31 +318,47 @@ function LeftPanel({ item, s, q, set }: { item: McqItem; s: MockState; q: MockQ;
   )
 }
 
-/** Exam audio: two plays in total, then locked. */
+/** Exam audio, as in the real test: starts by itself when you reach the recording, plays twice, then locks.
+ *  Read the questions while it starts — the stems, not the options. */
 function MockAudio({ src, title, plays, onPlayed }: { src: string; title: string; plays: number; onPlayed: () => void }) {
   const el = useRef<HTMLAudioElement>(null)
   const [playing, setPlaying] = useState(false)
   const [t, setT] = useState(0)
   const [dur, setDur] = useState(0)
-  const canPlay = !playing && plays < 2
+  const [wait, setWait] = useState(0)
+  const [blocked, setBlocked] = useState(false)
+  const count = useRef(plays)
+  const start = () => { const e = el.current; if (!e) return; e.currentTime = 0; e.play().then(() => setBlocked(false)).catch(() => setBlocked(true)) }
+  // first play starts on its own
+  useEffect(() => { if (count.current === 0) start() }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  // the pause between the two plays
+  useEffect(() => {
+    if (wait <= 0) return
+    const id = setTimeout(() => { if (wait === 1) { setWait(0); start() } else setWait(wait - 1) }, 1000)
+    return () => clearTimeout(id)
+  }, [wait]) // eslint-disable-line react-hooks/exhaustive-deps
+  const ended = () => { setPlaying(false); count.current += 1; onPlayed(); if (count.current === 1) setWait(5) }
+  const done = plays >= 2 && !playing
+  const canPress = !playing && wait === 0 && count.current < 2 && (blocked || count.current === 1)
   return (
     <div className="flex flex-col gap-3 rounded-3xl border border-line bg-card p-5">
       <div className="eyebrow">Listening · {title}</div>
-      <audio ref={el} src={src} preload="auto" onPlay={() => setPlaying(true)} onEnded={() => { setPlaying(false); onPlayed() }}
+      <audio ref={el} src={src} preload="auto" onPlay={() => setPlaying(true)} onEnded={ended}
         onTimeUpdate={(e) => setT(e.currentTarget.currentTime)} onLoadedMetadata={(e) => setDur(e.currentTarget.duration)} />
       <div className="flex items-center gap-4">
-        <button disabled={!canPlay} onClick={() => { const e = el.current; if (e) { e.currentTime = 0; void e.play() } }}
-          className={`grid h-14 w-14 place-items-center rounded-full text-xl ${canPlay ? 'bg-orange text-ink' : 'bg-grey-200 text-muted dark:bg-ink-800'}`} aria-label="Play">▶</button>
+        <button disabled={!canPress} onClick={start}
+          className={`grid h-14 w-14 shrink-0 place-items-center rounded-full text-xl ${canPress ? 'bg-orange text-ink' : 'bg-grey-200 text-muted dark:bg-ink-800'}`} aria-label="Play">{playing ? '♪' : '▶'}</button>
         <div className="flex-1">
-          <div className="text-sm font-bold">{playing ? `Playing · ${plays + 1} of 2` : plays >= 2 ? 'Played twice' : `Plays left: ${2 - plays}`}</div>
+          <div className="text-sm font-bold">{playing ? `Playing · ${count.current + 1} of 2` : wait > 0 ? `Second play in ${wait}…` : done ? 'Played twice' : canPress ? 'Press ▶ to play' : 'Starting…'}</div>
           <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-grey-200 dark:bg-ink-800"><div className="h-full bg-orange" style={{ width: dur ? `${(t / dur) * 100}%` : '0%' }} /></div>
         </div>
       </div>
+      {!done && <p className="text-xs text-muted" lang="uk">Як на іспиті: запис починається сам і звучить двічі. Поки він стартує — пробіжи очима <b>питання</b> (не варіанти).</p>}
     </div>
   )
 }
 
-function McqQuestion({ item, ans, crossed, crossed2, pick, cross }: { item: McqItem; ans: Answer | undefined; crossed: number[]; crossed2: number[]; pick: (k: number, second?: boolean) => void; cross: (k: number, second?: boolean) => void }) {
+function McqQuestion({ item, ans, crossed, crossed2, pick, cross, compact = false }: { item: McqItem; ans: Answer | undefined; crossed: number[]; crossed2: number[]; pick: (k: number, second?: boolean) => void; cross: (k: number, second?: boolean) => void; compact?: boolean }) {
   const sel1 = Array.isArray(ans) ? ans[0] : (ans as number | undefined)
   const sel2 = Array.isArray(ans) ? ans[1] : undefined
   const group = (opts: string[], sel: number | null | undefined, cx: number[], second: boolean) => (
@@ -314,7 +367,7 @@ function McqQuestion({ item, ans, crossed, crossed2, pick, cross }: { item: McqI
         const x = cx.includes(k)
         return (
           <div key={k} className={`flex items-stretch overflow-hidden rounded-2xl border-2 ${sel === k ? 'border-orange bg-orange text-ink' : 'border-line bg-card'}`}>
-            <button disabled={x} onClick={() => pick(k, second)} className="flex min-h-14 flex-1 items-center gap-3 px-4 py-2 text-left font-semibold">
+            <button disabled={x} onClick={() => pick(k, second)} className={`flex flex-1 items-center gap-3 px-4 py-2 text-left font-semibold ${compact ? 'min-h-11' : 'min-h-14'}`}>
               <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full border border-current text-xs font-bold">{second ? LETTERS2[k] : LETTERS[k]}</span>
               <span className={x ? 'text-muted line-through decoration-2 decoration-orange-700' : ''}>{item.passage?.parts && !second ? `Part ${LETTERS[k]}` : o}</span>
             </button>
@@ -326,11 +379,11 @@ function McqQuestion({ item, ans, crossed, crossed2, pick, cross }: { item: McqI
   )
   return (
     <div className="flex flex-col gap-4">
-      <div className="text-lg font-semibold leading-snug md:text-xl">{renderStem(item.stem)}</div>
+      <div className={`font-semibold leading-snug ${compact ? 'text-base md:text-lg' : 'text-lg md:text-xl'}`}>{renderStem(item.stem)}</div>
       {item.pair && <div className="text-xs font-bold uppercase tracking-wider text-muted">Synonym (A–D)</div>}
       {group(item.options, sel1, crossed, false)}
       {item.pair && <><div className="text-xs font-bold uppercase tracking-wider text-muted">Antonym (E–H)</div>{group(item.pair.options, sel2, crossed2, true)}</>}
-      <p className="text-xs text-muted">Click your answer again to clear it.</p>
+      {!compact && <p className="text-xs text-muted">Click your answer again to clear it.</p>}
     </div>
   )
 }
