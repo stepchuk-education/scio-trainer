@@ -4,7 +4,7 @@ import { useSession } from '../../../app/session'
 import { useAttempts } from '../../../lib/hooks'
 import { WF_ITEMS, WF_GROUPS, type WfGroup } from '../../../content/wordFormation'
 import { grammarById } from '../../../content/grammar'
-import { MCQ_ITEMS, mcqByType, mcqById, wfById } from '../../../lib/items'
+import { MCQ_ITEMS, mcqByType, mcqById, wfById, reviewMcq, reviewWf } from '../../../lib/items'
 import { useContentVersion } from '../../../lib/content'
 import { pickSet, pickTextSet, growthPoints } from '../../../lib/practice'
 import { typeById } from '../../../lib/taskTypes'
@@ -88,7 +88,7 @@ export function ReviewRoute() {
   const kind = p.get('kind') ?? 'mcq'
   const { profile } = useSession()
   const acc = useAccess(profile!.id, profile!.role === 'teacher')
-  const set = useFrozen((a) => (kind === 'wf' ? growthPoints(WF_ITEMS.filter((i) => acc.isOpen(i.week)), a).slice(0, 10) : growthPoints(MCQ_ITEMS.filter((i) => acc.isOpen(i.week)), a).slice(0, 10)))
+  const set = useFrozen((a) => (kind === 'wf' ? growthPoints(reviewWf().filter((i) => acc.isOpen(i.week)), a).slice(0, 10) : growthPoints(reviewMcq().filter((i) => acc.isOpen(i.week)), a).slice(0, 10)))
   if (!set) return null
   if (kind === 'wf') return <WfTrainer items={set as typeof WF_ITEMS} title="Growth points · word formation" backTo="/train/review" context="review" />
   return <McqDrill items={set as typeof MCQ_ITEMS} title="Growth points" context="review" backTo="/train/review" />

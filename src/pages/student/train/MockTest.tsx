@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { isTagged } from '../../../lib/info'
 import { BackLink } from '../../../ui/Back'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useSession } from '../../../app/session'
 import { useAttempts, useSettings } from '../../../lib/hooks'
-import { buildMock, isAnswered, isCorrect, qItem, scoreMock, sealedGapUsed, MOCK_META, type Answer, type MockQ, type MockState } from '../../../lib/mock'
+import { buildMock, isAnswered, isCorrect, qItem, scoreMock, sealedUsed, MOCK_META, type Answer, type MockQ, type MockState } from '../../../lib/mock'
 import { LETTERS, type McqItem } from '../../../lib/items'
 import type { WfItem } from '../../../content/wordFormation'
 import { TASK_TYPES, EXAM_META, type Exam } from '../../../lib/taskTypes'
@@ -24,10 +25,10 @@ const LETTERS2 = ['E', 'F', 'G', 'H']
 const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.max(0, Math.floor(s % 60))).padStart(2, '0')}`
 
 /** The in-app GAP mock (the sealed set) opens with week 5 — GAP mock 2 in the program.
- *  The in-app English mock is for attempt 2 (phase 2): before 30 Jan English mocks are official SCIO tests. */
+ *  The in-app English mock (the sealed set, recorded by the teacher) opens with week 2 — English mock 1. */
 export default function MockTest() {
   const { exam = 'en' } = useParams() as { exam: Exam }
-  return <Gate week={exam === 'gap' ? 5 : 10}><MockTestInner /></Gate>
+  return <Gate week={exam === 'gap' ? 5 : 2}><MockTestInner /></Gate>
 }
 
 function MockTestInner() {
@@ -45,7 +46,7 @@ function MockTestInner() {
 
   if (result) return <Results s={result} />
   if (!state) {
-    return <Intro exam={exam} ready={!!attempts} fresh={exam === 'gap' && !!attempts && !sealedGapUsed(attempts)} onStart={() => {
+    return <Intro exam={exam} ready={!!attempts} fresh={!!attempts && !sealedUsed(exam, attempts)} onStart={() => {
       const qs = buildMock(exam, attempts ?? [], acc.isOpen)
       const now = Date.now()
       setState({ exam, qs, answers: {}, crossed: {}, crossed2: {}, flags: [], plays: {}, startedAt: now, endsAt: now + MOCK_META[exam].minutes * 60_000 })
@@ -83,17 +84,16 @@ function Intro({ exam, ready, fresh, onStart }: { exam: Exam; ready: boolean; fr
   const { profile } = useSession()
   const settings = useSettings(profile!.id)
   const meta = MOCK_META[exam]
-  const rules = settings.rules.filter((r) => r.trim())
+  const rules = settings.rules.slice(0, 3).filter((r) => r.trim() && !isTagged(r))
   return (
     <div className="mx-auto max-w-2xl py-4">
       <BackLink fallback="/train" />
       <div className="eyebrow mt-6">Mock test · as in the real exam</div>
       <h1 className="h-display mt-2 text-5xl md:text-6xl">{EXAM_META[exam].en} mock<span className="text-orange">.</span></h1>
-      {exam === 'gap' && (
-        <p className={`mt-4 rounded-2xl p-3 text-sm font-semibold ${fresh ? 'bg-matcha text-ink' : 'border border-line'}`} lang="uk">
-          {fresh ? 'Це повністю новий тест: жодне з цих 54 завдань не трапляється в тренажерах.' : 'Новий тест ти вже проходила — цей пробний складено з завдань тренажерів (частина може бути знайома).'}
-        </p>
-      )}
+      <p className={`mt-4 rounded-2xl p-3 text-sm font-semibold ${fresh ? 'bg-matcha text-ink' : 'border border-line'}`} lang="uk">
+        {fresh ? `Це повністю новий тест: жодне з цих ${meta.items} завдань не трапляється в тренажерах.` : 'Новий тест ти вже проходила — цей пробний складено з завдань тренажерів (частина може бути знайома).'}
+      </p>
+      <p className="mt-2 text-xs text-muted" lang="uk">Завдання створені школою ABROAD за форматом SCIO; це не офіційний тест SCIO.</p>
       <ul className="mt-6 space-y-2 font-semibold">
         <li>• {meta.items} questions · {meta.minutes} minutes · one timer for the whole test</li>
         <li>• +1 correct · −⅓ wrong · 0 skipped{exam === 'en' ? ' · 53–60 no penalty — always write something' : ' · synonym + antonym counts only if both are right'}</li>

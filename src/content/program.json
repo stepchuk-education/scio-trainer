@@ -65,10 +65,10 @@
         "wordBuilding": 25
       },
       "checkpoint": {
-        "en": "English mock test 1 — official SCIO test 2024/25 T3",
-        "ua": "Англ. пробний 1 — офіційний тест SCIO 2024/25 T3",
+        "en": "English mock test 1 — new full test in the app (60 questions, 60 min)",
+        "ua": "Англ. пробний 1 — новий повний тест у застосунку (60 завдань, 60 хв)",
         "mock": "en",
-        "link": "https://download.scio.cz/2024-2025-testy-T3/AJ-NSZ-2024-2025-T3.pdf"
+        "link": "/train/mock/en"
       }
     },
     {
@@ -100,10 +100,10 @@
         "wordBuilding": 25
       },
       "checkpoint": {
-        "en": "GAP mock 1 — official SCIO sample test (25 questions)",
-        "ua": "GAP пробний 1 — офіційний зразок SCIO (25 завдань)",
-        "mock": "gap",
-        "link": "https://download.scio.cz/gapsampletest.pdf"
+        "en": "English mock 2 (official SCIO test 2024/25 T3, PDF) + GAP mock 1 (official sample, 25 questions)",
+        "ua": "Англ. пробний 2 (офіційний тест SCIO 2024/25 T3, PDF) + GAP пробний 1 (офіційний зразок, 25 завдань)",
+        "mock": "both",
+        "link": "/train"
       }
     },
     {
@@ -135,8 +135,8 @@
         "wordBuilding": 20
       },
       "checkpoint": {
-        "en": "English mock test 2 — official SCIO test 2024/25 T4",
-        "ua": "Англ. пробний 2 — офіційний тест SCIO 2024/25 T4",
+        "en": "English mock test 3 — official SCIO test 2024/25 T4",
+        "ua": "Англ. пробний 3 — офіційний тест SCIO 2024/25 T4",
         "mock": "en",
         "link": "https://download.scio.cz/2024-2025-testy-T4/AJ_NSZ_2024_2025_T4.pdf"
       }
@@ -205,8 +205,8 @@
         "wordBuilding": 25
       },
       "checkpoint": {
-        "en": "English mock test 3 — official SCIO test 2024/25 T5",
-        "ua": "Англ. пробний 3 — офіційний тест SCIO 2024/25 T5",
+        "en": "English mock test 4 — official SCIO test 2024/25 T5",
+        "ua": "Англ. пробний 4 — офіційний тест SCIO 2024/25 T5",
         "mock": "en",
         "link": "https://download.scio.cz/2024-2025-testy-T5/AJ_NSZ_2024_2025_T5.pdf"
       }
@@ -275,8 +275,8 @@
         "wordBuilding": 20
       },
       "checkpoint": {
-        "en": "English mock 4 (official 2025/26 T5) + GAP mock 4 (SCIO online test or the app), at exam time of day",
-        "ua": "Англ. пробний 4 (офіційний 2025/26 T5) + GAP пробний 4 (онлайн-тест SCIO або застосунок), у час іспиту",
+        "en": "English mock 5 (official 2025/26 T5) + GAP mock 4 (SCIO online test or the app), at exam time of day",
+        "ua": "Англ. пробний 5 (офіційний 2025/26 T5) + GAP пробний 4 (онлайн-тест SCIO або застосунок), у час іспиту",
         "mock": "both",
         "link": "/train"
       }

@@ -120,3 +120,26 @@ describe('sealed GAP mock', () => {
     expect(second.some((q) => q.id.startsWith('gm1-'))).toBe(false)
   })
 })
+
+import { SEALED_EN_MOCK, SEALED_EN_MOCK_WF } from './items'
+import { buildMock as buildMockEn } from './mock'
+describe('sealed English mock 1', () => {
+  it('has 60 items in the real order, never used in drills, keys spread', () => {
+    expect(SEALED_EN_MOCK).toHaveLength(52)
+    expect(SEALED_EN_MOCK_WF).toHaveLength(8)
+    const order = ['en_listening', 'en_long_text', 'en_short_texts', 'en_gap_text', 'en_sentence_gap']
+    const counts = order.map((t) => SEALED_EN_MOCK.filter((i) => i.type === t).length)
+    expect(counts).toEqual([12, 11, 4, 16, 9])
+    const types = SEALED_EN_MOCK.map((i) => order.indexOf(i.type))
+    expect([...types].sort((a, b) => a - b)).toEqual(types)
+    const drill = new Set(MCQ_ITEMS.map((i) => i.id))
+    expect(SEALED_EN_MOCK.some((i) => drill.has(i.id))).toBe(false)
+    expect(new Set(SEALED_EN_MOCK.map((i) => i.id)).size).toBe(52)
+    SEALED_EN_MOCK.forEach((i) => { expect(i.options).toHaveLength(4); expect(i.answer).toBeGreaterThanOrEqual(0); expect(i.answer).toBeLessThan(4) })
+    const dist = [0, 0, 0, 0]; SEALED_EN_MOCK.forEach((i) => dist[i.answer]++)
+    expect(Math.min(...dist)).toBeGreaterThanOrEqual(7)
+    const qs = buildMockEn('en', [])
+    expect(qs).toHaveLength(60)
+    expect(qs[59]).toMatchObject({ n: 60, kind: 'wf' })
+  })
+})

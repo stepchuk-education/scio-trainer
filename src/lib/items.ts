@@ -6,6 +6,7 @@ import { ENGLISH_READING_ITEMS } from '../content/englishReading'
 import { LISTENING_ITEMS } from '../content/listening'
 import { GAP_ITEMS_2, type Chart, type Grid } from '../content/gap2'
 import { SEALED_GAP_MOCK } from '../content/gapMock'
+import { SEALED_EN_MOCK, SEALED_EN_MOCK_WF } from '../content/enMock1'
 import { GAP_ITEMS_3 } from '../content/gap3'
 
 /** A 4-option multiple-choice item (SCIO format: one correct answer). */
@@ -37,7 +38,7 @@ export interface McqItem {
   sealed?: boolean
 }
 
-export { SEALED_GAP_MOCK }
+export { SEALED_GAP_MOCK, SEALED_EN_MOCK, SEALED_EN_MOCK_WF }
 
 /** Non-grammar MCQ content (all task types). */
 const TYPE_ITEMS: McqItem[] = [...LISTENING_ITEMS, ...GAP_ITEMS, ...GAP_ITEMS_2, ...GAP_ITEMS_3, ...ENGLISH_GAP_ITEMS, ...ENGLISH_READING_ITEMS]
@@ -74,8 +75,8 @@ for (const i of TYPE_ITEMS) if (TYPE_OPEN[i.type]) i.week = Math.max(i.week, TYP
 
 export const MCQ_ITEMS: McqItem[] = [...GRAMMAR.flatMap((g) => g.items), ...TYPE_ITEMS]
 
-let mcqIndex = new Map([...MCQ_ITEMS, ...SEALED_GAP_MOCK].map((i) => [i.id, i]))
-let wfIndex = new Map(WF_ITEMS.map((i) => [i.id, i]))
+let mcqIndex = new Map([...MCQ_ITEMS, ...SEALED_GAP_MOCK, ...SEALED_EN_MOCK].map((i) => [i.id, i]))
+let wfIndex = new Map([...WF_ITEMS, ...SEALED_EN_MOCK_WF].map((i) => [i.id, i]))
 
 /* ———————— Teacher edits (content_overrides) applied over the built-in content ———————— */
 
@@ -127,8 +128,8 @@ export function applyOverrides(list: Override[]) {
   ALL_MCQ = [...all, ...sealed]
   MCQ_ITEMS.splice(0, MCQ_ITEMS.length, ...visible(all))
 
-  mcqIndex = new Map([...all, ...sealed].map((i) => [i.id, i]))
-  wfIndex = new Map(wf.map((i) => [i.id, i]))
+  mcqIndex = new Map([...all, ...sealed, ...SEALED_EN_MOCK].map((i) => [i.id, i]))
+  wfIndex = new Map([...wf, ...SEALED_EN_MOCK_WF].map((i) => [i.id, i]))
   version++
   listeners.forEach((l) => l())
 }
@@ -159,3 +160,7 @@ export const LETTERS = ['A', 'B', 'C', 'D'] as const
 
 /** Task types that have content, in test order. */
 export const typesWithItems = () => [...new Set(MCQ_ITEMS.filter((i) => i.type !== 'grammar').map((i) => i.type))]
+
+/** Items that can become growth points: the practice bank plus mock-test items she has answered. */
+export const reviewMcq = (): McqItem[] => [...MCQ_ITEMS, ...SEALED_GAP_MOCK, ...SEALED_EN_MOCK]
+export const reviewWf = (): WfItem[] => [...WF_ITEMS, ...SEALED_EN_MOCK_WF]

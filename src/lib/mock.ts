@@ -1,4 +1,4 @@
-import { MCQ_ITEMS, SEALED_GAP_MOCK, mcqById, wfById, type McqItem } from './items'
+import { MCQ_ITEMS, SEALED_GAP_MOCK, SEALED_EN_MOCK, SEALED_EN_MOCK_WF, mcqById, wfById, type McqItem } from './items'
 import { WF_ITEMS, type WfItem } from '../content/wordFormation'
 import { TASK_TYPES, type Exam } from './taskTypes'
 import { pickSet, pickTextSet } from './practice'
@@ -46,6 +46,9 @@ const singles = (type: string, n: number, a: ItemAttempt[], open: Open) => pickS
 
 /** Has the student already taken the sealed GAP mock? */
 export const sealedGapUsed = (a: ItemAttempt[]) => SEALED_GAP_MOCK.some((i) => a.some((x) => x.item_id === i.id))
+/** Has the student already taken the sealed English mock? */
+export const sealedEnUsed = (a: ItemAttempt[]) => SEALED_EN_MOCK.some((i) => a.some((x) => x.item_id === i.id))
+export const sealedUsed = (exam: Exam, a: ItemAttempt[]) => (exam === 'en' ? sealedEnUsed(a) : sealedGapUsed(a))
 
 /**
  * Build a full mock test with the real section order.
@@ -55,6 +58,12 @@ export const sealedGapUsed = (a: ItemAttempt[]) => SEALED_GAP_MOCK.some((i) => a
 export function buildMock(exam: Exam, a: ItemAttempt[], open: Open = () => true): MockQ[] {
   if (exam === 'gap' && !sealedGapUsed(a) && SEALED_GAP_MOCK.length === 54) {
     return SEALED_GAP_MOCK.map((it, k) => ({ n: k + 1, type: it.type, id: it.id, kind: 'mcq' as const }))
+  }
+  if (exam === 'en' && !sealedEnUsed(a) && SEALED_EN_MOCK.length === 52 && SEALED_EN_MOCK_WF.length === 8) {
+    return [
+      ...SEALED_EN_MOCK.map((it, k) => ({ n: k + 1, type: it.type, id: it.id, kind: 'mcq' as const })),
+      ...SEALED_EN_MOCK_WF.map((it, k) => ({ n: 53 + k, type: 'en_word_formation', id: it.id, kind: 'wf' as const })),
+    ]
   }
   const parts: Array<{ type: string; items: Array<McqItem | WfItem>; kind: 'mcq' | 'wf' }> = []
   const m = (type: string, items: McqItem[]) => parts.push({ type, items, kind: 'mcq' })

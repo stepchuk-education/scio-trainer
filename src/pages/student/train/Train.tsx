@@ -6,7 +6,7 @@ import { useAccess, useAttempts, useSettings, useTheoryMarks, useToday } from '.
 import { theoryTopics, secretsTotal, STATUS_UI } from '../../../lib/theory'
 import { WF_ITEMS, WF_GROUPS, type WfGroup } from '../../../content/wordFormation'
 import { GRAMMAR } from '../../../content/grammar'
-import { MCQ_ITEMS, mcqByType } from '../../../lib/items'
+import { MCQ_ITEMS, mcqByType, reviewMcq, reviewWf } from '../../../lib/items'
 import { latestByItem, growthPoints } from '../../../lib/practice'
 import { currentWeek } from '../../../lib/program'
 import { fmtEn } from '../../../lib/dates'
@@ -120,7 +120,7 @@ function useUnits() {
     { key: 's-bet', week: 1, eyebrow: 'Strategy · 10 tasks', title: 'Bet or pass', ua: 'Викресли — і вирішуй: ставити чи пропустити. Бал SCIO видно наживо.', links: [{ to: '/train/bet', label: 'Play' }], tone: 'ink' },
     { key: 's-mix', week: 2, eyebrow: 'Strategy · 10 tasks · personal', title: 'Daily mix', ua: '10 завдань з твоїх найслабших типів', links: [{ to: '/train/mix', label: 'Start' }], tone: 'orange' },
     { key: 's-clock', week: 2, eyebrow: 'Strategy · 12 minutes', title: 'Clock challenge', ua: '10 завдань за 12 хвилин — темп і правило 90 секунд', links: [{ to: '/train/clock', label: 'Start' }] },
-    { key: 's-mock-en', week: 10, eyebrow: 'Mock test · 60 questions · phase 2', title: 'English mock test', ua: 'Для спроби 2: таймер, навігація, позначки — як на іспиті. До 30.01 англійські пробні — офіційні тести SCIO', meta: mockMeta('en'), links: [{ to: '/train/mock/en', label: mockMeta('en') ? 'Continue' : 'Start' }], tone: 'orange' },
+    { key: 's-mock-en', week: 2, eyebrow: 'Mock test · 60 questions · 60 min', title: 'English mock test', ua: 'Новий повний тест з аудіюванням — жодного завдання з тренажерів. Створено школою ABROAD у форматі SCIO.', meta: mockMeta('en'), links: [{ to: '/train/mock/en', label: mockMeta('en') ? 'Continue' : 'Start' }], tone: 'orange' },
     { key: 's-mock-gap', week: 5, eyebrow: 'Mock test · 54 questions · 80 min', title: 'GAP mock test', ua: 'Новий повний тест — жодного завдання з тренажерів', meta: mockMeta('gap'), links: [{ to: '/train/mock/gap', label: mockMeta('gap') ? 'Continue' : 'Start' }], tone: 'orange' },
   )
 
@@ -194,7 +194,7 @@ export default function Train() {
   const wnow = week?.n ?? 1
   const { units, acc, attempts } = useUnits()
   const tests = readInfo(settings)?.tests ?? 'both'
-  const gp = growthPoints(WF_ITEMS.filter((i) => acc.isOpen(i.week)), attempts).length + growthPoints(MCQ_ITEMS.filter((i) => acc.isOpen(i.week)), attempts).length
+  const gp = growthPoints(reviewWf().filter((i) => acc.isOpen(i.week)), attempts).length + growthPoints(reviewMcq().filter((i) => acc.isOpen(i.week)), attempts).length
 
   return (
     <div>

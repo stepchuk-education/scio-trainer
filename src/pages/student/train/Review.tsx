@@ -3,15 +3,15 @@ import { BackLink } from '../../../ui/Back'
 import { useSession } from '../../../app/session'
 import { useAttempts } from '../../../lib/hooks'
 import { WF_ITEMS } from '../../../content/wordFormation'
-import { MCQ_ITEMS } from '../../../lib/items'
+import { MCQ_ITEMS, reviewMcq, reviewWf } from '../../../lib/items'
 import { growthPoints } from '../../../lib/practice'
 import { Card, Empty, PageHead } from '../../../ui/kit'
 
 export default function Review() {
   const { profile } = useSession()
   const attempts = useAttempts(profile!.id) ?? []
-  const wf = growthPoints(WF_ITEMS, attempts)
-  const mcq = growthPoints(MCQ_ITEMS, attempts)
+  const wf = growthPoints(reviewWf(), attempts)
+  const mcq = growthPoints(reviewMcq(), attempts)
   return (
     <div className="mx-auto max-w-3xl">
       <BackLink fallback="/train" />
