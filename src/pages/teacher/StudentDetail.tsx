@@ -11,7 +11,9 @@ import { openWeeks, isWeekOpen } from '../../lib/access'
 import { snapshot, type FlagGo } from './snapshot'
 import Activity from './Activity'
 import { readInfo, withInfo, MODE_UA, TESTS_UA, type Tests, type WorkMode } from '../../lib/info'
-import { Flags, WeekProgress } from './SnapshotUI'
+import { CoursePath, Flags } from './SnapshotUI'
+import WeekSummary from '../../ui/WeekSummary'
+import { weekSummary } from '../../lib/summary'
 import { readNotes } from '../../lib/notes'
 import { theorySummary, theoryTopics, STATUS_UI, type TheoryTopic } from '../../lib/theory'
 import { Bar, Card, Pill, Stat } from '../../ui/kit'
@@ -103,8 +105,8 @@ function Overview({ data, today, onTab, onWords }: { data: StudentData; today: s
   return (
     <div className="grid gap-4 md:grid-cols-3">
       <Card tone="ink" className="scroll-mt-20 md:col-span-2">
-        <div id="plan" className="text-[11px] font-bold uppercase tracking-wider opacity-60">Де вона зараз</div>
-        <div className="mt-2"><WeekProgress s={snap} chips /></div>
+        <div id="plan" className="text-[11px] font-bold uppercase tracking-wider opacity-60">Шлях до {fmtUa(data.settings.attempt1)}</div>
+        <div className="mt-2"><CoursePath s={snap} /></div>
       </Card>
       <Card className={`order-first md:order-none ${snap.needsHelp ? 'border-orange' : ''}`}>
         <div className="text-[11px] font-bold uppercase tracking-wider text-muted">З чим допомогти</div>
@@ -123,6 +125,7 @@ function Overview({ data, today, onTab, onWords }: { data: StudentData; today: s
           <span className="btn btn-dark !min-h-9 shrink-0 text-sm">Усі результати →</span>
         </Card>
       </button>
+      <div className="md:col-span-3"><WeekSummary title="Тиждень коротко" s={weekSummary({ today, attempt1: data.settings.attempt1, attempt2: data.settings.attempt2, attempts: data.attempts, progress: new Map(data.progress.map((p) => [p.word_id, p])), marks: new Map(data.marks.map((m) => [m.topic, m])), results: data.results }, { logs: data.logs, games: data.games, customCount: data.custom.length }, snap.plan, 'teacher')} /></div>
       <Activity data={data} today={today} />
       <Card className="flex flex-col gap-3">
         <div className="h-title text-xl">Слова</div>

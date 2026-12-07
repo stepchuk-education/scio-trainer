@@ -5,8 +5,8 @@ import { planStatus, readiness, timeline, type ProgressInput, type PlanItem } fr
 import { fmtEn } from '../lib/dates'
 import { useMediaQuery } from '../lib/hooks'
 import { weekTitle } from '../lib/program'
-import { statKey } from '../lib/items'
-import { typeById } from '../lib/taskTypes'
+import { weekSummary, type SummaryExtra } from '../lib/summary'
+import WeekSummary from './WeekSummary'
 
 /* Today's dashboard: where we are in time, are we on plan, how ready for each test.
    Three compact cards; a click opens the details underneath (one at a time). */
@@ -206,46 +206,8 @@ function AttemptsTile({ input }: { input: ProgressInput }) {
   )
 }
 
-export interface SummaryExtra { logs: Array<{ day: string; action: string }>; games: Array<{ day: string }>; customCount: number }
-
 function Summary({ input, extra, plan }: { input: ProgressInput; extra?: SummaryExtra; plan: ReturnType<typeof planStatus> }) {
-  const weekAgo = new Date(Date.parse(input.today) - 6 * 86_400_000).toISOString().slice(0, 10)
-  const recent = input.attempts.filter((a) => a.day >= weekAgo)
-  const by = new Map<string, { c: number; w: number }>()
-  for (const a of recent) { if (a.skipped) continue; const k = statKey(a.item_id); const r = by.get(k) ?? { c: 0, w: 0 }; if (a.correct) r.c++; else r.w++; by.set(k, r) }
-  const acc = [...by.entries()].filter(([, r]) => r.c + r.w >= 4).map(([k, r]) => ({ k, p: r.c / (r.c + r.w) })).sort((x, y) => y.p - x.p)
-  const name = (k: string) => (k.startsWith('grammar:') ? 'граматика' : typeById(k)?.ua ?? k)
-  const good: string[] = [], work: string[] = []
-  const best = acc[0], worst = acc[acc.length - 1]
-  if (best && best.p >= 0.7) good.push(`Найкраще вдається: ${name(best.k)} (${Math.round(best.p * 100)}%).`)
-  if (worst && worst !== best && worst.p < 0.5) work.push(`Найслабше поки: ${name(worst.k)} (${Math.round(worst.p * 100)}%). Повтори ці завдання в Library → Growth points.`)
-  if (extra) {
-    const fresh = extra.logs.filter((l) => l.day >= weekAgo).length
-    if (fresh >= 25) good.push(`Слова йдуть добре: ${fresh} карток за тиждень.`)
-    else work.push(`Словам поки мало уваги: ${fresh} карток за тиждень. 5 нових на день — це ≈ 8 хвилин.`)
-    if (extra.customCount === 0) work.push('Своїх слів ще немає. Натисни на незнайоме слово в тексті чи поясненні — і воно потрапить у твої картки.')
-    if (!extra.games.some((g) => g.day >= weekAgo)) work.push('Цього тижня ще не було ігор. Play — швидкий спосіб закріпити слова.')
-  }
-  const grammarDone = recent.filter((a) => statKey(a.item_id).startsWith('grammar:')).length
-  if (grammarDone >= 8) good.push(`Граматика: ${grammarDone} вправ за тиждень — супер.`)
-  const theoryLeft = plan.rows.find((r) => r.expected > 0 && r.expected < 1)?.items.find((i) => i.key.endsWith('-theory'))
-  if (theoryLeft && theoryLeft.done < theoryLeft.target) work.push(`Теорія тижня: ${theoryLeft.done}/${theoryLeft.target} з позначкою «Got it». Почни з неї — так вправи підуть легше.`)
-  if (!good.length && !work.length) return null
-  return (
-    <div className="rounded-3xl border border-line bg-card p-5" lang="uk">
-      <Eyebrow>Your week in short</Eyebrow>
-      <div className="mt-3 grid gap-4 md:grid-cols-2">
-        <div>
-          <div className="mb-1 text-xs font-black uppercase tracking-wider text-[#5d6b16] dark:text-matcha">Going well</div>
-          {good.length ? <ul className="flex flex-col gap-1.5 text-sm">{good.map((t) => <li key={t} className="flex gap-2"><span className="shrink-0 font-black text-[#5d6b16] dark:text-matcha">✓</span><span>{t}</span></li>)}</ul> : <p className="text-sm text-muted">Попереду — головне почати 🙂</p>}
-        </div>
-        <div>
-          <div className="mb-1 text-xs font-black uppercase tracking-wider text-accent">Worth more attention</div>
-          {work.length ? <ul className="flex flex-col gap-1.5 text-sm">{work.map((t) => <li key={t} className="flex gap-2"><span className="mt-[0.45em] h-2 w-2 shrink-0 rounded-full bg-orange" /><span>{t}</span></li>)}</ul> : <p className="text-sm text-muted">Усе рівно — так тримати.</p>}
-        </div>
-      </div>
-    </div>
-  )
+  return <WeekSummary s={weekSummary(input, extra, plan, 'student')} />
 }
 
 function daysBetweenSafe(a: string, b: string) { return Math.round((Date.parse(b) - Date.parse(a)) / 86_400_000) }

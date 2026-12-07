@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { fmtUa } from '../../lib/dates'
 import { weekTitle } from '../../lib/program'
 import type { Flag, FlagGo, Snapshot } from './snapshot'
@@ -78,5 +79,58 @@ export function MockList({ results, max }: { results: TestResult[]; max?: number
         )
       })}
     </ul>
+  )
+}
+
+/** The whole course for the teacher: % done overall, one segment per week (click to look inside), and the chosen week's topics. */
+export function CoursePath({ s }: { s: Snapshot }) {
+  const rows = s.plan.rows
+  const nowN = s.nowRow?.w.n ?? rows.find((r) => r.expected > 0 && r.expected < 1)?.w.n ?? rows[0]?.w.n
+  const [sel, setSel] = useState<number>(nowN)
+  const target = rows.reduce((m, r) => m + r.target, 0)
+  const done = rows.reduce((m, r) => m + r.done, 0)
+  const course = target ? done / target : 0
+  const pct = (x: number) => (x * 100 < 10 && x > 0 ? (Math.round(x * 1000) / 10).toString().replace('.', ',') : String(Math.round(x * 100)))
+  const r = rows.find((x) => x.w.n === sel) ?? rows[0]
+  if (!r) return null
+  const isNow = r.w.n === nowN
+  const future = r.expected === 0
+  return (
+    <div>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="flex items-baseline gap-2"><span className="h-display text-4xl tabular-nums">{pct(course)}%</span><span className="text-sm font-bold opacity-70">курсу пройдено · {done}/{target} завдань</span></div>
+        <span className="text-xs font-semibold opacity-60">натисніть на тиждень, щоб подивитись</span>
+      </div>
+      <div className="mt-3 flex gap-1.5">
+        {rows.map((x) => {
+          const on = x.w.n === sel, now = x.w.n === nowN
+          return (
+            <button key={x.w.n} onClick={() => setSel(x.w.n)} className="min-w-0 flex-1 text-center" aria-pressed={on}>
+              <div className={`relative h-4 overflow-hidden rounded-full bg-bg/15 ${on ? 'ring-2 ring-orange ring-offset-2 ring-offset-fg' : ''}`}>
+                <div className={`h-full rounded-full ${x.expected === 1 && x.ratio < 0.6 ? 'bg-orange' : 'bg-matcha dark:bg-[#9aa53b]'}`} style={{ width: `${x.ratio > 0 ? Math.max(8, Math.round(x.ratio * 100)) : 0}%` }} />
+              </div>
+              <div className={`mt-1 text-[10px] font-bold ${now ? 'text-orange' : 'opacity-60'}`}>{now ? '● ' : ''}W{x.w.n} · {Math.round(x.ratio * 100)}%</div>
+            </button>
+          )
+        })}
+      </div>
+      <div className="mt-4 border-t border-bg/15 pt-3">
+        <div className="flex items-baseline justify-between gap-3">
+          <div className="text-sm font-bold">{weekTitle(r.w, 'en')} · <span className="font-semibold opacity-60">{fmtUa(r.w.start)}–{fmtUa(r.w.end)}{isNow ? ' · зараз' : future ? ' · ще не почався' : ''}</span></div>
+          <div className="text-sm font-black tabular-nums">{r.done}/{r.target}</div>
+        </div>
+        <div className="mt-2 flex flex-wrap gap-1.5">
+          {r.items.map((i) => {
+            const full = i.done >= i.target
+            const missed = !full && r.expected === 1
+            return <span key={i.key} className={`rounded-full px-2.5 py-1 text-xs font-bold ${full ? 'bg-matcha text-ink' : missed ? 'bg-orange text-ink' : i.done > 0 ? 'border border-orange' : 'border border-bg/25'}`}>{full ? '✓ ' : ''}{i.en} <span className="tabular-nums opacity-70">{i.done}/{i.target}</span></span>
+          })}
+        </div>
+        <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[11px] font-semibold opacity-60">
+          <span>✓ матча — зроблено</span><span>помаранчевий — тиждень минув, не зроблено</span><span>рамка — почато / ще попереду</span>
+        </div>
+        {isNow && s.missed.length > 0 && <div className="mt-2 text-xs font-bold text-accent">Ще {s.missed.length} незавершених з минулих тижнів — оберіть тиждень вище, щоб побачити.</div>}
+      </div>
+    </div>
   )
 }
