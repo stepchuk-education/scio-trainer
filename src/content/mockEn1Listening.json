@@ -1,0 +1,92 @@
+{
+  "items": [
+    {
+      "id": "mk1-ls-01", "kind": "long", "title": "Radio interview: the repair café",
+      "lines": [
+        ["F1", "Welcome back to Local Voices. Today I'm talking to Tom Harper, who runs a repair café in the centre of town. Tom, for listeners who don't know, what exactly is a repair café?"],
+        ["M2", "It's a free event where people bring things that are broken, and volunteers help them fix them. Lamps, toasters, bikes, clothes, even laptops. We meet every second Saturday in the old library."],
+        ["F1", "And how did it all start?"],
+        ["M2", "Honestly, it started with a vacuum cleaner. Mine stopped working, and the shop told me it would be cheaper to buy a new one than to repair it. That really annoyed me. So I watched a few videos, opened it up, and it turned out to be a five-minute job. I thought: there must be lots of people throwing away things that only need a small repair."],
+        ["F1", "Who are your volunteers? Are they all professional electricians?"],
+        ["M2", "Not at all. We do have a retired engineer, Margaret, who can fix almost anything with a plug. But most volunteers are just people who are good with their hands. One of our best is a sixteen-year-old student who repairs phones. What matters more than experience is patience, because the idea is that visitors learn to do the repair themselves. We don't just take the object and give it back."],
+        ["F1", "What do people bring most often?"],
+        ["M2", "I expected it to be electronics, but actually it's clothes. Torn jeans, broken zips, coats with missing buttons. Our sewing table always has the longest queue."],
+        ["F1", "Is everything you see actually fixable?"],
+        ["M2", "About two thirds of the things leave the café working again. Sometimes a spare part is simply too expensive or impossible to find. But even then, people usually leave happier, because they understand what went wrong."],
+        ["F1", "And what's next for the café?"],
+        ["M2", "We've been asked by two schools to run workshops for teenagers, which I'm really excited about. And from January we'll meet every Saturday, not every other one, because the demand is so high."],
+        ["F1", "Tom Harper, thank you."]
+      ],
+      "questions": [
+        ["What made Tom start the repair café?", ["A shop could not repair his vacuum cleaner.", "He was advised to replace an item that was easy to fix.", "He lost his job in an electronics shop.", "A friend asked him to repair a vacuum cleaner."], 1, "Магазин сказав, що дешевше купити новий, а ремонт виявився на 5 хвилин. «A shop could not repair» — пастка: магазин не відмовився, а порадив купити новий."],
+        ["According to Tom, what is the most important quality in a volunteer?", ["Professional experience", "Technical knowledge", "Being patient", "Being young"], 2, "«What matters more than experience is patience» — перефразування: patience = being patient."],
+        ["What does Tom say about the visitors?", ["They leave their items and collect them later.", "They are expected to take part in the repair.", "They have to pay for spare parts in advance.", "They are mostly retired people."], 1, "«Visitors learn to do the repair themselves. We don't just take the object and give it back.»"],
+        ["What do people bring to the café most often?", ["Laptops and phones", "Kitchen equipment", "Bicycles", "Clothes"], 3, "Він чекав електроніку, але найчастіше — одяг. Перша згадка (electronics) — пастка."],
+        ["What happens to the items that cannot be repaired?", ["Their owners usually understand the problem better.", "They are sent to a specialist.", "Volunteers buy new parts for them.", "They are recycled by the café."], 0, "«People usually leave happier, because they understand what went wrong.»"],
+        ["What change is planned for January?", ["The café will move to a school.", "The café will open more often.", "The café will start charging visitors.", "The café will open a second location."], 1, "«Every Saturday, not every other one» — частіше. Школи просять воркшопи, але переїзду немає."]
+      ]
+    },
+    {
+      "id": "mk1-ls-02", "kind": "short", "title": "Booking a table",
+      "lines": [
+        ["F2", "Hello, I'd like to book a table for four people on Friday evening, please. Around eight, if possible."],
+        ["M3", "I'm sorry, we're fully booked at eight on Friday. I could offer you half past six, or eight o'clock on Saturday."],
+        ["F2", "Half past six is a bit early for us. We'll take Saturday, then."]
+      ],
+      "questions": [
+        ["When will the woman have dinner at the restaurant?", ["Friday at 6:30", "Friday at 8:00", "Saturday at 6:30", "Saturday at 8:00"], 3, "Вісімнадцять тридцять у п'ятницю — зарано, тож вона бере суботу о восьмій."]
+      ]
+    },
+    {
+      "id": "mk1-ls-03", "kind": "short", "title": "Announcement at a museum",
+      "lines": [
+        ["N", "Good afternoon, visitors. Please note that the museum will close one hour earlier than usual today, at five o'clock, because of a private event. The café on the ground floor will remain open until six. Tickets for today can be used again tomorrow free of charge. Thank you for your understanding."]
+      ],
+      "questions": [
+        ["What is true according to the announcement?", ["The café will close at five o'clock.", "Visitors can return tomorrow with the same ticket.", "The museum is closed tomorrow.", "The private event starts at six o'clock."], 1, "«Tickets for today can be used again tomorrow free of charge.» О п'ятій закривається музей, а кафе працює до шостої."]
+      ]
+    },
+    {
+      "id": "mk1-ls-04", "kind": "short", "title": "Two friends after a film",
+      "lines": [
+        ["M4", "So, what did you think? Everyone said it was the best film of the year."],
+        ["F3", "The acting was brilliant, I'll give it that. But honestly, it went on far too long. I kept checking the time in the second half."],
+        ["M4", "Really? I didn't notice the time at all."]
+      ],
+      "questions": [
+        ["What does the woman think about the film?", ["The actors were disappointing.", "It was the best film of the year.", "It was longer than necessary.", "The story was hard to follow."], 2, "«It went on far too long» = longer than necessary. Акторів вона хвалить, «best film» кажуть інші."]
+      ]
+    },
+    {
+      "id": "mk1-ls-05", "kind": "short", "title": "A voicemail from the dentist",
+      "lines": [
+        ["F4", "Hello, this is a message for Daniel Novak from Bright Smile Dental. Unfortunately, Dr Lewis is ill tomorrow, so we need to move your appointment. We can see you on Thursday at the same time, ten fifteen. If that doesn't suit you, please call us back before five o'clock today. If we don't hear from you, we'll assume Thursday is fine."]
+      ],
+      "questions": [
+        ["What should Daniel do if he is happy with the new appointment?", ["Call back before five o'clock", "Come tomorrow at ten fifteen", "Send a message to Dr Lewis", "Nothing"], 3, "«If we don't hear from you, we'll assume Thursday is fine» — нічого робити не треба. Дзвонити — лише якщо час не підходить."]
+      ]
+    },
+    {
+      "id": "mk1-ls-06", "kind": "short", "title": "A student talks about her course",
+      "lines": [
+        ["F2", "When I chose to study architecture, I thought it would be mostly drawing beautiful buildings. In reality, the first year was full of maths and physics, which I found really hard. But I'm glad I didn't give up, because now I can see why it matters. A beautiful building is useless if it isn't safe."]
+      ],
+      "questions": [
+        ["How does the speaker feel about her course now?", ["She regrets choosing architecture.", "She understands why the difficult subjects are important.", "She thinks there is too much drawing.", "She is planning to change her course."], 1, "«Now I can see why it matters» — тепер розуміє, навіщо математика й фізика."]
+      ]
+    },
+    {
+      "id": "mk1-ls-07", "kind": "short", "title": "At a bike shop",
+      "lines": [
+        ["M1", "Hi, I'm looking for a bike for getting to work. Nothing too expensive."],
+        ["M3", "This one is very popular. It's light, and it comes with lights and a lock. It's two hundred and fifty pounds."],
+        ["M1", "It's nice, but I've got a lock already. Is there anything without the extras?"],
+        ["M3", "Yes, the same model without them is two hundred and ten."],
+        ["M1", "Perfect, I'll take that one."]
+      ],
+      "questions": [
+        ["How much will the man pay?", ["£210", "£250", "£40", "£260"], 0, "Він бере ту саму модель без ліхтарів і замка — 210 фунтів."]
+      ]
+    }
+  ]
+}
