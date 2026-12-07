@@ -22,6 +22,8 @@ import GrammarTopic from './pages/student/train/GrammarTopic'
 import Review from './pages/student/train/Review'
 import Builder from './pages/student/train/Builder'
 import Sorter from './pages/student/train/Sorter'
+import WordSnow from './pages/student/games/WordSnow'
+import SuffixShuffle from './pages/student/games/SuffixShuffle'
 import { WfRoute, GrammarPracticeRoute, DrillRoute, ReviewRoute, ItemRoute, Top10Route, WfExamRoute, BetRoute, ClockRoute, MixRoute } from './pages/student/train/routes'
 import ContentEditor from './pages/teacher/ContentEditor'
 import MockTest from './pages/student/train/MockTest'
@@ -78,6 +80,8 @@ const studentRoutes = (
     <Route path="/play/match" element={<MatchGame />} />
     <Route path="/play/speed" element={<SpeedRound />} />
     <Route path="/play/type" element={<TypeIt />} />
+    <Route path="/play/snow" element={<WordSnow />} />
+    <Route path="/play/shuffle" element={<SuffixShuffle />} />
     <Route path="/add" element={<AddWord />} />
     <Route path="/rules" element={<Rules />} />
     <Route path="/train" element={<Train />} />

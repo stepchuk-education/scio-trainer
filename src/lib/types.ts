@@ -31,7 +31,7 @@ export interface ReviewLog {
 export interface GameSession {
   id: string
   student_id: string
-  game: 'match' | 'speed' | 'type' | 'builder' | 'sorter'
+  game: 'match' | 'speed' | 'type' | 'builder' | 'sorter' | 'rush' | 'panic' | 'spell' | 'swipe' | 'snow' | 'shuffle' // old ids keep the first scoring
   score: number
   total: number
   duration_s: number

@@ -11,12 +11,12 @@ import { fmtEn } from '../../lib/dates'
 /* Play: the game cards drift slowly around the page; hovering stops a card, a click opens the game.
    “Shake it” (button, or shaking the phone) scatters them and picks a random game. */
 
-type Tone = 'orange' | 'ink' | 'matcha' | 'grey' | 'card'
-interface Game { id: string; to: string; title: string; ua: string; meta: string; tone: Tone; locked?: string }
+type Tone = 'orange' | 'ink' | 'matcha' | 'grey' | 'card' | 'dashed'
+interface Game { id: string; to: string; title: string; ua: string; meta: string; tone: Tone; locked?: string; device?: 'phone' | 'laptop' }
 interface Body { x: number; y: number; vx: number; vy: number; r: number; vr: number }
 
 const TONE: Record<Tone, string> = {
-  orange: 'bg-orange text-ink', ink: 'bg-fg text-bg', matcha: 'bg-matcha text-ink', grey: 'bg-[#a8a8a4] text-ink', card: 'bg-card text-fg border border-line',
+  orange: 'bg-orange text-ink', ink: 'bg-fg text-bg', matcha: 'bg-matcha text-ink', grey: 'bg-[#a8a8a4] text-ink', card: 'bg-card text-fg border border-line', dashed: 'bg-bg text-fg border-2 border-dashed border-orange',
 }
 const SPEED = 0.35 // px per frame at rest — slow drift
 
@@ -30,11 +30,14 @@ export default function Play() {
   const group = (Object.keys(WF_GROUPS) as WfGroup[]).filter((g) => FAMILIES[g] && acc.isOpen(WF_GROUPS[g].week)).sort((a, b) => WF_GROUPS[b].week - WF_GROUPS[a].week)[0] ?? 'noun'
   const sorterOpen = acc.isOpen(2)
 
+  const pb = (g: string, fresh: string) => (best(g) ? `PB ${best(g)}` : fresh)
   const list: Game[] = [
-    { id: 'match', to: '/play/match', title: 'Match Rush', ua: 'пари слово–переклад на час', meta: best('match') ? `PB ${best('match')}` : '6 пар × 3 раунди', tone: 'orange' },
-    { id: 'speed', to: '/play/speed', title: '60-Second Panic', ua: '60 секунд — скільки встигнеш', meta: best('speed') ? `PB ${best('speed')}` : '60 секунд', tone: 'ink' },
-    { id: 'type', to: '/play/type', title: 'Spell Check', ua: 'впиши англійське слово за перекладом — як у 53–60', meta: best('type') ? `PB ${best('type')}/10` : '10 слів', tone: 'matcha' },
-    { id: 'sorter', to: '/train/sorter', title: 'Suffix Shuffle', ua: 'іменник, прикметник, дієслово чи прислівник — за суфіксом', meta: best('sorter') ? `PB ${best('sorter')}` : '16 слів', tone: 'grey', locked: sorterOpen ? undefined : fmtEn(opensOn(2, acc.attempt2) ?? '') },
+    { id: 'rush', to: '/play/match', title: 'Match Rush', ua: 'пари слово–переклад на час', meta: pb('rush', '6 пар × 3 раунди'), tone: 'orange' },
+    { id: 'snow', to: '/play/snow', title: 'Word Snow', ua: 'лови правильний переклад, поки не розтанув', meta: pb('snow', '3 життя'), tone: 'card' },
+    { id: 'panic', to: '/play/speed', title: '60-Second Panic', ua: '60 секунд — скільки встигнеш', meta: pb('panic', '60 секунд'), tone: 'ink' },
+    { id: 'swipe', to: '/train/sorter', title: 'Swipe Sort', ua: 'свайпни слово до його частини мови', meta: pb('swipe', '60 секунд'), tone: 'grey', device: 'phone', locked: sorterOpen ? undefined : fmtEn(opensOn(2, acc.attempt2) ?? '') },
+    { id: 'spell', to: '/play/type', title: 'Spell Check', ua: 'впиши англійське слово за перекладом — як у 53–60', meta: pb('spell', '10 слів'), tone: 'matcha' },
+    { id: 'shuffle', to: '/play/shuffle', title: 'Suffix Shuffle', ua: 'перетягни суфікс на корінь', meta: pb('shuffle', '5 дошок'), tone: 'dashed', device: 'laptop' },
     { id: 'builder', to: `/train/builder?group=${group}`, title: 'Word builder', ua: `корінь + суфікс: збери слово · ${WF_GROUPS[group].ua.toLowerCase()}`, meta: best('builder') ? `PB ${best('builder')}` : '12 слів', tone: 'card' },
   ]
   const playable = list.filter((g) => !g.locked)
@@ -58,11 +61,11 @@ export default function Play() {
 
 function Card({ g, lifted }: { g: Game; lifted?: boolean }) {
   return (
-    <div className={`relative w-[min(17rem,44vw)] select-none rounded-3xl p-4 shadow-sm transition-[box-shadow,transform] duration-200 md:p-5 ${TONE[g.tone]} ${lifted ? 'scale-[1.04] shadow-2xl' : ''}`}>
+    <div className={`relative w-[min(17rem,40vw)] select-none rounded-3xl p-3.5 sm:p-4 shadow-sm transition-[box-shadow,transform] duration-200 md:p-5 ${TONE[g.tone]} ${lifted ? 'scale-[1.04] shadow-2xl' : ''}`}>
       <div className={g.locked ? 'opacity-50 blur-[2px]' : ''}>
         <div className="h-title text-lg leading-tight md:text-2xl">{g.title}</div>
-        <div className="mt-1 text-xs opacity-75 md:text-sm" lang="uk">{g.ua}</div>
-        <div className="mt-3 text-xs font-black md:text-sm">{g.meta}</div>
+        <div className="mt-1 hidden text-xs opacity-75 sm:block md:text-sm" lang="uk">{g.ua}</div>
+        <div className="mt-2 flex flex-wrap items-baseline sm:mt-3 justify-between gap-x-2 text-xs font-black md:text-sm">{g.meta}{g.device && <span className="text-[10px] font-bold uppercase tracking-wider opacity-60">{g.device === 'phone' ? '📱 best on phone' : '💻 best on laptop'}</span>}</div>
       </div>
       {g.meta.startsWith('PB') && !g.locked && <span className="hand absolute -right-2 -top-3 rotate-6 rounded-full bg-bg px-2 text-lg leading-tight text-accent shadow">best!</span>}
       {g.locked && <div className="absolute inset-0 grid place-items-center"><span className="rounded-2xl bg-fg px-3 py-1.5 text-center text-xs font-bold text-bg">🔒 opens {g.locked}</span></div>}
@@ -176,7 +179,7 @@ function Field({ list, playable }: { list: Game[]; playable: Game[] }) {
 
   return (
     <>
-      <div ref={box} className="relative mt-3 h-[62dvh] min-h-[26rem] overflow-hidden rounded-3xl border border-dashed border-line md:h-[60vh]">
+      <div ref={box} className="relative mt-3 h-[66dvh] min-h-[26rem] overflow-hidden rounded-3xl border border-dashed border-line md:h-[60vh]">
         {list.map((g) => (
           <div key={g.id} ref={(el) => { els.current[g.id] = el }} className="absolute left-0 top-0 will-change-transform"
             onMouseEnter={() => { paused.current = g.id; setHover(g.id) }} onMouseLeave={() => { paused.current = null; setHover(null) }}>

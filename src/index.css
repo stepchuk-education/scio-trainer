@@ -128,3 +128,21 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .attn { animation: none; outline: 2px dashed var(--color-orange); outline-offset: 3px; }
 }
+
+/* Games: combo badge bump, best-score confetti, floating “+20” */
+@keyframes bump { 0% { transform: scale(1) } 40% { transform: scale(1.35) rotate(-4deg) } 100% { transform: scale(1) } }
+.bump { animation: bump .35s ease-out; }
+@keyframes confetti { 0% { transform: translateY(-10vh) rotate(0); opacity: 1 } 100% { transform: translateY(105vh) rotate(720deg); opacity: .9 } }
+.confetti-bit { position: fixed; top: 0; width: 8px; height: 14px; border-radius: 2px; animation: confetti linear forwards; pointer-events: none; z-index: 60; }
+@keyframes float-up { 0% { transform: translateY(0); opacity: 1 } 100% { transform: translateY(-48px); opacity: 0 } }
+.float-up { animation: float-up .8s ease-out forwards; pointer-events: none; }
+@keyframes melt { to { transform: scale(.4) translateY(20px); opacity: 0 } }
+.melt { animation: melt .35s ease-in forwards; }
+@keyframes burst { 0% { transform: scale(1); opacity: 1 } 100% { transform: scale(1.8); opacity: 0 } }
+.burst { animation: burst .3s ease-out forwards; }
+@keyframes fall { from { top: -14% } to { top: 100% } }
+@keyframes sway { 0%, 100% { transform: translateX(-10px) } 50% { transform: translateX(10px) } }
+.flake-fall { position: absolute; animation-name: fall; animation-timing-function: linear; animation-fill-mode: both; }
+.flake-sway { animation: sway 2.6s ease-in-out infinite; }
+@keyframes drift-snow { from { transform: translateY(-10px) } to { transform: translateY(70dvh) } }
+.bg-snow { position: absolute; width: 5px; height: 5px; border-radius: 999px; background: currentColor; opacity: .25; animation: drift-snow linear infinite; }

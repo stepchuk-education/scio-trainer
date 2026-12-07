@@ -1,109 +1,171 @@
-import { useEffect, useMemo, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { useEffect, useRef, useState } from 'react'
 import { useSession } from '../../../app/session'
 import { SORTER_WORDS, POS_LABEL, type Pos } from '../../../content/wordFormation'
 import { saveGame } from '../../../lib/repo'
-import { useBack } from '../../../ui/Back'
 import { Gate } from '../../../ui/Gate'
 import { shuffle } from '../../../lib/words'
+import { GameShell } from '../games/GameShell'
+import { ComboBadge, Result, buzz, isTouch, requeue, useCombo, type Escaped } from '../games/kit'
 
-const N = 16
-const BINS: Pos[] = ['noun', 'adj', 'verb', 'adv']
+/* Swipe Sort: a word card, swipe it towards its part of speech.
+   ← noun · → adjective · ↑ verb · ↓ adverb. Laptop: arrow keys or drag with the mouse.
+   60 seconds, 10 points × combo; a wrong card comes back a few cards later. */
 
-/** Tap a word, then the part of speech its suffix signals. */
-/** Opens in week 2 (when a second suffix family starts): in week 1 there is too little to sort. */
-export default function Sorter() {
-  return <Gate week={2}><SorterInner /></Gate>
+const SECONDS = 60
+const DIR: Record<'left' | 'right' | 'up' | 'down', Pos> = { left: 'noun', right: 'adj', up: 'verb', down: 'adv' }
+type Dir = keyof typeof DIR
+const KEY: Record<string, Dir> = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' }
+const ARROW: Record<Dir, string> = { left: '←', right: '→', up: '↑', down: '↓' }
+const FLY: Record<Dir, string> = { left: 'translate(-140%, 0) rotate(-18deg)', right: 'translate(140%, 0) rotate(18deg)', up: 'translate(0, -160%)', down: 'translate(0, 160%)' }
+
+const ENDINGS = ['ation', 'tion', 'sion', 'ment', 'ness', 'ity', 'ance', 'ence', 'ive', 'ous', 'able', 'ible', 'ical', 'al', 'ful', 'less', 'ise', 'ize', 'ify', 'en', 'ly']
+/** The ending that gives the part of speech away (for the explanation after a miss). */
+function signal(word: string, pos: Pos): string {
+  if (pos === 'verb' && /^en/.test(word) && !/en$/.test(word)) return 'en-'
+  const e = ENDINGS.find((x) => word.endsWith(x))
+  return e ? `-${e}` : ''
 }
 
-function SorterInner() {
-  const { profile } = useSession()
-  const nav = useNavigate()
-  const back = useBack('/play')
+export default function Sorter() {
+  return <Gate week={2}><SwipeSort /></Gate>
+}
+
+function SwipeSort() {
   const [seed, setSeed] = useState(0)
-  const words = useMemo(() => shuffle(SORTER_WORDS).slice(0, N), [seed])
+  return <Game key={seed} onAgain={() => setSeed((s) => s + 1)} />
+}
+
+function Game({ onAgain }: { onAgain: () => void }) {
+  const { profile } = useSession()
+  const sid = profile!.id
+  const [deck, setDeck] = useState(() => shuffle(SORTER_WORDS))
   const [i, setI] = useState(0)
-  const [score, setScore] = useState(0)
-  const [flash, setFlash] = useState<{ bin: Pos; ok: boolean } | null>(null)
+  const [started, setStarted] = useState(false)
+  const [startedAt, setStartedAt] = useState('')
+  const [left, setLeft] = useState(SECONDS)
+  const [points, setPoints] = useState(0)
+  const [right, setRight] = useState(0)
   const [misses, setMisses] = useState<Array<[string, Pos]>>([])
-  // suffixes stay hidden until she asks: first try to recognise the part of speech herself
+  const [drag, setDrag] = useState({ x: 0, y: 0, on: false })
+  const [fly, setFly] = useState<{ dir: Dir; ok: boolean } | null>(null)
   const [hint, setHint] = useState(false)
-  const [hints, setHints] = useState(0)
-  const [t0] = useState(Date.now())
+  const combo = useCombo()
+  const start0 = useRef<{ x: number; y: number } | null>(null)
+  const saved = useRef(false)
+  const touch = isTouch()
 
-  const drop = (bin: Pos) => {
-    if (flash || i >= words.length) return
-    const [, pos] = words[i]
-    const ok = bin === pos
-    setFlash({ bin, ok })
-    if (ok) setScore((s) => s + 1); else setMisses((m) => [...m, words[i]])
-    setTimeout(() => {
-      setFlash(null)
-      setHint(false)
-      if (i + 1 >= words.length) void saveGame(profile!.id, 'sorter', score + (ok ? 1 : 0), words.length, (Date.now() - t0) / 1000)
-      setI(i + 1)
-    }, ok ? 300 : 900)
+  const [word, pos] = deck[i % deck.length]
+
+  useEffect(() => {
+    if (!started || left <= 0) return
+    const t = setTimeout(() => setLeft((l) => l - 1), 1000)
+    return () => clearTimeout(t)
+  }, [started, left])
+
+  useEffect(() => {
+    if (started && left <= 0 && !saved.current) { saved.current = true; void saveGame(sid, 'swipe', points, Math.max(points, (right + misses.length) * 30), SECONDS) }
+  }, [started, left, sid, points, right, misses.length])
+
+  const commit = (dir: Dir) => {
+    if (fly || left <= 0 || !started) return
+    const ok = DIR[dir] === pos
+    setFly({ dir, ok })
+    if (ok) { setPoints((p) => p + combo.hit(hint ? 5 : 10)); setRight((r) => r + 1) }
+    else {
+      combo.miss()
+      if (!misses.some(([w]) => w === word)) { setMisses((m) => [...m, [word, pos]]); setDeck((d) => requeue(d, i, [word, pos], 5)) }
+    }
+    setTimeout(() => { setFly(null); setHint(false); setDrag({ x: 0, y: 0, on: false }); setI((n) => n + 1) }, ok ? 220 : 1100)
   }
-
-  const showHint = () => { if (!hint && !flash) { setHint(true); setHints((n) => n + 1) } }
 
   useEffect(() => {
     const h = (e: KeyboardEvent) => {
-      if (e.key === 'h' || e.key === 'H') { showHint(); return }
-      const k = '1234'.indexOf(e.key); if (k >= 0) drop(BINS[k])
+      if (!started) { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); begin() } return }
+      const d = KEY[e.key]
+      if (d) { e.preventDefault(); commit(d) }
+      if (e.key === 'h' || e.key === 'H') setHint(true)
     }
     window.addEventListener('keydown', h)
     return () => window.removeEventListener('keydown', h)
   })
 
-  if (i >= words.length) {
+  const begin = () => { setStartedAt(new Date().toISOString()); setStarted(true); buzz('ok') }
+
+  const dirOf = (x: number, y: number): Dir | null => {
+    if (Math.max(Math.abs(x), Math.abs(y)) < 70) return null
+    return Math.abs(x) > Math.abs(y) ? (x < 0 ? 'left' : 'right') : (y < 0 ? 'up' : 'down')
+  }
+  const onDown = (e: React.PointerEvent) => { if (fly) return; (e.target as HTMLElement).setPointerCapture(e.pointerId); start0.current = { x: e.clientX, y: e.clientY }; setDrag({ x: 0, y: 0, on: true }) }
+  const onMove = (e: React.PointerEvent) => { if (!start0.current) return; setDrag({ x: e.clientX - start0.current.x, y: e.clientY - start0.current.y, on: true }) }
+  const onUp = () => {
+    if (!start0.current) return
+    start0.current = null
+    const d = dirOf(drag.x, drag.y)
+    if (d) commit(d); else setDrag({ x: 0, y: 0, on: false })
+  }
+
+  if (started && left <= 0) {
+    const escaped: Escaped[] = misses.map(([w, p]) => ({ key: w, en: w, ua: POS_LABEL[p].ua, note: signal(w, p) ? `${POS_LABEL[p].en} — підказує ${signal(w, p)}` : `${POS_LABEL[p].en} — без суфікса, просто запам’ятай` }))
     return (
-      <div className="pop mx-auto max-w-xl py-10 text-center">
-        <div className="eyebrow">Suffix sorter</div>
-        <div className="h-display mt-4 text-8xl">{score}/{words.length}</div>
-        {score === words.length && <div className="mx-auto mt-6 max-w-sm rounded-3xl bg-matcha p-4 text-lg font-bold text-ink">Every word in the right box ✓</div>}
-        <div className="mt-3 text-sm font-semibold text-muted">{hints === 0 ? 'No hints used — all by yourself 💪' : `Hints used: ${hints}`}</div>
-        {misses.length > 0 && (
-          <ul className="mx-auto mt-6 max-w-sm space-y-1 rounded-3xl border border-line p-4 text-left text-sm">
-            {misses.map(([w, p]) => <li key={w}><b>{w}</b> — {POS_LABEL[p].en.toLowerCase()} <span className="text-muted" lang="uk">({POS_LABEL[p].ua})</span></li>)}
-          </ul>
-        )}
-        <div className="mt-8 flex justify-center gap-3">
-          <button className="btn btn-primary" onClick={() => { setSeed((s) => s + 1); setI(0); setScore(0); setMisses([]); setHints(0); setHint(false) }}>Again</button>
-          <Link to="/play" className="btn btn-ghost">More games</Link>
-        </div>
-      </div>
+      <GameShell title="Swipe Sort">
+        <Result sid={sid} game="swipe" startedAt={startedAt} score={points} label="points in 60 seconds" onAgain={onAgain} bestCombo={combo.best}
+          lines={<p className="font-semibold">{right} sorted right · {misses.length} missed</p>} escaped={escaped} />
+      </GameShell>
     )
   }
 
-  const [word, pos] = words[i]
-  return (
-    <div className="mx-auto flex min-h-[calc(100dvh-3rem)] max-w-xl flex-col">
-      <div className="flex items-center gap-3">
-        <button onClick={back} className="grid h-10 w-10 place-items-center rounded-full border border-line text-lg" aria-label="Close">✕</button>
-        <div className="h-title flex-1 text-xl">Suffix sorter</div>
-        <span className="text-sm font-bold">{i + 1}/{words.length} · {score} ✓</span>
-      </div>
-      <p className="mt-2 text-sm text-muted" lang="uk">Яка це частина мови? Спробуй визначити за закінченням сама. Не впевнена — натисни Hint.</p>
-      <div className="my-auto py-10 text-center">
-        <div key={i} className="pop h-title inline-block rounded-3xl border border-line bg-card px-8 py-6 text-4xl md:text-5xl">{word}</div>
-        {flash && !flash.ok && <div className="pop mt-4 font-bold">→ {POS_LABEL[pos].en} <span className="text-muted" lang="uk">({POS_LABEL[pos].ua})</span></div>}
-        {!flash && (
-          <div className="mt-5">
-            <button onClick={showHint} disabled={hint} className="rounded-full border border-line px-4 py-1.5 text-sm font-bold disabled:opacity-40">💡 Hint <span className="kbd ml-1 hidden md:inline">H</span></button>
+  if (!started) {
+    return (
+      <GameShell title="Swipe Sort">
+        <div className="my-auto py-8 text-center">
+          <div className="relative mx-auto grid h-56 w-56 place-items-center">
+            {(Object.keys(DIR) as Dir[]).map((d) => <EdgeLabel key={d} dir={d} />)}
+            <div className="h-title rounded-3xl bg-fg px-5 py-4 text-2xl text-bg shadow-lg">word</div>
           </div>
-        )}
+          <p className="mt-6 text-lg font-semibold">{touch ? 'Swipe each word to its part of speech.' : 'Sort each word with the arrow keys (or drag it).'}</p>
+          <p className="text-sm text-muted" lang="uk">Частину мови видно із суфікса — саме це перевіряють у завданнях на словотвір. 60 секунд, серія підряд множить бали.</p>
+          <button className="btn btn-primary mt-8 !min-h-14 !px-10 text-lg" onClick={begin}>Go</button>
+        </div>
+      </GameShell>
+    )
+  }
+
+  const near = drag.on ? dirOf(drag.x * 1.4, drag.y * 1.4) : null
+  const transform = fly ? (fly.ok ? FLY[fly.dir] : 'none') : `translate(${drag.x}px, ${drag.y}px) rotate(${drag.x / 14}deg)`
+  return (
+    <GameShell title="Swipe Sort" right={<span className="flex items-center gap-2"><ComboBadge streak={combo.streak} /><span className={left <= 10 ? 'text-orange-700' : ''}>{left}s · {points}</span></span>}>
+      <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-grey-200 dark:bg-ink-800"><div className="h-full bg-orange transition-all duration-1000 ease-linear" style={{ width: `${(left / SECONDS) * 100}%` }} /></div>
+      <div className="relative my-auto grid min-h-[60dvh] touch-none select-none place-items-center overflow-hidden py-6">
+        {(Object.keys(DIR) as Dir[]).map((d) => <EdgeLabel key={d} dir={d} active={near === d || fly?.dir === d} hint={hint} wrong={fly && !fly.ok && DIR[d] === pos ? true : undefined} />)}
+        <div key={i} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}
+          className={`pop h-title cursor-grab rounded-3xl px-8 py-7 text-center text-3xl shadow-xl active:cursor-grabbing md:text-4xl ${fly && !fly.ok ? 'shake bg-orange-100 text-ink' : 'bg-fg text-bg'}`}
+          style={{ transform, transition: drag.on && !fly ? 'none' : 'transform .22s ease-out' }}>
+          {word}
+          {fly && !fly.ok && <div className="mt-2 text-sm font-bold" lang="uk">{POS_LABEL[pos].ua}{signal(word, pos) && <> · <span className="text-accent">{signal(word, pos)}</span></>}</div>}
+        </div>
       </div>
-      <div className="safe-bottom grid grid-cols-2 gap-3">
-        {BINS.map((b, k) => (
-          <button key={b} onClick={() => drop(b)}
-            className={`flex min-h-24 flex-col items-center justify-center rounded-3xl border-2 p-3 transition-colors ${flash?.bin === b ? (flash.ok ? 'border-matcha bg-matcha text-ink' : 'shake border-orange-700 bg-orange-100 text-ink') : 'border-line bg-card hover:border-fg'}`}>
-            <span className="h-title text-xl">{POS_LABEL[b].en} <span className="kbd ml-1 hidden md:inline">{k + 1}</span></span>
-            <span className="text-xs text-muted" lang="uk">{POS_LABEL[b].ua}</span>
-            {hint && <span className="pop mt-1 rounded-full bg-matcha-100 px-2 py-0.5 text-xs font-bold text-ink">{POS_LABEL[b].hint}</span>}
-          </button>
-        ))}
+      <div className="safe-bottom flex items-center justify-center gap-3 pb-2">
+        <button onClick={() => setHint(true)} disabled={hint || !!fly} className="rounded-full border border-line px-4 py-1.5 text-sm font-bold disabled:opacity-40">💡 Hint <span className="kbd ml-1 hidden md:inline">H</span></button>
+        <span className="text-xs text-muted" lang="uk">підказка — половина балів</span>
       </div>
+    </GameShell>
+  )
+}
+
+const POS_CLS: Record<Dir, string> = {
+  left: 'left-0 top-1/2 -translate-y-1/2 items-start text-left',
+  right: 'right-0 top-1/2 -translate-y-1/2 items-end text-right',
+  up: 'top-0 left-1/2 -translate-x-1/2 items-center text-center',
+  down: 'bottom-0 left-1/2 -translate-x-1/2 items-center text-center',
+}
+
+function EdgeLabel({ dir, active, hint, wrong }: { dir: Dir; active?: boolean | null; hint?: boolean; wrong?: boolean }) {
+  const p = DIR[dir]
+  return (
+    <div className={`pointer-events-none absolute z-10 flex flex-col rounded-2xl px-3 py-2 transition-all ${POS_CLS[dir]} ${wrong ? 'bg-matcha text-ink' : active ? 'scale-110 bg-orange text-ink' : 'text-muted'}`}>
+      <span className="text-sm font-black md:text-base">{dir === 'left' || dir === 'up' ? `${ARROW[dir]} ` : ''}{POS_LABEL[p].en}{dir === 'right' || dir === 'down' ? ` ${ARROW[dir]}` : ''}</span>
+      <span className="text-[11px]" lang="uk">{POS_LABEL[p].ua}</span>
+      {hint && <span className="pop mt-0.5 rounded-full bg-matcha-100 px-2 text-[10px] font-bold text-ink">{POS_LABEL[p].hint}</span>}
     </div>
   )
 }

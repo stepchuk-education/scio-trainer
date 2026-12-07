@@ -10,6 +10,7 @@ import { Explain, WordDiff } from '../../../ui/Explain'
 import { HandUnderline } from '../../../ui/Ink'
 import { theoryOf, POS_UI, type AffixCard, type Pos } from '../../../content/wfTheory'
 import { Gate } from '../../../ui/Gate'
+import { ComboBadge, Result, useCombo } from '../games/kit'
 
 export const FAMILIES: Partial<Record<WfGroup, string[][]>> = {
   noun: [['-tion', '-sion', '-ation'], ['-ment'], ['-ness'], ['-ity'], ['-ance', '-ence']],
@@ -58,6 +59,9 @@ function BuilderInner() {
   const [i, setI] = useState(0)
   const [pick, setPick] = useState<string | null>(null)
   const [score, setScore] = useState(0)
+  const [missed, setMissed] = useState<WfItem[]>([])
+  const [startedAt, setStartedAt] = useState(() => new Date().toISOString())
+  const combo = useCombo()
   const [t0] = useState(Date.now())
   const cur = set[i]
 
@@ -65,20 +69,16 @@ function BuilderInner() {
     if (pick) return
     setPick(a)
     const ok = fits(cur.item, a)
-    if (ok) setScore((s) => s + 1)
+    if (ok) { setScore((s) => s + 1); combo.hit() } else { combo.miss(); setMissed((m) => [...m, cur.item]) }
     if (i + 1 >= set.length) void saveGame(profile!.id, 'builder', score + (ok ? 1 : 0), set.length, (Date.now() - t0) / 1000)
   }
 
   if (i >= set.length) {
     return (
-      <div className="pop mx-auto max-w-xl py-10 text-center">
-        <div className="eyebrow">Word builder · {WF_GROUPS[group].en}</div>
-        <div className="h-display mt-4 text-8xl">{score}/{set.length}</div>
-        {score === set.length && <div className="mx-auto mt-6 max-w-sm rounded-3xl bg-matcha p-4 text-lg font-bold text-ink">Perfect build ✓</div>}
-        <div className="mt-8 flex justify-center gap-3">
-          <button className="btn btn-primary" onClick={() => { setSeed((s) => s + 1); setI(0); setScore(0); setPick(null) }}>Again</button>
-          <Link to="/play" className="btn btn-ghost">More games</Link>
-        </div>
+      <div className="mx-auto max-w-xl">
+        <Result sid={profile!.id} game="builder" startedAt={startedAt} score={score} big={`${score}/${set.length}`} label={`words built · ${WF_GROUPS[group].en}`} bestCombo={combo.best}
+          escaped={missed.map((m) => ({ key: m.id, en: m.answers[0], note: `${m.base.toLowerCase()} + ${m.affix}` }))}
+          onAgain={() => { setSeed((s) => s + 1); setI(0); setScore(0); setPick(null); setMissed([]); setStartedAt(new Date().toISOString()) }} />
       </div>
     )
   }
@@ -89,7 +89,7 @@ function BuilderInner() {
       <div className="flex items-center gap-3">
         <button onClick={back} className="grid h-10 w-10 place-items-center rounded-full border border-line text-lg" aria-label="Close">✕</button>
         <div className="h-title flex-1 text-xl">Word builder</div>
-        <span className="text-sm font-bold">{i + 1}/{set.length} · {score} ✓</span>
+        <span className="flex items-center gap-2 text-sm font-bold"><ComboBadge streak={combo.streak} />{i + 1}/{set.length} · {score} ✓</span>
       </div>
       <p className="mt-2 text-sm text-muted" lang="uk">Приєднай правильний {group === 'neg' ? 'префікс' : group === 'verb' ? 'префікс або суфікс' : 'суфікс'} до кореня.</p>
 
