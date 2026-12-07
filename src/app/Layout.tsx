@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react'
+import { OnboardingGate } from '../pages/student/Onboarding'
 import FloatNav from '../ui/FloatNav'
 import { NavLink, useLocation } from 'react-router-dom'
 import { useSyncState } from '../lib/hooks'
@@ -86,6 +87,7 @@ export default function Layout({ role, children }: { role: 'student' | 'teacher'
         )}
       </main>
       {role === 'student' && profile && <DictCatcher sid={profile.id} />}
+      {role === 'student' && <OnboardingGate />}
       {role === 'teacher' && TEACHER_PAGES.test(loc.pathname) && <FloatNav />}
       {guide && !focus && <GuideModal onClose={closeGuide} />}
 

@@ -1,4 +1,5 @@
 import { Link, useParams, useSearchParams } from 'react-router-dom'
+import { readInfo } from '../../../lib/info'
 import { BackLink } from '../../../ui/Back'
 import { useSession } from '../../../app/session'
 import { useAccess, useAttempts, useSettings, useTheoryMarks, useToday } from '../../../lib/hooks'
@@ -192,6 +193,7 @@ export default function Train() {
   const week = currentWeek(today, settings.attempt2)
   const wnow = week?.n ?? 1
   const { units, acc, attempts } = useUnits()
+  const tests = readInfo(settings)?.tests ?? 'both'
   const gp = growthPoints(WF_ITEMS.filter((i) => acc.isOpen(i.week)), attempts).length + growthPoints(MCQ_ITEMS.filter((i) => acc.isOpen(i.week)), attempts).length
 
   return (
@@ -209,7 +211,7 @@ export default function Train() {
 
       <h2 className="h-title mb-3 text-2xl">By topic</h2>
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-        {CATS.map((c) => {
+        {CATS.filter((c) => tests === 'both' || (tests === 'en' ? c.id !== 'gap' : !['en', 'wf', 'grammar'].includes(c.id))).map((c) => {
           const list = units[c.id]
           const w = (u: Unit) => u.weight ?? 1
           const open = list.filter((u) => acc.isOpen(u.week)).reduce((x, u) => x + w(u), 0)

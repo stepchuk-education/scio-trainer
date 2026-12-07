@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useSession } from '../../app/session'
 import { useSettings } from '../../lib/hooks'
 import { saveSettings } from '../../lib/repo'
-import { isNote } from '../../lib/notes'
+import { isTagged } from '../../lib/info'
 import { Card, PageHead, Ua } from '../../ui/kit'
 import { Marker } from '../../ui/Ink'
 
@@ -17,7 +17,7 @@ export default function Rules() {
     <div className="grid gap-8 md:grid-cols-[1.2fr_1fr]">
       <div>
         <PageHead eyebrow="Before every mock test" title={<>My 3 rules<span className="text-orange">.</span></>} ua="Три правила твоїми словами. Вони показуватимуться перед кожним пробним тестом." />
-        <form className="flex flex-col gap-4" onSubmit={async (e) => { e.preventDefault(); await saveSettings({ ...settings, rules: [...rules, ...(settings.rules ?? []).filter(isNote)] }); setSaved(true); setTimeout(() => setSaved(false), 2000) }}>
+        <form className="flex flex-col gap-4" onSubmit={async (e) => { e.preventDefault(); await saveSettings({ ...settings, rules: [...rules, ...(settings.rules ?? []).filter(isTagged)] }); setSaved(true); setTimeout(() => setSaved(false), 2000) }}>
           {rules.map((r, k) => (
             <label key={k} className="flex items-start gap-4">
               <span className="h-display w-8 pt-2 text-4xl text-orange">{k + 1}</span>

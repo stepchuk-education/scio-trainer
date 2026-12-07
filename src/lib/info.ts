@@ -1,0 +1,41 @@
+import type { StudentSettings } from './types'
+
+/* The student's questionnaire (filled once at the start). Kept in student_settings.rules as one
+   tagged entry, like the notes, so it syncs and the teacher sees it without a new table. */
+
+export type WorkMode = 'self' | 'teacher'
+export type Tests = 'en' | 'gap' | 'both'
+export interface StudentInfo {
+  done: boolean
+  /** how the app addresses her/him in Ukrainian: «вивчила» / «вивчив» */
+  address?: 'she' | 'he'
+  tests?: Tests
+  /** false = the exam date is not known yet */
+  dateKnown?: boolean
+  mode?: WorkMode
+  /** has she taken SCIO before: no / yes, results entered / yes, will add later */
+  prev?: 'no' | 'added' | 'later'
+  comment?: string
+  at?: string
+}
+
+const PREFIX = 'info:'
+export const isInfo = (x: string) => typeof x === 'string' && x.startsWith(PREFIX)
+/** note: and info: entries live after the three rules */
+export const isTagged = (x: string) => typeof x === 'string' && (x.startsWith('note:') || x.startsWith(PREFIX))
+
+export function readInfo(s: StudentSettings): StudentInfo | null {
+  const raw = (s.rules ?? []).find(isInfo)
+  if (!raw) return null
+  try { return JSON.parse(raw.slice(PREFIX.length)) as StudentInfo } catch { return null }
+}
+
+export function withInfo(s: StudentSettings, info: StudentInfo): StudentSettings {
+  const rules = (s.rules ?? []).filter((x) => !isTagged(x))
+  while (rules.length < 3) rules.push('')
+  const tagged = (s.rules ?? []).filter((x) => isTagged(x) && !isInfo(x))
+  return { ...s, rules: [...rules.slice(0, 3), ...tagged, PREFIX + JSON.stringify(info)] }
+}
+
+export const MODE_UA: Record<WorkMode, string> = { self: 'Самостійно', teacher: 'З викладачем' }
+export const TESTS_UA: Record<Tests, string> = { en: 'English', gap: 'GAP', both: 'English + GAP' }

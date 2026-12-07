@@ -8,6 +8,7 @@ import { useStudentData } from './useStudentData'
 import { snapshot } from './snapshot'
 import { Flags, WeekProgress, examName } from './SnapshotUI'
 import { fmtUa } from '../../lib/dates'
+import { readInfo, MODE_UA, type WorkMode } from '../../lib/info'
 
 interface Row { id: string; name: string; email?: string; last_active?: string | null }
 
@@ -17,8 +18,10 @@ export default function TeacherHome() {
   const [email, setEmail] = useState('')
   const [msg, setMsg] = useState('')
   const [filter, setFilter] = useState<'all' | Status>('all')
-  const [statuses, setStatuses] = useState<Record<string, Status>>({})
-  const onStatus = useCallback((id: string, st: Status) => setStatuses((m) => (m[id] === st ? m : { ...m, [id]: st })), [])
+  const [modeF, setModeF] = useState<'all' | WorkMode>('all')
+  const [statuses, setStatuses] = useState<Record<string, RowState>>({})
+  const onStatus = useCallback((id: string, st: RowState) => setStatuses((m) => (m[id]?.status === st.status && m[id]?.mode === st.mode ? m : { ...m, [id]: st })), [])
+  const shown = (id: string) => (filter === 'all' || statuses[id]?.status === filter) && (modeF === 'all' || statuses[id]?.mode === modeF)
 
   const load = useCallback(async () => {
     if (!supabase) { setRows([{ id: 'local', name: localName() || 'Учениця (локально)' }]); return }
@@ -31,18 +34,22 @@ export default function TeacherHome() {
   return (
     <div>
       <PageHead eyebrow="Кабінет викладача" title={<>Привіт, {profile!.name}<span className="text-orange">.</span></>} ua="Помаранчевий — потрібна увага, матча — все добре. Натисніть на учня, щоб побачити, з чим допомогти." />
-      {rows && rows.length > 1 && (
+      {rows && rows.length > 0 && (
         <div className="mb-4 flex flex-wrap gap-2">
           {([['all', 'Усі'], ['help', 'Потрібна увага'], ['ok', 'Все добре']] as const).map(([k, l]) => (
             <button key={k} onClick={() => setFilter(k)} className={`rounded-full px-4 py-1.5 text-sm font-bold ${filter === k ? 'bg-fg text-bg' : 'border border-line'}`}>
-              {k !== 'all' && <span className={`mr-1.5 inline-block h-2 w-2 rounded-full ${k === 'help' ? 'bg-orange' : 'bg-matcha'}`} />}{l} · {k === 'all' ? rows.length : Object.values(statuses).filter((x) => x === k).length}
+              {k !== 'all' && <span className={`mr-1.5 inline-block h-2 w-2 rounded-full ${k === 'help' ? 'bg-orange' : 'bg-matcha'}`} />}{l} · {k === 'all' ? rows.length : Object.values(statuses).filter((x) => x.status === k).length}
             </button>
+          ))}
+          <span className="mx-1 self-center text-muted">·</span>
+          {([['all', 'Будь-як'], ['self', MODE_UA.self], ['teacher', MODE_UA.teacher]] as const).map(([k, l]) => (
+            <button key={k} onClick={() => setModeF(k)} className={`rounded-full px-4 py-1.5 text-sm font-bold ${modeF === k ? 'bg-fg text-bg' : 'border border-line'}`}>{l}{k !== 'all' ? ` · ${Object.values(statuses).filter((x) => x.mode === k).length}` : ''}</button>
           ))}
         </div>
       )}
       <ul className="flex max-w-3xl flex-col gap-2">
         {rows?.length === 0 && <Empty>Поки немає учнів. Додайте учня за email нижче — після того, як він(вона) хоча б раз увійде в застосунок.</Empty>}
-        {rows?.map((r) => <StudentRow key={r.id} row={r} onStatus={onStatus} hidden={filter !== 'all' && statuses[r.id] !== filter} />)}
+        {rows?.map((r) => <StudentRow key={r.id} row={r} onStatus={onStatus} hidden={!shown(r.id)} />)}
       </ul>
 
       {supabase && (
@@ -66,15 +73,17 @@ export default function TeacherHome() {
 }
 
 type Status = 'help' | 'ok'
+interface RowState { status: Status; mode?: WorkMode }
 
-function StudentRow({ row, onStatus, hidden }: { row: Row; onStatus: (id: string, s: Status) => void; hidden: boolean }) {
+function StudentRow({ row, onStatus, hidden }: { row: Row; onStatus: (id: string, s: RowState) => void; hidden: boolean }) {
   const today = useToday()
   const { data, loading } = useStudentData(row.id)
   const [open, setOpen] = useState(false)
   const s = data ? snapshot(data, today) : null
   const mock = s?.mocks[0]
   const status: Status | null = s ? (s.needsHelp ? 'help' : 'ok') : null
-  useEffect(() => { if (status) onStatus(row.id, status) }, [status, row.id, onStatus])
+  const mode = data ? readInfo(data.settings)?.mode : undefined
+  useEffect(() => { if (status) onStatus(row.id, { status, mode }) }, [status, mode, row.id, onStatus])
   if (hidden) return null
   return (
     <li className={`overflow-hidden rounded-3xl border bg-card ${status === 'help' ? 'border-orange' : 'border-line'}`}>
@@ -84,6 +93,7 @@ function StudentRow({ row, onStatus, hidden }: { row: Row; onStatus: (id: string
           <span className="block truncate text-lg font-black">{row.name || row.email}</span>
           <span className="block truncate text-xs font-semibold text-muted">{s?.week ? `Week ${s.week.n} · ` : ''}{s?.last ? `активність ${new Date(s.last).toLocaleDateString('uk-UA', { day: 'numeric', month: 'short' })}` : loading ? 'завантаження…' : 'ще не займалася'}</span>
         </span>
+        {mode && <span className="hidden shrink-0 rounded-full border border-line px-3 py-1 text-xs font-bold md:inline">{MODE_UA[mode]}</span>}
         {status && <span className={`hidden shrink-0 rounded-full px-3 py-1 text-xs font-black sm:inline ${status === 'help' ? 'bg-orange text-ink' : 'bg-matcha text-ink'}`}>{status === 'help' ? 'Потрібна увага' : 'Все добре'}</span>}
         <span className="shrink-0 text-muted">{open ? '▴' : '▾'}</span>
       </button>

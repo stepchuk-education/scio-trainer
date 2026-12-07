@@ -64,6 +64,9 @@ async function teacherWrite(table: SyncTable, row: object) {
   }
 }
 
+/** A result the student enters herself (e.g. a previous SCIO attempt in the questionnaire). */
+export const saveOwnResult = (r: TestResult) => write('test_results', { ...r, updated_at: nowTs() })
+
 export const saveResult = (r: TestResult) => teacherWrite('test_results', { ...r, updated_at: nowTs() })
 export const saveWeekStatus = (w: WeekStatus) => teacherWrite('week_status', { ...w, updated_at: nowTs() })
 export const saveSettingsAsTeacher = (s: StudentSettings) => teacherWrite('student_settings', { ...s, updated_at: nowTs() })

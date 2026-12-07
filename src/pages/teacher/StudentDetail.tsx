@@ -10,6 +10,7 @@ import { saveSettingsAsTeacher, saveWeekStatus, resetStudentAsTeacher, removeStu
 import { openWeeks, isWeekOpen } from '../../lib/access'
 import { snapshot, type FlagGo } from './snapshot'
 import Activity from './Activity'
+import { readInfo, withInfo, MODE_UA, TESTS_UA, type Tests, type WorkMode } from '../../lib/info'
 import { Flags, MockList, WeekProgress } from './SnapshotUI'
 import { readNotes } from '../../lib/notes'
 import { theorySummary, theoryTopics, STATUS_UI, type TheoryTopic } from '../../lib/theory'
@@ -67,6 +68,7 @@ function Header({ data, today }: { data: StudentData; today: string }) {
       <div>
         <div className="eyebrow mb-2">{week ? weekTitle(week, 'en') : 'Program'} · {fmtUa(today)}</div>
         <h1 className="h-display text-4xl md:text-6xl">{data.name || 'Учень'}<span className="text-orange">.</span></h1>
+        {(() => { const i = readInfo(data.settings); return i?.mode || i?.tests ? <div className="mt-2 flex flex-wrap gap-1.5">{i.mode && <Pill tone={i.mode === 'teacher' ? 'matcha' : 'line'}>{MODE_UA[i.mode]}</Pill>}{i.tests && <Pill tone="line">{TESTS_UA[i.tests]}</Pill>}</div> : null })()}
         <p className="mt-2 text-sm text-muted">{last ? `Остання активність: ${new Date(last).toLocaleString('uk-UA', { dateStyle: 'medium', timeStyle: 'short' })}` : 'Ще не займалася'}</p>
       </div>
       <div className="grid grid-cols-3 gap-3 md:gap-8">
@@ -276,12 +278,51 @@ function StatusPill({ p }: { p?: WordProgress }) {
   return <Pill tone={st === 'learned' ? 'matcha' : st === 'not_yet' ? 'orange' : 'line'}>{l}</Pill>
 }
 
+/** The questionnaire: what the student filled in; the teacher can correct it. */
+function InfoCard({ data, onSaved }: { data: StudentData; onSaved: () => void }) {
+  const info = readInfo(data.settings)
+  const [mode, setMode] = useState<WorkMode | ''>(info?.mode ?? '')
+  const [tests, setTests] = useState<Tests>(info?.tests ?? 'both')
+  const [address, setAddress] = useState<'she' | 'he'>(info?.address ?? 'she')
+  const [busy, setBusy] = useState(false)
+  const changed = mode !== (info?.mode ?? '') || tests !== (info?.tests ?? 'both') || address !== (info?.address ?? 'she')
+  const save = async () => {
+    setBusy(true)
+    try { await saveSettingsAsTeacher(withInfo(data.settings, { ...(info ?? {}), done: true, mode: mode || undefined, tests, address })); onSaved() } finally { setBusy(false) }
+  }
+  const Seg = <T extends string>({ v, set, opts }: { v: T; set: (x: T) => void; opts: Array<[T, string]> }) => (
+    <div className="flex flex-wrap gap-1.5">{opts.map(([k, l]) => <button key={k} onClick={() => set(k)} className={`rounded-full px-3 py-1 text-xs font-bold ${v === k ? 'bg-fg text-bg' : 'border border-line'}`}>{l}</button>)}</div>
+  )
+  return (
+    <Card className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <div className="h-title text-xl">Анкета</div>
+        <span className="text-xs font-semibold text-muted">{info?.at ? `заповнено ${fmtUa(info.at)}` : info ? 'заповнено викладачем' : 'учень ще не заповнював'}</span>
+      </div>
+      <div className="grid gap-3 text-sm sm:grid-cols-3">
+        <div><div className="mb-1 text-[11px] font-bold uppercase tracking-wider text-muted">Як готується</div><Seg v={mode as WorkMode} set={setMode} opts={[['self', MODE_UA.self], ['teacher', MODE_UA.teacher]]} /></div>
+        <div><div className="mb-1 text-[11px] font-bold uppercase tracking-wider text-muted">Тест</div><Seg v={tests} set={setTests} opts={[['en', 'English'], ['gap', 'GAP'], ['both', 'Обидва']]} /></div>
+        <div><div className="mb-1 text-[11px] font-bold uppercase tracking-wider text-muted">Звертання</div><Seg v={address} set={setAddress} opts={[['she', 'вона'], ['he', 'він']]} /></div>
+      </div>
+      {info && (
+        <ul className="text-sm text-muted">
+          <li>Дата іспиту: <b className="text-fg">{info.dateKnown === false ? 'ще не знає' : fmtUa(data.settings.attempt1)}</b></li>
+          <li>Попередні спроби: <b className="text-fg">{info.prev === 'no' ? 'не складала' : info.prev === 'added' ? 'внесла результати (вкладка «Результати»)' : info.prev === 'later' ? 'складала, результати внесе пізніше' : '—'}</b></li>
+          {info.comment && <li>Коментар: <b className="text-fg">«{info.comment}»</b></li>}
+        </ul>
+      )}
+      <button className="btn btn-dark self-start !min-h-9 text-sm" disabled={!changed || busy} onClick={() => void save()}>{busy ? '…' : 'Зберегти анкету'}</button>
+    </Card>
+  )
+}
+
 function ProgramTab({ data, sid, today, onSaved }: { data: StudentData; sid: string; today: string; onSaved: () => void }) {
   const weeks = getWeeks(data.settings.attempt2)
   const [a1, setA1] = useState(data.settings.attempt1)
   const [a2, setA2] = useState(data.settings.attempt2)
   return (
     <div className="flex flex-col gap-4">
+      <InfoCard data={data} onSaved={onSaved} />
       <Card className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-3 text-sm">
           <label className="flex items-center gap-2"><b>Attempt 1</b><input type="date" className="field !w-auto" value={a1} onChange={(e) => setA1(e.target.value)} /></label>

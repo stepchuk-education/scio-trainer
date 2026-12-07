@@ -1,4 +1,5 @@
 import { useSession } from '../app/session'
+import { readInfo, type Tests } from './info'
 import { useAccess, useAllWords, useAttempts, useLogs, useProgressMap, useSettings, useTheoryMarks, useToday } from './hooks'
 import { WF_GROUPS, type WfGroup } from '../content/wordFormation'
 import { GRAMMAR } from '../content/grammar'
@@ -142,6 +143,10 @@ export function buildWeekTodo(w: Week, ctx: { attempts: ItemAttempt[]; marks: Ma
 }
 
 /** Everything Today needs: the rows, the daily words, and today's suggestion. */
+/** A student who prepares only for one test does not see the other test's rows. */
+const EN_ROW = (k: string) => k === 'wf' || k.startsWith('gr-') || ['listening', 'reading', 'gaptext', 'sentencegap'].includes(k)
+export const rowFitsTests = (key: string, tests: Tests) => tests === 'both' || (tests === 'en' ? key !== 'gap' : !EN_ROW(key))
+
 export function useWeekTodo() {
   const { profile } = useSession()
   const sid = profile!.id
@@ -154,7 +159,8 @@ export function useWeekTodo() {
   const map = useProgressMap(sid)
   const access = useAccess(sid, profile!.role === 'teacher')
   const week = currentWeek(today, settings.attempt2) ?? getWeeks(settings.attempt2).find((w) => w.start > today) ?? null
-  const rows = week ? buildWeekTodo(week, { attempts, marks }) : []
+  const tests = readInfo(settings)?.tests ?? 'both'
+  const rows = (week ? buildWeekTodo(week, { attempts, marks }) : []).filter((r) => rowFitsTests(r.key, tests))
 
   // daily words
   const portion = dailyPortion(sid, today, logs)

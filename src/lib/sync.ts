@@ -9,7 +9,9 @@ let lastError = ''
 const listeners = new Set<() => void>()
 const emit = () => listeners.forEach((l) => l())
 
-export function getSync() { return { state, pending, lastError, missing: [...missing] } }
+/** true once a full sync has finished in this session (the device has the server's data) */
+let syncedOnce = false
+export function getSync() { return { state, pending, lastError, missing: [...missing], synced: syncedOnce } }
 export function onSync(l: () => void) { listeners.add(l); return () => { listeners.delete(l) } }
 
 const TABLES: SyncTable[] = ['word_progress', 'review_log', 'game_sessions', 'custom_words', 'student_settings', 'test_results', 'week_status', 'item_attempts', 'theory_marks']
@@ -130,7 +132,7 @@ export async function syncNow() {
     if (studentId) await checkReset(studentId)
     await push()
     if (studentId) await pull(studentId)
-    state = 'idle'; lastError = ''
+    state = 'idle'; lastError = ''; syncedOnce = true
   } catch (e) {
     state = navigator.onLine ? 'error' : 'offline'
     lastError = e instanceof Error ? e.message : String((e as { message?: string })?.message ?? e)
