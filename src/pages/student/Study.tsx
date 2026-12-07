@@ -275,7 +275,7 @@ function SpeakBar({ en, example, showExample, auto, cardKey }: { en: string; exa
       <button onClick={() => speak(spoken(en))} className="rounded-full border border-line px-4 py-1.5 font-bold hover:border-fg" aria-label="Listen to the word">🔊 Listen</button>
       <button onClick={() => speak(spoken(en), 0.6)} className="rounded-full border border-line px-3 py-1.5 font-bold hover:border-fg" aria-label="Listen slowly">🐢 Slow</button>
       {showExample && example && <button onClick={() => speak(example)} className="rounded-full border border-line px-3 py-1.5 font-bold hover:border-fg">🔊 Sentence</button>}
-      <label className="ml-1 flex items-center gap-1.5 text-xs font-semibold text-muted"><input type="checkbox" className="h-3.5 w-3.5 accent-[#FA841A]" checked={on} onChange={(e) => { setOn(e.target.checked); setAutoSpeak(e.target.checked) }} />auto</label>
+      <button onClick={() => { setOn(!on); setAutoSpeak(!on); if (on) window.speechSynthesis.cancel() }} aria-pressed={!on} title={on ? 'Mute: cards will not be read aloud' : 'Sound on'} className={`rounded-full px-3 py-1.5 text-xs font-bold ${on ? 'border border-line text-muted hover:border-fg' : 'bg-fg text-bg'}`}>{on ? '🔇 Mute' : '🔇 Muted · tap to unmute'}</button>
     </div>
   )
 }
