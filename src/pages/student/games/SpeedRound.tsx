@@ -6,7 +6,7 @@ import { shuffle } from '../../../lib/words'
 import type { Word } from '../../../lib/types'
 import { useGamePool, target } from './gamePool'
 import { GameShell } from './GameShell'
-import { ComboBadge, FloatPoints, Result, forgiveEscaped, rememberEscaped, requeue, useCombo } from './kit'
+import { BigTimer, ComboBadge, Result, ScoreCounter, useScore, forgiveEscaped, rememberEscaped, requeue, useCombo } from './kit'
 
 const SECONDS = 60
 
@@ -38,7 +38,7 @@ function Speed({ words, sid, onAgain }: { words: Word[]; sid: string; onAgain: (
   const [left, setLeft] = useState(SECONDS)
   const [correct, setCorrect] = useState(0)
   const [points, setPoints] = useState(0)
-  const [last, setLast] = useState({ pts: 0, k: 0, at: '' })
+  const shown = useScore()
   const [misses, setMisses] = useState<Word[]>([])
   const [hits, setHits] = useState<string[]>([])
   const [flash, setFlash] = useState<{ id: string; ok: boolean } | null>(null)
@@ -70,14 +70,14 @@ function Speed({ words, sid, onAgain }: { words: Word[]; sid: string; onAgain: (
     let next = order
     if (ok) {
       const pts = combo.hit(10)
-      setCorrect((c) => c + 1); setPoints((p) => p + pts); setLast({ pts, k: last.k + 1, at: w.id }); setHits((h) => [...h, w.id])
+      setCorrect((c) => c + 1); setPoints((p) => p + pts); shown.add(pts, document.querySelector(`[data-opt="${w.id}"]`), pts >= 20 ? `🔥 +${pts}` : `+${pts}`, pts >= 30 ? 'bg-ink text-orange' : 'bg-orange text-ink'); setHits((h) => [...h, w.id])
     } else {
       combo.miss(); setMisses((m) => [...m, q.w])
       // the missed word comes back a few questions later
       if (!misses.some((m) => m.id === q.w.id)) { next = requeue(order, i, q.w, 4); setOrder(next) }
     }
     setTimeout(() => { setFlash(null); setI(i + 1); setQ(makeQ(next, i + 1, words)) }, ok ? 180 : 650)
-  }, [flash, left, q, i, order, combo, last.k, misses, words])
+  }, [flash, left, q, i, order, combo, shown, misses, words])
 
   useEffect(() => {
     const h = (e: KeyboardEvent) => {
@@ -117,21 +117,23 @@ function Speed({ words, sid, onAgain }: { words: Word[]; sid: string; onAgain: (
   }
 
   return (
-    <GameShell title="60-Second Panic" right={<span className="flex items-center gap-2"><ComboBadge streak={combo.streak} /><span className={left <= 10 ? 'text-orange-700' : ''}>{left}s · {points}</span></span>}>
-      <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-grey-200 dark:bg-ink-800"><div className="h-full bg-orange transition-all duration-1000 ease-linear" style={{ width: `${(left / SECONDS) * 100}%` }} /></div>
-      <div className="mt-2 flex justify-end text-xs font-bold text-muted">
-        {pb > 0 && (points > pb ? <span key="nb" className="bump rounded-full bg-orange px-2 text-ink">new best!</span> : <span>best {pb}</span>)}
+    <GameShell title="60-Second Panic" right={<span className="flex items-center gap-3"><ComboBadge streak={combo.streak} /><ScoreCounter value={shown.value} k={shown.k} /></span>}>
+      {left <= 10 && <div key={left} className="panic-vignette pointer-events-none fixed inset-0 z-40" />}
+      <div className="mt-3 flex items-center justify-between">
+        <BigTimer left={left} total={SECONDS} />
+        <div className="text-right text-xs font-bold text-muted">
+          {pb > 0 && (points > pb ? <span key="nb" className="bump rounded-full bg-orange px-2 py-0.5 text-sm text-ink">new best!</span> : <span>best {pb}<br /><span className="text-fg">{Math.max(0, pb - points + 1)} to beat it</span></span>)}
+        </div>
       </div>
-      <div className="my-8 text-center">
+      <div className="my-6 text-center">
         <div key={i} className="pop h-title text-4xl md:text-5xl">{target(q.w)}</div>
       </div>
       <div className="grid gap-3 md:grid-cols-2">
         {q.options.map((o, k) => {
           const st = flash ? (o.id === q.w.id ? 'bg-matcha border-matcha text-ink' : flash.id === o.id ? 'shake border-orange-700' : 'opacity-50 border-line') : 'border-line bg-card hover:border-fg'
           return (
-            <button key={o.id} onClick={() => answer(o)} lang="uk" className={`relative flex min-h-16 items-center gap-3 rounded-2xl border px-4 text-left font-bold transition-colors ${st}`}>
+            <button key={o.id} data-opt={o.id} onClick={() => answer(o)} lang="uk" className={`relative flex min-h-16 items-center gap-3 rounded-2xl border px-4 text-left font-bold transition-colors ${st}`}>
               <span className="kbd hidden md:inline">{k + 1}</span>{o.ua}
-              {last.at === o.id && flash?.ok && <FloatPoints pts={last.pts} k={last.k} />}
             </button>
           )
         })}

@@ -6,7 +6,7 @@ import { shuffle } from '../../../lib/words'
 import { canSpeak, pickVoice } from '../../../lib/speech'
 import { WF_ITEMS, type WfItem } from '../../../content/wordFormation'
 import { GameShell } from './GameShell'
-import { ComboBadge, Result, requeue, useCombo, type Escaped } from './kit'
+import { ComboBadge, Result, ScoreCounter, requeue, useCombo, useScore, type Escaped } from './kit'
 
 /* Radio Static: a sentence plays, one word in it is drowned out by radio static.
    Catch the missing word from 4 options — the others are the same kind of word, so only the meaning
@@ -107,6 +107,7 @@ function Radio({ initial, sid, onAgain }: { initial: Turn[]; sid: string; onAgai
   const [missed, setMissed] = useState<Turn[]>([])
   const [startedAt, setStartedAt] = useState('')
   const combo = useCombo()
+  const shown = useScore()
   const run = useRef(0) // id of the broadcast in progress, to stop a stale one
   const saved = useRef(false)
   const t = turns[i]
@@ -137,6 +138,7 @@ function Radio({ initial, sid, onAgain }: { initial: Turn[]; sid: string; onAgai
     if (ok) {
       const base = (replays ? 5 : 10) + (isEarly ? 5 : 0)
       const g = combo.hit(base); setGain(g); setPoints((p) => p + g); setRight((r) => r + 1)
+      shown.add(g, document.querySelector(`[data-opt="${o}"]`), `♪ +${g}`, isEarly ? 'bg-orange text-ink' : 'bg-matcha text-ink')
     } else {
       combo.miss(); setGain(0)
       if (!missed.some((m) => m.item.id === t.item.id)) { setMissed((m) => [...m, t]); setTurns((ts) => requeue(ts, i, { ...t, options: shuffle(t.options) }, 3)) }
@@ -197,7 +199,7 @@ function Radio({ initial, sid, onAgain }: { initial: Turn[]; sid: string; onAgai
   }
 
   return (
-    <GameShell title="Radio Static" right={<span className="flex items-center gap-2"><ComboBadge streak={combo.streak} />{Math.min(i + 1, turns.length)}/{turns.length} · {points}</span>}>
+    <GameShell title="Radio Static" right={<span className="flex items-center gap-3"><ComboBadge streak={combo.streak} /><span className="text-muted">{Math.min(i + 1, turns.length)}/{turns.length}</span><ScoreCounter value={shown.value} k={shown.k} tone="matcha" /></span>}>
       <div className="mt-2 flex items-center justify-between text-xs font-bold text-muted">
         <span>{i >= initial.length ? <span className="rounded-full bg-orange px-2 py-0.5 text-ink">Comeback</span> : `speed ${['normal', 'faster', 'fast'][level]}`}</span>
         <span lang="uk">{replays ? 'повтор — половина балів' : ''}</span>
@@ -222,7 +224,7 @@ function Radio({ initial, sid, onAgain }: { initial: Turn[]; sid: string; onAgai
           {t.options.map((o, k) => {
             const st = phase === 'answered' ? (o === t.answer ? 'border-matcha bg-matcha text-ink' : o === pick ? 'shake border-orange-700 bg-orange-100 text-ink' : 'border-line opacity-40') : 'border-line bg-card hover:border-orange'
             return (
-              <button key={o} onClick={() => answer(o)} className={`flex min-h-16 items-center justify-center gap-2 rounded-2xl border-2 px-3 text-lg font-bold transition-colors ${st}`}>
+              <button key={o} data-opt={o} onClick={() => answer(o)} className={`flex min-h-16 items-center justify-center gap-2 rounded-2xl border-2 px-3 text-lg font-bold transition-colors ${st}`}>
                 <span className="kbd hidden md:inline">{k + 1}</span>{o}
               </button>
             )

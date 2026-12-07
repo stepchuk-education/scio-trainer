@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { SoundToggle } from './kit'
 
 export function GameShell({ title, right, children }: { title: string; right?: ReactNode; children: ReactNode }) {
   const nav = useNavigate()
@@ -9,6 +10,7 @@ export function GameShell({ title, right, children }: { title: string; right?: R
         <button onClick={() => nav('/play')} className="grid h-10 w-10 place-items-center rounded-full border border-line text-lg" aria-label="Close">✕</button>
         <div className="h-title flex-1 text-xl">{title}</div>
         <div className="text-sm font-bold tabular-nums">{right}</div>
+        <SoundToggle />
       </div>
       {children}
     </div>

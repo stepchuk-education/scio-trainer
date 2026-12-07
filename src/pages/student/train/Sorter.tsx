@@ -5,7 +5,7 @@ import { saveGame } from '../../../lib/repo'
 import { Gate } from '../../../ui/Gate'
 import { shuffle } from '../../../lib/words'
 import { GameShell } from '../games/GameShell'
-import { ComboBadge, Result, buzz, isTouch, requeue, useCombo, type Escaped } from '../games/kit'
+import { BigTimer, ComboBadge, Result, ScoreCounter, buzz, isTouch, requeue, useCombo, useScore, type Escaped } from '../games/kit'
 
 /* Swipe Sort: a word card, swipe it towards its part of speech.
    ← noun · → adjective · ↑ verb · ↓ adverb. Laptop: arrow keys or drag with the mouse.
@@ -50,6 +50,7 @@ function Game({ onAgain }: { onAgain: () => void }) {
   const [fly, setFly] = useState<{ dir: Dir; ok: boolean } | null>(null)
   const [hint, setHint] = useState(false)
   const combo = useCombo()
+  const shown = useScore()
   const start0 = useRef<{ x: number; y: number } | null>(null)
   const saved = useRef(false)
   const touch = isTouch()
@@ -70,7 +71,12 @@ function Game({ onAgain }: { onAgain: () => void }) {
     if (fly || left <= 0 || !started) return
     const ok = DIR[dir] === pos
     setFly({ dir, ok })
-    if (ok) { setPoints((p) => p + combo.hit(hint ? 5 : 10)); setRight((r) => r + 1) }
+    if (ok) {
+      const pts = combo.hit(hint ? 5 : 10)
+      setPoints((p) => p + pts); setRight((r) => r + 1)
+      // the part-of-speech label it landed on flies into the score
+      shown.add(pts, document.querySelector(`[data-edge="${dir}"]`), `${POS_LABEL[pos].en} +${pts}`, 'bg-matcha text-ink')
+    }
     else {
       combo.miss()
       if (!misses.some(([w]) => w === word)) { setMisses((m) => [...m, [word, pos]]); setDeck((d) => requeue(d, i, [word, pos], 5)) }
@@ -133,8 +139,9 @@ function Game({ onAgain }: { onAgain: () => void }) {
   const near = drag.on ? dirOf(drag.x * 1.4, drag.y * 1.4) : null
   const transform = fly ? (fly.ok ? FLY[fly.dir] : 'none') : `translate(${drag.x}px, ${drag.y}px) rotate(${drag.x / 14}deg)`
   return (
-    <GameShell title="Swipe Sort" right={<span className="flex items-center gap-2"><ComboBadge streak={combo.streak} /><span className={left <= 10 ? 'text-orange-700' : ''}>{left}s · {points}</span></span>}>
-      <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-grey-200 dark:bg-ink-800"><div className="h-full bg-orange transition-all duration-1000 ease-linear" style={{ width: `${(left / SECONDS) * 100}%` }} /></div>
+    <GameShell title="Swipe Sort" right={<span className="flex items-center gap-3"><ComboBadge streak={combo.streak} /><ScoreCounter value={shown.value} k={shown.k} tone="matcha" /></span>}>
+      {left <= 10 && <div key={left} className="panic-vignette pointer-events-none fixed inset-0 z-40" />}
+      <div className="mt-2 flex justify-center"><BigTimer left={left} total={SECONDS} /></div>
       <div className="relative my-auto grid min-h-[60dvh] touch-none select-none place-items-center overflow-hidden py-6">
         {(Object.keys(DIR) as Dir[]).map((d) => <EdgeLabel key={d} dir={d} active={near === d || fly?.dir === d} hint={hint} wrong={fly && !fly.ok && DIR[d] === pos ? true : undefined} />)}
         <div key={i} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}
@@ -162,7 +169,7 @@ const POS_CLS: Record<Dir, string> = {
 function EdgeLabel({ dir, active, hint, wrong }: { dir: Dir; active?: boolean | null; hint?: boolean; wrong?: boolean }) {
   const p = DIR[dir]
   return (
-    <div className={`pointer-events-none absolute z-10 flex flex-col rounded-2xl px-3 py-2 transition-all ${POS_CLS[dir]} ${wrong ? 'bg-matcha text-ink' : active ? 'scale-110 bg-orange text-ink' : 'text-muted'}`}>
+    <div data-edge={dir} className={`pointer-events-none absolute z-10 flex flex-col rounded-2xl px-3 py-2 transition-all ${POS_CLS[dir]} ${wrong ? 'bg-matcha text-ink' : active ? 'scale-110 bg-orange text-ink' : 'text-muted'}`}>
       <span className="text-sm font-black md:text-base">{dir === 'left' || dir === 'up' ? `${ARROW[dir]} ` : ''}{POS_LABEL[p].en}{dir === 'right' || dir === 'down' ? ` ${ARROW[dir]}` : ''}</span>
       <span className="text-[11px]" lang="uk">{POS_LABEL[p].ua}</span>
       {hint && <span className="pop mt-0.5 rounded-full bg-matcha-100 px-2 text-[10px] font-bold text-ink">{POS_LABEL[p].hint}</span>}

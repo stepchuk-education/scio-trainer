@@ -6,7 +6,7 @@ import { shuffle } from '../../../lib/words'
 import type { Word } from '../../../lib/types'
 import { useGamePool, target, pickWords } from './gamePool'
 import { GameShell, fmtTime } from './GameShell'
-import { ComboBadge, FloatPoints, Result, forgiveEscaped, rememberEscaped, useCombo } from './kit'
+import { ComboBadge, Result, ScoreCounter, forgiveEscaped, rememberEscaped, useCombo, useScore } from './kit'
 
 const ROUNDS = 3
 const PAIRS = 6
@@ -32,7 +32,7 @@ function Match({ words, sid, onAgain }: { words: Word[]; sid: string; onAgain: (
   const [wrong, setWrong] = useState<string | null>(null)
   const [missed, setMissed] = useState<Word[]>([]) // words she mismatched at least once
   const [points, setPoints] = useState(0)
-  const [last, setLast] = useState({ pts: 0, k: 0, at: '' })
+  const shown = useScore()
   const combo = useCombo()
   const [startedAt] = useState(() => new Date().toISOString())
   const [t0] = useState(Date.now())
@@ -55,13 +55,13 @@ function Match({ words, sid, onAgain }: { words: Word[]; sid: string; onAgain: (
     void saveGame(sid, 'rush', score, words.length * 30 + 120, secs)
   }
 
-  const pick = (id: string) => {
+  const pick = (id: string, el?: Element) => {
     if (!left) return
     const w = batch.find((x) => x.id === left)!
     if (id === left) {
       const pts = combo.hit(10)
       const total = points + pts
-      setPoints(total); setLast({ pts, k: last.k + 1, at: id })
+      setPoints(total); shown.add(pts, el ?? null, `+${pts}`, pts >= 30 ? 'bg-orange text-ink scale-125' : 'bg-orange text-ink')
       const nd = new Set(done); nd.add(id); setDone(nd); setLeft(null)
       if (batch.every((x) => nd.has(x.id))) {
         if (round + 1 < rounds.length) { setTimeout(() => { setRound(round + 1); setDone(new Set()) }, 300); return }
@@ -89,7 +89,7 @@ function Match({ words, sid, onAgain }: { words: Word[]; sid: string; onAgain: (
 
   const btn = 'relative min-h-16 w-full rounded-2xl border px-3 py-3 text-left font-bold transition-all'
   return (
-    <GameShell title="Match Rush" right={<span className="flex items-center gap-2"><ComboBadge streak={combo.streak} />{points} pts · {fmtTime((now - t0) / 1000)}</span>}>
+    <GameShell title="Match Rush" right={<span className="flex items-center gap-3"><ComboBadge streak={combo.streak} /><span className="text-muted">{fmtTime((now - t0) / 1000)}</span><ScoreCounter value={shown.value} k={shown.k} /></span>}>
       <div className="mt-2 flex items-center justify-between gap-2 text-sm">
         <p className="text-muted" lang="uk">{comeback ? 'Comeback round: пари, на яких ти помилилась.' : 'Тапни англійське слово, потім його переклад. 3 підряд — ×2, 5 підряд — ×3.'}</p>
         <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-black ${comeback ? 'bg-orange text-ink' : 'bg-grey-200 dark:bg-ink-800'}`}>{comeback ? 'Comeback' : `Round ${round + 1}/${ROUNDS}`}</span>
@@ -105,10 +105,9 @@ function Match({ words, sid, onAgain }: { words: Word[]; sid: string; onAgain: (
         </div>
         <div className="flex flex-col gap-3">
           {rightCol.map((w) => (
-            <button key={w.id} disabled={done.has(w.id)} onClick={() => pick(w.id)} lang="uk"
+            <button key={w.id} disabled={done.has(w.id)} onClick={(e) => pick(w.id, e.currentTarget)} lang="uk"
               className={`${btn} text-sm ${done.has(w.id) ? 'border-transparent bg-matcha-100 text-ink/40' : wrong === w.id ? 'shake border-orange-700' : 'border-line bg-card'}`}>
               {w.ua}
-              {last.at === w.id && <FloatPoints pts={last.pts} k={last.k} />}
             </button>
           ))}
         </div>

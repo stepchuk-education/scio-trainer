@@ -6,7 +6,7 @@ import { checkTyped, shuffle } from '../../../lib/words'
 import type { Word } from '../../../lib/types'
 import { useGamePool, target, pickWords } from './gamePool'
 import { GameShell } from './GameShell'
-import { ComboBadge, Result, buzz, forgiveEscaped, isTouch, rememberEscaped, requeue, useCombo } from './kit'
+import { ComboBadge, Result, ScoreCounter, useScore, buzz, forgiveEscaped, isTouch, rememberEscaped, requeue, useCombo } from './kit'
 
 /* Word Snow: the Ukrainian word is on the sign, English words fall like snowflakes.
    Catch the right one before it melts. Laptop: you can also type it — a typed catch counts double.
@@ -39,7 +39,7 @@ function makeWave(order: Word[], n: number, all: Word[]): { w: Word; flakes: Fla
   const flakes = [w, ...others].map((x, k) => ({
     id: `${n}-${x.id}`, text: target(x), correct: k === 0,
     x: 21 + lanes[k] * (58 / (FLAKES - 1)), // centre of its lane, % (21…79, so long words stay inside)
-    delay: 0.2 + slots[k] * 0.85 + Math.random() * 0.2,
+    delay: 0.2 + slots[k] * 1.15 + Math.random() * 0.15,
   }))
   return { w, flakes }
 }
@@ -61,6 +61,7 @@ function Snow({ words, sid, onAgain }: { words: Word[]; sid: string; onAgain: ()
   const [banner, setBanner] = useState<{ text: string; ok: boolean } | null>(null)
   const [val, setVal] = useState('')
   const combo = useCombo()
+  const shown = useScore()
   const busy = useRef(false)
   const saved = useRef(false)
   const input = useRef<HTMLInputElement>(null)
@@ -87,6 +88,8 @@ function Snow({ words, sid, onAgain }: { words: Word[]; sid: string; onAgain: ()
     busy.current = true
     const pts = combo.hit(byTyping ? 20 : 10)
     setPoints((p) => p + pts); setCaught((c) => c + 1); if (byTyping) setTyped((t) => t + 1)
+    // the caught snowflake itself flies into the score
+    shown.add(pts, document.querySelector(`[data-flake="${wave.flakes[0].id}"]`), `❄ +${pts}`, 'bg-[#dfe9f2] text-ink')
     setHits((h) => [...h, wave.w.id])
     setGone((g) => ({ ...g, [wave.flakes[0].id]: 'hit' }))
     setBanner({ text: `+${pts}${byTyping ? ' · typed ×2' : ''}`, ok: true })
@@ -145,13 +148,12 @@ function Snow({ words, sid, onAgain }: { words: Word[]; sid: string; onAgain: ()
   }
 
   return (
-    <GameShell title="Word Snow" right={<span className="flex items-center gap-2"><ComboBadge streak={combo.streak} />{'❄'.repeat(lives)}<span className="opacity-25">{'❄'.repeat(LIVES - lives)}</span> · {points}</span>}>
+    <GameShell title="Word Snow" right={<span className="flex items-center gap-3"><ComboBadge streak={combo.streak} /><span className="text-base">{'❄'.repeat(lives)}<span className="opacity-25">{'❄'.repeat(LIVES - lives)}</span></span><ScoreCounter value={shown.value} k={shown.k} tone="snow" /></span>}>
       <div className="mt-3 flex items-center justify-center gap-3">
         <div className={`rounded-2xl px-5 py-2 text-center transition-colors ${banner ? (banner.ok ? 'bg-matcha text-ink' : 'bg-orange text-ink') : 'bg-fg text-bg'}`}>
           {banner && !banner.ok ? <span className="h-title text-2xl md:text-3xl">it was: {banner.text}</span>
             : <span lang="uk" className="h-title text-2xl md:text-3xl">{wave.w.ua}</span>}
         </div>
-        {banner?.ok && <span className="pop text-lg font-black text-accent">{banner.text}</span>}
       </div>
       <div className="relative mt-3 h-[58dvh] min-h-[22rem] touch-manipulation select-none overflow-hidden rounded-3xl border border-line bg-gradient-to-b from-transparent to-grey-200/40 dark:to-ink-800">
         <BgSnow />
@@ -159,7 +161,7 @@ function Snow({ words, sid, onAgain }: { words: Word[]; sid: string; onAgain: ()
           <div key={f.id} className="flake-fall -translate-x-1/2" style={{ left: `${f.x}%`, animationDuration: `${fallS}s`, animationDelay: `${f.delay}s`, animationPlayState: gone[f.id] === 'hit' ? 'paused' : 'running' }}
             onAnimationEnd={(e) => { if (e.animationName === 'fall') melted(f) }}>
             <div className="flake-sway">
-              <button onPointerDown={() => tap(f)}
+              <button data-flake={f.id} onPointerDown={() => tap(f)}
                 className={`block max-w-[34vw] rounded-full border-2 px-3 py-2 text-center text-sm font-bold leading-tight shadow-md md:max-w-[13rem] md:px-4 md:text-lg ${gone[f.id] === 'hit' ? 'burst border-matcha bg-matcha text-ink' : gone[f.id] === 'wrong' ? 'melt border-orange-700 bg-orange-100 text-ink' : 'border-line bg-card hover:border-orange'}`}>
                 ❄ {f.text}
               </button>

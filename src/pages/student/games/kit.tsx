@@ -21,20 +21,23 @@ export function useCombo() {
     s.current += 1
     setStreak(s.current)
     setBest((b) => Math.max(b, s.current))
-    if (s.current === 3 || s.current === 5) buzz('big')
-    else buzz('ok')
+    if (s.current === 3 || s.current === 5) { buzz('big'); sfx('combo') }
+    else { buzz('ok'); sfx('ok') }
     return base * multOf(s.current)
   }
-  const miss = () => { s.current = 0; setStreak(0); buzz('no') }
+  const miss = () => { s.current = 0; setStreak(0); buzz('no'); sfx('no') }
   return { streak, mult: multOf(streak), best, hit, miss }
 }
 
+/** The streak: a flame that grows with the run, plus the multiplier once it kicks in. */
 export function ComboBadge({ streak }: { streak: number }) {
   const mult = multOf(streak)
-  if (streak < 2) return <span className="inline-block w-16" />
+  if (streak < 2) return <span className="inline-block w-8" />
   return (
-    <span key={mult} className={`bump inline-flex w-16 items-center justify-center gap-1 rounded-full px-2 py-0.5 text-xs font-black ${mult === 3 ? 'bg-orange text-ink' : mult === 2 ? 'bg-matcha text-ink' : 'border border-line text-fg'}`}>
-      {mult > 1 ? `×${mult}` : `${streak}🔥`}
+    <span key={streak} className="bump inline-flex items-center gap-1">
+      <span className={`inline-block ${mult === 3 ? 'flame text-2xl' : mult === 2 ? 'flame text-xl' : 'text-base'}`}>🔥</span>
+      <span className="text-xs font-black tabular-nums">{streak}</span>
+      {mult > 1 && <span className={`rounded-full px-1.5 py-0.5 text-[11px] font-black ${mult === 3 ? 'bg-orange text-ink' : 'bg-matcha text-ink'}`}>×{mult}</span>}
     </span>
   )
 }
@@ -196,3 +199,135 @@ export function Result({ sid, game, startedAt, score, label, big, lines, escaped
 
 /** Touch-first device (phone/tablet): controls adapt, the game stays the same. */
 export const isTouch = () => typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches
+
+/* ---------- sound ---------- */
+
+const SND = 'scio.gameSound'
+export const gameSoundOn = () => localStorage.getItem(SND) !== '0'
+export const setGameSound = (on: boolean) => localStorage.setItem(SND, on ? '1' : '0')
+let sctx: AudioContext | null = null
+
+type Sfx = 'ok' | 'no' | 'combo' | 'tick' | 'tock' | 'end' | 'coin' | 'flip'
+/** Tiny synthesized sounds (no files): blips for answers, ticks for the last seconds, a buzzer at zero. */
+export function sfx(kind: Sfx) {
+  if (!gameSoundOn() || typeof window === 'undefined') return
+  try {
+    sctx ??= new AudioContext()
+    if (sctx.state === 'suspended') void sctx.resume()
+    const c = sctx, t = c.currentTime
+    const tone = (f: number, at: number, dur: number, vol: number, type: OscillatorType = 'sine', f2?: number) => {
+      const o = c.createOscillator(), g = c.createGain()
+      o.type = type; o.frequency.setValueAtTime(f, t + at)
+      if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + at + dur)
+      g.gain.setValueAtTime(0.0001, t + at)
+      g.gain.exponentialRampToValueAtTime(vol, t + at + 0.01)
+      g.gain.exponentialRampToValueAtTime(0.0001, t + at + dur)
+      o.connect(g).connect(c.destination); o.start(t + at); o.stop(t + at + dur + 0.02)
+    }
+    if (kind === 'ok') { tone(660, 0, 0.09, 0.08); tone(990, 0.07, 0.12, 0.07) }
+    if (kind === 'coin') { tone(1320, 0, 0.06, 0.05, 'triangle'); tone(1760, 0.05, 0.1, 0.05, 'triangle') }
+    if (kind === 'combo') { tone(660, 0, 0.08, 0.08); tone(880, 0.07, 0.08, 0.08); tone(1320, 0.14, 0.16, 0.08) }
+    if (kind === 'no') tone(220, 0, 0.22, 0.09, 'sawtooth', 140)
+    if (kind === 'tick') tone(1200, 0, 0.04, 0.06, 'square')
+    if (kind === 'tock') { tone(1600, 0, 0.05, 0.1, 'square'); tone(80, 0, 0.12, 0.25, 'sine') } // last 5 s: tick + heartbeat thump
+    if (kind === 'end') { tone(440, 0, 0.25, 0.1, 'square'); tone(330, 0.22, 0.45, 0.1, 'square') }
+    if (kind === 'flip') tone(520 + Math.random() * 200, 0, 0.05, 0.05, 'triangle')
+  } catch { /* audio not available */ }
+}
+
+export function SoundToggle() {
+  const [on, setOn] = useState(gameSoundOn())
+  return (
+    <button onClick={() => { setGameSound(!on); setOn(!on) }} className="grid h-9 w-9 place-items-center rounded-full border border-line text-sm" aria-label={on ? 'Mute game sounds' : 'Unmute game sounds'} title={on ? 'Sound on' : 'Sound off'}>
+      {on ? '🔊' : '🔇'}
+    </button>
+  )
+}
+
+/* ---------- score counter + flying points ---------- */
+
+/** The big score: digits roll up to the new value and the counter bumps when points land. */
+export function ScoreCounter({ value, k, tone = 'orange' }: { value: number; k: number; tone?: 'orange' | 'matcha' | 'snow' }) {
+  const [shown, setShown] = useState(value)
+  const from = useRef(value)
+  useEffect(() => {
+    const a = from.current, b = value, t0 = performance.now()
+    if (a === b) return
+    let raf = 0
+    const step = (now: number) => {
+      const p = Math.min(1, (now - t0) / 450)
+      setShown(Math.round(a + (b - a) * (1 - Math.pow(1 - p, 3))))
+      if (p < 1) raf = requestAnimationFrame(step); else from.current = b
+    }
+    raf = requestAnimationFrame(step)
+    return () => { cancelAnimationFrame(raf); from.current = b }
+  }, [value])
+  const bg = tone === 'matcha' ? 'bg-matcha text-ink' : tone === 'snow' ? 'bg-[#dfe9f2] text-ink' : 'bg-orange text-ink'
+  return (
+    <span data-score-counter key={k} className={`${k ? 'bump' : ''} inline-flex min-w-16 items-center justify-center rounded-2xl px-3 py-1 text-2xl font-black tabular-nums shadow-sm md:text-3xl ${bg}`}>
+      {shown}
+    </span>
+  )
+}
+
+/**
+ * Points fly from where she answered into the score counter (Web Animations, no state).
+ * label: what flies — “+20”, a snowflake, a flame, the affix tile… Each game picks its own.
+ */
+export function flyToScore(from: Element | { x: number; y: number } | null, label: string, cls = 'bg-orange text-ink', onLand?: () => void) {
+  const target = document.querySelector('[data-score-counter]')
+  if (!from || !target || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) { onLand?.(); return }
+  const a = 'getBoundingClientRect' in from ? (() => { const r = from.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 } })() : from
+  const r = target.getBoundingClientRect()
+  const b = { x: r.left + r.width / 2, y: r.top + r.height / 2 }
+  const el = document.createElement('div')
+  el.textContent = label
+  el.className = `pointer-events-none fixed left-0 top-0 z-[70] rounded-full px-2.5 py-0.5 text-lg font-black shadow-lg ${cls}`
+  document.body.appendChild(el)
+  const mid = { x: (a.x + b.x) / 2 + (Math.random() * 80 - 40), y: Math.min(a.y, b.y) - 80 }
+  const anim = el.animate([
+    { transform: `translate(${a.x}px, ${a.y}px) translate(-50%, -50%) scale(.6)`, opacity: 0 },
+    { transform: `translate(${a.x}px, ${a.y - 24}px) translate(-50%, -50%) scale(1.25)`, opacity: 1, offset: 0.18 },
+    { transform: `translate(${mid.x}px, ${mid.y}px) translate(-50%, -50%) scale(1.1)`, opacity: 1, offset: 0.6 },
+    { transform: `translate(${b.x}px, ${b.y}px) translate(-50%, -50%) scale(.5)`, opacity: 0.2 },
+  ], { duration: 720, easing: 'cubic-bezier(.4,0,.6,1)' })
+  anim.onfinish = () => { el.remove(); sfx('coin'); onLand?.() }
+}
+
+/** Score that only goes up when the flying points land, so the counter jumps at the right moment. */
+export function useScore() {
+  const [value, setValue] = useState(0)
+  const [k, setK] = useState(0)
+  const total = useRef(0)
+  const add = (pts: number, from: Element | { x: number; y: number } | null, label: string, cls?: string) => {
+    total.current += pts
+    flyToScore(from, label, cls, () => { setValue((v) => v + pts); setK((n) => n + 1) })
+  }
+  return { value, k, total, add }
+}
+
+/* ---------- dramatic countdown ---------- */
+
+/** Big ring timer. Last 10 s: orange, pulsing, ticking; last 5 s: louder with a heartbeat; buzzer at 0. */
+export function BigTimer({ left, total }: { left: number; total: number }) {
+  const prev = useRef(left)
+  useEffect(() => {
+    if (left === prev.current) return
+    prev.current = left
+    if (left <= 0) { sfx('end'); buzz('big') }
+    else if (left <= 5) { sfx('tock'); buzz('ok') }
+    else if (left <= 10) sfx('tick')
+  }, [left])
+  const R = 26, C = 2 * Math.PI * R
+  const hot = left <= 10
+  return (
+    <div key={hot ? left : 'calm'} className={`relative grid h-16 w-16 place-items-center md:h-20 md:w-20 ${hot ? 'bump' : ''}`}>
+      <svg viewBox="0 0 60 60" className="absolute inset-0 -rotate-90">
+        <circle cx="30" cy="30" r={R} fill="none" stroke="currentColor" strokeWidth="5" className="text-grey-200 dark:text-ink-800" />
+        <circle cx="30" cy="30" r={R} fill="none" strokeWidth="5" strokeLinecap="round" stroke={hot ? '#e5484d' : 'var(--color-orange)'}
+          strokeDasharray={C} strokeDashoffset={C * (1 - left / total)} style={{ transition: 'stroke-dashoffset 1s linear' }} />
+      </svg>
+      <span className={`text-2xl font-black tabular-nums md:text-3xl ${hot ? 'text-[#e5484d]' : ''}`}>{left}</span>
+    </div>
+  )
+}

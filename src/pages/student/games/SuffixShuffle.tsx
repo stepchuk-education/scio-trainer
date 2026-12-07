@@ -6,7 +6,7 @@ import { shuffle } from '../../../lib/words'
 import { WF_ITEMS, WF_GROUPS, type WfGroup, type WfItem } from '../../../content/wordFormation'
 import { FAMILIES } from '../train/Builder'
 import { GameShell, fmtTime } from './GameShell'
-import { ComboBadge, Result, isTouch, useCombo, type Escaped } from './kit'
+import { ComboBadge, Result, ScoreCounter, isTouch, useCombo, useScore, type Escaped } from './kit'
 
 /* Suffix Shuffle: 4 roots on the left, 4 affixes on the right. Drag each affix onto its root
    (phone: tap the affix, then the root). Every root says what it must become: noun, adjective, verb, opposite.
@@ -75,6 +75,7 @@ function Game({ boards, sid, onAgain }: { boards: WfItem[][]; sid: string; onAga
   const [now, setNow] = useState(Date.now())
   const [finished, setFinished] = useState<null | { score: number; secs: number }>(null)
   const combo = useCombo()
+  const shown = useScore()
   const origin = useRef<{ x: number; y: number } | null>(null)
 
   useEffect(() => { if (finished) return; const t = setInterval(() => setNow(Date.now()), 250); return () => clearInterval(t) }, [finished])
@@ -86,6 +87,8 @@ function Game({ boards, sid, onAgain }: { boards: WfItem[][]; sid: string; onAga
       const pts = combo.hit(10)
       const total = points + pts
       setPoints(total)
+      // the built word flies into the score
+      shown.add(pts, document.querySelector(`[data-root="${itemId}"]`), `${built(it)} +${pts}`, 'border-2 border-dashed border-orange bg-bg text-fg')
       const nd = { ...done, [itemId]: affix }
       setDone(nd)
       const rest = tiles.filter((t) => t !== affix)
@@ -137,7 +140,7 @@ function Game({ boards, sid, onAgain }: { boards: WfItem[][]; sid: string; onAga
   }
 
   return (
-    <GameShell title="Suffix Shuffle" right={<span className="flex items-center gap-2"><ComboBadge streak={combo.streak} />{points} · {fmtTime((now - t0) / 1000)}</span>}>
+    <GameShell title="Suffix Shuffle" right={<span className="flex items-center gap-3"><ComboBadge streak={combo.streak} /><span className="text-muted">{fmtTime((now - t0) / 1000)}</span><ScoreCounter value={shown.value} k={shown.k} /></span>}>
       <div className="mt-2 flex items-center justify-between gap-2 text-sm">
         <p className="text-muted" lang="uk">{touch ? 'Тапни афікс, потім корінь.' : 'Перетягни афікс на корінь (або клікни афікс, потім корінь).'} Під коренем — чим слово має стати.</p>
         <span className="shrink-0 rounded-full bg-grey-200 px-2.5 py-0.5 text-xs font-black dark:bg-ink-800">Board {b + 1}/{boards.length}</span>

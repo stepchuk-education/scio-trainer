@@ -21,7 +21,7 @@ const TEACHER_NAV: Array<{ to: string; label: string; icon: string; short?: stri
   { to: '/', label: 'Students', icon: '◐' },
   { to: '/train', label: 'Library', icon: '◆' },
   { to: '/words', label: 'Words', icon: '▤' },
-  { to: '/play', label: 'Play', icon: '▶', desktopOnly: true },
+  { to: '/play', label: 'Play', icon: '▶' },
   { to: '/content', label: 'Content', icon: '✎' },
   { to: '/settings', label: 'Settings', icon: '⚙' },
 ]
