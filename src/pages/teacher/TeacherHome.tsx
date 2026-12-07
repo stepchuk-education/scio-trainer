@@ -9,6 +9,7 @@ import { snapshot } from './snapshot'
 import { Flags, WeekProgress, examName } from './SnapshotUI'
 import { fmtUa } from '../../lib/dates'
 import { readInfo, MODE_UA, type WorkMode } from '../../lib/info'
+import { preparation } from '../../lib/readiness'
 
 interface Row { id: string; name: string; email?: string; last_active?: string | null }
 
@@ -81,7 +82,7 @@ function StudentRow({ row, onStatus, hidden }: { row: Row; onStatus: (id: string
   const { data, loading } = useStudentData(row.id)
   const [open, setOpen] = useState(false)
   const s = data ? snapshot(data, today) : null
-  const mock = s?.mocks[0]
+  const prep = data ? preparation({ today, attempt1: data.settings.attempt1, attempt2: data.settings.attempt2, attempts: data.attempts, progress: new Map(data.progress.map((p) => [p.word_id, p])), marks: new Map(data.marks.map((m) => [m.topic, m])), results: data.results }).total : 0
   const status: Status | null = s ? (s.needsHelp ? 'help' : 'ok') : null
   const mode = data ? readInfo(data.settings)?.mode : undefined
   useEffect(() => { if (status) onStatus(row.id, { status, mode }) }, [status, mode, row.id, onStatus])
@@ -95,6 +96,7 @@ function StudentRow({ row, onStatus, hidden }: { row: Row; onStatus: (id: string
           <span className="block truncate text-xs font-semibold text-muted">{s?.week ? `Week ${s.week.n} · ` : ''}{s?.last ? `активність ${new Date(s.last).toLocaleDateString('uk-UA', { day: 'numeric', month: 'short' })}` : loading ? 'завантаження…' : 'ще не займалася'}</span>
         </span>
         {mode && <span className="hidden shrink-0 rounded-full border border-line px-3 py-1 text-xs font-bold md:inline">{MODE_UA[mode]}</span>}
+        {data && <span className="hidden shrink-0 text-xs font-bold text-muted sm:inline">підготовка {Math.round(prep * 100)}%</span>}
         {status && <span className={`hidden shrink-0 rounded-full px-3 py-1 text-xs font-black sm:inline ${status === 'help' ? 'bg-orange text-ink' : 'bg-matcha text-ink'}`}>{status === 'help' ? 'Потрібна увага' : 'Все добре'}</span>}
         <span className="shrink-0 text-muted">{open ? '▴' : '▾'}</span>
       </button>
@@ -108,7 +110,7 @@ function StudentRow({ row, onStatus, hidden }: { row: Row; onStatus: (id: string
           <div className="grid grid-cols-3 gap-2 text-center">
             <Mini v={s.streak} l="днів поспіль" />
             <Mini v={`${s.activeDays}/7`} l="активних днів" />
-            <Mini v={mock ? `${Math.round(mock.score * 10) / 10}` : '—'} l={mock ? `${examName(mock.exam)} · ${fmtUa(mock.date)}` : 'пробний тест'} />
+            <Mini v={`${Math.round(prep * 100)}%`} l="підготовка" />
           </div>
           <Link to={`/s/${row.id}`} className="btn btn-dark self-start">Відкрити прогрес →</Link>
         </div>

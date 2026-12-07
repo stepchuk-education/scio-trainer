@@ -1,0 +1,64 @@
+import { planStatus, type ProgressInput } from './progress'
+import { secretsTotal } from './theory'
+import { latestByItem } from './practice'
+import { PACKS } from './words'
+import type { TestResult } from './types'
+
+/* “Preparation”: how much of what earns points has been done — one honest number from five parts.
+   Weights agreed with the teacher: programme 35 · words 20 · strategy 15 · mock tests 20 · fixing mistakes 10. */
+
+export interface PrepPart { key: string; en: string; ua: string; weight: number; ratio: number; detail: string }
+
+/** official PDF tests planned in the programme (weeks 2–8) + in-app mocks */
+const PLANNED_MOCKS = 6
+
+export function preparation(inp: ProgressInput): { total: number; parts: PrepPart[] } {
+  const plan = planStatus(inp)
+  const pTarget = plan.rows.reduce((m, r) => m + r.target, 0)
+  const pDone = plan.rows.reduce((m, r) => m + r.done, 0)
+
+  const words = PACKS.flatMap((p) => p.words)
+  const wDone = words.filter((w) => { const s = inp.progress.get(w.id)?.status; return s === 'known' || s === 'learned' }).length
+
+  const sec = secretsTotal(inp.marks)
+  const strat = inp.attempts.filter((a) => a.context === 'bet' || a.context === 'clock' || a.context === 'mix').length
+  const stratRatio = (sec.total ? sec.got / sec.total : 0) * 0.7 + Math.min(1, strat / 30) * 0.3
+
+  const mocks = inp.results.filter((r) => r.kind === 'mock' && !r.deleted).length
+  const mockRatio = Math.min(1, mocks / PLANNED_MOCKS)
+
+  const last = latestByItem(inp.attempts)
+  const everWrong = new Set(inp.attempts.filter((a) => !a.correct).map((a) => a.item_id))
+  const fixed = [...everWrong].filter((id) => last.get(id)?.correct).length
+  const fixRatio = everWrong.size ? fixed / everWrong.size : 0
+
+  const parts: PrepPart[] = [
+    { key: 'plan', en: 'Programme', ua: 'Матеріал програми', weight: 35, ratio: pTarget ? pDone / pTarget : 0, detail: `${pDone}/${pTarget} завдань` },
+    { key: 'words', en: 'Words', ua: 'Слова', weight: 20, ratio: wDone / words.length, detail: `${wDone}/${words.length}` },
+    { key: 'strategy', en: 'Strategy', ua: 'Стратегія', weight: 15, ratio: stratRatio, detail: `секретики ${sec.got}/${sec.total} · тренувань ${Math.min(strat, 30)}/30` },
+    { key: 'mocks', en: 'Mock tests', ua: 'Пробні тести', weight: 20, ratio: mockRatio, detail: `${Math.min(mocks, PLANNED_MOCKS)}/${PLANNED_MOCKS}` },
+    { key: 'fix', en: 'Fixing mistakes', ua: 'Робота над помилками', weight: 10, ratio: fixRatio, detail: everWrong.size ? `виправлено ${fixed}/${everWrong.size}` : 'помилок ще не було' },
+  ]
+  const total = parts.reduce((m, p) => m + p.weight * Math.min(1, p.ratio), 0) / 100
+  return { total, parts }
+}
+
+/* ───────── Mock test results: one comparable percentage per test ───────── */
+
+export interface MockRow { r: TestResult; max: number; pct: number; label: string }
+
+export function mockRows(results: TestResult[]): MockRow[] {
+  return results.filter((r) => r.kind === 'mock' && !r.deleted).map((r) => {
+    const noListening = r.note.includes('без аудіювання')
+    const max = r.exam === 'en' ? (noListening ? 48 : 60) : r.note.includes('gapsampletest') || r.note.includes('sample') ? 25 : 54
+    const where = r.note.startsWith('PDF') ? `PDF${noListening ? ' · без аудіювання' : ''}` : 'у застосунку'
+    return { r, max, pct: Math.max(0, r.score) / max, label: `${r.exam === 'en' ? 'English' : 'GAP'} · ${where}` }
+  }).sort((a, b) => b.r.date.localeCompare(a.r.date))
+}
+
+/** Average score (as % of the maximum) per exam, so tests with and without listening can be compared. */
+export function mockAverages(results: TestResult[]) {
+  const rows = mockRows(results)
+  const avg = (e: 'en' | 'gap') => { const xs = rows.filter((x) => x.r.exam === e); return xs.length ? { pct: xs.reduce((m, x) => m + x.pct, 0) / xs.length, n: xs.length } : null }
+  return { en: avg('en'), gap: avg('gap'), rows }
+}

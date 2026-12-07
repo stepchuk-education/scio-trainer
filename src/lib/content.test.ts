@@ -194,3 +194,18 @@ describe('sealed GAP mock 2', () => {
     expect(nextMock('gap', used, (w) => w <= 8).set?.id).toBe('gap-2')
   })
 })
+
+import { preparation, mockRows } from './readiness'
+describe('preparation', () => {
+  it('weights add up to 100 and an empty start is 0%', () => {
+    const p = preparation({ today: '2026-12-10', attempt1: '2027-01-30', attempt2: '2027-02-15', attempts: [], progress: new Map(), marks: new Map(), results: [] })
+    expect(p.parts.reduce((m, x) => m + x.weight, 0)).toBe(100)
+    expect(p.total).toBe(0)
+  })
+  it('a PDF test without listening is scored out of 48', () => {
+    const r = { id: 'r', student_id: 's', exam: 'en' as const, kind: 'mock' as const, date: '2026-12-20', correct: 30, wrong: 6, skipped: 12, wf_filled: null, score: 28, percentile: null, by_section: null, note: 'PDF · NSZ · без аудіювання (з 48) · x', updated_at: '', deleted: false }
+    const [row] = mockRows([r])
+    expect(row.max).toBe(48)
+    expect(Math.round(row.pct * 100)).toBe(58)
+  })
+})

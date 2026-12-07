@@ -7,6 +7,8 @@ import { useMediaQuery } from '../lib/hooks'
 import { weekTitle } from '../lib/program'
 import { weekSummary, type SummaryExtra } from '../lib/summary'
 import WeekSummary from './WeekSummary'
+import { preparation, mockAverages } from '../lib/readiness'
+import { PrepCard, MockScores } from './Readiness'
 
 /* Today's dashboard: where we are in time, are we on plan, how ready for each test.
    Three compact cards; a click opens the details underneath (one at a time). */
@@ -48,7 +50,7 @@ export default function ProgressPanel({ input, teacher = false, collapsible = fa
             <div className="text-[11px] font-bold uppercase tracking-wider opacity-60">Your path to {fmtEn(input.attempt1)}</div>
             <div className="mt-1 flex items-baseline gap-2"><span className="h-display text-5xl tabular-nums">{coursePct}%</span><span className="text-sm font-bold opacity-80">of the course done{nowRow ? <> · this week <span className="text-orange">{Math.round(nowRow.ratio * 100)}%</span></> : null}</span></div>
           </div>
-          <div className="text-right text-sm font-bold"><span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-orange" />{status}</div>
+          <div className="text-right text-sm font-bold"><span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-orange" />{status}<div className="mt-1 text-xs font-bold opacity-70">Preparation {Math.round(preparation(input).total * 100)}%</div></div>
         </div>
         <div className="mt-4 flex gap-1.5">
           {plan.rows.map((r) => {
@@ -136,6 +138,7 @@ export default function ProgressPanel({ input, teacher = false, collapsible = fa
       </div>
 
       {collapsible && <Summary input={input} extra={extra} plan={plan} />}
+      {collapsible && <div className="grid gap-3 md:grid-cols-2"><PrepCard p={preparation(input)} who="student" /><MockScores m={mockAverages(input.results)} who="student" /></div>}
 
       {open === 'time' && <Details onClose={() => setOpen(null)} title={L('The calendar', 'Календар')}>
         <ul className="divide-y divide-line">
