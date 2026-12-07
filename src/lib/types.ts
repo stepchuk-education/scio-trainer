@@ -93,6 +93,8 @@ export interface Profile {
   name: string
   role: Role
   email?: string
+  /** access: a new student waits for the teacher's approval (missing = the SQL 005 is not run yet → full access) */
+  status?: 'pending' | 'active' | 'blocked'
 }
 
 export interface Word {

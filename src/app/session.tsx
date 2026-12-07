@@ -16,6 +16,8 @@ interface Ctx {
   /** local mode only: preview the other role */
   setLocalRole: (r: Role) => void
   updateName: (name: string) => Promise<void>
+  /** re-read the profile from the server (e.g. to see whether the teacher has approved the account) */
+  refreshProfile: () => Promise<void>
   signOut: () => Promise<void>
 }
 
@@ -55,22 +57,25 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     return () => data.subscription.unsubscribe()
   }, [])
 
+  const [tick, setTick] = useState(0)
+  const refreshProfile = async () => { setTick((t) => t + 1) }
   useEffect(() => {
     if (!supabase || !session) return
     let cancelled = false
     ;(async () => {
-      const { data, error } = await supabase.from('profiles').select('id,name,role').eq('id', session.user.id).maybeSingle()
+      // '*' so that `status` comes along once SQL 005 has been run (and nothing breaks before that)
+      const { data, error } = await supabase.from('profiles').select('*').eq('id', session.user.id).maybeSingle()
       if (cancelled) return
       // offline start: fall back to cached profile
       const cached = localStorage.getItem('scio.profile.' + session.user.id)
-      const p: Profile | null = data ? { ...(data as Profile), email: session.user.email } : cached ? JSON.parse(cached) : null
+      const p: Profile | null = data ? { id: data.id, name: data.name, role: data.role, status: data.status, email: session.user.email } : cached ? JSON.parse(cached) : null
       if (error && !p) console.warn(error)
       if (p) localStorage.setItem('scio.profile.' + session.user.id, JSON.stringify(p))
       setProfile(p ?? { id: session.user.id, name: '', role: 'student', email: session.user.email })
       setLoading(false)
     })()
     return () => { cancelled = true }
-  }, [session])
+  }, [session, tick])
 
   useEffect(() => {
     setReadOnly(profile?.role === 'teacher')
@@ -107,7 +112,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }
 
   return (
-    <SessionCtx.Provider value={{ cloud: !!supabase, loading, recovery, setNewPassword, session, profile, setLocalRole, updateName, signOut }}>
+    <SessionCtx.Provider value={{ cloud: !!supabase, loading, recovery, setNewPassword, session, profile, setLocalRole, updateName, refreshProfile, signOut }}>
       {children}
     </SessionCtx.Provider>
   )

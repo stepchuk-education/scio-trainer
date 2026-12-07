@@ -34,6 +34,7 @@ export default function TeacherHome() {
   return (
     <div>
       <PageHead eyebrow="Кабінет викладача" title={<>Привіт, {profile!.name}<span className="text-orange">.</span></>} ua="Помаранчевий — потрібна увага, матча — все добре. Натисніть на учня, щоб побачити, з чим допомогти." />
+      <Requests onChange={load} />
       {rows && rows.length > 0 && (
         <div className="mb-4 flex flex-wrap gap-2">
           {([['all', 'Усі'], ['help', 'Потрібна увага'], ['ok', 'Все добре']] as const).map(([k, l]) => (
@@ -119,6 +120,71 @@ function StudentRow({ row, onStatus, hidden }: { row: Row; onStatus: (id: string
 const Mini = ({ v, l }: { v: string | number; l: string }) => (
   <div className="min-w-0"><div className="h-display text-2xl tabular-nums">{v}</div><div className="truncate text-[10px] font-bold uppercase tracking-wider text-muted">{l}</div></div>
 )
+
+interface Req { id: string; name: string; email: string; created_at: string; status: 'pending' | 'blocked' }
+
+/** New sign-ups wait here until the teacher accepts them (SQL 005). */
+function Requests({ onChange }: { onChange: () => void }) {
+  const [list, setList] = useState<Req[] | null>(null)
+  const [missing, setMissing] = useState(false)
+  const [showBlocked, setShowBlocked] = useState(false)
+  const [busy, setBusy] = useState('')
+  const load = useCallback(async () => {
+    if (!supabase) return
+    const { data, error } = await supabase.rpc('pending_students')
+    if (error) { setMissing(true); setList([]); return }
+    setList(data as Req[])
+  }, [])
+  useEffect(() => { void load() }, [load])
+  if (!supabase) return null
+  if (missing) return <p className="mb-4 rounded-2xl bg-orange-100 p-3 text-sm font-semibold text-ink">Щоб нові учні чекали вашого підтвердження, запустіть у Supabase SQL з файлу supabase/migrations/005_access.sql.</p>
+  const pending = (list ?? []).filter((r) => r.status === 'pending')
+  const blocked = (list ?? []).filter((r) => r.status === 'blocked')
+  const act = async (fn: 'approve_student' | 'block_student', id: string) => {
+    setBusy(id)
+    try { const { error } = await supabase!.rpc(fn, { sid: id }); if (error) alert(error.message) } finally { setBusy(''); void load(); onChange() }
+  }
+  if (!pending.length && !blocked.length) return null
+  return (
+    <section className="mb-6 max-w-3xl">
+      {pending.length > 0 && (
+        <Card tone="orange" className="flex flex-col gap-3">
+          <div className="h-title text-xl">Нові заявки · {pending.length}</div>
+          <p className="text-sm font-semibold opacity-80">Ці люди зареєструвалися, але ще не мають доступу до завдань. Прийміть учнів школи — інші залишаться без доступу.</p>
+          <ul className="flex flex-col gap-2">
+            {pending.map((r) => (
+              <li key={r.id} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-bg/90 px-4 py-3 text-fg">
+                <div className="min-w-0">
+                  <div className="font-black">{r.name || 'Без імені'}</div>
+                  <div className="truncate text-xs text-muted">{r.email} · {new Date(r.created_at).toLocaleString('uk-UA', { dateStyle: 'medium', timeStyle: 'short' })}</div>
+                </div>
+                <div className="flex shrink-0 gap-2">
+                  <button className="btn btn-matcha !min-h-9 text-sm" disabled={busy === r.id} onClick={() => void act('approve_student', r.id)}>Прийняти</button>
+                  <button className="btn btn-ghost !min-h-9 text-sm" disabled={busy === r.id} onClick={() => { if (confirm(`Відхилити ${r.email}? Доступу не буде.`)) void act('block_student', r.id) }}>Відхилити</button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
+      {blocked.length > 0 && (
+        <div className="mt-2 text-sm">
+          <button className="font-bold text-muted underline" onClick={() => setShowBlocked(!showBlocked)}>Відхилені · {blocked.length}</button>
+          {showBlocked && (
+            <ul className="mt-2 flex flex-col gap-1.5">
+              {blocked.map((r) => (
+                <li key={r.id} className="flex items-center justify-between gap-3 rounded-xl border border-line px-3 py-2">
+                  <span className="truncate">{r.name || 'Без імені'} · <span className="text-muted">{r.email}</span></span>
+                  <button className="text-xs font-bold underline" disabled={busy === r.id} onClick={() => void act('approve_student', r.id)}>Все ж прийняти</button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+    </section>
+  )
+}
 
 function localName() {
   try { return JSON.parse(localStorage.getItem('scio.localProfile') ?? '{}').name as string } catch { return '' }

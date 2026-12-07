@@ -1,4 +1,6 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
+import { supabase } from '../lib/supabase'
+import Pending from '../pages/student/Pending'
 import { OnboardingGate } from '../pages/student/Onboarding'
 import FloatNav from '../ui/FloatNav'
 import { NavLink, useLocation } from 'react-router-dom'
@@ -31,6 +33,10 @@ export default function Layout({ role, children }: { role: 'student' | 'teacher'
   const { profile } = useSession()
   const [guide, setGuide] = useState(() => role === 'student' && !localStorage.getItem('scio.guideSeen'))
   const closeGuide = () => { localStorage.setItem('scio.guideSeen', '1'); setGuide(false) }
+  const requests = usePendingCount(role === 'teacher' && profile?.role === 'teacher')
+  if (role === 'student' && profile?.role === 'student' && (profile.status === 'pending' || profile.status === 'blocked')) {
+    return <><OnboardingGate /><Pending /></>
+  }
   const focus = loc.pathname === '/study' || loc.pathname.startsWith('/play/') || /^\/train\/(wf-exam|wf|bet|clock|mix|mock|pdf|builder|sorter|drill|item|top10|review\/go|grammar\/[^/]+\/practice)/.test(loc.pathname)
 
   return (
@@ -44,7 +50,8 @@ export default function Layout({ role, children }: { role: 'student' | 'teacher'
           {nav.filter((n) => !n.mobileOnly).map((n) => (
             <NavLink key={n.to} to={n.to} end={n.to === '/'}
               className={({ isActive }) => `rounded-full px-4 py-2 text-sm font-bold transition-colors ${isActive ? (role === 'student' && n.to === '/' ? 'bg-orange text-ink' : 'bg-fg text-bg') : role === 'student' && n.to === '/' ? 'text-accent hover:bg-grey-200 dark:hover:bg-ink-800' : 'hover:bg-grey-200 dark:hover:bg-ink-800'}`}>
-              {role === 'student' && n.to === '/' ? <span className="flex items-center justify-between">{n.label}<span className="h-2 w-2 rounded-full bg-orange" /></span> : n.label}
+              {role === 'student' && n.to === '/' ? <span className="flex items-center justify-between">{n.label}<span className="h-2 w-2 rounded-full bg-orange" /></span>
+                : role === 'teacher' && n.to === '/' && requests > 0 ? <span className="flex items-center justify-between">{n.label}<span className="rounded-full bg-orange px-1.5 text-[10px] font-black text-ink">{requests}</span></span> : n.label}
             </NavLink>
           ))}
           {role === 'student' && (
@@ -99,7 +106,7 @@ export default function Layout({ role, children }: { role: 'student' | 'teacher'
               <NavLink key={n.to} to={n.to} end={n.to === '/'}
                 className={({ isActive }) => `flex flex-1 flex-col items-center gap-0.5 py-2.5 text-[11px] font-bold ${isActive ? 'text-fg' : 'text-muted'}`}>
                 {({ isActive }) => (<>
-                  <span className={`grid h-8 w-12 place-items-center rounded-full text-lg ${isActive ? (n.to === '/' && role === 'student' ? 'bg-orange text-ink' : 'bg-fg text-bg') : n.to === '/' && role === 'student' ? 'bg-orange-100 text-orange-700' : ''}`}>{n.icon}</span>
+                  <span className={`relative grid h-8 w-12 place-items-center rounded-full text-lg ${isActive ? (n.to === '/' && role === 'student' ? 'bg-orange text-ink' : 'bg-fg text-bg') : n.to === '/' && role === 'student' ? 'bg-orange-100 text-orange-700' : ''}`}>{n.icon}{role === 'teacher' && n.to === '/' && requests > 0 && <span className="absolute -right-1 -top-1 grid h-4 min-w-4 place-items-center rounded-full bg-orange px-1 text-[9px] font-black text-ink">{requests}</span>}</span>
                   {n.short ?? n.label}
                 </>)}
               </NavLink>
@@ -129,4 +136,21 @@ function SyncBadge({ compact = false }: { compact?: boolean }) {
       {!compact && m.text}
     </span>
   )
+}
+
+/** Teacher: how many new sign-ups wait for approval (checked on load and every few minutes). */
+function usePendingCount(on: boolean) {
+  const [n, setN] = useState(0)
+  useEffect(() => {
+    if (!on || !supabase) return
+    let alive = true
+    const check = async () => {
+      const { data, error } = await supabase!.rpc('pending_students')
+      if (alive && !error) setN((data as Array<{ status: string }>).filter((r) => r.status === 'pending').length)
+    }
+    void check()
+    const t = setInterval(() => void check(), 180_000)
+    return () => { alive = false; clearInterval(t) }
+  }, [on])
+  return n
 }
