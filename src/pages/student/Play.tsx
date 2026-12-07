@@ -1,4 +1,6 @@
-import { PageHead, Tile, Ua } from '../../ui/kit'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { Ua } from '../../ui/kit'
 import { useSession } from '../../app/session'
 import { useAccess, useGames, useToday } from '../../lib/hooks'
 import { WF_GROUPS, type WfGroup } from '../../content/wordFormation'
@@ -6,43 +8,197 @@ import { FAMILIES } from './train/Builder'
 import { opensOn } from '../../lib/access'
 import { fmtEn } from '../../lib/dates'
 
+/* Play: the game cards drift slowly around the page; hovering stops a card, a click opens the game.
+   “Shake it” (button, or shaking the phone) scatters them and picks a random game. */
+
+type Tone = 'orange' | 'ink' | 'matcha' | 'grey' | 'card'
+interface Game { id: string; to: string; title: string; ua: string; meta: string; tone: Tone; locked?: string }
+interface Body { x: number; y: number; vx: number; vy: number; r: number; vr: number }
+
+const TONE: Record<Tone, string> = {
+  orange: 'bg-orange text-ink', ink: 'bg-fg text-bg', matcha: 'bg-matcha text-ink', grey: 'bg-[#a8a8a4] text-ink', card: 'bg-card text-fg border border-line',
+}
+const SPEED = 0.35 // px per frame at rest — slow drift
+
 export default function Play() {
   const { profile } = useSession()
   const games = useGames(profile!.id)
   const today = useToday()
+  const acc = useAccess(profile!.id, profile!.role === 'teacher')
   const best = (g: string) => Math.max(0, ...games.filter((x) => x.game === g).map((x) => x.score))
   const playedToday = games.filter((g) => g.day === today).length
-  // pulse only once there is a history: a game never opened while others are played often
-  const plays = (g: string) => games.filter((x) => x.game === g).length
-  const ALL = ['match', 'speed', 'type', 'sorter', 'builder']
-  const most = Math.max(0, ...ALL.map(plays))
-  const ignored = new Set(games.length >= 6 && most >= 3 ? ALL.filter((g) => plays(g) === 0).slice(0, 2) : [])
-  const acc = useAccess(profile!.id, profile!.role === 'teacher')
-  // the newest open word-formation topic that has a builder
   const group = (Object.keys(WF_GROUPS) as WfGroup[]).filter((g) => FAMILIES[g] && acc.isOpen(WF_GROUPS[g].week)).sort((a, b) => WF_GROUPS[b].week - WF_GROUPS[a].week)[0] ?? 'noun'
+  const sorterOpen = acc.isOpen(2)
+
+  const list: Game[] = [
+    { id: 'match', to: '/play/match', title: 'Match Rush', ua: 'пари слово–переклад на час', meta: best('match') ? `PB ${best('match')}` : '6 пар × 3 раунди', tone: 'orange' },
+    { id: 'speed', to: '/play/speed', title: '60-Second Panic', ua: '60 секунд — скільки встигнеш', meta: best('speed') ? `PB ${best('speed')}` : '60 секунд', tone: 'ink' },
+    { id: 'type', to: '/play/type', title: 'Spell Check', ua: 'впиши англійське слово за перекладом — як у 53–60', meta: best('type') ? `PB ${best('type')}/10` : '10 слів', tone: 'matcha' },
+    { id: 'sorter', to: '/train/sorter', title: 'Suffix Shuffle', ua: 'іменник, прикметник, дієслово чи прислівник — за суфіксом', meta: best('sorter') ? `PB ${best('sorter')}` : '16 слів', tone: 'grey', locked: sorterOpen ? undefined : fmtEn(opensOn(2, acc.attempt2) ?? '') },
+    { id: 'builder', to: `/train/builder?group=${group}`, title: 'Word builder', ua: `корінь + суфікс: збери слово · ${WF_GROUPS[group].ua.toLowerCase()}`, meta: best('builder') ? `PB ${best('builder')}` : '12 слів', tone: 'card' },
+  ]
+  const playable = list.filter((g) => !g.locked)
+
+  const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
   return (
     <div>
-      <PageHead eyebrow="2–5 minutes" title={<>Play<span className="text-orange">.</span></>} ua="Короткі ігри зі словами, які ти вже бачила. Ідеально для телефона." />
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Tile to="/play/match" tone="orange" attention={ignored.has('match')} title="Match" ua="Пари слово–переклад на час" meta={best('match') ? `Best: ${best('match')} pts` : '6 pairs × 3 rounds'} />
-        <Tile to="/play/speed" tone="ink" attention={ignored.has('speed')} title="Speed round" ua="60 секунд — скільки встигнеш" meta={best('speed') ? `Best: ${best('speed')} correct` : '60 seconds'} />
-        <Tile to="/play/type" tone="matcha" attention={ignored.has('type')} title="Type it" ua="Впиши англійське слово за перекладом" meta={best('type') ? `Best: ${best('type')}/10` : '10 words · like Q53–60'} />
-        {acc.isOpen(2) ? (
-          <Tile to="/train/sorter" tone="grey" attention={ignored.has('sorter')} title="Suffix sorter" ua="Іменник, прикметник, дієслово чи прислівник? Визнач за суфіксом" meta={best('sorter') ? `Best: ${best('sorter')}` : 'Word formation · parts of speech'} />
-        ) : (
-          <div className="relative" aria-disabled>
-            <div className="pointer-events-none select-none opacity-60 blur-[3px]">
-              <Tile to="/train/sorter" tone="grey" attention={ignored.has('sorter')} title="Suffix sorter" ua="Іменник, прикметник, дієслово чи прислівник? Визнач за суфіксом" meta={best('sorter') ? `Best: ${best('sorter')}` : 'Word formation · parts of speech'} />
-            </div>
-            <div className="absolute inset-0 grid place-items-center">
-              <div className="rounded-2xl bg-fg px-4 py-2 text-center text-bg shadow-lg"><div className="text-sm font-bold">🔒 Opens {fmtEn(opensOn(2, acc.attempt2) ?? '')}</div><div className="text-xs opacity-70" lang="uk">відкриється за програмою</div></div>
+      <div className="mb-2 flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <div className="eyebrow mb-1">2–5 minutes · just for fun</div>
+          <h1 className="h-display text-5xl md:text-7xl">Play<span className="text-orange">.</span></h1>
+          <p className="mt-1 text-sm text-muted" lang="uk">Ігри зі словами, які ти вже бачила. Наведи на картку — вона зупиниться.</p>
+        </div>
+        {playedToday > 0 && <span className="hand -rotate-2 text-2xl text-accent">{playedToday} {playedToday === 1 ? 'game' : 'games'} today ✓</span>}
+      </div>
+      {reduced ? <Grid list={list} /> : <Field list={list} playable={playable} />}
+      <p className="mt-4 text-xs text-muted"><Ua>Слова для ігор — з наборів, які вже відкриті. Word builder бере тему словотвору, що відкрилась найпізніше.</Ua></p>
+    </div>
+  )
+}
+
+function Card({ g, lifted }: { g: Game; lifted?: boolean }) {
+  return (
+    <div className={`relative w-[min(17rem,44vw)] select-none rounded-3xl p-4 shadow-sm transition-[box-shadow,transform] duration-200 md:p-5 ${TONE[g.tone]} ${lifted ? 'scale-[1.04] shadow-2xl' : ''}`}>
+      <div className={g.locked ? 'opacity-50 blur-[2px]' : ''}>
+        <div className="h-title text-lg leading-tight md:text-2xl">{g.title}</div>
+        <div className="mt-1 text-xs opacity-75 md:text-sm" lang="uk">{g.ua}</div>
+        <div className="mt-3 text-xs font-black md:text-sm">{g.meta}</div>
+      </div>
+      {g.meta.startsWith('PB') && !g.locked && <span className="hand absolute -right-2 -top-3 rotate-6 rounded-full bg-bg px-2 text-lg leading-tight text-accent shadow">best!</span>}
+      {g.locked && <div className="absolute inset-0 grid place-items-center"><span className="rounded-2xl bg-fg px-3 py-1.5 text-center text-xs font-bold text-bg">🔒 opens {g.locked}</span></div>}
+    </div>
+  )
+}
+
+/** Plain grid for people who switched animations off. */
+function Grid({ list }: { list: Game[] }) {
+  return <div className="mt-4 flex flex-wrap gap-4">{list.map((g) => g.locked ? <div key={g.id}><Card g={g} /></div> : <Link key={g.id} to={g.to}><Card g={g} /></Link>)}</div>
+}
+
+function Field({ list, playable }: { list: Game[]; playable: Game[] }) {
+  const nav = useNavigate()
+  const box = useRef<HTMLDivElement>(null)
+  const els = useRef<Record<string, HTMLDivElement | null>>({})
+  const bodies = useRef<Record<string, Body>>({})
+  const paused = useRef<string | null>(null)
+  const [hover, setHover] = useState<string | null>(null)
+  const [pick, setPick] = useState<Game | null>(null)
+  const [shaking, setShaking] = useState(false)
+
+  // start positions spread over the field, random slow directions
+  useEffect(() => {
+    const b = box.current; if (!b) return
+    const W = b.clientWidth, H = b.clientHeight
+    list.forEach((g, i) => {
+      if (bodies.current[g.id]) return
+      const a = Math.random() * Math.PI * 2
+      const cols = W > 700 ? 3 : 2, cw = W / cols, rh = H / Math.ceil(list.length / cols)
+      bodies.current[g.id] = { x: (i % cols) * cw + 8, y: Math.floor(i / cols) * rh + 8, vx: Math.cos(a) * SPEED, vy: Math.sin(a) * SPEED, r: (Math.random() - 0.5) * 8, vr: (Math.random() - 0.5) * 0.05 }
+    })
+  }, [list])
+
+  useEffect(() => {
+    let raf = 0
+    const step = () => {
+      const b = box.current
+      if (b) {
+        const W = b.clientWidth, H = b.clientHeight
+        for (const g of list) {
+          const el = els.current[g.id], p = bodies.current[g.id]
+          if (!el || !p) continue
+          const w = el.offsetWidth, h = el.offsetHeight
+          if (paused.current !== g.id) {
+            p.x += p.vx; p.y += p.vy; p.r += p.vr
+            if (p.x < 0) { p.x = 0; p.vx = Math.abs(p.vx) } else if (p.x > W - w) { p.x = W - w; p.vx = -Math.abs(p.vx) }
+            if (p.y < 0) { p.y = 0; p.vy = Math.abs(p.vy) } else if (p.y > H - h) { p.y = H - h; p.vy = -Math.abs(p.vy) }
+            // after a shake the cards slow back down to the gentle drift
+            const v = Math.hypot(p.vx, p.vy)
+            if (v > SPEED * 1.05) { p.vx *= 0.97; p.vy *= 0.97 }
+            if (Math.abs(p.r) > 10) p.vr = -p.vr
+          }
+        }
+        // cards bump into each other instead of piling up: push apart and swap the velocity along the shorter overlap
+        for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {
+          const A = bodies.current[list[i].id], B = bodies.current[list[j].id], ea = els.current[list[i].id], eb = els.current[list[j].id]
+          if (!A || !B || !ea || !eb) continue
+          const ox = Math.min(A.x + ea.offsetWidth, B.x + eb.offsetWidth) - Math.max(A.x, B.x)
+          const oy = Math.min(A.y + ea.offsetHeight, B.y + eb.offsetHeight) - Math.max(A.y, B.y)
+          if (ox <= 0 || oy <= 0) continue
+          const fa = paused.current === list[i].id, fb = paused.current === list[j].id
+          if (ox < oy) {
+            const d = A.x < B.x ? -1 : 1
+            if (!fa) A.x += d * ox / (fb ? 1 : 2); if (!fb) B.x -= d * ox / (fa ? 1 : 2)
+            if (!fa && !fb) { const t = A.vx; A.vx = B.vx; B.vx = t } else if (fa) B.vx = -B.vx; else A.vx = -A.vx
+          } else {
+            const d = A.y < B.y ? -1 : 1
+            if (!fa) A.y += d * oy / (fb ? 1 : 2); if (!fb) B.y -= d * oy / (fa ? 1 : 2)
+            if (!fa && !fb) { const t = A.vy; A.vy = B.vy; B.vy = t } else if (fa) B.vy = -B.vy; else A.vy = -A.vy
+          }
+        }
+        for (const g of list) {
+          const el = els.current[g.id], p = bodies.current[g.id]
+          if (el && p) el.style.transform = `translate(${p.x}px, ${p.y}px) rotate(${paused.current === g.id ? 0 : p.r}deg)`
+        }
+      }
+      raf = requestAnimationFrame(step)
+    }
+    raf = requestAnimationFrame(step)
+    return () => cancelAnimationFrame(raf)
+  }, [list])
+
+  const shake = useCallback(() => {
+    if (shaking || !playable.length) return
+    setPick(null); setShaking(true); paused.current = null
+    for (const p of Object.values(bodies.current)) { const a = Math.random() * Math.PI * 2, s = 14 + Math.random() * 10; p.vx = Math.cos(a) * s; p.vy = Math.sin(a) * s; p.vr = (Math.random() - 0.5) * 1.2 }
+    if (navigator.vibrate) navigator.vibrate(60)
+    setTimeout(() => { setPick(playable[Math.floor(Math.random() * playable.length)]); setShaking(false) }, 1100)
+  }, [shaking, playable])
+
+  // shaking the phone (iPhone asks for permission once, on the first tap of the button)
+  const [motion, setMotion] = useState(false)
+  useEffect(() => {
+    if (!motion) return
+    let last = 0
+    const on = (e: DeviceMotionEvent) => {
+      const a = e.accelerationIncludingGravity; if (!a) return
+      const m = Math.hypot(a.x ?? 0, a.y ?? 0, a.z ?? 0)
+      if (m > 25 && Date.now() - last > 2500) { last = Date.now(); shake() }
+    }
+    window.addEventListener('devicemotion', on)
+    return () => window.removeEventListener('devicemotion', on)
+  }, [motion, shake])
+  const onShakeButton = async () => {
+    const DM = (window as unknown as { DeviceMotionEvent?: { requestPermission?: () => Promise<string> } }).DeviceMotionEvent
+    if (!motion && DM?.requestPermission) { try { if ((await DM.requestPermission()) === 'granted') setMotion(true) } catch { /* no permission: the button still works */ } }
+    else if (!motion && 'DeviceMotionEvent' in window) setMotion(true)
+    shake()
+  }
+
+  return (
+    <>
+      <div ref={box} className="relative mt-3 h-[62dvh] min-h-[26rem] overflow-hidden rounded-3xl border border-dashed border-line md:h-[60vh]">
+        {list.map((g) => (
+          <div key={g.id} ref={(el) => { els.current[g.id] = el }} className="absolute left-0 top-0 will-change-transform"
+            onMouseEnter={() => { paused.current = g.id; setHover(g.id) }} onMouseLeave={() => { paused.current = null; setHover(null) }}>
+            {g.locked ? <Card g={g} /> : <button onClick={() => nav(g.to)} className="block text-left" aria-label={`Play ${g.title}`}><Card g={g} lifted={hover === g.id} /></button>}
+          </div>
+        ))}
+        {pick && (
+          <div className="pop absolute inset-0 z-10 grid place-items-center bg-bg/60 backdrop-blur-sm" onClick={() => setPick(null)}>
+            <div className="flex flex-col items-center gap-4 text-center" onClick={(e) => e.stopPropagation()}>
+              <div className="hand -rotate-2 text-3xl text-accent">your game:</div>
+              <div className="scale-125"><Card g={pick} lifted /></div>
+              <div className="mt-4 flex gap-2">
+                <button className="btn btn-primary" onClick={() => nav(pick.to)}>Play →</button>
+                <button className="btn btn-ghost" onClick={() => void onShakeButton()}>Shake again</button>
+              </div>
             </div>
           </div>
         )}
-        <Tile to={`/train/builder?group=${group}`} tone="card" attention={ignored.has('builder')} title="Word builder" ua="Корінь + суфікс або префікс: збери слово за секунди" meta={best('builder') ? `Best: ${best('builder')}` : `Word formation · ${WF_GROUPS[group].en}`} />
       </div>
-      <p className="mt-6 text-sm"><Ua>Слова для ігор беруться з наборів, які вже відкриті. Word builder бере тему словотвору, що відкрита найпізніше. Suffix sorter — 16 слів: визнач частину мови за суфіксом.</Ua></p>
-      {playedToday > 0 && <p className="mt-2 text-sm font-bold">{playedToday} game{playedToday > 1 ? 's' : ''} today ✓</p>}
-    </div>
+      <div className="mt-4 flex justify-center">
+        <button onClick={() => void onShakeButton()} disabled={shaking} className="btn btn-dark !px-6">Can’t decide? Shake it 📳</button>
+      </div>
+    </>
   )
 }
