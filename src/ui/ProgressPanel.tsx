@@ -235,12 +235,12 @@ function Summary({ input, extra, plan }: { input: ProgressInput; extra?: Summary
       <Eyebrow>Your week in short</Eyebrow>
       <div className="mt-3 grid gap-4 md:grid-cols-2">
         <div>
-          <div className="mb-1 text-xs font-black uppercase tracking-wider text-[#5d6b16] dark:text-matcha">✓ Going well</div>
-          {good.length ? <ul className="flex flex-col gap-1.5 text-sm">{good.map((t) => <li key={t}>{t}</li>)}</ul> : <p className="text-sm text-muted">Попереду — головне почати 🙂</p>}
+          <div className="mb-1 text-xs font-black uppercase tracking-wider text-[#5d6b16] dark:text-matcha">Going well</div>
+          {good.length ? <ul className="flex flex-col gap-1.5 text-sm">{good.map((t) => <li key={t} className="flex gap-2"><span className="shrink-0 font-black text-[#5d6b16] dark:text-matcha">✓</span><span>{t}</span></li>)}</ul> : <p className="text-sm text-muted">Попереду — головне почати 🙂</p>}
         </div>
         <div>
-          <div className="mb-1 text-xs font-black uppercase tracking-wider text-accent">● Worth more attention</div>
-          {work.length ? <ul className="flex flex-col gap-1.5 text-sm">{work.map((t) => <li key={t}>{t}</li>)}</ul> : <p className="text-sm text-muted">Усе рівно — так тримати.</p>}
+          <div className="mb-1 text-xs font-black uppercase tracking-wider text-accent">Worth more attention</div>
+          {work.length ? <ul className="flex flex-col gap-1.5 text-sm">{work.map((t) => <li key={t} className="flex gap-2"><span className="mt-[0.45em] h-2 w-2 shrink-0 rounded-full bg-orange" /><span>{t}</span></li>)}</ul> : <p className="text-sm text-muted">Усе рівно — так тримати.</p>}
         </div>
       </div>
     </div>

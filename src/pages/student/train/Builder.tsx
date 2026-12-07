@@ -170,9 +170,12 @@ function Feedback({ item, pick, ok }: { item: WfItem; pick: string; ok: boolean 
       {/* 2. the rule: what the affix means */}
       {card && (
         <div className="rounded-2xl border border-line p-4 text-sm" lang="uk">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="rounded-lg bg-matcha px-2 py-0.5 font-black text-ink">{item.affix}</span>
-            {card.from.map((f) => <PosChip key={f} p={f} />)}<span className="font-black text-orange">→</span><PosChip p={to} />
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 text-base">
+            <span className="font-black">{item.base.toLowerCase()}</span>{card.from.length === 1 ? <PosChip p={card.from[0]} /> : <span className="text-xs text-muted">({card.from.map((f) => POS_UI[f].ua).join(' / ')})</span>}
+            <span className="font-black text-muted">+</span>
+            <span className="rounded-md border-2 border-dashed border-orange px-2 font-black text-accent">{item.affix}</span>
+            <span className="font-black text-orange">→</span>
+            <span className="font-black">{word}</span><PosChip p={to} />
           </div>
           <p className="mt-2"><b>Значення:</b> {card.meaning}.</p>
           {card.analogy && <p className="mt-1 text-muted">{card.analogy}</p>}

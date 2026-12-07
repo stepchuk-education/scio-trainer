@@ -42,7 +42,6 @@ export function diffWord(base: string, target: string): { from: Seg[]; to: Seg[]
 export function WordDiff({ base, target, size = 'lg' }: { base: string; target: string; size?: 'lg' | 'md' }) {
   const { from, to } = diffWord(base, target)
   const dels = from.filter((s) => s.k === 'del').map((s) => s.t)
-  const adds = to.filter((s) => s.k === 'add').map((s) => s.t)
   const big = size === 'lg' ? 'text-3xl md:text-4xl' : 'text-2xl'
   return (
     <div className="flex flex-col items-center gap-3">
@@ -55,9 +54,8 @@ export function WordDiff({ base, target, size = 'lg' }: { base: string; target: 
           ? <span key={k} className="rounded-md bg-orange px-0.5 text-ink">{s.t}</span>
           : <span key={k}>{s.t}</span>)}</span>
       </div>
-      {(dels.length > 0 || adds.length > 0) && (
+      {dels.length > 0 && (
         <div className="flex flex-wrap justify-center gap-2 text-sm font-bold">
-          {adds.map((a, k) => <span key={`a${k}`} className="rounded-full bg-orange px-3 py-1 text-ink">+ {a}</span>)}
           {dels.map((d, k) => <span key={`d${k}`} className="rounded-full border-2 border-orange px-3 py-0.5 text-accent">− {d} <span className="font-semibold" lang="uk">зникає</span></span>)}
         </div>
       )}
