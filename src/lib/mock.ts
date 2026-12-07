@@ -1,4 +1,4 @@
-import { SEALED_GAP_MOCK, SEALED_EN_MOCK, SEALED_EN_MOCK_WF, SEALED_EN_MOCK_2, SEALED_EN_MOCK_2_WF, mcqById, wfById, type McqItem } from './items'
+import { SEALED_GAP_MOCK, SEALED_GAP_MOCK_2, SEALED_EN_MOCK, SEALED_EN_MOCK_WF, SEALED_EN_MOCK_2, SEALED_EN_MOCK_2_WF, mcqById, wfById, type McqItem } from './items'
 import type { WfItem } from '../content/wordFormation'
 import { TASK_TYPES, type Exam } from './taskTypes'
 import { normalize } from './words'
@@ -36,6 +36,7 @@ export const SEALED_SETS: SealedSet[] = [
   { id: 'en-1', exam: 'en', week: 2, mcq: SEALED_EN_MOCK, wf: SEALED_EN_MOCK_WF },
   { id: 'en-2', exam: 'en', week: 7, mcq: SEALED_EN_MOCK_2, wf: SEALED_EN_MOCK_2_WF },
   { id: 'gap-1', exam: 'gap', week: 5, mcq: SEALED_GAP_MOCK, wf: [] },
+  { id: 'gap-2', exam: 'gap', week: 8, mcq: SEALED_GAP_MOCK_2, wf: [] },
 ]
 /** in-app mocks planned by the program (later sets are still being written) */
 export const PLANNED_WEEKS: Record<Exam, number[]> = { en: [2, 7], gap: [5, 8] }

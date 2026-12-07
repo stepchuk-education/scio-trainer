@@ -275,8 +275,8 @@
         "wordBuilding": 20
       },
       "checkpoint": {
-        "en": "English mock 6 (official 2025/26 T5) + GAP mock 4 (SCIO online test or the app), at exam time of day",
-        "ua": "Англ. пробний 6 (офіційний 2025/26 T5) + GAP пробний 4 (онлайн-тест SCIO або застосунок), у час іспиту",
+        "en": "English mock 6 (official 2025/26 T5, PDF) + GAP mock 4 — new full test in the app (54 questions, 80 min), at exam time of day",
+        "ua": "Англ. пробний 6 (офіційний 2025/26 T5, PDF) + GAP пробний 4 — новий повний тест у застосунку (54 завдання, 80 хв), у час іспиту",
         "mock": "both",
         "link": "/train"
       }

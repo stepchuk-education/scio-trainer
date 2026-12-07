@@ -115,7 +115,8 @@ describe('sealed GAP mock', () => {
     const first = buildMock('gap', [])!
     expect(first.map((q) => q.id)).toEqual(SEALED_GAP_MOCK.map((i) => i.id))
     const used = [{ id: 'x', student_id: 's', item_id: SEALED_GAP_MOCK[0].id, answer: '', correct: true, skipped: false, eliminated: 0, time_ms: 0, context: 'mock' as const, day: '2027-01-15', created_at: '', updated_at: '', deleted: false }]
-    expect(buildMock('gap', used)).toBeNull()
+    expect(buildMock('gap', used, (w) => w <= 7)).toBeNull()
+    expect(buildMock('gap', used)![0].id).toBe('gm2-01')
   })
 })
 
@@ -160,5 +161,36 @@ describe('sealed English mock 2', () => {
     const used = mockQuestions(en1).slice(0, 1).map((q) => ({ id: 'x', student_id: 's', item_id: q.id, answer: '', correct: true, skipped: false, eliminated: 0, time_ms: 0, context: 'mock' as const, day: '2026-12-10', created_at: '', updated_at: '', deleted: false }))
     expect(nextMock('en', used, (w) => w <= 3)).toMatchObject({ set: null, done: 1, nextWeek: 7 })
     expect(nextMock('en', used, (w) => w <= 7).set?.id).toBe('en-2')
+  })
+})
+
+import { SEALED_GAP_MOCK_2 } from './items'
+describe('sealed GAP mock 2', () => {
+  it('54 new items in the real section order, not in drills or GAP mock 1', () => {
+    expect(SEALED_GAP_MOCK_2).toHaveLength(54)
+    SEALED_GAP_MOCK_2.forEach((it, k) => {
+      const t = TASK_TYPES.find((x) => x.id === it.type)!
+      expect(k + 1 >= t.range[0] && k + 1 <= t.range[1], `${it.id} at ${k + 1} is ${it.type}`).toBe(true)
+    })
+    const other = new Set([...MCQ_ITEMS, ...SEALED_GAP_MOCK].map((i) => i.id))
+    expect(SEALED_GAP_MOCK_2.some((i) => other.has(i.id))).toBe(false)
+    const dist = [0, 0, 0, 0]; SEALED_GAP_MOCK_2.forEach((i) => dist[i.answer]++)
+    expect(Math.min(...dist)).toBeGreaterThanOrEqual(10)
+  })
+  it('the logic puzzle answers match an exhaustive search', () => {
+    const P = ['P', 'Q', 'R', 'S', 'T']
+    const perms = (a: number[]): number[][] => a.length <= 1 ? [a] : a.flatMap((x, i) => perms([...a.slice(0, i), ...a.slice(i + 1)]).map((r) => [x, ...r]))
+    const sols = perms([0, 1, 2, 3, 4]).map((p) => Object.fromEntries(P.map((k, i) => [k, p[i]]))).filter((d) => d.Q === d.R + 1 && d.S !== 0 && d.S !== 4 && d.T < d.P && d.P !== 2)
+    expect(sols).toHaveLength(5)
+    expect(sols.every((d) => d.Q !== 0)).toBe(true)
+    expect(new Set(sols.filter((d) => d.S === 1).map((d) => Object.keys(d).find((k) => d[k] === 2)))).toEqual(new Set(['R']))
+    expect(sols.some((d) => d.P === 3)).toBe(false)
+    expect(new Set(sols.filter((d) => d.R === 0).map((d) => d.T))).toEqual(new Set([2, 3]))
+  })
+  it('GAP mock 2 comes after mock 1 and only from week 8', () => {
+    const g1 = SEALED_SETS.find((x) => x.id === 'gap-1')!
+    const used = mockQuestions(g1).slice(0, 1).map((q) => ({ id: 'x', student_id: 's', item_id: q.id, answer: '', correct: true, skipped: false, eliminated: 0, time_ms: 0, context: 'mock' as const, day: '2027-01-05', created_at: '', updated_at: '', deleted: false }))
+    expect(nextMock('gap', used, (w) => w <= 7)).toMatchObject({ set: null, done: 1, nextWeek: 8 })
+    expect(nextMock('gap', used, (w) => w <= 8).set?.id).toBe('gap-2')
   })
 })
