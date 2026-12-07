@@ -90,7 +90,7 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
           <label className="mt-2 flex items-center gap-2 text-sm font-semibold"><input type="checkbox" className="h-4 w-4 accent-[#FA841A]" checked={!dateKnown} onChange={(e) => setDateKnown(!e.target.checked)} /><span lang="uk">Ще не знаю</span></label>
         </Q>
 
-        <Q title="How many attempts do you plan?" ua="Скільки разів плануєш складати? Кожна спроба платна — вирішуй сама, це можна змінити пізніше.">
+        <Q title="How many attempts do you plan?" ua="Скільки разів плануєш складати?">
           <Choice value={attempts} set={setAttempts} opts={[['1', 'One attempt'], ['2', 'Two attempts']]} />
           {attempts === '2' && dateKnown && <label className="mt-2 flex flex-col gap-1 text-sm font-semibold">Date of attempt 2<input type="date" className="field" value={date2} min={date} onChange={(e) => setDate2(e.target.value)} /></label>}
         </Q>
