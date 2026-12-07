@@ -16,10 +16,10 @@ const STUDENT_NAV: Array<{ to: string; label: string; icon: string; short?: stri
 ]
 const TEACHER_NAV: Array<{ to: string; label: string; icon: string; short?: string; desktopOnly?: boolean; mobileOnly?: boolean }> = [
   { to: '/', label: 'Students', icon: '◐' },
-  { to: '/content', label: 'Content', icon: '✎' },
   { to: '/train', label: 'Library', icon: '◆' },
   { to: '/words', label: 'Words', icon: '▤' },
   { to: '/play', label: 'Play', icon: '▶', desktopOnly: true },
+  { to: '/content', label: 'Content', icon: '✎' },
   { to: '/settings', label: 'Settings', icon: '⚙' },
 ]
 const TEACHER_PAGES = /^\/($|s\/|settings|content)/

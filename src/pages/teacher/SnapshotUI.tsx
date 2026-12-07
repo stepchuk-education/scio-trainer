@@ -1,6 +1,6 @@
 import { fmtUa } from '../../lib/dates'
 import { weekTitle } from '../../lib/program'
-import type { Flag, Snapshot } from './snapshot'
+import type { Flag, FlagGo, Snapshot } from './snapshot'
 import type { TestResult } from '../../lib/types'
 
 const FLAG_CLS: Record<Flag['tone'], string> = {
@@ -9,11 +9,13 @@ const FLAG_CLS: Record<Flag['tone'], string> = {
   ok: 'bg-matcha text-ink',
 }
 
-export function Flags({ flags, max }: { flags: Flag[]; max?: number }) {
+export function Flags({ flags, max, onGo }: { flags: Flag[]; max?: number; onGo?: (g: FlagGo) => void }) {
   const list = max ? flags.slice(0, max) : flags
   return (
     <div className="flex flex-wrap gap-1.5">
-      {list.map((f) => <span key={f.text} className={`rounded-full px-2.5 py-1 text-xs font-bold ${FLAG_CLS[f.tone]}`}>{f.text}</span>)}
+      {list.map((f) => onGo && f.go
+        ? <button key={f.text} onClick={() => onGo(f.go!)} className={`rounded-full px-2.5 py-1 text-left text-xs font-bold transition hover:-translate-y-0.5 ${FLAG_CLS[f.tone]}`}>{f.text} →</button>
+        : <span key={f.text} className={`rounded-full px-2.5 py-1 text-xs font-bold ${FLAG_CLS[f.tone]}`}>{f.text}</span>)}
       {max && flags.length > max && <span className="px-1 py-1 text-xs font-bold text-muted">+{flags.length - max}</span>}
     </div>
   )

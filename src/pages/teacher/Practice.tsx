@@ -26,6 +26,7 @@ export default function Practice({ data, today }: { data: StudentData; today: st
   const [open, setOpen] = useState<ItemAttempt | null>(null)
   const [hideFixed, setHideFixed] = useState(true)
   const [more, setMore] = useState<Set<string>>(new Set())
+  const [openGroups, setOpenGroups] = useState<Set<string>>(new Set())
 
   // weeks by calendar: which mistakes she made in which week
   const weeks = getWeeks(data.settings.attempt2).filter((w) => w.n >= 1 && w.start <= today)
@@ -119,24 +120,35 @@ export default function Practice({ data, today }: { data: StudentData; today: st
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <div className="h-title text-xl">Помилки й пропуски{range ? ` · week ${range.n}` : ''} · {shown.length}</div>
-            <p className="text-xs text-muted">Натисніть на рядок — відкриється вправа з відповіддю й поясненням.</p>
+            <p className="text-xs text-muted">Згруповано за темами, найбільше помилок — зверху. Натисніть на тему, щоб побачити завдання; на завдання — щоб відкрити його з відповіддю й поясненням.</p>
           </div>
           <label className="flex items-center gap-2 text-sm font-bold"><input type="checkbox" checked={hideFixed} onChange={(e) => setHideFixed(e.target.checked)} className="h-4 w-4 accent-[#FA841A]" />Сховати виправлені</label>
         </div>
         {shown.length === 0 ? <p className="mt-3 text-sm text-muted">Порожньо.</p> : (
-          <div className="mt-3 flex flex-col gap-4">
-            {groups.map(([k, list]) => (
-              <div key={k}>
-                <div className="mb-1 flex items-baseline justify-between gap-2 border-b border-line pb-1">
-                  <span className="text-xs font-black uppercase tracking-wider">{label(k)}</span>
-                  <span className="text-xs font-bold text-muted">{list.length}</span>
+          <div className="mt-3 flex flex-col gap-2">
+            {groups.map(([k, list], gi) => {
+              const isOpen = openGroups.has(k)
+              const hot = gi === 0 && list.length >= 3
+              return (
+                <div key={k} className={`overflow-hidden rounded-2xl ${hot ? 'bg-orange text-ink' : 'border border-line'}`}>
+                  <button onClick={() => setOpenGroups(new Set(isOpen ? [...openGroups].filter((x) => x !== k) : [...openGroups, k]))} className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left">
+                    <span className="min-w-0">
+                      <span className="block font-bold">{label(k)}</span>
+                      {hot && <span className="text-xs font-semibold opacity-80">тут найбільше помилок — варто почати з цього</span>}
+                    </span>
+                    <span className="flex shrink-0 items-center gap-2"><span className="h-display text-2xl tabular-nums">{list.length}</span><span className="text-sm">{isOpen ? '▴' : '▾'}</span></span>
+                  </button>
+                  {isOpen && (
+                    <div className="bg-card px-4 pb-2 text-fg">
+                      <ul className="divide-y divide-line">
+                        {list.slice(0, more.has(k) ? undefined : 8).map((x) => <MistakeRow key={x.id} x={x} fixed={!!lastAll.get(x.item_id)?.correct} onOpen={() => setOpen(x)} />)}
+                      </ul>
+                      {list.length > 8 && !more.has(k) && <button onClick={() => setMore(new Set([...more, k]))} className="my-2 text-xs font-bold underline">Показати всі {list.length}</button>}
+                    </div>
+                  )}
                 </div>
-                <ul className="divide-y divide-line">
-                  {list.slice(0, more.has(k) ? undefined : 5).map((x) => <MistakeRow key={x.id} x={x} fixed={!!lastAll.get(x.item_id)?.correct} onOpen={() => setOpen(x)} />)}
-                </ul>
-                {list.length > 5 && !more.has(k) && <button onClick={() => setMore(new Set([...more, k]))} className="mt-1 text-xs font-bold underline">Показати всі {list.length}</button>}
-              </div>
-            ))}
+              )
+            })}
           </div>
         )}
       </Card>

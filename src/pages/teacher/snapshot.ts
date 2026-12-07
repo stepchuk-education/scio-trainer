@@ -16,7 +16,9 @@ import type { StudentData } from './useStudentData'
 /* One look at a student: where she is in the program and what she needs help with.
    Used on the teacher's home (one card per student) and at the top of the student page. */
 
-export interface Flag { text: string; tone: 'alert' | 'warn' | 'ok' }
+/** go: where a click on the flag leads on the student page */
+export type FlagGo = 'mistakes' | 'theory' | 'notes' | 'plan' | 'activity'
+export interface Flag { text: string; tone: 'alert' | 'warn' | 'ok'; go?: FlagGo }
 
 export const typeLabel = (key: string) => {
   if (key.startsWith('grammar:')) return GRAMMAR.find((x) => x.id === key.slice(8))?.title ?? key
@@ -64,15 +66,15 @@ export function snapshot(data: StudentData, today: string) {
   // unfinished items of weeks that are over (not the current one)
   const missed = plan.missed.filter((i) => i.week !== week?.n)
   const flags: Flag[] = []
-  if (idle == null) flags.push({ text: 'Ще не займалася', tone: 'alert' })
-  else if (idle >= 2) flags.push({ text: `Не займалася ${idle} дн.`, tone: 'alert' })
-  if (plan.status === 'behind') flags.push({ text: `Відстає від плану · ${plan.behindBy} завд.`, tone: 'alert' })
-  if (missed.length) flags.push({ text: `${missed.length} незавершених з минулих тижнів`, tone: 'warn' })
-  if (flagged.length) flags.push({ text: `🚩 ${flagged.length} ${flagged.length === 1 ? 'важливе питання' : 'важливих питань'} у нотатках`, tone: 'alert' })
-  if (theory.lost.length) flags.push({ text: `Не розуміє теорію: ${theory.lost.map((t) => t.title).join(', ')}`, tone: 'alert' })
-  if (theory.review.length) flags.push({ text: `Повторити теорію: ${theory.review.length}`, tone: 'warn' })
-  for (const w of weak.slice(0, 2)) flags.push({ text: `Слабко: ${w.label} · ${Math.round(w.acc * 100)}%`, tone: 'warn' })
-  if (openMistakes.length >= 5) flags.push({ text: `${openMistakes.length} невиправлених помилок цього тижня`, tone: 'warn' })
+  if (idle == null) flags.push({ text: 'Ще не займалася', tone: 'alert', go: 'activity' })
+  else if (idle >= 2) flags.push({ text: `Не займалася ${idle} дн.`, tone: 'alert', go: 'activity' })
+  if (plan.status === 'behind') flags.push({ text: `Відстає від плану · ${plan.behindBy} завд.`, tone: 'alert', go: 'plan' })
+  if (missed.length) flags.push({ text: `${missed.length} незавершених з минулих тижнів`, tone: 'warn', go: 'plan' })
+  if (flagged.length) flags.push({ text: `🚩 ${flagged.length} ${flagged.length === 1 ? 'важливе питання' : 'важливих питань'} у нотатках`, tone: 'alert', go: 'notes' })
+  if (theory.lost.length) flags.push({ text: `Не розуміє теорію: ${theory.lost.map((t) => t.title).join(', ')}`, tone: 'alert', go: 'theory' })
+  if (theory.review.length) flags.push({ text: `Повторити теорію: ${theory.review.length}`, tone: 'warn', go: 'theory' })
+  for (const w of weak.slice(0, 2)) flags.push({ text: `Слабко: ${w.label} · ${Math.round(w.acc * 100)}%`, tone: 'warn', go: 'mistakes' })
+  if (openMistakes.length >= 5) flags.push({ text: `${openMistakes.length} невиправлених помилок цього тижня`, tone: 'warn', go: 'mistakes' })
   if (!flags.length) flags.push({ text: plan.status === 'ahead' ? 'Випереджає план' : 'Все за планом', tone: 'ok' })
 
   return {

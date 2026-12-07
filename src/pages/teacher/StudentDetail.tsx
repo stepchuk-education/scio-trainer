@@ -8,7 +8,8 @@ import { allWords, PACKS } from '../../lib/words'
 import { wordStats, paceInfo, streakOf, newWordsOn } from '../../lib/stats'
 import { saveSettingsAsTeacher, saveWeekStatus, resetStudentAsTeacher, removeStudentAsTeacher } from '../../lib/repo'
 import { openWeeks, isWeekOpen } from '../../lib/access'
-import { snapshot } from './snapshot'
+import { snapshot, type FlagGo } from './snapshot'
+import Activity from './Activity'
 import { Flags, MockList, WeekProgress } from './SnapshotUI'
 import { readNotes } from '../../lib/notes'
 import { theorySummary, theoryTopics, STATUS_UI, type TheoryTopic } from '../../lib/theory'
@@ -25,6 +26,8 @@ export default function StudentDetail() {
   const { id = '' } = useParams()
   const { data, loading, error, reload } = useStudentData(id)
   const [tab, setTab] = useState<Tab>('Огляд')
+  const [wordFilter, setWordFilter] = useState<WordFilter>('not_yet')
+  const openTab = (t: Tab) => { setTab(t); window.scrollTo({ top: 0, behavior: 'smooth' }) }
   const today = useToday()
 
   if (error) return <Card tone="line">Помилка завантаження: {error} <button className="btn btn-ghost ml-3" onClick={() => void reload()}>Ще раз</button></Card>
@@ -42,9 +45,9 @@ export default function StudentDetail() {
           <button key={t} onClick={() => setTab(t)} className={`shrink-0 rounded-full px-4 py-2 text-sm font-bold ${tab === t ? 'bg-fg text-bg' : 'border border-line'}`}>{t}</button>
         ))}
       </div>
-      {tab === 'Огляд' && <Overview data={data} today={today} />}
+      {tab === 'Огляд' && <Overview data={data} today={today} onTab={openTab} onWords={(f) => { setWordFilter(f); openTab('Слова') }} />}
       {tab === 'Вправи' && <Practice data={data} today={today} />}
-      {tab === 'Слова' && <WordsTab data={data} today={today} />}
+      {tab === 'Слова' && <WordsTab data={data} today={today} filter={wordFilter} setFilter={setWordFilter} />}
       {tab === 'Програма' && <><ProgramTab data={data} sid={id} today={today} onSaved={reload} /><ManageStudent sid={id} name={data.name} onReset={reload} /></>}
       {tab === 'Результати' && <Results data={data} sid={id} onSaved={reload} />}
     </div>
@@ -83,34 +86,27 @@ const HeadStat = ({ value, label }: { value: React.ReactNode; label: string }) =
   </div>
 )
 
-function Overview({ data, today }: { data: StudentData; today: string }) {
+function Overview({ data, today, onTab, onWords }: { data: StudentData; today: string; onTab: (t: Tab) => void; onWords: (f: WordFilter) => void }) {
   const words = allWords(data.custom)
   const map = new Map(data.progress.map((p) => [p.word_id, p]))
   const s = wordStats(words, map, today)
   const { pace, goal } = paceInfo(s, today)
-  const days = Array.from({ length: 14 }, (_, k) => addDays(today, k - 13))
-  const perDay = days.map((d) => ({
-    d,
-    cards: data.logs.filter((l) => l.day === d).length,
-    fresh: newWordsOn(data.logs, d),
-    games: data.games.filter((g) => g.day === d).length,
-    tasks: data.attempts.filter((a) => a.day === d).length,
-  }))
-  const max = Math.max(5, ...perDay.map((p) => p.cards + p.games * 5 + p.tasks))
   const snap = snapshot(data, today)
-  const weekDays = days.slice(-7)
-  const activeThisWeek = weekDays.filter((d) => { const p = perDay.find((x) => x.d === d)!; return p.cards + p.games + p.tasks > 0 }).length
+  const go = (g: FlagGo) => {
+    if (g === 'mistakes') { onTab('Вправи'); return }
+    document.getElementById(g)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
 
   return (
     <div className="grid gap-4 md:grid-cols-3">
-      <Card tone="ink" className="md:col-span-2">
-        <div className="text-[11px] font-bold uppercase tracking-wider opacity-60">Де вона зараз</div>
+      <Card tone="ink" className="scroll-mt-20 md:col-span-2">
+        <div id="plan" className="text-[11px] font-bold uppercase tracking-wider opacity-60">Де вона зараз</div>
         <div className="mt-2"><WeekProgress s={snap} chips /></div>
       </Card>
       <Card className={`order-first md:order-none ${snap.needsHelp ? 'border-orange' : ''}`}>
         <div className="text-[11px] font-bold uppercase tracking-wider text-muted">З чим допомогти</div>
-        <div className="mt-3"><Flags flags={snap.flags} /></div>
-        {snap.openMistakes.length > 0 && <p className="mt-3 text-xs text-muted">Невиправлені помилки й пропуски цього тижня — у вкладці «Вправи».</p>}
+        <div className="mt-3"><Flags flags={snap.flags} onGo={go} /></div>
+        {snap.openMistakes.length > 0 && <p className="mt-3 text-xs text-muted"><b>Невиправлені помилки</b> — завдання цього тижня з помилкою чи пропуском, на які вона ще жодного разу не відповіла правильно. Вони чекають у неї в Library → <i>Growth points</i>: коли відповість правильно, помилка зникне зі списку.</p>}
       </Card>
       <NotesCard data={data} />
       <Card className="md:col-span-2">
@@ -120,42 +116,18 @@ function Overview({ data, today }: { data: StudentData; today: string }) {
         </div>
         <div className="mt-2"><MockList results={snap.mocks} max={4} /></div>
       </Card>
-      <Card className="md:col-span-2">
-        <div className="flex items-baseline justify-between">
-          <div className="h-title text-xl">Активність · 14 днів</div>
-          <div className="text-sm font-bold">{activeThisWeek}/7 днів цього тижня</div>
-        </div>
-        <div className="mt-6 flex items-end gap-1.5">
-          {perDay.map((p) => {
-            const h = ((p.cards + p.games * 5 + p.tasks) / max) * 100
-            const met = p.fresh >= goal
-            return (
-              <div key={p.d} className="flex min-w-0 flex-1 flex-col items-center gap-1" title={`${fmtUa(p.d)}: ${p.cards} карток, ${p.fresh} нових слів, ${p.games} ігор, ${p.tasks} завдань`}>
-                <div className="flex h-32 w-full items-end">
-                  <div className={`w-full rounded-t-md ${p.cards + p.games + p.tasks === 0 ? 'bg-grey-200 dark:bg-ink-800' : met ? 'bg-orange' : 'bg-ink-700 dark:bg-grey-300'}`} style={{ height: `${Math.max(4, Math.round(h * 1.28))}px` }} />
-                </div>
-                <div className={`text-[10px] font-bold ${p.d === today ? 'text-accent' : 'text-muted'}`}>{p.d.slice(8)}</div>
-              </div>
-            )
-          })}
-        </div>
-        <div className="mt-3 flex flex-wrap gap-4 text-xs font-semibold text-muted">
-          <span><span className="mr-1 inline-block h-2 w-2 rounded-full bg-orange" />денну норму нових слів виконано</span>
-          <span><span className="mr-1 inline-block h-2 w-2 rounded-full bg-ink-700 dark:bg-grey-300" />займалася</span>
-        </div>
-      </Card>
+      <Activity data={data} today={today} />
       <Card className="flex flex-col gap-3">
         <div className="h-title text-xl">Слова</div>
         <Bar parts={[
           { value: s.known, color: 'var(--fg)' }, { value: s.learned, color: 'var(--color-matcha)' },
           { value: s.notYet, color: 'var(--color-orange)' }, { value: s.fresh, color: 'transparent' },
         ]} />
-        <ul className="space-y-1 text-sm font-semibold">
-          <li className="flex justify-between"><span>Знала</span><b>{s.known}</b></li>
-          <li className="flex justify-between"><span>Вивчила</span><b>{s.learned}</b></li>
-          <li className="flex justify-between"><span>Ще ні</span><b>{s.notYet}</b></li>
-          <li className="flex justify-between"><span>Залишилось нових</span><b>{s.fresh}</b></li>
-          <li className="flex justify-between"><span>На повторення сьогодні</span><b>{s.due}</b></li>
+        <ul className="space-y-0.5 text-sm font-semibold">
+          {([['known', 'Знала', s.known], ['learned', 'Вивчила', s.learned], ['not_yet', 'Ще ні', s.notYet], ['new', 'Залишилось нових', s.fresh]] as const).map(([f, l, n]) => (
+            <li key={f}><button onClick={() => onWords(f)} className="-mx-2 flex w-[calc(100%+1rem)] justify-between rounded-lg px-2 py-0.5 hover:bg-grey-200/50 dark:hover:bg-ink-800"><span className="underline decoration-line underline-offset-4">{l}</span><b>{n} →</b></button></li>
+          ))}
+          <li className="flex justify-between py-0.5"><span>На повторення сьогодні</span><b>{s.due}</b></li>
         </ul>
         <div className="rule pt-3 text-sm">Темп: <b>≈ {pace ? pace.toFixed(1) : '—'} слів/день</b> до 29.01 (мета {goal}/день)</div>
         <div className="text-sm">Нових сьогодні: <b>{newWordsOn(data.logs, today)}</b> · ігор сьогодні: <b>{data.games.filter((g) => g.day === today).length}</b></div>
@@ -173,8 +145,8 @@ function Overview({ data, today }: { data: StudentData; today: string }) {
 function NotesCard({ data }: { data: StudentData }) {
   const notes = [...readNotes(data.settings)].sort((a, b) => Number(a.d) - Number(b.d) || Number(!!b.p) - Number(!!a.p))
   return (
-    <Card tone="matcha" className="flex flex-col">
-      <div className="h-title text-xl">Нотатки учня · {notes.filter((n) => !n.d).length}</div>
+    <Card tone="matcha" className="flex scroll-mt-20 flex-col">
+      <div id="notes" className="h-title text-xl">Нотатки учня · {notes.filter((n) => !n.d).length}</div>
       <p className="text-xs font-semibold opacity-70">Що учень записав собі в to-do: питання до вас, що перечитати.</p>
       {notes.length === 0 ? <p className="mt-3 text-sm opacity-70">Поки немає нотаток.</p> : (
         <ul className="mt-3 flex flex-col gap-1.5 text-sm">
@@ -185,7 +157,62 @@ function NotesCard({ data }: { data: StudentData }) {
   )
 }
 
-function WordsTab({ data, today }: { data: StudentData; today: string }) {
+export type WordFilter = 'known' | 'learned' | 'not_yet' | 'new'
+const WF_UI: Record<WordFilter, { l: string; cls: string }> = {
+  not_yet: { l: 'Ще ні', cls: 'bg-orange text-ink' },
+  learned: { l: 'Вивчила', cls: 'bg-matcha text-ink' },
+  known: { l: 'Знала', cls: 'bg-fg text-bg' },
+  new: { l: 'Нові', cls: 'border border-line' },
+}
+
+/** The words themselves, by status and pack: what to check or practise in a lesson. */
+function WordList({ data, today, filter, setFilter, pack, setPack }: { data: StudentData; today: string; filter: WordFilter; setFilter: (f: WordFilter) => void; pack: string; setPack: (p: string) => void }) {
+  const [copied, setCopied] = useState(false)
+  const map = new Map(data.progress.map((p) => [p.word_id, p]))
+  const words = allWords(data.custom)
+  const fails = new Map<string, number>()
+  for (const l of data.logs) if (l.action === 'not_yet' || l.action === 'review_fail') fails.set(l.word_id, (fails.get(l.word_id) ?? 0) + 1)
+  const inPack = words.filter((w) => pack === 'all' || String(w.pack) === pack)
+  const count = (f: WordFilter) => inPack.filter((w) => (map.get(w.id)?.status ?? 'new') === f).length
+  const rows = inPack.filter((w) => (map.get(w.id)?.status ?? 'new') === filter)
+    .sort((a, b) => (fails.get(b.id) ?? 0) - (fails.get(a.id) ?? 0))
+  const copy = async () => { try { await navigator.clipboard.writeText(rows.map((w) => `${w.en} — ${w.ua}`).join('\n')); setCopied(true); setTimeout(() => setCopied(false), 1500) } catch { /* ignore */ } }
+  void today
+  return (
+    <Card className="scroll-mt-20 md:col-span-2" >
+      <div id="wordlist" className="flex flex-wrap items-center justify-between gap-3">
+        <div className="h-title text-xl">Слова: {WF_UI[filter].l.toLowerCase()} · {rows.length}</div>
+        <div className="flex flex-wrap items-center gap-2">
+          <select className="field !min-h-9 !w-auto !py-1 text-sm" value={pack} onChange={(e) => setPack(e.target.value)}>
+            <option value="all">Усі набори</option>
+            {PACKS.map((p) => <option key={p.pack} value={String(p.pack)}>Набір {p.pack} · {p.title}</option>)}
+            <option value="mine">Власні слова</option>
+          </select>
+          {rows.length > 0 && <button className="btn btn-dark !min-h-9 !py-1 text-sm" onClick={() => void copy()}>{copied ? 'Скопійовано ✓' : 'Копіювати'}</button>}
+        </div>
+      </div>
+      <div className="mt-3 flex flex-wrap gap-1.5">
+        {(Object.keys(WF_UI) as WordFilter[]).map((f) => (
+          <button key={f} onClick={() => setFilter(f)} className={`rounded-full px-3 py-1 text-xs font-bold ${filter === f ? WF_UI[f].cls + ' ring-2 ring-orange ring-offset-2 ring-offset-card' : 'border border-line'}`}>{WF_UI[f].l} · {count(f)}</button>
+        ))}
+      </div>
+      {rows.length === 0 ? <p className="mt-3 text-sm text-muted">Порожньо.</p> : (
+        <ul className="mt-3 max-h-[28rem] divide-y divide-line overflow-y-auto text-sm">
+          {rows.map((w) => (
+            <li key={w.id} className="flex items-baseline justify-between gap-3 py-1.5">
+              <span className="min-w-0"><b>{w.en}</b> — {w.ua}</span>
+              <span className="shrink-0 text-xs font-semibold text-muted">{fails.get(w.id) ? <span className="text-accent">забувала ×{fails.get(w.id)} · </span> : ''}{w.pack === 'mine' ? 'власне' : `набір ${w.pack}`}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
+  )
+}
+
+function WordsTab({ data, today, filter, setFilter }: { data: StudentData; today: string; filter: WordFilter; setFilter: (f: WordFilter) => void }) {
+  const [pack, setPack] = useState('all')
+  const pick = (p: string) => { setPack(p); setTimeout(() => document.getElementById('wordlist')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50) }
   const map = useMemo(() => new Map(data.progress.map((p) => [p.word_id, p])), [data.progress])
   const words = allWords(data.custom)
   const tricky = useMemo(() => {
@@ -197,6 +224,7 @@ function WordsTab({ data, today }: { data: StudentData; today: string }) {
 
   return (
     <div className="grid gap-4 md:grid-cols-2">
+      <WordList data={data} today={today} filter={filter} setFilter={setFilter} pack={pack} setPack={setPack} />
       <Card className="md:col-span-2">
         <div className="flex flex-wrap items-baseline justify-between gap-3">
           <div className="h-title text-xl">Слова за наборами</div>
@@ -213,7 +241,7 @@ function WordsTab({ data, today }: { data: StudentData; today: string }) {
             if (row.key === 'mine' && !s.total) return null
             const touched = s.known + s.learned + s.notYet > 0
             return (
-              <li key={row.key} className={`py-3 ${touched ? '' : 'opacity-50'}`}>
+              <li key={row.key} className={`cursor-pointer py-3 hover:bg-grey-200/30 dark:hover:bg-ink-800/50 ${touched ? '' : 'opacity-50'}`} onClick={() => pick(row.key)}>
                 <div className="flex items-baseline justify-between gap-3">
                   <span className="truncate text-sm font-bold">{row.title}</span>
                   <span className="shrink-0 text-sm font-black tabular-nums">{s.known + s.learned}<span className="text-xs font-semibold text-muted">/{s.total}</span></span>
@@ -377,8 +405,8 @@ function TheoryCard({ data, today }: { data: StudentData; today: string }) {
     <div><div className="mb-1 text-xs font-bold uppercase tracking-wider text-muted">{title} · {list.length}</div><div className="flex flex-wrap gap-1.5">{list.map((t) => chip(t, cls))}</div></div>
   ) : null
   return (
-    <Card className="flex flex-col gap-4 md:col-span-3">
-      <div className="flex flex-wrap items-start justify-between gap-3">
+    <Card className="flex scroll-mt-20 flex-col gap-4 md:col-span-3">
+      <div id="theory" className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <div className="h-title text-xl">Теорія і секретики</div>
           <p className="text-xs text-muted">Чи читає теорію і як сама оцінює розуміння. Рахуються лише теми, що вже відкриті учню.</p>

@@ -16,6 +16,9 @@ export default function TeacherHome() {
   const [rows, setRows] = useState<Row[] | null>(null)
   const [email, setEmail] = useState('')
   const [msg, setMsg] = useState('')
+  const [filter, setFilter] = useState<'all' | Status>('all')
+  const [statuses, setStatuses] = useState<Record<string, Status>>({})
+  const onStatus = useCallback((id: string, st: Status) => setStatuses((m) => (m[id] === st ? m : { ...m, [id]: st })), [])
 
   const load = useCallback(async () => {
     if (!supabase) { setRows([{ id: 'local', name: localName() || 'Учениця (локально)' }]); return }
@@ -27,11 +30,20 @@ export default function TeacherHome() {
 
   return (
     <div>
-      <PageHead eyebrow="Кабінет викладача" title={<>Привіт, {profile!.name}<span className="text-orange">.</span></>} ua="Де зараз кожен учень і кому з чим потрібна допомога. Натисніть на картку — відкриється повний прогрес." />
-      <div className="grid gap-4 lg:grid-cols-2">
+      <PageHead eyebrow="Кабінет викладача" title={<>Привіт, {profile!.name}<span className="text-orange">.</span></>} ua="Помаранчевий — потрібна увага, матча — все добре. Натисніть на учня, щоб побачити, з чим допомогти." />
+      {rows && rows.length > 1 && (
+        <div className="mb-4 flex flex-wrap gap-2">
+          {([['all', 'Усі'], ['help', 'Потрібна увага'], ['ok', 'Все добре']] as const).map(([k, l]) => (
+            <button key={k} onClick={() => setFilter(k)} className={`rounded-full px-4 py-1.5 text-sm font-bold ${filter === k ? 'bg-fg text-bg' : 'border border-line'}`}>
+              {k !== 'all' && <span className={`mr-1.5 inline-block h-2 w-2 rounded-full ${k === 'help' ? 'bg-orange' : 'bg-matcha'}`} />}{l} · {k === 'all' ? rows.length : Object.values(statuses).filter((x) => x === k).length}
+            </button>
+          ))}
+        </div>
+      )}
+      <ul className="flex max-w-3xl flex-col gap-2">
         {rows?.length === 0 && <Empty>Поки немає учнів. Додайте учня за email нижче — після того, як він(вона) хоча б раз увійде в застосунок.</Empty>}
-        {rows?.map((r) => <StudentCard key={r.id} row={r} />)}
-      </div>
+        {rows?.map((r) => <StudentRow key={r.id} row={r} onStatus={onStatus} hidden={filter !== 'all' && statuses[r.id] !== filter} />)}
+      </ul>
 
       {supabase && (
         <Card className="mt-8 max-w-xl">
@@ -53,35 +65,44 @@ export default function TeacherHome() {
   )
 }
 
-function StudentCard({ row }: { row: Row }) {
+type Status = 'help' | 'ok'
+
+function StudentRow({ row, onStatus, hidden }: { row: Row; onStatus: (id: string, s: Status) => void; hidden: boolean }) {
   const today = useToday()
   const { data, loading } = useStudentData(row.id)
+  const [open, setOpen] = useState(false)
   const s = data ? snapshot(data, today) : null
   const mock = s?.mocks[0]
+  const status: Status | null = s ? (s.needsHelp ? 'help' : 'ok') : null
+  useEffect(() => { if (status) onStatus(row.id, status) }, [status, row.id, onStatus])
+  if (hidden) return null
   return (
-    <Link to={`/s/${row.id}`} className="group block">
-      <Card className={`flex h-full flex-col gap-4 transition group-hover:-translate-y-0.5 ${s?.needsHelp ? 'border-orange' : ''}`}>
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <div className="h-title text-3xl">{row.name || row.email}<span className="text-orange">.</span></div>
-            <div className="text-xs font-semibold text-muted">{s?.last ? `Остання активність: ${new Date(s.last).toLocaleString('uk-UA', { dateStyle: 'medium', timeStyle: 'short' })}` : loading ? 'Завантаження…' : 'Ще не займалася'}</div>
-          </div>
-          {s && <span className={`shrink-0 rounded-full px-3 py-1 text-xs font-black ${s.needsHelp ? 'bg-orange text-ink' : 'bg-matcha text-ink'}`}>{s.needsHelp ? 'Потрібна увага' : 'Все добре'}</span>}
-        </div>
-        {s && <>
+    <li className={`overflow-hidden rounded-3xl border bg-card ${status === 'help' ? 'border-orange' : 'border-line'}`}>
+      <button onClick={() => setOpen(!open)} className="flex w-full items-center gap-3 px-5 py-4 text-left" aria-expanded={open}>
+        <span className={`h-3 w-3 shrink-0 rounded-full ${status === 'help' ? 'bg-orange' : status === 'ok' ? 'bg-matcha' : 'bg-grey-300'}`} />
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-lg font-black">{row.name || row.email}</span>
+          <span className="block truncate text-xs font-semibold text-muted">{s?.week ? `Week ${s.week.n} · ` : ''}{s?.last ? `активність ${new Date(s.last).toLocaleDateString('uk-UA', { day: 'numeric', month: 'short' })}` : loading ? 'завантаження…' : 'ще не займалася'}</span>
+        </span>
+        {status && <span className={`hidden shrink-0 rounded-full px-3 py-1 text-xs font-black sm:inline ${status === 'help' ? 'bg-orange text-ink' : 'bg-matcha text-ink'}`}>{status === 'help' ? 'Потрібна увага' : 'Все добре'}</span>}
+        <span className="shrink-0 text-muted">{open ? '▴' : '▾'}</span>
+      </button>
+      {open && s && (
+        <div className="flex flex-col gap-4 border-t border-line px-5 py-4">
           <WeekProgress s={s} />
           <div>
-            <div className="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-muted">Кому з чим допомогти</div>
-            <Flags flags={s.flags} max={5} />
+            <div className="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-muted">З чим допомогти</div>
+            <Flags flags={s.flags} />
           </div>
-          <div className="mt-auto grid grid-cols-3 gap-2 border-t border-line pt-3 text-center">
+          <div className="grid grid-cols-3 gap-2 text-center">
             <Mini v={s.streak} l="днів поспіль" />
             <Mini v={`${s.activeDays}/7`} l="активних днів" />
             <Mini v={mock ? `${Math.round(mock.score * 10) / 10}` : '—'} l={mock ? `${examName(mock.exam)} · ${fmtUa(mock.date)}` : 'пробний тест'} />
           </div>
-        </>}
-      </Card>
-    </Link>
+          <Link to={`/s/${row.id}`} className="btn btn-dark self-start">Відкрити прогрес →</Link>
+        </div>
+      )}
+    </li>
   )
 }
 
