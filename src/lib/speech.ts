@@ -3,7 +3,7 @@
 
 export const canSpeak = () => typeof window !== 'undefined' && 'speechSynthesis' in window
 
-function pickVoice(): SpeechSynthesisVoice | undefined {
+export function pickVoice(): SpeechSynthesisVoice | undefined {
   const vs = window.speechSynthesis.getVoices()
   const gb = vs.filter((v) => /en[-_]GB/i.test(v.lang))
   return gb.find((v) => /(Serena|Kate|Martha|Daniel|Google UK|Natural)/i.test(v.name)) ?? gb[0] ?? vs.find((v) => /^en/i.test(v.lang))

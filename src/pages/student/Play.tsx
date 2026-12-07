@@ -11,12 +11,12 @@ import { fmtEn } from '../../lib/dates'
 /* Play: the game cards drift slowly around the page; hovering stops a card, a click opens the game.
    “Shake it” (button, or shaking the phone) scatters them and picks a random game. */
 
-type Tone = 'orange' | 'ink' | 'matcha' | 'grey' | 'card' | 'dashed'
+type Tone = 'orange' | 'ink' | 'matcha' | 'grey' | 'card' | 'dashed' | 'radio'
 interface Game { id: string; to: string; title: string; ua: string; meta: string; tone: Tone; locked?: string; device?: 'phone' | 'laptop' }
 interface Body { x: number; y: number; vx: number; vy: number; r: number; vr: number }
 
 const TONE: Record<Tone, string> = {
-  orange: 'bg-orange text-ink', ink: 'bg-fg text-bg', matcha: 'bg-matcha text-ink', grey: 'bg-[#a8a8a4] text-ink', card: 'bg-card text-fg border border-line', dashed: 'bg-bg text-fg border-2 border-dashed border-orange',
+  orange: 'bg-orange text-ink', ink: 'bg-fg text-bg', matcha: 'bg-matcha text-ink', grey: 'bg-[#a8a8a4] text-ink', card: 'bg-card text-fg border border-line', dashed: 'bg-bg text-fg border-2 border-dashed border-orange', radio: 'bg-ink text-matcha border border-matcha',
 }
 const SPEED = 0.35 // px per frame at rest — slow drift
 
@@ -36,6 +36,7 @@ export default function Play() {
     { id: 'snow', to: '/play/snow', title: 'Word Snow', ua: 'лови правильний переклад, поки не розтанув', meta: pb('snow', '3 життя'), tone: 'card' },
     { id: 'panic', to: '/play/speed', title: '60-Second Panic', ua: '60 секунд — скільки встигнеш', meta: pb('panic', '60 секунд'), tone: 'ink' },
     { id: 'swipe', to: '/train/sorter', title: 'Swipe Sort', ua: 'свайпни слово до його частини мови', meta: pb('swipe', '60 секунд'), tone: 'grey', device: 'phone', locked: sorterOpen ? undefined : fmtEn(opensOn(2, acc.attempt2) ?? '') },
+    { id: 'radio', to: '/play/radio', title: 'Radio Static', ua: 'одне слово в реченні заглушене шумом — почуй, яке', meta: pb('radio', '10 речень · 🎧'), tone: 'radio' },
     { id: 'spell', to: '/play/type', title: 'Spell Check', ua: 'впиши англійське слово за перекладом — як у 53–60', meta: pb('spell', '10 слів'), tone: 'matcha' },
     { id: 'shuffle', to: '/play/shuffle', title: 'Suffix Shuffle', ua: 'перетягни суфікс на корінь', meta: pb('shuffle', '5 дошок'), tone: 'dashed', device: 'laptop' },
     { id: 'builder', to: `/train/builder?group=${group}`, title: 'Word builder', ua: `корінь + суфікс: збери слово · ${WF_GROUPS[group].ua.toLowerCase()}`, meta: best('builder') ? `PB ${best('builder')}` : '12 слів', tone: 'card' },
