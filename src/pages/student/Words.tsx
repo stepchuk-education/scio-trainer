@@ -5,7 +5,7 @@ import { useAccess, useAllWords, useCustomWords, useLogs, useProgressMap, useSet
 import { dailyPortion } from '../../lib/dailyWords'
 import { PACKS } from '../../lib/words'
 import { currentWeek, getWeeks } from '../../lib/program'
-import { fmtEn } from '../../lib/dates'
+import { fmtEn, fmtUa } from '../../lib/dates'
 import { wordStats } from '../../lib/stats'
 import { resetWord, updateCustomWord } from '../../lib/repo'
 import { Bar, Card, PageHead, Pill, Ua } from '../../ui/kit'
@@ -35,38 +35,38 @@ export default function Words() {
 
   return (
     <div>
-      <PageHead eyebrow="240 words · 8 packs" title={<>Words<span className="text-orange">.</span></>}
-        right={<div className="flex items-center gap-3"><Link to="/add" className="btn btn-primary">+ Add a word</Link><ModeSwitch mode={mode} setMode={setMode} /></div>} />
+      <PageHead eyebrow="240 слів · 8 наборів" title={<>Слова<span className="text-orange">.</span></>}
+        right={<div className="flex items-center gap-3"><Link to="/add" className="btn btn-primary">+ Додати слово</Link><ModeSwitch mode={mode} setMode={setMode} /></div>} />
 
-      <div className="mb-6 flex items-center justify-between gap-3 md:hidden"><ModeSwitch mode={mode} setMode={setMode} /><Link to="/add" className="btn btn-primary !min-h-10">+ Add</Link></div>
+      <div className="mb-6 flex items-center justify-between gap-3 md:hidden"><ModeSwitch mode={mode} setMode={setMode} /><Link to="/add" className="btn btn-primary !min-h-10">+ Додати</Link></div>
 
       {(() => { const st = wordStats(words.filter((w) => w.pack !== 'mine'), map, today); return (
         <div className="mb-6 grid gap-4 md:grid-cols-2">
           <Card className="flex flex-wrap items-center gap-6">
             <Donut total={st.total} center={`${st.known + st.learned}`} sub={`of ${st.total} done`} parts={[
-              { value: st.known, color: 'var(--fg)', label: 'Knew it' },
-              { value: st.learned, color: 'var(--color-matcha)', label: 'Got it' },
-              { value: st.notYet, color: 'var(--color-orange)', label: 'Not yet' },
+              { value: st.known, color: 'var(--fg)', label: 'Знаю' },
+              { value: st.learned, color: 'var(--color-matcha)', label: 'Тепер знаю' },
+              { value: st.notYet, color: 'var(--color-orange)', label: 'Ще ні' },
             ]} />
             <ul className="flex flex-col gap-1.5 text-sm font-semibold">
-              <li><Dot c="var(--fg)" />Knew it · <b>{st.known}</b></li>
-              <li><Dot c="var(--color-matcha)" />Got it · <b>{st.learned}</b></li>
-              <li><Dot c="var(--color-orange)" />Not yet · <b>{st.notYet}</b></li>
-              <li><Dot c="transparent" />New · <b>{st.fresh}</b></li>
+              <li><Dot c="var(--fg)" />Знаю · <b>{st.known}</b></li>
+              <li><Dot c="var(--color-matcha)" />Тепер знаю · <b>{st.learned}</b></li>
+              <li><Dot c="var(--color-orange)" />Ще ні · <b>{st.notYet}</b></li>
+              <li><Dot c="transparent" />Нові · <b>{st.fresh}</b></li>
             </ul>
           </Card>
           <Link to="/words/how" className="group block">
             <Card tone="ink" className="flex h-full flex-col justify-between gap-4 transition group-hover:-translate-y-0.5">
               <div>
-                <div className="text-xs font-bold uppercase tracking-wider opacity-60">Memo</div>
-                <div className="h-title mt-1 text-2xl">How words work</div>
+                <div className="text-xs font-bold uppercase tracking-wider opacity-60">Пам’ятка</div>
+                <div className="h-title mt-1 text-2xl">Як працюють слова</div>
                 <ul className="mt-3 flex flex-col gap-1.5 text-sm font-semibold" lang="uk">
                   <li>· Нові слова — по 5 на день</li>
                   <li>· Вивчені повертаються на повторення самі</li>
-                  <li>· Нічого не треба пам’ятати — усе буде в Today</li>
+                  <li>· Нічого не треба пам’ятати — усе буде на «Сьогодні»</li>
                 </ul>
               </div>
-              <span className="text-sm font-bold underline">Read the memo →</span>
+              <span className="text-sm font-bold underline">Читати пам’ятку →</span>
             </Card>
           </Link>
         </div>
@@ -87,7 +87,7 @@ export default function Words() {
                   <div className="h-title mt-1 text-2xl">{p.title}</div>
                   <div className="text-sm font-semibold opacity-80">{p.why}</div>
                 </div>
-                {isNow ? <Pill tone="line">this week</Pill> : studentLocked && wk ? <Pill>{access.teacher ? `у учня з ${wk.start.slice(8)}.${wk.start.slice(5, 7)}` : `🔒 ${fmtEn(wk.start)}`}</Pill> : null}
+                {isNow ? <Pill tone="line">цей тиждень</Pill> : studentLocked && wk ? <Pill>{access.teacher ? `у учня з ${wk.start.slice(8)}.${wk.start.slice(5, 7)}` : `🔒 ${fmtUa(wk.start)}`}</Pill> : null}
               </div>
               <Bar parts={[
                 { value: s.known, color: isNow ? 'var(--color-ink)' : 'var(--fg)' },
@@ -95,13 +95,13 @@ export default function Words() {
                 { value: s.notYet, color: isNow ? 'var(--color-orange-700)' : 'var(--color-orange)' },
                 { value: s.fresh, color: 'transparent' },
               ]} />
-              <div className="text-sm font-semibold">{s.known + s.learned}/{s.total} done · {s.notYet} not yet · {s.due} to review</div>
+              <div className="text-sm font-semibold">{s.known + s.learned}/{s.total} вивчено · ще ні: {s.notYet} · на повторення: {s.due}</div>
               {!locked && <div className="flex flex-wrap gap-2">
-                {s.remaining + s.due > 0 && <Link className={`btn ${isNow ? 'btn-dark' : 'btn-primary'}`} to={`/study?set=pack&pack=${p.pack}`}>{s.known + s.learned === 0 ? 'Start' : 'Continue'}</Link>}
-                {s.learned > 0 && <Link className="btn btn-ghost" to={`/study?set=review&pack=${p.pack}`}>Review learned</Link>}
-                <button className="btn" onClick={() => setOpen(open === p.pack ? null : p.pack)}>{open === p.pack ? 'Hide list' : 'List'}</button>
+                {s.remaining + s.due > 0 && <Link className={`btn ${isNow ? 'btn-dark' : 'btn-primary'}`} to={`/study?set=pack&pack=${p.pack}`}>{s.known + s.learned === 0 ? 'Почати' : 'Продовжити'}</Link>}
+                {s.learned > 0 && <Link className="btn btn-ghost" to={`/study?set=review&pack=${p.pack}`}>Повторити вивчені</Link>}
+                <button className="btn" onClick={() => setOpen(open === p.pack ? null : p.pack)}>{open === p.pack ? 'Сховати список' : 'Список'}</button>
               </div>}
-              {locked && <div className="text-sm font-semibold" lang="uk">Відкриється за програмою{wk ? ` ${fmtEn(wk.start)}` : ''}.</div>}
+              {locked && <div className="text-sm font-semibold" lang="uk">Відкриється за програмою{wk ? ` ${fmtUa(wk.start)}` : ''}.</div>}
               {open === p.pack && <WordList words={ws} map={map} sid={sid} upcoming={upcoming} />}
             </Card>
           )
@@ -110,16 +110,16 @@ export default function Words() {
         <Card tone="matcha" className="flex flex-col gap-4 md:col-span-2">
           <div className="flex items-start justify-between">
             <div>
-              <div className="text-xs font-bold uppercase tracking-wider opacity-70">Your own</div>
+              <div className="text-xs font-bold uppercase tracking-wider opacity-70">Мої слова</div>
               <div className="h-title mt-1 text-2xl">My words · {mine.length}</div>
               <div className="text-sm font-semibold opacity-80" lang="uk">Слова, які ти додала сама. Вони йдуть першими серед нових у «Today». Порада: виділи незнайоме слово в будь-якому тексті → «+ My words».</div>
             </div>
-            <Link to="/add" className="btn btn-dark">+ Add</Link>
+            <Link to="/add" className="btn btn-dark">+ Додати</Link>
           </div>
           {mine.length > 0 && (
             <div className="flex flex-wrap gap-2">
-              <Link className="btn btn-dark" to="/study?set=mine">Study my words</Link>
-              <button className="btn btn-ghost" onClick={() => setOpen(open === 'mine' ? null : 'mine')}>{open === 'mine' ? 'Hide list' : 'Edit list'}</button>
+              <Link className="btn btn-dark" to="/study?set=mine">Вчити мої слова</Link>
+              <button className="btn btn-ghost" onClick={() => setOpen(open === 'mine' ? null : 'mine')}>{open === 'mine' ? 'Сховати список' : 'Редагувати'}</button>
             </div>
           )}
           {open === 'mine' && (
@@ -127,7 +127,7 @@ export default function Words() {
               {custom.filter((c) => !c.deleted).map((c) => (
                 <li key={c.id} className="flex items-center justify-between gap-3 py-2">
                   <div><span className="font-bold">{c.en}</span> — <span lang="uk">{c.ua}</span>{c.example && <div className="text-sm italic opacity-70">{c.example}</div>}</div>
-                  <button className="text-sm font-bold underline" onClick={() => { if (confirm(`Delete “${c.en}”?`)) void updateCustomWord(c, { deleted: true }) }}>Delete</button>
+                  <button className="text-sm font-bold underline" onClick={() => { if (confirm(`Видалити «${c.en}»?`)) void updateCustomWord(c, { deleted: true }) }}>Видалити</button>
                 </li>
               ))}
             </ul>
@@ -150,8 +150,8 @@ function WordList({ words, map, sid, upcoming }: { words: Word[]; map: Map<strin
             <div className="flex min-w-0 flex-1 items-start gap-1">{isPair(w) ? <WordScheme w={w} /> : <div><span className="font-bold">{w.en}</span> <Ua>— {w.ua}</Ua></div>}{w.seen && <span title="Seen in a real Scio test" className="ml-1 text-orange-700">●</span>}</div>
             <div className="flex shrink-0 items-center gap-2">
               {label[st] && <Pill tone={st === 'not_yet' ? 'orange' : st === 'learned' ? 'matcha' : 'line'}>{label[st]}</Pill>}
-              {st === 'new' && !later && <Pill tone="line">today</Pill>}
-              {st !== 'new' && <button className="text-xs font-bold underline" title="Put back to new" onClick={() => void resetWord(sid, w.id)}>reset</button>}
+              {st === 'new' && !later && <Pill tone="line">сьогодні</Pill>}
+              {st !== 'new' && <button className="text-xs font-bold underline" title="Повернути в нові" onClick={() => void resetWord(sid, w.id)}>скинути</button>}
             </div>
           </li>
         )
@@ -159,7 +159,7 @@ function WordList({ words, map, sid, upcoming }: { words: Word[]; map: Map<strin
       {words.some((w) => (map.get(w.id)?.status ?? 'new') === 'new' && !upcoming.has(w.id)) && (
         <li className="py-2 text-xs font-semibold text-muted" lang="uk">Розмиті слова відкриються наступними днями: по 5 нових на день.</li>
       )}
-      <li className="pt-2 text-xs text-muted"><span className="text-orange-700">●</span> seen in a real SCIO test</li>
+      <li className="pt-2 text-xs text-muted"><span className="text-orange-700">●</span> було в справжньому тесті SCIO</li>
     </ul>
   )
 }
