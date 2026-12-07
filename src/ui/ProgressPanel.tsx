@@ -7,7 +7,7 @@ import { useMediaQuery } from '../lib/hooks'
 import { weekTitle } from '../lib/program'
 import type { SummaryExtra } from '../lib/summary'
 import { preparation } from '../lib/readiness'
-import { ReadinessTip } from './Readiness'
+import { ReadinessInfo } from './Readiness'
 
 /* Today's dashboard: where we are in time, are we on plan, how ready for each test.
    Three compact cards; a click opens the details underneath (one at a time). */
@@ -34,50 +34,70 @@ export default function ProgressPanel({ input, teacher = false, collapsible = fa
     behind: L(`Behind · ${plan.behindBy} tasks`, `Відставання · ${plan.behindBy} завд.`),
   }[plan.status]
 
-  if (!expanded) {
+  if (collapsible) {
     const status = { notStarted: 'starts soon', ahead: 'ahead of plan ↑', on: 'on track ✓', behind: <>a little behind — <span className="hand ml-1 inline-block -rotate-2 text-2xl leading-none text-orange">that’s ok</span></> }[plan.status]
-    // the whole course: every task done moves it forward, it never goes back
-    const courseTarget = plan.rows.reduce((m, r) => m + r.target, 0)
-    const courseDone = plan.rows.reduce((m, r) => m + r.done, 0)
-    const course = courseTarget ? courseDone / courseTarget : 0
-    const coursePct = course * 100 < 10 ? (Math.round(course * 1000) / 10).toString().replace('.', ',') : String(Math.round(course * 100))
+    const prep = preparation(input)
     const nowRow = plan.rows.find((r) => r.expected > 0 && r.expected < 1)
+    const missed = plan.missed.filter((i) => !nowRow || i.week !== nowRow.w.n)
     return (
-      <div role="button" tabIndex={0} onClick={() => setExpanded(true)} onKeyDown={(e) => { if (e.key === 'Enter') setExpanded(true) }} className="group relative z-20 w-full cursor-pointer rounded-3xl bg-fg p-5 text-left text-bg transition hover:-translate-y-0.5 md:p-6">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <div className="text-[11px] font-bold uppercase tracking-wider opacity-60">Your path to {fmtEn(input.attempt1)}</div>
-            <div className="mt-1 flex items-baseline gap-2"><span className="h-display text-5xl tabular-nums">{coursePct}%</span><span className="text-sm font-bold opacity-80">of the course done{nowRow ? <> · this week <span className="text-orange">{Math.round(nowRow.ratio * 100)}%</span></> : null}</span></div>
-          </div>
-          <div className="text-right text-sm font-bold"><span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-orange" />{status}<div className="mt-1 flex justify-end"><ReadinessTip p={preparation(input)} /></div></div>
-        </div>
-        <div className="mt-4 flex gap-1.5">
-          {plan.rows.map((r) => {
-            const now = r.expected > 0 && r.expected < 1
-            return (
-              <div key={r.w.n} className="flex-1">
-                <div className={`relative h-4 overflow-hidden rounded-full bg-bg/15 ${now ? 'ring-2 ring-orange ring-offset-2 ring-offset-fg' : ''}`}>
-                  <div className="h-full rounded-full bg-matcha transition-all dark:bg-[#9aa53b]" style={{ width: `${r.ratio > 0 ? Math.max(8, Math.round(r.ratio * 100)) : 0}%` }} />
-                </div>
-                <div className={`mt-1.5 text-center text-[10px] font-bold ${now ? 'text-orange' : 'opacity-60'}`}>{now ? '● W' : 'W'}{r.w.n}</div>
+      <section className="flex flex-col gap-3">
+        <div className="relative z-20 w-full rounded-3xl bg-fg p-5 text-left text-bg md:p-6">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <div className="text-[11px] font-bold uppercase tracking-wider opacity-60">Your path to {fmtEn(input.attempt1)}</div>
+              <div className="mt-1 flex flex-wrap items-baseline gap-2" lang="uk">
+                <span className="h-display text-5xl tabular-nums">{Math.round(prep.total * 100)}%</span>
+                <span className="text-sm font-bold opacity-80">готовність до тесту</span>
+                <ReadinessInfo p={prep} />
+                {nowRow && <span className="text-sm font-bold opacity-80">· this week <span className="text-orange">{Math.round(nowRow.ratio * 100)}%</span></span>}
               </div>
-            )
-          })}
-          <div className="w-6 shrink-0"><div className="grid h-4 place-items-center rounded-full bg-orange text-[9px] font-black text-ink">★</div><div className="mt-1.5 text-center text-[10px] font-bold opacity-60">exam</div></div>
+            </div>
+            <div className="text-right text-sm font-bold"><span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-orange" />{status}</div>
+          </div>
+          <div className="mt-4 flex gap-1.5">
+            {plan.rows.map((r) => {
+              const now = r.expected > 0 && r.expected < 1
+              return (
+                <div key={r.w.n} className="flex-1">
+                  <div className={`relative h-4 overflow-hidden rounded-full bg-bg/15 ${now ? 'ring-2 ring-orange ring-offset-2 ring-offset-fg' : ''}`}>
+                    <div className="h-full rounded-full bg-matcha transition-all dark:bg-[#9aa53b]" style={{ width: `${r.ratio > 0 ? Math.max(8, Math.round(r.ratio * 100)) : 0}%` }} />
+                  </div>
+                  <div className={`mt-1.5 text-center text-[10px] font-bold ${now ? 'text-orange' : 'opacity-60'}`}>{now ? '● W' : 'W'}{r.w.n}</div>
+                </div>
+              )
+            })}
+            <div className="w-6 shrink-0"><div className="grid h-4 place-items-center rounded-full bg-orange text-[9px] font-black text-ink">★</div><div className="mt-1.5 text-center text-[10px] font-bold opacity-60">exam</div></div>
+          </div>
+          <div className="mt-4 flex items-center justify-between gap-3">
+            <button onClick={() => setPrev(true)} className="rounded-full border border-bg/30 px-3 py-1 text-xs font-bold hover:bg-bg/10">Previous results</button>
+            <button onClick={() => setExpanded(!expanded)} className="text-xs font-bold opacity-70 hover:opacity-100" aria-expanded={expanded}>{expanded ? 'hide details ↑' : 'details ↓'}</button>
+          </div>
+          {prev && <PreviousResults results={input.results} onClose={() => setPrev(false)} />}
         </div>
-        <div className="mt-4 flex items-center justify-between gap-3">
-          <button onClick={(e) => { e.stopPropagation(); setPrev(true) }} className="rounded-full border border-bg/30 px-3 py-1 text-xs font-bold hover:bg-bg/10">Previous results</button>
-          <span className="text-xs font-bold opacity-60 group-hover:opacity-100">details ↓</span>
-        </div>
-        {prev && <PreviousResults results={input.results} onClose={() => setPrev(false)} />}
-      </div>
+        {expanded && (
+          <div className="pop grid gap-3 md:grid-cols-2">
+            <AttemptsTile input={input} />
+            <div className={`flex flex-col rounded-3xl p-5 ${planTone}`}>
+              <Eyebrow>Are we on plan?</Eyebrow>
+              <div className="h-title mt-1 text-2xl">{planTitle}</div>
+              <div className="mt-3">
+                <div className="relative h-3 rounded-full bg-ink/15">
+                  <div className="h-full rounded-full bg-ink" style={{ width: pctS(plan.actual) }} />
+                  {plan.status !== 'notStarted' && <div className="absolute -top-1 h-5 w-1 rounded bg-ink" style={{ left: `calc(${pctS(plan.expected)} - 2px)` }} title="expected by today" />}
+                </div>
+                <div className="mt-1.5 flex justify-between text-xs font-bold"><span>done {plan.done}/{plan.target}</span><span className="opacity-70">▮ expected by today</span></div>
+              </div>
+              {missed.length > 0 && <a href="#todo" className="mt-2 text-xs font-bold underline" lang="uk">{missed.length} незавершених з минулих тижнів — вони вже у твоєму to-do ↓</a>}
+            </div>
+          </div>
+        )}
+      </section>
     )
   }
 
   return (
     <section className="flex flex-col gap-3">
-      {collapsible && <button onClick={() => { setExpanded(false); setOpen(null) }} className="self-end text-xs font-bold text-muted underline">hide details ↑</button>}
-      <div className={`grid gap-3 ${collapsible ? 'md:grid-cols-2' : 'md:grid-cols-3'}`}>
+            <div className={`grid gap-3 ${collapsible ? 'md:grid-cols-2' : 'md:grid-cols-3'}`}>
         {collapsible ? <AttemptsTile input={input} /> : <>
         {/* ── time ── */}
         <Tile active={open === 'time'} onClick={() => toggle('time')} cls="bg-fg text-bg">

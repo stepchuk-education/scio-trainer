@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { ReadinessInfo } from '../../ui/Readiness'
+import type { preparation } from '../../lib/readiness'
 import { fmtUa } from '../../lib/dates'
 import { weekTitle } from '../../lib/program'
 import type { Flag, FlagGo, Snapshot } from './snapshot'
@@ -83,7 +85,7 @@ export function MockList({ results, max }: { results: TestResult[]; max?: number
 }
 
 /** The whole course for the teacher: % done overall, one segment per week (click to look inside), and the chosen week's topics. */
-export function CoursePath({ s }: { s: Snapshot }) {
+export function CoursePath({ s, prep }: { s: Snapshot; prep?: ReturnType<typeof preparation> }) {
   const rows = s.plan.rows
   const nowN = s.nowRow?.w.n ?? rows.find((r) => r.expected > 0 && r.expected < 1)?.w.n ?? rows[0]?.w.n
   const [sel, setSel] = useState<number>(nowN)
@@ -98,7 +100,10 @@ export function CoursePath({ s }: { s: Snapshot }) {
   return (
     <div>
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="flex items-baseline gap-2"><span className="h-display text-4xl tabular-nums">{pct(course)}%</span><span className="text-sm font-bold opacity-70">курсу пройдено · {done}/{target} завдань</span></div>
+        <div className="flex flex-wrap items-baseline gap-2">
+          {prep ? <><span className="h-display text-4xl tabular-nums">{Math.round(prep.total * 100)}%</span><span className="text-sm font-bold opacity-70">готовність до тесту</span><ReadinessInfo p={prep} /><span className="text-sm font-semibold opacity-60">· курс {pct(course)}% ({done}/{target} завдань)</span></>
+            : <><span className="h-display text-4xl tabular-nums">{pct(course)}%</span><span className="text-sm font-bold opacity-70">курсу пройдено · {done}/{target} завдань</span></>}
+        </div>
         <span className="text-xs font-semibold opacity-60">натисніть на тиждень, щоб подивитись</span>
       </div>
       <div className="mt-3 flex gap-1.5">

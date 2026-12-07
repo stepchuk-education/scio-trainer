@@ -10,6 +10,7 @@ import { Flags, WeekProgress, examName } from './SnapshotUI'
 import { fmtUa } from '../../lib/dates'
 import { readInfo, MODE_UA, type WorkMode } from '../../lib/info'
 import { preparation } from '../../lib/readiness'
+import { tick, uiSoundOn, setUiSound } from '../../ui/tick'
 
 interface Row { id: string; name: string; email?: string; last_active?: string | null }
 
@@ -22,6 +23,9 @@ export default function TeacherHome() {
   const [modeF, setModeF] = useState<'all' | WorkMode>('all')
   const [statuses, setStatuses] = useState<Record<string, RowState>>({})
   const onStatus = useCallback((id: string, st: RowState) => setStatuses((m) => (m[id]?.status === st.status && m[id]?.mode === st.mode ? m : { ...m, [id]: st })), [])
+  // at most two students open at once: opening a third closes the one opened first
+  const [openIds, setOpenIds] = useState<string[]>([])
+  const toggleOpen = (id: string) => setOpenIds((xs) => (xs.includes(id) ? xs.filter((x) => x !== id) : [...xs, id].slice(-2)))
   const shown = (id: string) => (filter === 'all' || statuses[id]?.status === filter) && (modeF === 'all' || statuses[id]?.mode === modeF)
 
   const load = useCallback(async () => {
@@ -44,6 +48,8 @@ export default function TeacherHome() {
             </button>
           ))}
           <span className="mx-1 self-center text-muted">·</span>
+          <SoundToggle />
+          <span className="mx-1 self-center text-muted">·</span>
           {([['self', MODE_UA.self], ['teacher', MODE_UA.teacher]] as const).map(([k, l]) => (
             <button key={k} onClick={() => setModeF(modeF === k ? 'all' : k)} aria-pressed={modeF === k} className={`rounded-full px-4 py-1.5 text-sm font-bold ${modeF === k ? 'bg-fg text-bg' : 'border border-line'}`}>{l} · {Object.values(statuses).filter((x) => x.mode === k).length}</button>
           ))}
@@ -51,7 +57,7 @@ export default function TeacherHome() {
       )}
       <ul className="flex max-w-3xl flex-col gap-2">
         {rows?.length === 0 && <Empty>Поки немає учнів. Додайте учня за email нижче — після того, як він(вона) хоча б раз увійде в застосунок.</Empty>}
-        {rows?.map((r) => <StudentRow key={r.id} row={r} onStatus={onStatus} hidden={!shown(r.id)} />)}
+        {rows?.map((r) => <StudentRow key={r.id} row={r} onStatus={onStatus} hidden={!shown(r.id)} open={openIds.includes(r.id)} onToggle={() => toggleOpen(r.id)} />)}
       </ul>
 
       {supabase && (
@@ -77,10 +83,9 @@ export default function TeacherHome() {
 type Status = 'help' | 'ok'
 interface RowState { status: Status; mode?: WorkMode }
 
-function StudentRow({ row, onStatus, hidden }: { row: Row; onStatus: (id: string, s: RowState) => void; hidden: boolean }) {
+function StudentRow({ row, onStatus, hidden, open, onToggle }: { row: Row; onStatus: (id: string, s: RowState) => void; hidden: boolean; open: boolean; onToggle: () => void }) {
   const today = useToday()
   const { data, loading } = useStudentData(row.id)
-  const [open, setOpen] = useState(false)
   const s = data ? snapshot(data, today) : null
   const prep = data ? preparation({ today, attempt1: data.settings.attempt1, attempt2: data.settings.attempt2, attempts: data.attempts, progress: new Map(data.progress.map((p) => [p.word_id, p])), marks: new Map(data.marks.map((m) => [m.topic, m])), results: data.results }).total : 0
   const status: Status | null = s ? (s.needsHelp ? 'help' : 'ok') : null
@@ -88,8 +93,8 @@ function StudentRow({ row, onStatus, hidden }: { row: Row; onStatus: (id: string
   useEffect(() => { if (status) onStatus(row.id, { status, mode }) }, [status, mode, row.id, onStatus])
   if (hidden) return null
   return (
-    <li className={`overflow-hidden rounded-3xl border bg-card ${status === 'help' ? 'border-orange' : 'border-line'}`}>
-      <button onClick={() => setOpen(!open)} className="flex w-full items-center gap-3 px-5 py-4 text-left" aria-expanded={open}>
+    <li onMouseEnter={() => tick(status === 'help' ? 740 : 980)} className={`overflow-hidden rounded-3xl border bg-card transition duration-150 hover:-translate-y-0.5 hover:shadow-lg ${open ? 'ring-2 ring-orange/70' : ''} ${status === 'help' ? 'border-orange' : 'border-line hover:border-fg/40'}`}>
+      <button onClick={() => { tick(1200); onToggle() }} className="flex w-full items-center gap-3 px-5 py-4 text-left transition-colors hover:bg-grey-200/40 dark:hover:bg-ink-800/60" aria-expanded={open}>
         <span className={`h-3 w-3 shrink-0 rounded-full ${status === 'help' ? 'bg-orange' : status === 'ok' ? 'bg-matcha' : 'bg-grey-300'}`} />
         <span className="min-w-0 flex-1">
           <span className="block truncate text-lg font-black">{row.name || row.email}</span>
@@ -117,6 +122,11 @@ function StudentRow({ row, onStatus, hidden }: { row: Row; onStatus: (id: string
       )}
     </li>
   )
+}
+
+function SoundToggle() {
+  const [on, setOn] = useState(uiSoundOn())
+  return <button onClick={() => { setUiSound(!on); setOn(!on); if (!on) tick(1200) }} title="Звук при наведенні на учня" className="rounded-full border border-line px-3 py-1.5 text-sm font-bold">{on ? '🔊' : '🔇'}</button>
 }
 
 const Mini = ({ v, l }: { v: string | number; l: string }) => (

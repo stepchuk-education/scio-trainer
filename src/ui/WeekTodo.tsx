@@ -78,7 +78,7 @@ export default function WeekTodo({ aside, growth = 0 }: { aside?: ReactNode; gro
   return (
     <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
       {/* ── to-do list ── */}
-      <section className="flex flex-col gap-3">
+      <section id="todo" className="flex scroll-mt-6 flex-col gap-3">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="h-title text-2xl">To-do list<span className="text-orange">.</span></h2>
           <span className="text-xs font-bold text-muted">Week {w.n} · {doneN} of {rows.length} done · {daysLeft} {daysLeft === 1 ? 'day' : 'days'} left</span>
@@ -114,6 +114,16 @@ export default function WeekTodo({ aside, growth = 0 }: { aside?: ReactNode; gro
           )}
         </ul>
 
+        {t.missed.length > 0 && (<>
+          <div className="mt-2 text-[11px] font-black uppercase tracking-wider text-muted">From past weeks</div>
+          <ul className="flex flex-col gap-2">
+            <Row attn={false} r={{
+              key: 'missed', title: `Unfinished from past weeks · ${t.missed.length}`, sub: 'catch up when you have time — no stress', n: t.missed.reduce((m, i) => m + i.target, 0), done: t.missed.reduce((m, i) => m + i.done, 0),
+              to: t.missed[0].to, min: Math.round(t.missed.reduce((m, i) => m + (i.target - i.done), 0) * 1),
+              subs: t.missed.map((i) => ({ key: i.key, title: `W${i.week} · ${i.en} · ${i.done}/${i.target}`, state: i.done > 0 ? 'doing' : 'todo', to: i.to, cta: i.done > 0 ? 'Continue' : 'Start' })),
+            }} />
+          </ul>
+        </>)}
         <div className="mt-2 flex items-center justify-between gap-3">
           <span className="text-[11px] font-black uppercase tracking-wider text-muted">This week · {fmtEn(w.start)}–{fmtEn(w.end)}</span>
         </div>

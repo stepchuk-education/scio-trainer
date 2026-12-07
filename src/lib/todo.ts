@@ -8,6 +8,7 @@ import { attemptedBetween, latestByItem } from './practice'
 import { currentWeek, getWeeks, type Week } from './program'
 import { daysBetween } from './dates'
 import { theoryTopics } from './theory'
+import { planStatus } from './progress'
 import { SECRETS } from '../content/secrets'
 import { SECTIONS, sectionItems, shelfUnits, unitState, type Unit } from './sections'
 import { dailyPortion } from './dailyWords'
@@ -183,5 +184,7 @@ export function useWeekTodo() {
   const todayMin = todayRows.reduce((m, r) => m + Math.min(r.min, 15), 0) + (wordsDone ? 0 : 8)
   const next = rows.find((r) => r.done < r.n) ?? null
 
-  return { week, rows, next, todayRows, todayMin: todayRows.length || !wordsDone ? round5(todayMin) : 0, words: { portion, reviews, done: wordsDone, newLeft: queue.filter((q) => q.kind === 'new').length }, sid, today }
+  // what is left from weeks that are over: shown as one row in the to-do list
+  const missed = week ? planStatus({ today, attempt1: settings.attempt1, attempt2: settings.attempt2, attempts, progress: map, marks, results: [] }).missed.filter((i) => i.week < week.n && (tests === 'both' || (tests === 'en' ? !i.key.includes('-gap-') : i.key.includes('-gap-') || i.key.endsWith('-theory')))) : []
+  return { week, rows, next, missed, todayRows, todayMin: todayRows.length || !wordsDone ? round5(todayMin) : 0, words: { portion, reviews, done: wordsDone, newLeft: queue.filter((q) => q.kind === 'new').length }, sid, today }
 }

@@ -72,24 +72,26 @@ export function MockScores({ m, who }: { m: ReturnType<typeof mockAverages>; who
   )
 }
 
-/** “Readiness ≈ 34%” with an explanation on hover (or tap on a phone) instead of a big card. */
-export function ReadinessTip({ p }: { p: ReturnType<typeof preparation> }) {
+/** ⓘ next to the readiness %: a click opens what it is made of. */
+export function ReadinessInfo({ p, light = false }: { p: ReturnType<typeof preparation>; light?: boolean }) {
   const [open, setOpen] = useState(false)
   return (
-    <span className="group relative inline-flex">
-      <button type="button" onClick={(e) => { e.stopPropagation(); setOpen(!open) }} className="flex items-center gap-1.5 rounded-full border border-current/30 px-2.5 py-0.5 text-xs font-bold opacity-80 hover:opacity-100" aria-expanded={open}>
-        Readiness ≈ {pc(p.total)} <span className="grid h-4 w-4 place-items-center rounded-full border border-current text-[9px]">i</span>
-      </button>
-      <span onClick={(e) => e.stopPropagation()} className={`absolute right-0 top-full z-30 mt-2 w-72 rounded-2xl bg-bg p-4 text-left text-xs font-semibold text-fg shadow-2xl ring-1 ring-line ${open ? 'block' : 'hidden group-hover:block'}`} lang="uk">
-        <span className="block text-sm font-black">Твоя орієнтовна готовність до тесту</span>
-        <span className="mt-1 block text-muted">Росте з усім, що ти робиш на платформі:</span>
-        {p.parts.map((x) => (
-          <span key={x.key} className="mt-1.5 block">
-            <span className="flex justify-between gap-2"><span>{x.ua} <span className="text-muted">· {x.weight}%</span></span><b className="tabular-nums">{pc(Math.min(1, x.ratio))}</b></span>
-            <span className="mt-0.5 block h-1.5 overflow-hidden rounded-full bg-grey-200 dark:bg-ink-800"><span className={`block h-full rounded-full ${barCls(x.ratio)}`} style={{ width: `${Math.min(100, x.ratio * 100)}%` }} /></span>
-          </span>
-        ))}
-      </span>
+    <span className="relative inline-flex">
+      <button type="button" onClick={(e) => { e.stopPropagation(); setOpen(!open) }} aria-expanded={open} aria-label="What is readiness?"
+        className={`grid h-5 w-5 place-items-center rounded-full border text-[10px] font-black ${light ? 'border-current' : 'border-current opacity-70 hover:opacity-100'}`}>i</button>
+      {open && (
+        <span onClick={(e) => e.stopPropagation()} className="absolute left-0 top-full z-30 mt-2 w-72 rounded-2xl bg-bg p-4 text-left text-xs font-semibold text-fg shadow-2xl ring-1 ring-line" lang="uk">
+          <span className="flex items-start justify-between gap-2"><span className="block text-sm font-black">Готовність до тесту</span><button onClick={() => setOpen(false)} className="text-muted" aria-label="Close">✕</button></span>
+          <span className="mt-1 block text-muted">Орієнтовна оцінка. Росте з усім, що робиться на платформі:</span>
+          {p.parts.map((x) => (
+            <span key={x.key} className="mt-1.5 block">
+              <span className="flex justify-between gap-2"><span>{x.ua} <span className="text-muted">· {x.weight}%</span></span><b className="tabular-nums">{pc(Math.min(1, x.ratio))}</b></span>
+              <span className="mt-0.5 block h-1.5 overflow-hidden rounded-full bg-grey-200 dark:bg-ink-800"><span className={`block h-full rounded-full ${barCls(x.ratio)}`} style={{ width: `${Math.min(100, x.ratio * 100)}%` }} /></span>
+              <span className="block text-[10px] text-muted">{x.detail}</span>
+            </span>
+          ))}
+        </span>
+      )}
     </span>
   )
 }

@@ -15,7 +15,7 @@ import { CoursePath, Flags } from './SnapshotUI'
 import WeekSummary from '../../ui/WeekSummary'
 import { weekSummary } from '../../lib/summary'
 import { preparation, mockAverages } from '../../lib/readiness'
-import { PrepCard, MockScores } from '../../ui/Readiness'
+import { MockScores } from '../../ui/Readiness'
 import { readNotes } from '../../lib/notes'
 import { theorySummary, theoryTopics, STATUS_UI, type TheoryTopic } from '../../lib/theory'
 import { Bar, Card, Pill, Stat } from '../../ui/kit'
@@ -109,19 +109,18 @@ function Overview({ data, today, onTab, onWords }: { data: StudentData; today: s
     <div className="grid gap-4 md:grid-cols-3">
       <Card tone="ink" className="scroll-mt-20 md:col-span-2">
         <div id="plan" className="text-[11px] font-bold uppercase tracking-wider opacity-60">Шлях до {fmtUa(data.settings.attempt1)}</div>
-        <div className="mt-2"><CoursePath s={snap} /></div>
+        <div className="mt-2"><CoursePath s={snap} prep={preparation(prepInput)} /></div>
       </Card>
-      <Card className={`order-first md:order-none ${snap.needsHelp ? 'border-orange' : ''}`}>
+      <NotesCard data={data} />
+      <Card className={`${snap.needsHelp ? 'border-orange' : ''}`}>
         <div className="text-[11px] font-bold uppercase tracking-wider text-muted">З чим допомогти</div>
         <div className="mt-3"><Flags flags={snap.flags} onGo={go} /></div>
         {snap.openMistakes.length > 0 && <p className="mt-3 text-xs text-muted"><b>Невиправлені помилки</b> — завдання цього тижня з помилкою чи пропуском, на які вона ще жодного разу не відповіла правильно. Вони чекають у неї в Library → <i>Growth points</i>: коли відповість правильно, помилка зникне зі списку.</p>}
       </Card>
-      <NotesCard data={data} />
       <div className="flex flex-col gap-3 md:col-span-2">
         <MockScores m={mockAverages(data.results)} who="teacher" />
         <button onClick={() => onTab('Результати')} className="self-end text-xs font-bold underline">Внести результат або змінити — вкладка «Результати» →</button>
       </div>
-      <div className="md:col-span-3"><PrepCard p={preparation(prepInput)} who="teacher" open /></div>
       <div className="md:col-span-3"><WeekSummary title="Тиждень коротко" s={weekSummary({ today, attempt1: data.settings.attempt1, attempt2: data.settings.attempt2, attempts: data.attempts, progress: new Map(data.progress.map((p) => [p.word_id, p])), marks: new Map(data.marks.map((m) => [m.topic, m])), results: data.results }, { logs: data.logs, games: data.games, customCount: data.custom.length }, snap.plan, 'teacher')} /></div>
       <Activity data={data} today={today} />
       <Card className="flex flex-col gap-3">
