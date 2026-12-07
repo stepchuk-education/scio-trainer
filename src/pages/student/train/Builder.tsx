@@ -144,6 +144,14 @@ const TEST_TIP: Partial<Record<Pos, string>> = {
 /** The item's own note without its first “base → word.” part (the word is already shown above). */
 const testNote = (item: WfItem) => item.explain.replace(new RegExp('^\\s*' + item.base.toLowerCase() + '\\s*→\\s*[^.]*\\.\\s*', 'i'), '').trim()
 
+const kindOfWords = (o?: string) => (o === 'Germanic' ? 'коротких «рідних» англійських слів (tired, dark, kind)' : o ? 'довших латинських / французьких слів (possible, active, require)' : '')
+/** Why the chosen affix is not right here: a different part of speech, or the same one but a different kind of word. */
+function whyNot(pick: string, chosen: AffixCard, right: string, card: AffixCard) {
+  if (chosen.to !== card.to) return <><b>{pick}</b> робить {POS_UI[chosen.to].ua}, а в реченні потрібен {POS_UI[card.to].ua}. ({pick}: {chosen.meaning})</>
+  if (chosen.origin && card.origin && chosen.origin !== card.origin) return <><b>{pick}</b> теж робить {POS_UI[chosen.to].ua}, але зазвичай з {kindOfWords(chosen.origin)}. <b>{right}</b> — з {kindOfWords(card.origin)}.</>
+  return <><b>{pick}</b> теж робить {POS_UI[chosen.to].ua}, але це слово «звикло» до {right}: такі пари краще запам’ятовувати сім’ями.</>
+}
+
 const PosChip = ({ p }: { p: Pos }) => <span className={`rounded-full px-2 py-0.5 text-xs font-black ${POS_UI[p].cls}`}>{POS_UI[p].ua}</span>
 
 function Feedback({ item, pick, ok }: { item: WfItem; pick: string; ok: boolean }) {
@@ -170,7 +178,7 @@ function Feedback({ item, pick, ok }: { item: WfItem; pick: string; ok: boolean 
           {card.analogy && <p className="mt-1 text-muted">{card.analogy}</p>}
           {like.length > 0 && <p className="mt-2"><b>Так само:</b> {like.map(([b, d]) => `${b} → ${d}`).join(' · ')}</p>}
           {card.note && <p className="mt-1 text-xs text-muted">✎ {card.note}</p>}
-          {chosen && <p className="mt-2 border-t border-line pt-2 text-xs"><b>{pick}</b> означає інше: {chosen.meaning} ({chosen.from.map((f) => POS_UI[f].ua).join(' / ')} → {POS_UI[chosen.to].ua}).</p>}
+          {chosen && <p className="mt-2 border-t border-line pt-2 text-xs">{whyNot(pick, chosen, item.affix!, card)}</p>}
         </div>
       )}
 
