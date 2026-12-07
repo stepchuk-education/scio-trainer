@@ -10,7 +10,7 @@ export default function AddResult({ testId, className = '' }: { testId?: string;
   const [open, setOpen] = useState(false)
   return (
     <>
-      <button type="button" onClick={(e) => { e.stopPropagation(); setOpen(true) }} className={className || 'btn btn-ghost !min-h-9 text-xs'}>+ Enter my result</button>
+      <button type="button" onClick={(e) => { e.stopPropagation(); setOpen(true) }} className={className || 'btn btn-ghost !min-h-9 text-xs'}>+ Внести результат</button>
       {open && <Form testId={testId} onClose={() => setOpen(false)} />}
     </>
   )
@@ -18,7 +18,7 @@ export default function AddResult({ testId, className = '' }: { testId?: string;
 
 function Form({ testId, onClose }: { testId?: string; onClose: () => void }) {
   const { profile } = useSession()
-  const REAL = [{ id: 'real-en', exam: 'en' as const, title: 'Real SCIO attempt · English', url: '', week: 0 }, { id: 'real-gap', exam: 'gap' as const, title: 'Real SCIO attempt · GAP', url: '', week: 0 }]
+  const REAL = [{ id: 'real-en', exam: 'en' as const, title: 'Справжня спроба SCIO · English', url: '', week: 0 }, { id: 'real-gap', exam: 'gap' as const, title: 'Справжня спроба SCIO · GAP', url: '', week: 0 }]
   const tests = [...OFFICIAL_TESTS.filter((t) => !t.url.includes('online')), ...REAL]
   const [id, setId] = useState(testId && tests.some((t) => t.id === testId) ? testId : tests[0].id)
   const t = tests.find((x) => x.id === id)!
@@ -45,21 +45,21 @@ function Form({ testId, onClose }: { testId?: string; onClose: () => void }) {
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-ink/30 p-3 text-fg backdrop-blur-md md:items-center" onClick={(e) => { e.stopPropagation(); onClose() }}>
       <div className="pop w-full max-w-md overflow-hidden rounded-3xl bg-bg shadow-2xl" onClick={(e) => e.stopPropagation()} role="dialog">
-        <div className="flex items-center justify-between bg-fg px-5 py-3 text-bg"><div className="h-title text-xl">My test result</div><button onClick={onClose} aria-label="Close" className="grid h-9 w-9 place-items-center rounded-full bg-bg/15">✕</button></div>
+        <div className="flex items-center justify-between bg-fg px-5 py-3 text-bg"><div className="h-title text-xl">Мій результат</div><button onClick={onClose} aria-label="Закрити" className="grid h-9 w-9 place-items-center rounded-full bg-bg/15">✕</button></div>
         <div className="flex flex-col gap-3 px-5 py-4">
-          <label className="flex flex-col gap-1 text-sm font-semibold">Test
+          <label className="flex flex-col gap-1 text-sm font-semibold">Тест
             <select className="field" value={id} onChange={(e) => setId(e.target.value)}>{tests.map((x) => <option key={x.id} value={x.id}>{x.title}</option>)}</select>
           </label>
           <div className="grid grid-cols-2 gap-2">
-            {field('date', 'Date', 'date')}
-            {field('correct', 'Correct ✓')}
-            {field('wrong', 'Wrong ✗')}
-            {field('skipped', 'Skipped')}
-            {t.exam === 'en' && field('wfWrong', 'of the wrong: in 53–60')}
-            {real && <label className="flex flex-col gap-1 text-sm font-semibold">Percentile (optional)<input className="field" type="number" min={0} max={100} value={pct} onChange={(e) => setPct(e.target.value)} /></label>}
+            {field('date', 'Дата', 'date')}
+            {field('correct', 'Правильних ✓')}
+            {field('wrong', 'Неправильних ✗')}
+            {field('skipped', 'Пропущених')}
+            {t.exam === 'en' && field('wfWrong', 'з неправильних — у 53–60')}
+            {real && <label className="flex flex-col gap-1 text-sm font-semibold">Перцентиль (необов’язково)<input className="field" type="number" min={0} max={100} value={pct} onChange={(e) => setPct(e.target.value)} /></label>}
           </div>
           <p className="text-xs text-muted" lang="uk">{real ? 'Перепиши з протоколу SCIO.' : 'Порахуй за ключем у PDF.'} {sum > total ? <b className="text-accent">Разом більше, ніж {total} завдань — перевір.</b> : <>Бал SCIO: <b className="text-fg">{(Math.round(score * 10) / 10).toString().replace('.', ',')}</b> / {total} (+1 / −⅓ / 0{t.exam === 'en' ? ', у 53–60 без штрафу' : ''}).</>}</p>
-          <button className="btn btn-primary self-start" disabled={!ok || busy} onClick={() => void save()}>{busy ? '…' : 'Save result'}</button>
+          <button className="btn btn-primary self-start" disabled={!ok || busy} onClick={() => void save()}>{busy ? '…' : 'Зберегти'}</button>
         </div>
       </div>
     </div>

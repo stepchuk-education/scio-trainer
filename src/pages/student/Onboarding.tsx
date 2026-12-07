@@ -68,13 +68,13 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
     <div className="fixed inset-0 z-50 overflow-y-auto bg-bg">
       <div className="mx-auto flex max-w-xl flex-col gap-6 px-5 py-10">
         <div>
-          <div className="eyebrow mb-2">Before we start · 1 minute</div>
-          <h1 className="h-display text-4xl md:text-5xl">Hi<span className="text-orange">!</span> A few questions.</h1>
+          <div className="eyebrow mb-2">Перед стартом · 1 хвилина</div>
+          <h1 className="h-display text-4xl md:text-5xl">Привіт<span className="text-orange">!</span> Кілька питань.</h1>
           <p className="mt-2 text-sm text-muted" lang="uk">Щоб платформа підлаштувалась під тебе. Усе можна змінити пізніше разом із викладачем.</p>
         </div>
 
         <Q title="Your name" ua="Як тебе звати?">
-          <input className="field" value={name} onChange={(e) => setName(e.target.value)} placeholder="Name" />
+          <input className="field" value={name} onChange={(e) => setName(e.target.value)} placeholder="Ім’я" />
         </Q>
 
         <Q title="How should we address you?" ua="Як до тебе звертатися українською?">
@@ -82,33 +82,33 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
         </Q>
 
         <Q title="Which test are you preparing for?" ua="До якого тесту готуєшся?">
-          <Choice value={tests} set={setTests} opts={[['en', 'English'], ['gap', 'GAP (OSP)'], ['both', 'Both']]} />
+          <Choice value={tests} set={setTests} opts={[['en', 'English'], ['gap', 'GAP (OSP)'], ['both', 'Обидва']]} />
         </Q>
 
-        <Q title="When is your exam?" ua="Дата першої спроби">
+        <Q title="When is your exam?" ua="Коли твій іспит (перша спроба)?">
           {dateKnown && <input type="date" className="field" value={date} onChange={(e) => setDate(e.target.value)} />}
           <label className="mt-2 flex items-center gap-2 text-sm font-semibold"><input type="checkbox" className="h-4 w-4 accent-[#FA841A]" checked={!dateKnown} onChange={(e) => setDateKnown(!e.target.checked)} /><span lang="uk">Ще не знаю</span></label>
         </Q>
 
         <Q title="How many attempts do you plan?" ua="Скільки разів плануєш складати?">
-          <Choice value={attempts} set={setAttempts} opts={[['1', 'One attempt'], ['2', 'Two attempts']]} />
-          {attempts === '2' && dateKnown && <label className="mt-2 flex flex-col gap-1 text-sm font-semibold">Date of attempt 2<input type="date" className="field" value={date2} min={date} onChange={(e) => setDate2(e.target.value)} /></label>}
+          <Choice value={attempts} set={setAttempts} opts={[['1', 'Одна спроба'], ['2', 'Дві спроби']]} />
+          {attempts === '2' && dateKnown && <label className="mt-2 flex flex-col gap-1 text-sm font-semibold">Дата другої спроби<input type="date" className="field" value={date2} min={date} onChange={(e) => setDate2(e.target.value)} /></label>}
         </Q>
 
         <Q title="Have you taken SCIO before?" ua={she ? 'Чи вже складала SCIO?' : 'Чи вже складав SCIO?'}>
-          <Choice value={prev} set={setPrev} opts={[['no', 'No, this is my first time'], ['yes', 'Yes']]} />
+          <Choice value={prev} set={setPrev} opts={[['no', 'Ні, вперше'], ['yes', 'Так']]} />
           {prev === 'yes' && (
             <div className="mt-3 flex flex-col gap-3 rounded-2xl border border-line p-4">
-              <Choice value={prevNow} set={setPrevNow} opts={[['now', 'Add my results now'], ['later', 'Later']]} />
+              <Choice value={prevNow} set={setPrevNow} opts={[['now', 'Внести результати зараз'], ['later', 'Пізніше']]} />
               {prevNow === 'later' && <p className="text-xs text-muted" lang="uk">Добре! Результати можна внести пізніше — або їх внесе викладач.</p>}
               {prevNow === 'now' && (
                 <div className="grid grid-cols-2 gap-2 text-sm">
-                  <label className="col-span-2 flex flex-col gap-1 font-semibold">Test<Choice value={res.exam} set={(v) => setRes({ ...res, exam: v })} opts={[['en', 'English'], ['gap', 'GAP']]} /></label>
-                  <Num label="Date" type="date" v={res.date} set={(v) => setRes({ ...res, date: v })} span />
-                  <Num label="Correct" v={res.correct} set={(v) => setRes({ ...res, correct: v })} />
-                  <Num label="Wrong" v={res.wrong} set={(v) => setRes({ ...res, wrong: v })} />
-                  <Num label="Skipped" v={res.skipped} set={(v) => setRes({ ...res, skipped: v })} />
-                  <Num label="Percentile (optional)" v={res.percentile} set={(v) => setRes({ ...res, percentile: v })} />
+                  <label className="col-span-2 flex flex-col gap-1 font-semibold">Тест<Choice value={res.exam} set={(v) => setRes({ ...res, exam: v })} opts={[['en', 'English'], ['gap', 'GAP']]} /></label>
+                  <Num label="Дата" type="date" v={res.date} set={(v) => setRes({ ...res, date: v })} span />
+                  <Num label="Правильних" v={res.correct} set={(v) => setRes({ ...res, correct: v })} />
+                  <Num label="Неправильних" v={res.wrong} set={(v) => setRes({ ...res, wrong: v })} />
+                  <Num label="Пропущених" v={res.skipped} set={(v) => setRes({ ...res, skipped: v })} />
+                  <Num label="Перцентиль (необов’язково)" v={res.percentile} set={(v) => setRes({ ...res, percentile: v })} />
                 </div>
               )}
             </div>
@@ -116,14 +116,14 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
         </Q>
 
         <Q title="How will you prepare?" ua="Як ти готуватимешся?">
-          <Choice value={mode} set={setMode} opts={[['self', 'On my own · самостійно'], ['teacher', 'With a teacher · з викладачем']]} />
+          <Choice value={mode} set={setMode} opts={[['self', 'Самостійно'], ['teacher', 'З викладачем']]} />
         </Q>
 
-        <Q title="Anything else?" ua="Що важливо знати викладачу? (необов'язково)">
-          <textarea className="field min-h-20" value={comment} onChange={(e) => setComment(e.target.value)} placeholder="e.g. I struggle with listening" />
+        <Q title="Anything else?" ua="Що ще важливо знати викладачу? (необов’язково)">
+          <textarea className="field min-h-20" value={comment} onChange={(e) => setComment(e.target.value)} placeholder="напр.: мені важко дається аудіювання" />
         </Q>
 
-        <button className="btn btn-primary self-start" disabled={!ready || busy} onClick={() => void save()}>{busy ? '…' : 'Start →'}</button>
+        <button className="btn btn-primary self-start" disabled={!ready || busy} onClick={() => void save()}>{busy ? '…' : 'Почати →'}</button>
       </div>
     </div>
   )
@@ -131,8 +131,7 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
 
 const Q = ({ title, ua, children }: { title: string; ua: string; children: ReactNode }) => (
   <section>
-    <div className="font-black">{title}</div>
-    <div className="mb-2 text-xs text-muted" lang="uk">{ua}</div>
+    <div className="mb-2 font-black" lang="uk" title={title}>{ua}</div>
     {children}
   </section>
 )

@@ -9,7 +9,7 @@ export default function Pending() {
   return (
     <div className="mx-auto flex min-h-[80dvh] max-w-lg flex-col justify-center px-5 py-10">
       <div className="eyebrow">SCIO · by ABROAD</div>
-      <h1 className="h-display mt-2 text-4xl md:text-5xl">{blocked ? <>No access<span className="text-orange">.</span></> : <>Almost there<span className="text-orange">.</span></>}</h1>
+      <h1 className="h-display mt-2 text-4xl md:text-5xl">{blocked ? <>Немає доступу<span className="text-orange">.</span></> : <>Майже готово<span className="text-orange">.</span></>}</h1>
       {blocked ? (
         <p className="mt-4 text-sm" lang="uk">Доступ до платформи для цього акаунта закрито. Якщо це помилка — напиши своєму викладачеві в школі ABROAD.</p>
       ) : (
@@ -19,8 +19,8 @@ export default function Pending() {
         </>
       )}
       <div className="mt-6 flex flex-wrap gap-3">
-        {!blocked && <button className="btn btn-primary" disabled={checking} onClick={async () => { setChecking(true); await refreshProfile(); setTimeout(() => setChecking(false), 800) }}>{checking ? 'Checking…' : 'Check again'}</button>}
-        <button className="btn btn-ghost" onClick={() => void signOut()}>Sign out</button>
+        {!blocked && <button className="btn btn-primary" disabled={checking} onClick={async () => { setChecking(true); await refreshProfile(); setTimeout(() => setChecking(false), 800) }}>{checking ? 'Перевіряю…' : 'Перевірити ще раз'}</button>}
+        <button className="btn btn-ghost" onClick={() => void signOut()}>Вийти</button>
       </div>
       {profile?.email && <p className="mt-6 text-xs text-muted">{profile.email}</p>}
     </div>
