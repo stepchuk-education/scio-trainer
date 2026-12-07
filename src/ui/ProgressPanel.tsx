@@ -6,8 +6,8 @@ import { fmtEn } from '../lib/dates'
 import { useMediaQuery } from '../lib/hooks'
 import { weekTitle } from '../lib/program'
 import type { SummaryExtra } from '../lib/summary'
-import { preparation } from '../lib/readiness'
-import { ReadinessInfo } from './Readiness'
+import { preparation, mockAverages } from '../lib/readiness'
+import { ReadinessInfo, MockScores } from './Readiness'
 
 /* Today's dashboard: where we are in time, are we on plan, how ready for each test.
    Three compact cards; a click opens the details underneath (one at a time). */
@@ -69,7 +69,7 @@ export default function ProgressPanel({ input, teacher = false, collapsible = fa
             <div className="w-6 shrink-0"><div className="grid h-4 place-items-center rounded-full bg-orange text-[9px] font-black text-ink">★</div><div className="mt-1.5 text-center text-[10px] font-bold opacity-60">exam</div></div>
           </div>
           <div className="mt-4 flex items-center justify-between gap-3">
-            <button onClick={() => setPrev(true)} className="rounded-full border border-bg/30 px-3 py-1 text-xs font-bold hover:bg-bg/10">Previous results</button>
+            <button onClick={() => setPrev(true)} className="rounded-full border border-bg/30 px-3 py-1 text-xs font-bold hover:bg-bg/10">My results</button>
             <button onClick={() => setExpanded(!expanded)} className="text-xs font-bold opacity-70 hover:opacity-100" aria-expanded={expanded}>{expanded ? 'hide details ↑' : 'details ↓'}</button>
           </div>
           {prev && <PreviousResults results={input.results} onClose={() => setPrev(false)} />}
@@ -377,24 +377,27 @@ function ReadinessDetails({ en, gap, input, teacher }: { en: R; gap: R; input: P
 
 /** The student's earlier test results, as they were — no estimate, no “starting point”. */
 function PreviousResults({ results, onClose }: { results: ProgressInput['results']; onClose: () => void }) {
-  // only this student's own results (Sasha's diagnostics are stored as her results, not built in)
-  const rows = [
-    ...results.map((r) => ({ id: r.id, exam: r.exam, date: r.date, c: r.correct, w: r.wrong, s: r.skipped, score: r.score, note: r.note.startsWith('baseline') ? 'diagnostic' : r.kind === 'mock' ? 'mock test' : 'test' })),
-  ].sort((a, b) => a.date.localeCompare(b.date))
+  // real attempts and diagnostics (entered by the student or the teacher); mock tests are summarised above them
+  const past = results.filter((r) => r.kind !== 'mock' && !r.deleted).sort((a, b) => b.date.localeCompare(a.date))
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-ink/30 p-3 text-fg backdrop-blur-md md:items-center" onClick={(e) => { e.stopPropagation(); onClose() }}>
-      <div className="pop w-full max-w-lg overflow-hidden rounded-3xl bg-bg shadow-2xl" onClick={(e) => e.stopPropagation()} role="dialog">
-        <div className="flex items-center justify-between bg-fg px-5 py-3 text-bg"><div className="h-title text-xl">Previous results</div><button onClick={onClose} aria-label="Close" className="grid h-9 w-9 place-items-center rounded-full bg-bg/15">✕</button></div>
-        <div className="px-5 py-4">
-          {rows.length === 0 && <p className="py-4 text-sm font-semibold text-muted" lang="uk">Поки немає результатів. Вони з’являться після першого пробного тесту або коли викладач внесе попередні.</p>}
-          {rows.length > 0 && <table className="w-full text-sm">
-            <thead><tr className="text-left text-xs uppercase tracking-wider text-muted"><th className="py-2">Date</th><th>Test</th><th>✓</th><th>✗</th><th>skip</th><th className="text-right">score</th></tr></thead>
-            <tbody className="divide-y divide-line">
-              {rows.map((r) => <tr key={r.id}><td className="py-2">{fmtEn(r.date)}</td><td className="font-bold">{r.exam === 'en' ? 'English' : 'GAP'} <span className="text-xs font-semibold text-muted">· {r.note}</span></td><td>{r.c}</td><td>{r.w}</td><td>{r.s}</td><td className="text-right font-black tabular-nums">{(Math.round(r.score * 10) / 10).toString().replace('.', ',')}<span className="text-xs font-semibold text-muted"> / {r.exam === 'en' ? 60 : 54}</span></td></tr>)}
-            </tbody>
-          </table>}
-          <p className="mt-3 text-xs text-muted" lang="uk">Score — бал за правилами SCIO: +1 за правильну, −⅓ за неправильну, 0 за пропуск (у 53–60 штрафу немає). Пробні в застосунку додаються самі; результат офіційного тесту у PDF внеси вручну.</p>
-          <div className="mt-3"><AddResult /></div>
+      <div className="pop max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-3xl bg-bg shadow-2xl" onClick={(e) => e.stopPropagation()} role="dialog">
+        <div className="sticky top-0 z-10 flex items-center justify-between bg-fg px-5 py-3 text-bg"><div className="h-title text-xl">My results</div><button onClick={onClose} aria-label="Close" className="grid h-9 w-9 place-items-center rounded-full bg-bg/15">✕</button></div>
+        <div className="flex flex-col gap-4 px-5 py-4">
+          <MockScores m={mockAverages(results)} who="student" />
+          <div>
+            <div className="text-[11px] font-bold uppercase tracking-wider text-muted">Previous attempts &amp; diagnostics</div>
+            {past.length === 0 ? <p className="py-2 text-sm text-muted" lang="uk">Поки немає. Якщо ти вже складала SCIO — внеси результат нижче (або його внесе викладач).</p> : (
+              <table className="mt-2 w-full text-sm">
+                <thead><tr className="text-left text-xs uppercase tracking-wider text-muted"><th className="py-2">Date</th><th>Test</th><th>✓</th><th>✗</th><th>skip</th><th className="text-right">score</th></tr></thead>
+                <tbody className="divide-y divide-line">
+                  {past.map((r) => <tr key={r.id}><td className="py-2">{fmtEn(r.date)}</td><td className="font-bold">{r.exam === 'en' ? 'English' : 'GAP'} <span className="text-xs font-semibold text-muted">· {r.note.startsWith('baseline') ? 'diagnostic' : 'real test'}</span></td><td>{r.correct}</td><td>{r.wrong}</td><td>{r.skipped}</td><td className="text-right font-black tabular-nums">{(Math.round(r.score * 10) / 10).toString().replace('.', ',')}<span className="text-xs font-semibold text-muted"> / {r.exam === 'en' ? 60 : 54}</span>{r.percentile != null && <span className="block text-[10px] font-semibold text-muted">percentile {r.percentile}</span>}</td></tr>)}
+                </tbody>
+              </table>
+            )}
+          </div>
+          <p className="text-xs text-muted" lang="uk">Бал SCIO: +1 правильна, −⅓ неправильна, 0 пропуск (у 53–60 штрафу немає). Пробні в застосунку додаються самі; результат офіційного PDF-тесту чи справжньої спроби внеси тут.</p>
+          <AddResult />
         </div>
       </div>
     </div>

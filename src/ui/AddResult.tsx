@@ -18,9 +18,12 @@ export default function AddResult({ testId, className = '' }: { testId?: string;
 
 function Form({ testId, onClose }: { testId?: string; onClose: () => void }) {
   const { profile } = useSession()
-  const tests = OFFICIAL_TESTS.filter((t) => !t.url.includes('online'))
+  const REAL = [{ id: 'real-en', exam: 'en' as const, title: 'Real SCIO attempt · English', url: '', week: 0 }, { id: 'real-gap', exam: 'gap' as const, title: 'Real SCIO attempt · GAP', url: '', week: 0 }]
+  const tests = [...OFFICIAL_TESTS.filter((t) => !t.url.includes('online')), ...REAL]
   const [id, setId] = useState(testId && tests.some((t) => t.id === testId) ? testId : tests[0].id)
   const t = tests.find((x) => x.id === id)!
+  const real = id.startsWith('real-')
+  const [pct, setPct] = useState('')
   const [f, setF] = useState({ date: isoDay(), correct: '', wrong: '', skipped: '', wfWrong: '' })
   const [busy, setBusy] = useState(false)
   const n = (x: string) => Math.max(0, Number(x) || 0)
@@ -32,7 +35,7 @@ function Form({ testId, onClose }: { testId?: string; onClose: () => void }) {
     if (!ok || !profile) return
     setBusy(true)
     try {
-      await saveOwnResult({ id: uid(), student_id: profile.id, exam: t.exam, kind: 'mock', date: f.date, correct: n(f.correct), wrong: n(f.wrong), skipped: n(f.skipped), wf_filled: null, score: Math.round(score * 100) / 100, percentile: null, by_section: null, note: `PDF · ${t.title} · ${t.id}`, updated_at: '', deleted: false })
+      await saveOwnResult({ id: uid(), student_id: profile.id, exam: t.exam, kind: real ? 'real' : 'mock', date: f.date, correct: n(f.correct), wrong: n(f.wrong), skipped: n(f.skipped), wf_filled: null, score: Math.round(score * 100) / 100, percentile: real && pct !== '' ? n(pct) : null, by_section: null, note: real ? 'real attempt · entered by the student' : `PDF · ${t.title} · ${t.id}`, updated_at: '', deleted: false })
       onClose()
     } finally { setBusy(false) }
   }
@@ -53,8 +56,9 @@ function Form({ testId, onClose }: { testId?: string; onClose: () => void }) {
             {field('wrong', 'Wrong ✗')}
             {field('skipped', 'Skipped')}
             {t.exam === 'en' && field('wfWrong', 'of the wrong: in 53–60')}
+            {real && <label className="flex flex-col gap-1 text-sm font-semibold">Percentile (optional)<input className="field" type="number" min={0} max={100} value={pct} onChange={(e) => setPct(e.target.value)} /></label>}
           </div>
-          <p className="text-xs text-muted" lang="uk">Порахуй за ключем у кінці PDF. {sum > total ? <b className="text-accent">Разом більше, ніж {total} завдань — перевір.</b> : <>Бал SCIO: <b className="text-fg">{(Math.round(score * 10) / 10).toString().replace('.', ',')}</b> / {total} (+1 / −⅓ / 0{t.exam === 'en' ? ', у 53–60 без штрафу' : ''}).</>}</p>
+          <p className="text-xs text-muted" lang="uk">{real ? 'Перепиши з протоколу SCIO.' : 'Порахуй за ключем у PDF.'} {sum > total ? <b className="text-accent">Разом більше, ніж {total} завдань — перевір.</b> : <>Бал SCIO: <b className="text-fg">{(Math.round(score * 10) / 10).toString().replace('.', ',')}</b> / {total} (+1 / −⅓ / 0{t.exam === 'en' ? ', у 53–60 без штрафу' : ''}).</>}</p>
           <button className="btn btn-primary self-start" disabled={!ok || busy} onClick={() => void save()}>{busy ? '…' : 'Save result'}</button>
         </div>
       </div>

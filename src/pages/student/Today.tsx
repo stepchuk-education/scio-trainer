@@ -2,8 +2,6 @@ import { Link } from 'react-router-dom'
 import { examPlan } from '../../lib/info'
 import WeekSummary from '../../ui/WeekSummary'
 import { weekSummary } from '../../lib/summary'
-import { mockAverages } from '../../lib/readiness'
-import { MockScores } from '../../ui/Readiness'
 import { growthPoints } from '../../lib/practice'
 import { reviewMcq, reviewWf } from '../../lib/items'
 import { useSession } from '../../app/session'
@@ -85,7 +83,6 @@ export default function Today() {
 
       <WeekTodo growth={gp} aside={<>
         <WeekSummary stack s={weekSummary(pin, { logs, games, customCount: words.filter((w) => w.pack === 'mine').length }, planStatus(pin), 'student')} />
-        <MockScores m={mockAverages(results)} who="student" />
       </>} />
     </div>
   )
