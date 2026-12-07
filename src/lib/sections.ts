@@ -21,21 +21,21 @@ export interface Unit {
 }
 
 const EN: Section[] = [
-  { id: 'listening', exam: 'en', range: 'Q1–12', title: 'Listening', shelves: [
-    { key: 'long', label: 'Long recordings', type: 'en_listening', sets: true },
-    { key: 'short', label: 'Short recordings', type: 'en_listening', sets: false },
+  { id: 'listening', exam: 'en', range: 'Q1–12', title: 'Аудіювання', shelves: [
+    { key: 'long', label: 'Довгі записи', type: 'en_listening', sets: true },
+    { key: 'short', label: 'Короткі записи', type: 'en_listening', sets: false },
   ] },
-  { id: 'reading', exam: 'en', range: 'Q13–27', title: 'Reading', shelves: [
-    { key: 'long', label: 'Long text', type: 'en_long_text', sets: true },
-    { key: 'short', label: 'Short texts', type: 'en_short_texts', sets: false },
+  { id: 'reading', exam: 'en', range: 'Q13–27', title: 'Читання', shelves: [
+    { key: 'long', label: 'Довгий текст', type: 'en_long_text', sets: true },
+    { key: 'short', label: 'Короткі тексти', type: 'en_short_texts', sets: false },
   ] },
-  { id: 'gaptext', exam: 'en', range: 'Q28–43', title: 'Gap text', shelves: [{ key: 'all', label: 'Texts', type: 'en_gap_text', sets: true }] },
-  { id: 'sentencegap', exam: 'en', range: 'Q44–52', title: 'Sentence gap', shelves: [{ key: 'all', label: 'Tasks', type: 'en_sentence_gap', sets: false }] },
+  { id: 'gaptext', exam: 'en', range: 'Q28–43', title: 'Текст із пропусками', shelves: [{ key: 'all', label: 'Тексти', type: 'en_gap_text', sets: true }] },
+  { id: 'sentencegap', exam: 'en', range: 'Q44–52', title: 'Пропуски в реченнях', shelves: [{ key: 'all', label: 'Завдання', type: 'en_sentence_gap', sets: false }] },
 ]
 
 const GAP: Section[] = TASK_TYPES.filter((t) => t.exam === 'gap').map((t) => ({
-  id: t.id, exam: 'gap' as const, range: `Q${t.range[0]}–${t.range[1]}`, title: t.en,
-  shelves: [{ key: 'all', label: 'Tasks', type: t.id, sets: mcqByType(t.id).some((i) => !!i.set) }],
+  id: t.id, exam: 'gap' as const, range: `Q${t.range[0]}–${t.range[1]}`, title: t.ua.replace(/\s*\d+–\d+$/, ''),
+  shelves: [{ key: 'all', label: 'Завдання', type: t.id, sets: mcqByType(t.id).some((i) => !!i.set) }],
 }))
 
 export const SECTIONS: Section[] = [...EN, ...GAP]

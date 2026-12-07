@@ -14,7 +14,7 @@ export function SecretView({ s, compact }: { s: Secret; compact?: boolean }) {
   return (
     <div className="flex flex-col gap-4">
       <div className={`rounded-3xl bg-fg text-bg ${compact ? 'p-4' : 'p-5 md:p-6'}`}>
-        <div className="text-[11px] font-bold uppercase tracking-wider opacity-60">Remember</div>
+        <div className="text-[11px] font-bold uppercase tracking-wider opacity-60">Запам’ятай</div>
         <div className={`mt-1 font-bold leading-snug ${compact ? 'text-lg' : 'text-xl md:text-2xl'} [&_b]:!text-orange [&_mark]:!bg-orange`}><Explain text={s.idea} lead={false} /></div>
       </div>
       <ol className="flex flex-col gap-2">
@@ -36,7 +36,7 @@ export function SecretView({ s, compact }: { s: Secret; compact?: boolean }) {
       )}
       {s.trap && (
         <div className="rounded-2xl border-2 border-orange p-3 text-sm font-semibold" lang="uk">
-          <span className="mr-1 font-black text-accent">⚠ Trap:</span>{s.trap}
+          <span className="mr-1 font-black text-accent">⚠ Пастка:</span>{s.trap}
         </div>
       )}
     </div>
@@ -52,7 +52,7 @@ export function SelfMark({ topic, onMarked, track = true }: { topic: string; onM
   useEffect(() => { if (track) void viewTheory(sid, topic) }, [sid, topic, track])
   return (
     <div className="rounded-3xl border border-line p-4">
-      <div className="text-sm font-bold">How is this topic for you? <span className="font-semibold text-muted" lang="uk">· Як тобі ця тема? Викладач бачить твою відмітку.</span></div>
+      <div className="text-sm font-bold">Як тобі ця тема? <span className="font-semibold text-muted" lang="uk">Викладач бачить твою відмітку.</span></div>
       <div className="mt-3 grid grid-cols-3 gap-2">
         {(Object.keys(STATUS_UI) as TheoryStatus[]).map((s) => {
           const u = STATUS_UI[s]
@@ -61,8 +61,7 @@ export function SelfMark({ topic, onMarked, track = true }: { topic: string; onM
             <button key={s} onClick={() => { void markTheory(sid, topic, on ? null : s); if (!on) onMarked?.(s) }}
               className={`flex flex-col items-center gap-0.5 rounded-2xl px-2 py-2.5 text-center transition ${on ? `${u.cls} ring-2 ring-fg` : 'border border-line hover:bg-grey-200 dark:hover:bg-ink-800'}`}>
               <span className="text-lg font-black leading-none">{u.icon}</span>
-              <span className="text-xs font-black leading-tight">{u.en}</span>
-              <span className="text-[10px] font-semibold leading-tight opacity-80" lang="uk">{u.ua}</span>
+              <span className="text-xs font-black leading-tight" lang="uk">{u.ua}</span>
             </button>
           )
         })}
@@ -128,10 +127,10 @@ export function useSecretIntro(ids: string[]): { node: ReactNode; button: ReactN
           <div className="mt-4"><SelfMark key={s.id} topic={`secret:${s.id}`} /></div>
         </div>
         <div className="safe-bottom flex items-center justify-between gap-3 border-t border-line px-5 py-3">
-          <button className="text-xs font-bold underline" onClick={() => { close(); nav(`/train/secret/${s.id}`) }}>Open as a page</button>
+          <button className="text-xs font-bold underline" onClick={() => { close(); nav(`/train/secret/${s.id}`) }}>Відкрити як сторінку</button>
           {idx < list.length - 1
-            ? <button className="btn btn-dark !px-6" onClick={() => setIdx(idx + 1)}>Next secret →</button>
-            : <button className="btn btn-dark !px-8" onClick={close} autoFocus>Start →</button>}
+            ? <button className="btn btn-dark !px-6" onClick={() => setIdx(idx + 1)}>Наступний секретик →</button>
+            : <button className="btn btn-dark !px-8" onClick={close} autoFocus>Почати →</button>}
         </div>
       </div>
     </div>

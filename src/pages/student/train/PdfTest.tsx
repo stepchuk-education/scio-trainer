@@ -75,11 +75,11 @@ function PdfTestInner({ t }: { t: OfficialTest }) {
     return (
       <div className="mx-auto max-w-2xl py-4">
         <BackLink fallback="/train" />
-        <div className="eyebrow mt-6">Official test · PDF mode</div>
+        <div className="eyebrow mt-6">Офіційний тест · режим PDF</div>
         <h1 className="h-display mt-2 text-4xl md:text-5xl">{t.title}<span className="text-orange">.</span></h1>
         <ol className="mt-6 flex flex-col gap-3 text-sm" lang="uk">
           <li><b>1. Відкрий PDF</b> у новій вкладці (або роздрукуй). Ключ відповідей поки не дивись.</li>
-          <li><b>2. Натисни «Start»</b> — запуститься таймер на {minutes} хв, як на іспиті. Відповіді познач тут, у бланку.</li>
+          <li><b>2. Натисни «Почати»</b> — запуститься таймер на {minutes} хв, як на іспиті. Відповіді познач тут, у бланку.</li>
           <li><b>3. Після тесту</b> відкрий ключ і сама познач, де правильно, а де ні, і чому помилилася. Так ти краще побачиш свої закономірності.</li>
         </ol>
         {t.exam === 'en' && (
@@ -89,8 +89,8 @@ function PdfTestInner({ t }: { t: OfficialTest }) {
           </label>
         )}
         <div className="mt-6 flex flex-wrap gap-3">
-          <a href={t.url} target="_blank" rel="noreferrer" className="btn btn-ghost">Open PDF ↗</a>
-          <button className="btn btn-primary" onClick={() => { const n0 = Date.now(); const m = t.exam === 'en' && s.noListening ? 45 : minutes; setS({ ...s, step: 'test', startedAt: n0, endsAt: n0 + m * 60_000 }) }}>Start the timer</button>
+          <a href={t.url} target="_blank" rel="noreferrer" className="btn btn-ghost">Відкрити PDF ↗</a>
+          <button className="btn btn-primary" onClick={() => { const n0 = Date.now(); const m = t.exam === 'en' && s.noListening ? 45 : minutes; setS({ ...s, step: 'test', startedAt: n0, endsAt: n0 + m * 60_000 }) }}>Почати · таймер</button>
         </div>
         <p className="mt-4 text-xs text-muted" lang="uk">Тест SCIO відкривається на сайті scio.cz — у застосунку лише бланк і таймер.</p>
       </div>
@@ -101,11 +101,11 @@ function PdfTestInner({ t }: { t: OfficialTest }) {
     return (
       <div className="mx-auto max-w-4xl py-2">
         <div className="sticky top-0 z-10 -mx-5 flex items-center gap-3 border-b border-line bg-bg/95 px-5 py-3 backdrop-blur md:mx-0 md:px-0">
-          <button onClick={() => nav('/train')} className="grid h-10 w-10 place-items-center rounded-full border border-line" title="Pause (the timer keeps running)">✕</button>
-          <div className="min-w-0 flex-1"><div className="truncate text-sm font-bold">{t.title} · answer sheet</div><div className="text-xs text-muted">{nums.filter(answered).length}/{nums.length} answered</div></div>
+          <button onClick={() => nav('/train')} className="grid h-10 w-10 place-items-center rounded-full border border-line" title="Пауза (таймер іде далі)">✕</button>
+          <div className="min-w-0 flex-1"><div className="truncate text-sm font-bold">{t.title} · бланк відповідей</div><div className="text-xs text-muted">{nums.filter(answered).length}/{nums.length} з відповіддю</div></div>
           <a href={t.url} target="_blank" rel="noreferrer" className="hidden text-sm font-bold underline sm:inline">PDF ↗</a>
           <div className={`h-title rounded-xl px-3 py-1.5 text-xl tabular-nums ${left <= 300 ? 'bg-orange text-ink' : 'bg-fg text-bg'}`}>{fmt(left)}</div>
-          <button className="btn btn-dark !min-h-10 text-sm" onClick={() => setS({ ...s, step: 'check' })}>Finish</button>
+          <button className="btn btn-dark !min-h-10 text-sm" onClick={() => setS({ ...s, step: 'check' })}>Завершити</button>
         </div>
         <div className="mt-4 grid gap-x-6 gap-y-2 sm:grid-cols-2">
           {nums.map((n) => (
@@ -159,18 +159,18 @@ function PdfTestInner({ t }: { t: OfficialTest }) {
   }
   return (
     <div className="mx-auto max-w-3xl py-4">
-      <div className="eyebrow">Self-check · {t.title}</div>
-      <h1 className="h-display mt-2 text-4xl">Check with the key<span className="text-orange">.</span></h1>
+      <div className="eyebrow">Самоперевірка · {t.title}</div>
+      <h1 className="h-display mt-2 text-4xl">Перевір за ключем<span className="text-orange">.</span></h1>
       <p className="mt-2 text-sm" lang="uk">Відкрий ключ відповідей і познач кожну свою відповідь. Для помилок вибери, чому так сталося, — це найкорисніша частина. Пропуски рахуються самі.</p>
-      <a href={t.url} target="_blank" rel="noreferrer" className="mt-3 inline-block text-sm font-bold underline">Open PDF ↗</a>
+      <a href={t.url} target="_blank" rel="noreferrer" className="mt-3 inline-block text-sm font-bold underline">Відкрити PDF ↗</a>
       <ul className="mt-5 divide-y divide-line">
         {answeredNums.map((n) => (
           <li key={n} className="flex flex-wrap items-center gap-3 py-2.5">
             <span className="w-8 text-right font-black tabular-nums">{n}</span>
             <span className="min-w-10 rounded-lg bg-card px-2 py-1 text-center font-black">{s.answers[n].trim() || '—'}</span>
             <div className="flex gap-1.5">
-              <button onClick={() => setS({ ...s, marks: { ...s.marks, [n]: 'ok' } })} className={`rounded-full px-3 py-1 text-sm font-bold ${s.marks[n] === 'ok' ? 'bg-matcha text-ink' : 'border border-line'}`}>✓ right</button>
-              <button onClick={() => setS({ ...s, marks: { ...s.marks, [n]: 'bad' } })} className={`rounded-full px-3 py-1 text-sm font-bold ${s.marks[n] === 'bad' ? 'bg-orange text-ink' : 'border border-line'}`}>✗ wrong</button>
+              <button onClick={() => setS({ ...s, marks: { ...s.marks, [n]: 'ok' } })} className={`rounded-full px-3 py-1 text-sm font-bold ${s.marks[n] === 'ok' ? 'bg-matcha text-ink' : 'border border-line'}`}>✓ правильно</button>
+              <button onClick={() => setS({ ...s, marks: { ...s.marks, [n]: 'bad' } })} className={`rounded-full px-3 py-1 text-sm font-bold ${s.marks[n] === 'bad' ? 'bg-orange text-ink' : 'border border-line'}`}>✗ неправильно</button>
             </div>
             {s.marks[n] === 'bad' && (
               <div className="flex w-full flex-wrap gap-1.5 pl-11 sm:w-auto sm:pl-0" lang="uk">
@@ -183,7 +183,7 @@ function PdfTestInner({ t }: { t: OfficialTest }) {
       {answeredNums.length === 0 && <p className="text-sm text-muted">Немає відповідей у бланку.</p>}
       <Card className="mt-6 flex flex-wrap items-center justify-between gap-4">
         <div className="text-sm"><b className="h-display text-3xl">{(Math.round(score * 10) / 10).toString().replace('.', ',')}</b> / {nums.length} · ✓ {correct} · ✗ {wrongNums.length} · пропуск {skipped}{pending.length ? <span className="text-accent"> · ще не позначено: {pending.length}</span> : ''}</div>
-        <button className="btn btn-primary" disabled={pending.length > 0 || saving} onClick={() => void save()}>{saving ? '…' : 'Save result'}</button>
+        <button className="btn btn-primary" disabled={pending.length > 0 || saving} onClick={() => void save()}>{saving ? '…' : 'Зберегти результат'}</button>
       </Card>
     </div>
   )

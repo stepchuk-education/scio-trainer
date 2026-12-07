@@ -36,7 +36,7 @@ export function theoryTopics(): TheoryTopic[] {
 export const topicById = (id: string) => theoryTopics().find((t) => t.id === id)
 
 export const STATUS_UI: Record<TheoryStatus, { en: string; ua: string; icon: string; cls: string }> = {
-  got: { en: 'Got it', ua: 'Зрозуміла, запам’ятала', icon: '✓', cls: 'bg-matcha text-ink' },
+  got: { en: 'Got it', ua: 'Зрозуміло', icon: '✓', cls: 'bg-matcha text-ink' },
   review: { en: 'Need to review', ua: 'Треба повторити', icon: '↻', cls: 'bg-orange text-ink' },
   lost: { en: 'Don’t get it', ua: 'Не розумію', icon: '?', cls: 'bg-orange-700 text-white' },
 }

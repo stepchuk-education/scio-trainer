@@ -90,8 +90,8 @@ function Intro({ exam, ready, next, onStart }: { exam: Exam; ready: boolean; nex
   return (
     <div className="mx-auto max-w-2xl py-4">
       <BackLink fallback="/train" />
-      <div className="eyebrow mt-6">Mock test · as in the real exam</div>
-      <h1 className="h-display mt-2 text-5xl md:text-6xl">{EXAM_META[exam].en} mock<span className="text-orange">.</span></h1>
+      <div className="eyebrow mt-6">Пробний тест · як на справжньому іспиті</div>
+      <h1 className="h-display mt-2 text-5xl md:text-6xl">Пробний {EXAM_META[exam].en}<span className="text-orange">.</span></h1>
       {next.set ? (
         <p className="mt-4 rounded-2xl bg-matcha p-3 text-sm font-semibold text-ink" lang="uk">Пробний тест {next.done + 1} з {next.planned} у застосунку. Це повністю новий тест: жодне з цих {meta.items} завдань не трапляється в тренажерах.</p>
       ) : (
@@ -102,23 +102,23 @@ function Intro({ exam, ready, next, onStart }: { exam: Exam; ready: boolean; nex
       )}
       <p className="mt-2 text-xs text-muted" lang="uk">Завдання створені школою ABROAD за форматом SCIO; це не офіційний тест SCIO.</p>
       <ul className="mt-6 space-y-2 font-semibold">
-        <li>• {meta.items} questions · {meta.minutes} minutes · one timer for the whole test</li>
-        <li>• +1 correct · −⅓ wrong · 0 skipped{exam === 'en' ? ' · 53–60 no penalty — always write something' : ' · synonym + antonym counts only if both are right'}</li>
-        <li>• Move freely between questions, flag them and change answers until you finish</li>
-        {exam === 'en' && <li>• Each recording plays twice</li>}
-        <li>• No calculator{exam === 'gap' ? '' : ', no dictionary'}</li>
+        <li>• {meta.items} завдань · {meta.minutes} хвилин · один таймер на весь тест</li>
+        <li>• +1 правильна · −⅓ неправильна · 0 пропуск{exam === 'en' ? ' · у 53–60 штрафу немає — пиши завжди' : ' · синонім + антонім зараховується, лише якщо обидва правильні'}</li>
+        <li>• Можна вільно переходити між питаннями, позначати їх і змінювати відповіді до кінця тесту</li>
+        {exam === 'en' && <li>• Кожен запис звучить двічі</li>}
+        <li>• Без калькулятора{exam === 'gap' ? '' : ' і словника'}</li>
       </ul>
       <Card tone="matcha" className="mt-6">
-        <div className="text-xs font-bold uppercase tracking-wider">My 3 rules</div>
+        <div className="text-xs font-bold uppercase tracking-wider">Мої 3 правила</div>
         {rules.length ? (
           <ol className="mt-2 space-y-1">{rules.map((r, k) => <li key={k} className="hand text-2xl leading-tight">{k + 1}. {r}</li>)}</ol>
         ) : (
-          <p className="mt-2 text-sm">You haven’t written your rules yet. <Link to="/rules" className="font-bold underline">Write them now</Link> — <span lang="uk">це займе хвилину.</span></p>
+          <p className="mt-2 text-sm">Ти ще не записав(-ла) свої правила. <Link to="/rules" className="font-bold underline">Записати зараз</Link> — це займе хвилину.</p>
         )}
-        <p className="mt-3 text-sm font-semibold">Crossed one out — answer. Crossed none — skip. Stuck for 90 seconds — flag it and move on.</p>
+        <p className="mt-3 text-sm font-semibold">Викреслив(-ла) хоч один — відповідай. Нічого не викреслено — пропускай. 90 секунд без руху — познач і йди далі.</p>
       </Card>
       <p className="mt-4 text-sm"><Ua>Пробний тест можна закрити й продовжити пізніше — таймер іде далі, як на справжньому іспиті. Результат побачить Анастасія.</Ua></p>
-      <button className="btn btn-primary mt-6 !min-h-14 !px-10 text-lg" disabled={!ready || !next.set} onClick={onStart}>Start the {meta.minutes}-minute test</button>
+      <button className="btn btn-primary mt-6 !min-h-14 !px-10 text-lg" disabled={!ready || !next.set} onClick={onStart}>Почати тест · {meta.minutes} хв</button>
     </div>
   )
 }
@@ -148,11 +148,11 @@ function Runner({ s, set, onFinish }: { s: MockState; set: (f: (x: MockState | n
     const elapsedMin = (now - s.startedAt) / 60000
     if (elapsedMin >= meta.half && !shown.current.has('half')) {
       shown.current.add('half')
-      setToast(`Half-way check (${meta.half} min): ${answeredCount}/${meta.items} answered, ${s.flags.length} flagged.`)
+      setToast(`Половина часу (${meta.half} хв): відповіді на ${answeredCount}/${meta.items}, позначено ${s.flags.length}.`)
     }
     if (left <= 120 && left > 0 && !shown.current.has('end')) {
       shown.current.add('end')
-      setToast(s.exam === 'en' ? 'Last 2 minutes: no empty 53–60, no blind guesses.' : 'Last 2 minutes: no blind guesses — skip what you can’t narrow down.')
+      setToast(s.exam === 'en' ? 'Останні 2 хвилини: жодних порожніх 53–60 і жодного вгадування навмання.' : 'Останні 2 хвилини: не вгадуй навмання — пропускай те, що не звузиш.')
     }
     if (left <= 0 && !saving) void finish()
   }, [now, left, meta, answeredCount, s, finish, saving])
@@ -227,13 +227,13 @@ function Runner({ s, set, onFinish }: { s: MockState; set: (f: (x: MockState | n
     <div className="mx-auto flex min-h-[calc(100dvh-2rem)] w-full min-w-0 max-w-6xl flex-col">
       <div className="sticky top-0 z-10 -mx-5 min-w-0 border-b border-line bg-bg/95 px-5 pb-3 pt-1 backdrop-blur md:mx-0 md:px-0">
         <div className="flex items-center gap-3">
-          <button onClick={() => nav('/train')} className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-line" title="Pause (the timer keeps running)">✕</button>
+          <button onClick={() => nav('/train')} className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-line" title="Пауза (таймер іде далі)">✕</button>
           <div className="min-w-0 flex-1">
-            <div className="truncate text-sm font-bold">{EXAM_META[s.exam].en} mock · {sectionLabel?.en} (Q{sectionLabel?.range[0]}–{sectionLabel?.range[1]})</div>
-            <div className="text-xs text-muted">{answeredCount}/{s.qs.length} answered · {s.flags.length} flagged</div>
+            <div className="truncate text-sm font-bold">Пробний {EXAM_META[s.exam].en} · {sectionLabel?.ua}</div>
+            <div className="text-xs text-muted">відповідей {answeredCount}/{s.qs.length} · позначено {s.flags.length}</div>
           </div>
           <div className={`h-title rounded-xl px-3 py-1.5 text-xl tabular-nums ${left <= 300 ? 'bg-orange text-ink' : 'bg-fg text-bg'}`}>{fmt(left)}</div>
-          <button className="btn btn-dark !min-h-10 text-sm" onClick={() => setConfirm(true)}>Finish</button>
+          <button className="btn btn-dark !min-h-10 text-sm" onClick={() => setConfirm(true)}>Завершити</button>
         </div>
         <div className="mt-3 flex gap-1 overflow-x-auto pb-1">
           {s.qs.map((x) => {
@@ -266,8 +266,8 @@ function Runner({ s, set, onFinish }: { s: MockState; set: (f: (x: MockState | n
               return (
                 <div key={qx.n} id={`mq-${qx.n}`} onClickCapture={() => { if (!isCur) { lastCur.current = qx.n; setCur(qx.n) } }} className={grp.length > 1 ? `rounded-3xl p-3 transition ${isCur ? 'bg-card ring-2 ring-orange/60' : ''}` : ''}>
                   <div className="mb-2 flex items-center justify-between">
-                    <span className={`h-title ${grp.length > 1 ? 'text-xl' : 'text-2xl'}`}>Question {qx.n}</span>
-                    <button onClick={() => toggleFlagQ(qx)} className={`rounded-full px-3 py-1.5 text-sm font-bold ${s.flags.includes(qx.n) ? 'bg-orange text-ink' : 'border border-line'}`}>⚑ {s.flags.includes(qx.n) ? 'Flagged' : grp.length > 1 ? 'Flag' : 'Flag to come back'}</button>
+                    <span className={`h-title ${grp.length > 1 ? 'text-xl' : 'text-2xl'}`}>Питання {qx.n}</span>
+                    <button onClick={() => toggleFlagQ(qx)} className={`rounded-full px-3 py-1.5 text-sm font-bold ${s.flags.includes(qx.n) ? 'bg-orange text-ink' : 'border border-line'}`}>⚑ {s.flags.includes(qx.n) ? 'Позначено' : grp.length > 1 ? 'Позначити' : 'Позначити, щоб повернутися'}</button>
                   </div>
                   {qx.kind === 'wf' ? (
                     <WfQuestion item={it as WfItem} value={(s.answers[qx.n] as string) ?? ''} onChange={(v) => setAnswerQ(qx, v)} />
@@ -279,9 +279,9 @@ function Runner({ s, set, onFinish }: { s: MockState; set: (f: (x: MockState | n
             })}
           </div>
           <div className="safe-bottom mt-auto flex items-center justify-between gap-3 pt-6">
-            <button className="btn btn-ghost" disabled={grp[0].n === 1} onClick={goPrev}>← Previous</button>
-            <span className="hidden text-center text-xs text-muted lg:inline">1–4 choose · Shift+1–4 cross out · F flag · ← → move</span>
-            <button className="btn btn-dark" disabled={grp[grp.length - 1].n === s.qs.length} onClick={goNext}>Next →</button>
+            <button className="btn btn-ghost" disabled={grp[0].n === 1} onClick={goPrev}>← Назад</button>
+            <span className="hidden text-center text-xs text-muted lg:inline">1–4 вибір · Shift+1–4 викреслити · F позначка · ← → перехід</span>
+            <button className="btn btn-dark" disabled={grp[grp.length - 1].n === s.qs.length} onClick={goNext}>Далі →</button>
           </div>
         </div>
       </div>
@@ -289,12 +289,12 @@ function Runner({ s, set, onFinish }: { s: MockState; set: (f: (x: MockState | n
       {confirm && (
         <div className="fixed inset-0 z-50 grid place-items-center bg-ink/50 p-5" onClick={() => setConfirm(false)}>
           <div className="w-full max-w-md rounded-3xl bg-bg p-6" onClick={(e) => e.stopPropagation()}>
-            <div className="h-title text-2xl">Finish the test?</div>
-            <p className="mt-2 font-semibold">{unanswered.length} unanswered · {s.flags.length} flagged · {fmt(left)} left</p>
-            {emptyWf.length > 0 && <p className="mt-2 rounded-2xl bg-orange-100 p-3 text-sm font-bold text-ink">Questions {emptyWf.map((x) => x.n).join(', ')} (53–60) are empty — there is no penalty there, write a guess!</p>}
+            <div className="h-title text-2xl">Завершити тест?</div>
+            <p className="mt-2 font-semibold">без відповіді {unanswered.length} · позначено {s.flags.length} · лишилось {fmt(left)}</p>
+            {emptyWf.length > 0 && <p className="mt-2 rounded-2xl bg-orange-100 p-3 text-sm font-bold text-ink">Питання {emptyWf.map((x) => x.n).join(', ')} (53–60) порожні — штрафу там немає, впиши хоч щось!</p>}
             <div className="mt-5 flex gap-3">
-              <button className="btn btn-primary" disabled={saving} onClick={() => void finish()}>{saving ? 'Saving…' : 'Finish and see results'}</button>
-              <button className="btn btn-ghost" onClick={() => setConfirm(false)}>Back to the test</button>
+              <button className="btn btn-primary" disabled={saving} onClick={() => void finish()}>{saving ? 'Зберігаю…' : 'Завершити й побачити результат'}</button>
+              <button className="btn btn-ghost" onClick={() => setConfirm(false)}>Повернутися до тесту</button>
             </div>
           </div>
         </div>
@@ -349,7 +349,7 @@ function MockAudio({ src, title, plays, onPlayed }: { src: string; title: string
         <button disabled={!canPress} onClick={start}
           className={`grid h-14 w-14 shrink-0 place-items-center rounded-full text-xl ${canPress ? 'bg-orange text-ink' : 'bg-grey-200 text-muted dark:bg-ink-800'}`} aria-label="Play">{playing ? '♪' : '▶'}</button>
         <div className="flex-1">
-          <div className="text-sm font-bold">{playing ? `Playing · ${count.current + 1} of 2` : wait > 0 ? `Second play in ${wait}…` : done ? 'Played twice' : canPress ? 'Press ▶ to play' : 'Starting…'}</div>
+          <div className="text-sm font-bold">{playing ? `Звучить · ${count.current + 1} з 2` : wait > 0 ? `Друге прослуховування за ${wait}…` : done ? 'Прозвучало двічі' : canPress ? 'Натисни ▶' : 'Запускаю…'}</div>
           <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-grey-200 dark:bg-ink-800"><div className="h-full bg-orange" style={{ width: dur ? `${(t / dur) * 100}%` : '0%' }} /></div>
         </div>
       </div>
@@ -369,7 +369,7 @@ function McqQuestion({ item, ans, crossed, crossed2, pick, cross, compact = fals
           <div key={k} className={`flex items-stretch overflow-hidden rounded-2xl border-2 ${sel === k ? 'border-orange bg-orange text-ink' : 'border-line bg-card'}`}>
             <button disabled={x} onClick={() => pick(k, second)} className={`flex flex-1 items-center gap-3 px-4 py-2 text-left font-semibold ${compact ? 'min-h-11' : 'min-h-14'}`}>
               <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full border border-current text-xs font-bold">{second ? LETTERS2[k] : LETTERS[k]}</span>
-              <span className={x ? 'text-muted line-through decoration-2 decoration-orange-700' : ''}>{item.passage?.parts && !second ? `Part ${LETTERS[k]}` : o}</span>
+              <span className={x ? 'text-muted line-through decoration-2 decoration-orange-700' : ''}>{item.passage?.parts && !second ? `Частина ${LETTERS[k]}` : o}</span>
             </button>
             <button onClick={() => cross(k, second)} aria-label="Cross out" className={`w-12 shrink-0 border-l border-line text-lg font-bold ${x ? 'bg-fg text-bg' : 'text-muted'}`}>✕</button>
           </div>
@@ -380,10 +380,10 @@ function McqQuestion({ item, ans, crossed, crossed2, pick, cross, compact = fals
   return (
     <div className="flex flex-col gap-4">
       <div className={`font-semibold leading-snug ${compact ? 'text-base md:text-lg' : 'text-lg md:text-xl'}`}>{renderStem(item.stem)}</div>
-      {item.pair && <div className="text-xs font-bold uppercase tracking-wider text-muted">Synonym (A–D)</div>}
+      {item.pair && <div className="text-xs font-bold uppercase tracking-wider text-muted">Синонім (A–D)</div>}
       {group(item.options, sel1, crossed, false)}
-      {item.pair && <><div className="text-xs font-bold uppercase tracking-wider text-muted">Antonym (E–H)</div>{group(item.pair.options, sel2, crossed2, true)}</>}
-      {!compact && <p className="text-xs text-muted">Click your answer again to clear it.</p>}
+      {item.pair && <><div className="text-xs font-bold uppercase tracking-wider text-muted">Антонім (E–H)</div>{group(item.pair.options, sel2, crossed2, true)}</>}
+      {!compact && <p className="text-xs text-muted">Натисни на відповідь ще раз, щоб скасувати.</p>}
     </div>
   )
 }
@@ -392,7 +392,7 @@ function WfQuestion({ item, value, onChange }: { item: WfItem; value: string; on
   const [before, after] = item.sentence.split('___')
   return (
     <div className="flex flex-col gap-5">
-      <div className="eyebrow">Use the word in capitals to form a word that fits the gap</div>
+      <div className="eyebrow">Утвори від слова великими літерами слово, що підходить у пропуск</div>
       <p className="text-2xl font-semibold leading-snug">{before}<span className="mx-1 inline-block min-w-24 border-b-2 border-fg px-1 text-accent">{value || ' '}</span>{after} <span className="font-black text-accent">({item.base})</span></p>
       <input className="field text-center text-2xl" value={value} onChange={(e) => onChange(e.target.value)} autoCapitalize="off" autoCorrect="off" autoComplete="off" spellCheck={false} placeholder="type the word" />
       <p className="text-xs text-muted" lang="uk">53–60 без штрафу: якщо не знаєш — все одно впиши здогадку.</p>
@@ -406,23 +406,23 @@ function Results({ s }: { s: MockState }) {
   const types = TASK_TYPES.filter((t) => t.exam === s.exam)
   return (
     <div className="mx-auto max-w-3xl py-4">
-      <div className="eyebrow">{EXAM_META[s.exam].en} mock · results</div>
+      <div className="eyebrow">Пробний {EXAM_META[s.exam].en} · результат</div>
       <div className="mt-3 flex items-end gap-4">
         <div className="h-display text-8xl tabular-nums">{round2(r.score)}</div>
         <div className="pb-3 font-bold">/ {s.qs.length}<br /><span className="text-sm text-muted">+1 / −⅓ / 0{s.exam === 'en' ? ' · 53–60 no penalty' : ''}</span></div>
       </div>
       <div className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-4">
-        <div className="rounded-3xl bg-matcha p-4 text-ink"><div className="h-display text-4xl">{r.correct}</div><div className="text-xs font-bold uppercase">correct</div></div>
-        <div className="rounded-3xl bg-orange-100 p-4 text-ink"><div className="h-display text-4xl">{r.wrong}</div><div className="text-xs font-bold uppercase">growth points</div></div>
-        <div className="rounded-3xl border border-line p-4"><div className="h-display text-4xl">{r.skipped}</div><div className="text-xs font-bold uppercase">skipped</div></div>
-        <div className="rounded-3xl bg-fg p-4 text-bg"><div className="h-display text-4xl">{r.blind}</div><div className="text-xs font-bold uppercase">blind guesses</div></div>
+        <div className="rounded-3xl bg-matcha p-4 text-ink"><div className="h-display text-4xl">{r.correct}</div><div className="text-xs font-bold uppercase">правильно</div></div>
+        <div className="rounded-3xl bg-orange-100 p-4 text-ink"><div className="h-display text-4xl">{r.wrong}</div><div className="text-xs font-bold uppercase">помилки</div></div>
+        <div className="rounded-3xl border border-line p-4"><div className="h-display text-4xl">{r.skipped}</div><div className="text-xs font-bold uppercase">пропущено</div></div>
+        <div className="rounded-3xl bg-fg p-4 text-bg"><div className="h-display text-4xl">{r.blind}</div><div className="text-xs font-bold uppercase">навмання</div></div>
       </div>
       {s.exam === 'en' && <p className="mt-4 font-semibold">53–60 filled: {r.wfFilled}/8 {r.wfFilled === 8 ? '✓' : ''}</p>}
-      {r.blind === 0 && r.correct + r.wrong > 0 && <p className="mt-2 rounded-2xl bg-matcha p-3 font-bold text-ink">No blind guesses — exactly your rule ✓</p>}
+      {r.blind === 0 && r.correct + r.wrong > 0 && <p className="mt-2 rounded-2xl bg-matcha p-3 font-bold text-ink">Жодного вгадування навмання — саме так ✓</p>}
 
       <Card className="mt-6 overflow-x-auto">
         <table className="w-full min-w-[30rem] text-sm">
-          <thead><tr className="text-left text-xs uppercase tracking-wider text-muted"><th className="py-2">Section</th><th>✓</th><th>✗</th><th>—</th><th>Points</th></tr></thead>
+          <thead><tr className="text-left text-xs uppercase tracking-wider text-muted"><th className="py-2">Розділ</th><th>✓</th><th>✗</th><th>—</th><th>Бали</th></tr></thead>
           <tbody className="divide-y divide-line">
             {types.map((t) => {
               const [c, w, k] = r.bySection[t.id] ?? [0, 0, 0]
@@ -434,8 +434,8 @@ function Results({ s }: { s: MockState }) {
       </Card>
 
       <div className="mt-6 flex flex-wrap gap-3">
-        <button className="btn btn-ghost" onClick={() => setReview((x) => !x)}>{review ? 'Hide review' : 'Review all answers'}</button>
-        <Link to="/train" className="btn btn-dark">Done</Link>
+        <button className="btn btn-ghost" onClick={() => setReview((x) => !x)}>{review ? 'Сховати розбір' : 'Розбір усіх відповідей'}</button>
+        <Link to="/train" className="btn btn-dark">Готово</Link>
       </div>
       <p className="mt-3 text-sm"><Ua>Результат збережено — Анастасія побачить його у вкладці «Результати». Помилки потрапили в «Робота над помилками».</Ua></p>
 
@@ -451,7 +451,7 @@ function Results({ s }: { s: MockState }) {
             return (
               <li key={q.n} className={`rounded-2xl border p-3 text-sm ${ok ? 'border-matcha' : answered ? 'border-orange-700' : 'border-line'}`}>
                 <div className="font-bold">{q.n}. {q.kind === 'wf' ? `${(it as WfItem).sentence} (${(it as WfItem).base})` : (it as McqItem).stem.replace(/\*\*/g, '').split('\n')[0]}</div>
-                <div>Your answer: <b>{yours}</b> · correct: <b>{right}</b></div>
+                <div>Твоя відповідь: <b>{yours}</b> · правильна: <b>{right}</b></div>
                 <div className="text-muted" lang="uk">{(it as McqItem | WfItem).explain}</div>
               </li>
             )

@@ -8,7 +8,7 @@ import { SelfMark } from '../../../ui/Secret'
 export default function GrammarTopic() {
   const { id = '' } = useParams()
   const topic = grammarById(id)
-  if (!topic) return <p>Topic not found. <Link to="/train" className="underline">Back</Link></p>
+  if (!topic) return <p>Тему не знайдено. <Link to="/train" className="underline">Назад</Link></p>
   return (
     <Gate week={topic.week}>
     <div className="mx-auto max-w-3xl">
@@ -25,7 +25,7 @@ export default function GrammarTopic() {
       </div>
       <div className="mt-6"><SelfMark topic={`gr:${id}`} /></div>
       <div className="safe-bottom sticky bottom-20 mt-6 md:bottom-4">
-        <Link to={`/train/grammar/${id}/practice`} className="btn btn-primary w-full !min-h-14 text-lg md:w-auto md:!px-10">Practise · 10 questions →</Link>
+        <Link to={`/train/grammar/${id}/practice`} className="btn btn-primary w-full !min-h-14 text-lg md:w-auto md:!px-10">Вправи · 10 завдань →</Link>
       </div>
     </div>
     </Gate>

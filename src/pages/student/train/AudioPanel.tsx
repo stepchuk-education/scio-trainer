@@ -40,21 +40,21 @@ export default function AudioPanel({ item, siblings, current, checked }: { item:
         </button>
         <div className="min-w-0 flex-1">
           <div className="text-sm font-bold">
-            {plays === 0 && !playing && 'Press play — the recording plays twice'}
+            {plays === 0 && !playing && 'Натисни ▶ — запис звучить двічі'}
             {playing && `Playing · ${plays + 1} of 2`}
-            {pause && 'Second listening in 3 seconds…'}
-            {examDone && !playing && (checked ? 'Played twice · you may listen again (practice only)' : 'Played twice — answer the question')}
+            {pause && 'Друге прослуховування за 3 секунди…'}
+            {examDone && !playing && (checked ? 'Прозвучало двічі · можна послухати ще (лише в тренуванні)' : 'Прозвучало двічі — відповідай')}
           </div>
           <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-grey-200 dark:bg-ink-800"><div className="h-full bg-orange" style={{ width: dur ? `${(t / dur) * 100}%` : '0%' }} /></div>
           <div className="mt-1 text-xs text-muted" lang="uk">{plays === 0 ? 'Як на іспиті: запис звучить двічі. Спершу прочитай питання.' : 'Не встигла — не панікуй, переходь до наступного питання.'}</div>
         </div>
       </div>
       {checked && current < siblings.length - 1 && <p className="text-xs text-muted" lang="uk">Транскрипт відкриється після останнього питання.</p>}
-      {error && <p className="text-sm font-bold text-orange-700">Audio could not be loaded. Check your connection and try again.</p>}
+      {error && <p className="text-sm font-bold text-orange-700">Не вдалося завантажити аудіо. Перевір інтернет і спробуй ще раз.</p>}
 
       {siblings.length > 1 && (
         <div>
-          <div className="eyebrow mb-2">Questions in this recording</div>
+          <div className="eyebrow mb-2">Питання до цього запису</div>
           <ol className="space-y-1 text-sm">
             {siblings.map((s, k) => <li key={s.id} className={k === current ? 'font-bold text-accent' : 'text-muted'}>{k + 1}. {s.stem}</li>)}
           </ol>
@@ -63,7 +63,7 @@ export default function AudioPanel({ item, siblings, current, checked }: { item:
 
       {checked && current === siblings.length - 1 && (
         <div>
-          <button className="text-sm font-bold underline" onClick={() => setShowText((x) => !x)}>{showText ? 'Hide transcript' : 'Show transcript'}</button>
+          <button className="text-sm font-bold underline" onClick={() => setShowText((x) => !x)}>{showText ? 'Сховати текст запису' : 'Показати текст запису'}</button>
           {showText && (
             <div className="mt-3 max-h-72 space-y-2 overflow-y-auto text-sm leading-relaxed">
               {a.transcript.map(([who, line], k) => <p key={k}><b>{who}:</b> {line}</p>)}

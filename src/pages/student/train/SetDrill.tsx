@@ -144,7 +144,7 @@ export default function SetDrill({ items, title, context = 'drill', backTo = '/t
       <label className="flex cursor-pointer items-start gap-3 self-start rounded-2xl border border-line px-4 py-2.5">
         <input type="checkbox" className="mt-1 h-4 w-4 accent-[#FA841A]" checked={skipShows} onChange={(e) => setSkipShows(e.target.checked)} />
         <span className="text-sm">
-          <b>Skip shows the answer</b>
+          <b>Пропуск показує відповідь</b>
           <span className="block text-xs text-muted" lang="uk">{skipShows ? 'Увімкнено: Skip одразу покаже правильну відповідь і пояснення.' : 'Вимкнено: Skip лише відкладає питання — повернешся до нього пізніше (як на тесті).'}</span>
         </span>
       </label>
@@ -176,7 +176,7 @@ export default function SetDrill({ items, title, context = 'drill', backTo = '/t
                 <div className="mb-2 flex items-start justify-between gap-3">
                   <div className="font-semibold leading-snug"><span className="mr-2 font-black text-muted">{n + 1}.</span>{item.gap ? `Gap (${item.gap})` : renderStem(item.stem)}</div>
                   {g && <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-black ${g.correct ? 'bg-matcha text-ink' : 'bg-orange text-ink'}`}>{g.correct ? '✓ correct' : g.skipped ? 'skipped' : 'mistake'}</span>}
-                  {isSkipped && <span className="shrink-0 rounded-full border border-line px-2.5 py-0.5 text-xs font-bold text-muted">later</span>}
+                  {isSkipped && <span className="shrink-0 rounded-full border border-line px-2.5 py-0.5 text-xs font-bold text-muted">пізніше</span>}
                 </div>
                 <div className="flex flex-col gap-1.5">
                   {item.options.map((o, k) => {
@@ -199,13 +199,13 @@ export default function SetDrill({ items, title, context = 'drill', backTo = '/t
                 {!g && (
                   <div className="mt-2 flex items-center justify-between gap-2 text-xs">
                     {(() => { const h = crossHint(crossed.size, choice != null); return <span className={h.tone} lang="uk">{h.text}</span> })()}
-                    <button onClick={() => void skip(item)} className="rounded-full border border-line px-3 py-1 font-bold">Skip</button>
+                    <button onClick={() => void skip(item)} className="rounded-full border border-line px-3 py-1 font-bold">Пропустити</button>
                   </div>
                 )}
                 {g && !g.correct && (
                   <div className="mt-3 rounded-2xl bg-[#fffdf7] p-3 text-sm text-ink [&_b]:!text-orange-700">
                     <Explain text={gistOf(item)} lead={false} />
-                    <button onClick={() => setExplainId(item.id)} className="mt-2 rounded-full bg-ink px-3 py-1 text-xs font-bold text-white">Show explanation</button>
+                    <button onClick={() => setExplainId(item.id)} className="mt-2 rounded-full bg-ink px-3 py-1 text-xs font-bold text-white">Пояснення</button>
                   </div>
                 )}
               </li>
@@ -226,7 +226,7 @@ export default function SetDrill({ items, title, context = 'drill', backTo = '/t
       <div className="safe-bottom fixed inset-x-0 bottom-0 z-20 border-t border-line bg-bg/95 backdrop-blur md:left-56">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-5 py-3">
           <div className="text-sm font-semibold">
-            {gradedN > 0 ? <><b className="text-[#5b6b12] dark:text-matcha">{correctN} ✓</b> · <b className="text-accent">{wrongN} ✗</b> · {skippedN} skipped{allGraded && <> · SCIO score <b>{score > 0 ? '+' : ''}{score}</b></>}</> : <span className="text-muted">Answer in any order. Your answers are saved.</span>}
+            {gradedN > 0 ? <><b className="text-[#5b6b12] dark:text-matcha">{correctN} ✓</b> · <b className="text-accent">{wrongN} ✗</b> · {skippedN} пропущено{allGraded && <> · бал SCIO <b>{score > 0 ? '+' : ''}{score}</b></>}</> : <span className="text-muted">Answer in any order. Your answers are saved.</span>}
             {pending.length > 0 && <span className="ml-2 text-muted">· {pending.length} ready to check</span>}
           </div>
           <div className="flex gap-2">
@@ -246,16 +246,16 @@ function FullExplanation({ item, chosen, crossed, onClose }: { item: McqItem; ch
   const ev = evidenceOf(item)
   const ctx = ev ? ev.sentences.slice(Math.max(0, ev.index - 1), ev.index + 2) : []
   return (
-    <FeedbackModal tone={chosen == null ? 'skip' : 'no'} title={chosen == null ? 'Skipped · explanation' : 'Growth point · explanation'} onNext={onClose} onClose={onClose} nextLabel="Got it">
+    <FeedbackModal tone={chosen == null ? 'skip' : 'no'} title={chosen == null ? 'Пропущено · пояснення' : 'Помилка · пояснення'} onNext={onClose} onClose={onClose} nextLabel="Зрозуміло">
       <div className="flex flex-col gap-4">
         <div className="text-base font-semibold">{item.gap ? `Gap (${item.gap})` : renderStem(item.stem)}</div>
         <div className="grid gap-2 sm:grid-cols-2">
-          <div className="rounded-2xl border-2 border-matcha bg-matcha/15 p-3"><div className="text-[11px] font-bold uppercase text-muted">Correct</div><div className="font-bold">{LETTERS[item.answer]} · {item.passage?.parts ? `Part ${LETTERS[item.answer]}` : item.options[item.answer]}</div></div>
-          <div className="rounded-2xl border-2 border-orange p-3"><div className="text-[11px] font-bold uppercase text-muted">Your answer</div><div className="font-bold">{chosen == null ? '— skipped' : <s className="decoration-orange decoration-2">{LETTERS[chosen]} · {item.passage?.parts ? `Part ${LETTERS[chosen]}` : item.options[chosen]}</s>}</div></div>
+          <div className="rounded-2xl border-2 border-matcha bg-matcha/15 p-3"><div className="text-[11px] font-bold uppercase text-muted">Правильно</div><div className="font-bold">{LETTERS[item.answer]} · {item.passage?.parts ? `Part ${LETTERS[item.answer]}` : item.options[item.answer]}</div></div>
+          <div className="rounded-2xl border-2 border-orange p-3"><div className="text-[11px] font-bold uppercase text-muted">Твоя відповідь</div><div className="font-bold">{chosen == null ? '— пропуск' : <s className="decoration-orange decoration-2">{LETTERS[chosen]} · {item.passage?.parts ? `Part ${LETTERS[chosen]}` : item.options[chosen]}</s>}</div></div>
         </div>
         {ctx.length > 0 && (
           <div className="rounded-2xl border border-line p-3 text-sm leading-relaxed">
-            <div className="mb-1 text-[11px] font-bold uppercase tracking-wider text-muted">{item.audio ? 'In the recording' : 'In the text'}</div>
+            <div className="mb-1 text-[11px] font-bold uppercase tracking-wider text-muted">{item.audio ? 'У записі' : 'У тексті'}</div>
             {ctx.map((x, k) => <span key={k}>{x === ev!.quote ? <Marker>{x}</Marker> : x} </span>)}
           </div>
         )}

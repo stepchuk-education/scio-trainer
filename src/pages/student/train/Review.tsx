@@ -16,7 +16,7 @@ export default function Review() {
     <div className="mx-auto max-w-3xl">
       <BackLink fallback="/train" />
       <PageHead eyebrow="Spaced review" title={<>Робота над помилками<span className="text-orange">.</span></>} ua="Тут збираються завдання, де була помилка або пропуск. Правильна відповідь прибирає завдання зі списку." />
-      {wf.length + mcq.length === 0 ? <Empty>No growth points right now. Nice.</Empty> : (
+      {wf.length + mcq.length === 0 ? <Empty>Зараз немає помилок для повторення. Чудово!</Empty> : (
         <div className="grid gap-4 md:grid-cols-2">
           {wf.length > 0 && (
             <Card tone="orange" className="flex flex-col gap-3">
