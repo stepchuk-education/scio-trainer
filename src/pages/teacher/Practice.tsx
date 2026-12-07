@@ -81,15 +81,15 @@ export default function Practice({ data, today }: { data: StudentData; today: st
       <Card>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <div className="h-title text-xl">Слабкі місця</div>
-            <p className="text-xs text-muted">Точність = правильні / (правильні + неправильні), від найгіршого. Сліпі = відповідь без жодного викресленого варіанта.</p>
+            <div className="h-title text-xl">Точність за типами завдань</div>
+            <p className="text-xs text-muted">Що вже вдається, а що ні — від найслабшого до найсильнішого. Точність = правильні / (правильні + неправильні).</p>
           </div>
           <div className="inline-flex rounded-full border border-line p-1 text-sm font-bold">
             {(['en', 'gap'] as const).map((e) => <button key={e} onClick={() => setExam(e)} className={`rounded-full px-4 py-1.5 ${exam === e ? 'bg-fg text-bg' : ''}`}>{e === 'en' ? 'English' : 'GAP'}</button>)}
           </div>
         </div>
         <ul className="mt-4 flex flex-col gap-2.5">
-          {bars.map(({ t, r }) => {
+          {bars.filter(({ r }) => r && acc(r) != null).map(({ t, r }) => {
             const p = r ? acc(r) : null
             return (
               <li key={t.id} className="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1 text-sm md:grid-cols-[minmax(0,13rem)_1fr_auto]">
@@ -99,12 +99,24 @@ export default function Practice({ data, today }: { data: StudentData; today: st
                 </span>
                 <span className="text-right text-xs font-semibold tabular-nums md:w-48">
                   {p == null ? <span className="text-muted">{r?.s ? `${r.s} пропусків` : 'ще не тренувала'}</span>
-                    : <><b className="text-sm">{Math.round(p * 100)}%</b> · {r!.n} відп.{r!.s ? ` · ${r!.s} проп.` : ''}{r!.blind ? ` · ${r!.blind} сліпих` : ''}</>}
+                    : <><b className="text-sm">{Math.round(p * 100)}%</b> · {r!.n} відп.{r!.s ? ` · ${r!.s} проп.` : ''}{r!.blind ? ` · ${r!.blind} без викреслювання` : ''}{r!.c + r!.w < 5 ? <span className="text-muted"> · мало даних</span> : ''}</>}
                 </span>
               </li>
             )
           })}
         </ul>
+        <div className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-[11px] font-semibold text-muted">
+          <span><span className="mr-1 inline-block h-2 w-2 rounded-full bg-matcha" />75 % і вище — вдається</span>
+          <span><span className="mr-1 inline-block h-2 w-2 rounded-full bg-orange/50" />50–74 % — ще нестабільно</span>
+          <span><span className="mr-1 inline-block h-2 w-2 rounded-full bg-orange" />нижче 50 % — потрібна увага</span>
+          <span>«без викреслювання» — відповідала, нічого не викресливши (стратегія штрафів)</span>
+        </div>
+        {bars.some(({ r }) => !r || acc(r) == null) && (
+          <div className="mt-3 border-t border-line pt-3">
+            <div className="mb-1.5 text-xs font-bold uppercase tracking-wider text-muted">Ще не тренувала</div>
+            <div className="flex flex-wrap gap-1.5">{bars.filter(({ r }) => !r || acc(r) == null).map(({ t, r }) => <span key={t.id} className="rounded-full border border-line px-2.5 py-0.5 text-xs font-bold">{t.ua}{r?.s ? ` · ${r.s} проп.` : ''}</span>)}</div>
+          </div>
+        )}
         {exam === 'en' && grammarRows.length > 0 && (
           <div className="mt-4 border-t border-line pt-3">
             <div className="mb-2 text-xs font-bold uppercase tracking-wider text-muted">Граматика за темами</div>

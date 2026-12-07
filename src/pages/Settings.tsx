@@ -5,6 +5,7 @@ import { useSettings, useSyncState } from '../lib/hooks'
 import { saveSettings } from '../lib/repo'
 import { syncNow } from '../lib/sync'
 import { PageHead, Card, Ua } from '../ui/kit'
+import { readInfo, withInfo, TESTS_UA } from '../lib/info'
 
 export default function Settings() {
   const { profile, cloud, signOut, updateName, setLocalRole } = useSession()
@@ -46,6 +47,8 @@ export default function Settings() {
           </Card>
         )}
 
+        {!isT && <MyQuestionnaire />}
+
         <Card className="flex flex-col gap-3">
           <div className="text-sm font-bold">{L('Theme', 'Тема')}</div>
           <div className="inline-flex self-start rounded-full border border-line p-1 text-sm font-bold">
@@ -85,5 +88,30 @@ export default function Settings() {
         <p className="text-xs text-muted">SCIO Trainer · ABROAD · v0.1 · build {__BUILD__}</p>
       </div>
     </div>
+  )
+}
+
+/** The student's own questionnaire: what she answered, and a comment for the teacher she can change any time. */
+function MyQuestionnaire() {
+  const { profile } = useSession()
+  const settings = useSettings(profile!.id)
+  const info = readInfo(settings)
+  const [comment, setComment] = useState(info?.comment ?? '')
+  const [saved, setSaved] = useState(false)
+  useEffect(() => { setComment(readInfo(settings)?.comment ?? '') }, [settings.updated_at]) // eslint-disable-line react-hooks/exhaustive-deps
+  return (
+    <Card className="flex flex-col gap-3">
+      <div className="text-sm font-bold">My questionnaire <Ua className="text-xs font-semibold">· твоя анкета</Ua></div>
+      {info ? (
+        <ul className="text-sm text-muted">
+          <li>Test: <b className="text-fg">{info.tests ? TESTS_UA[info.tests] : '—'}</b></li>
+          <li>Preparing: <b className="text-fg">{info.mode ? (info.mode === 'self' ? 'on my own' : 'with a teacher') : '—'}</b></li>
+        </ul>
+      ) : <p className="text-xs text-muted" lang="uk">Анкету ще не заповнено — викладач може зробити це разом із тобою.</p>}
+      <label className="flex flex-col gap-1 text-sm"><span className="font-semibold">A comment for your teacher <Ua className="text-xs">· що важливо знати: що складно, чого хочеш</Ua></span>
+        <textarea className="field min-h-20" value={comment} onChange={(e) => { setComment(e.target.value); setSaved(false) }} placeholder="e.g. Listening is the hardest for me" />
+      </label>
+      <button className="btn btn-dark self-end" disabled={comment === (info?.comment ?? '')} onClick={async () => { await saveSettings(withInfo(settings, { ...(info ?? { done: true }), comment: comment.trim() || undefined })); setSaved(true) }}>{saved ? 'Saved ✓' : 'Save'}</button>
+    </Card>
   )
 }

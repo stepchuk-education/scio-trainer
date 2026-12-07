@@ -16,6 +16,8 @@ export interface StudentInfo {
   /** has she taken SCIO before: no / yes, results entered / yes, will add later */
   prev?: 'no' | 'added' | 'later'
   comment?: string
+  /** the teacher's own note about the student (not shown to the student) */
+  teacherNote?: string
   at?: string
 }
 

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { autoSpeak, canSpeak, setAutoSpeak, speak, spoken } from '../../lib/speech'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useSession } from '../../app/session'
@@ -148,6 +149,7 @@ export default function Study() {
             frontLang={mode === 'en_ua' ? 'en' : 'uk'}
             example={current!.word.example}
             seen={current!.word.seen} />
+          {canSpeak() && <SpeakBar en={current!.word.en} example={current!.word.example} showExample={flipped || mode === 'en_ua'} auto={mode === 'en_ua' ? !flipped : flipped} cardKey={`${i}-${current!.word.id}-${flipped ? 1 : 0}`} />}
 
           <div className="safe-bottom mt-auto">
             {isReview ? (
@@ -260,6 +262,20 @@ function Summary({ tally, empty, onUndo, set, more }: { tally: Record<string, nu
         <Link to="/play" className="btn btn-ghost">Play a game</Link>
         {onUndo && <button className="btn" onClick={onUndo}>↶ Undo last</button>}
       </div>
+    </div>
+  )
+}
+
+/** 🔊 under the card: the word (and its example). New cards are read aloud once when the English side is shown. */
+function SpeakBar({ en, example, showExample, auto, cardKey }: { en: string; example?: string; showExample: boolean; auto: boolean; cardKey: string }) {
+  const [on, setOn] = useState(autoSpeak())
+  useEffect(() => { if (on && auto) { const t = setTimeout(() => speak(spoken(en)), 250); return () => clearTimeout(t) } }, [cardKey]) // eslint-disable-line react-hooks/exhaustive-deps
+  return (
+    <div className="mt-3 flex flex-wrap items-center justify-center gap-2 text-sm">
+      <button onClick={() => speak(spoken(en))} className="rounded-full border border-line px-4 py-1.5 font-bold hover:border-fg" aria-label="Listen to the word">🔊 Listen</button>
+      <button onClick={() => speak(spoken(en), 0.6)} className="rounded-full border border-line px-3 py-1.5 font-bold hover:border-fg" aria-label="Listen slowly">🐢 Slow</button>
+      {showExample && example && <button onClick={() => speak(example)} className="rounded-full border border-line px-3 py-1.5 font-bold hover:border-fg">🔊 Sentence</button>}
+      <label className="ml-1 flex items-center gap-1.5 text-xs font-semibold text-muted"><input type="checkbox" className="h-3.5 w-3.5 accent-[#FA841A]" checked={on} onChange={(e) => { setOn(e.target.checked); setAutoSpeak(e.target.checked) }} />auto</label>
     </div>
   )
 }

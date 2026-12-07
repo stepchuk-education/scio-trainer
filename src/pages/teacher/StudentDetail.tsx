@@ -20,7 +20,7 @@ import Results from './Results'
 import Practice from './Practice'
 import type { WordProgress } from '../../lib/types'
 
-const TABS = ['Огляд', 'Вправи', 'Слова', 'Програма', 'Результати'] as const
+const TABS = ['Огляд', 'Вправи', 'Слова', 'Програма', 'Анкета', 'Результати'] as const
 type Tab = (typeof TABS)[number]
 
 export default function StudentDetail() {
@@ -50,6 +50,7 @@ export default function StudentDetail() {
       {tab === 'Вправи' && <Practice data={data} today={today} />}
       {tab === 'Слова' && <WordsTab data={data} today={today} filter={wordFilter} setFilter={setWordFilter} />}
       {tab === 'Програма' && <><ProgramTab data={data} sid={id} today={today} onSaved={reload} /><ManageStudent sid={id} name={data.name} onReset={reload} /></>}
+      {tab === 'Анкета' && <InfoCard data={data} onSaved={reload} />}
       {tab === 'Результати' && <Results data={data} sid={id} onSaved={reload} />}
     </div>
   )
@@ -284,11 +285,12 @@ function InfoCard({ data, onSaved }: { data: StudentData; onSaved: () => void })
   const [mode, setMode] = useState<WorkMode | ''>(info?.mode ?? '')
   const [tests, setTests] = useState<Tests>(info?.tests ?? 'both')
   const [address, setAddress] = useState<'she' | 'he'>(info?.address ?? 'she')
+  const [note, setNote] = useState(info?.teacherNote ?? '')
   const [busy, setBusy] = useState(false)
-  const changed = mode !== (info?.mode ?? '') || tests !== (info?.tests ?? 'both') || address !== (info?.address ?? 'she')
+  const changed = mode !== (info?.mode ?? '') || tests !== (info?.tests ?? 'both') || address !== (info?.address ?? 'she') || note !== (info?.teacherNote ?? '')
   const save = async () => {
     setBusy(true)
-    try { await saveSettingsAsTeacher(withInfo(data.settings, { ...(info ?? {}), done: true, mode: mode || undefined, tests, address })); onSaved() } finally { setBusy(false) }
+    try { await saveSettingsAsTeacher(withInfo(data.settings, { ...(info ?? {}), done: true, mode: mode || undefined, tests, address, teacherNote: note.trim() || undefined })); onSaved() } finally { setBusy(false) }
   }
   const Seg = <T extends string>({ v, set, opts }: { v: T; set: (x: T) => void; opts: Array<[T, string]> }) => (
     <div className="flex flex-wrap gap-1.5">{opts.map(([k, l]) => <button key={k} onClick={() => set(k)} className={`rounded-full px-3 py-1 text-xs font-bold ${v === k ? 'bg-fg text-bg' : 'border border-line'}`}>{l}</button>)}</div>
@@ -308,9 +310,17 @@ function InfoCard({ data, onSaved }: { data: StudentData; onSaved: () => void })
         <ul className="text-sm text-muted">
           <li>Дата іспиту: <b className="text-fg">{info.dateKnown === false ? 'ще не знає' : fmtUa(data.settings.attempt1)}</b></li>
           <li>Попередні спроби: <b className="text-fg">{info.prev === 'no' ? 'не складала' : info.prev === 'added' ? 'внесла результати (вкладка «Результати»)' : info.prev === 'later' ? 'складала, результати внесе пізніше' : '—'}</b></li>
-          {info.comment && <li>Коментар: <b className="text-fg">«{info.comment}»</b></li>}
+
         </ul>
       )}
+      <div className="rounded-2xl bg-matcha-100 p-4 text-sm text-ink">
+        <div className="text-[11px] font-bold uppercase tracking-wider opacity-70">Коментар учня</div>
+        <p className="mt-1 font-semibold">{info?.comment ? `«${info.comment}»` : 'Учень нічого не написав. Він може додати коментар у Settings → My questionnaire.'}</p>
+      </div>
+      <label className="flex flex-col gap-1 text-sm">
+        <span className="text-[11px] font-bold uppercase tracking-wider text-muted">Ваша нотатка про учня (учень її не бачить)</span>
+        <textarea className="field min-h-20" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Напр.: рівень B1, мета — 80-й перцентиль, мотивує результат" />
+      </label>
       <button className="btn btn-dark self-start !min-h-9 text-sm" disabled={!changed || busy} onClick={() => void save()}>{busy ? '…' : 'Зберегти анкету'}</button>
     </Card>
   )
@@ -322,7 +332,6 @@ function ProgramTab({ data, sid, today, onSaved }: { data: StudentData; sid: str
   const [a2, setA2] = useState(data.settings.attempt2)
   return (
     <div className="flex flex-col gap-4">
-      <InfoCard data={data} onSaved={onSaved} />
       <Card className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-3 text-sm">
           <label className="flex items-center gap-2"><b>Attempt 1</b><input type="date" className="field !w-auto" value={a1} onChange={(e) => setA1(e.target.value)} /></label>
