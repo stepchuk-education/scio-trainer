@@ -59,7 +59,7 @@ function SorterInner() {
   if (i >= words.length) {
     return (
       <div className="pop mx-auto max-w-xl py-10 text-center">
-        <div className="eyebrow">Suffix sorter</div>
+        <div className="eyebrow">Сортер суфіксів</div>
         <div className="h-display mt-4 text-8xl">{score}/{words.length}</div>
         {score === words.length && <div className="mx-auto mt-6 max-w-sm rounded-3xl bg-matcha p-4 text-lg font-bold text-ink">Every word in the right box ✓</div>}
         <div className="mt-3 text-sm font-semibold text-muted">{hints === 0 ? 'No hints used — all by yourself 💪' : `Hints used: ${hints}`}</div>
@@ -81,7 +81,7 @@ function SorterInner() {
     <div className="mx-auto flex min-h-[calc(100dvh-3rem)] max-w-xl flex-col">
       <div className="flex items-center gap-3">
         <button onClick={back} className="grid h-10 w-10 place-items-center rounded-full border border-line text-lg" aria-label="Close">✕</button>
-        <div className="h-title flex-1 text-xl">Suffix sorter</div>
+        <div className="h-title flex-1 text-xl">Сортер суфіксів</div>
         <span className="text-sm font-bold">{i + 1}/{words.length} · {score} ✓</span>
       </div>
       <p className="mt-2 text-sm text-muted" lang="uk">Яка це частина мови? Спробуй визначити за закінченням сама. Не впевнена — натисни Hint.</p>

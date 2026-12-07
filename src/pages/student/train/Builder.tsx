@@ -72,12 +72,12 @@ function BuilderInner() {
   if (i >= set.length) {
     return (
       <div className="pop mx-auto max-w-xl py-10 text-center">
-        <div className="eyebrow">Word builder · {WF_GROUPS[group].en}</div>
+        <div className="eyebrow">Конструктор слів · {WF_GROUPS[group].ua}</div>
         <div className="h-display mt-4 text-8xl">{score}/{set.length}</div>
-        {score === set.length && <div className="mx-auto mt-6 max-w-sm rounded-3xl bg-matcha p-4 text-lg font-bold text-ink">Perfect build ✓</div>}
+        {score === set.length && <div className="mx-auto mt-6 max-w-sm rounded-3xl bg-matcha p-4 text-lg font-bold text-ink">Ідеально ✓</div>}
         <div className="mt-8 flex justify-center gap-3">
-          <button className="btn btn-primary" onClick={() => { setSeed((s) => s + 1); setI(0); setScore(0); setPick(null) }}>Again</button>
-          <Link to="/play" className="btn btn-ghost">More games</Link>
+          <button className="btn btn-primary" onClick={() => { setSeed((s) => s + 1); setI(0); setScore(0); setPick(null) }}>Ще раз</button>
+          <Link to="/play" className="btn btn-ghost">Інші ігри</Link>
         </div>
       </div>
     )
@@ -87,8 +87,8 @@ function BuilderInner() {
   return (
     <div className="mx-auto flex min-h-[calc(100dvh-3rem)] max-w-xl flex-col">
       <div className="flex items-center gap-3">
-        <button onClick={back} className="grid h-10 w-10 place-items-center rounded-full border border-line text-lg" aria-label="Close">✕</button>
-        <div className="h-title flex-1 text-xl">Word builder</div>
+        <button onClick={back} className="grid h-10 w-10 place-items-center rounded-full border border-line text-lg" aria-label="Закрити">✕</button>
+        <div className="h-title flex-1 text-xl">Конструктор слів</div>
         <span className="text-sm font-bold">{i + 1}/{set.length} · {score} ✓</span>
       </div>
       <p className="mt-2 text-sm text-muted" lang="uk">Приєднай правильний {group === 'neg' ? 'префікс' : group === 'verb' ? 'префікс або суфікс' : 'суфікс'} до кореня.</p>
@@ -105,7 +105,7 @@ function BuilderInner() {
 
       <div className="safe-bottom grid grid-cols-2 gap-3">
         {pick ? (
-          <button className="btn btn-dark col-span-2 !min-h-14" onClick={() => { setI(i + 1); setPick(null) }} autoFocus>Next →</button>
+          <button className="btn btn-dark col-span-2 !min-h-14" onClick={() => { setI(i + 1); setPick(null) }} autoFocus>Далі →</button>
         ) : cur.opts.map((a) => (
           <button key={a} onClick={() => choose(a)} className="min-h-16 rounded-2xl border-2 border-line bg-card text-2xl font-black hover:border-orange">{a}</button>
         ))}
@@ -163,7 +163,7 @@ function Feedback({ item, pick, ok }: { item: WfItem; pick: string; ok: boolean 
   const to = card?.to ?? 'any'
   return (
     <div className="pop mt-6 flex flex-col gap-3 text-left">
-      <div className={`text-center text-lg font-black ${ok ? 'text-[#5d6b16] dark:text-matcha' : 'text-orange-700'}`}>{ok ? 'Correct ✓' : <>Not “{glue(item, pick)}”</>}</div>
+      <div className={`text-center text-lg font-black ${ok ? 'text-[#5d6b16] dark:text-matcha' : 'text-orange-700'}`}>{ok ? 'Правильно ✓' : <>Не «{glue(item, pick)}»</>}</div>
 
       {/* 1. the word */}
       <div className="rounded-2xl bg-card p-4 text-center text-fg"><WordDiff base={item.base} target={word} size="md" /></div>
