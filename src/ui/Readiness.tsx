@@ -14,7 +14,7 @@ export function PrepCard({ p, who, open: open0 = false }: { p: ReturnType<typeof
     <div className="rounded-3xl border border-line bg-card p-5">
       <button onClick={() => setOpen(!open)} className="flex w-full items-end justify-between gap-3 text-left" aria-expanded={open}>
         <div>
-          <div className="text-[11px] font-bold uppercase tracking-wider text-muted">{T('Preparation', 'Підготовка')}</div>
+          <div className="text-[11px] font-bold uppercase tracking-wider text-muted">Готовність до тесту</div>
           <div className="mt-1 flex items-baseline gap-2"><span className="h-display text-4xl tabular-nums">{pc(p.total)}</span><span className="text-sm font-semibold text-muted" lang="uk">{who === 'student' ? 'з усього, що дає бали на тесті' : 'зважено: програма, слова, стратегія, пробні, помилки'}</span></div>
         </div>
         <span className="text-xs font-bold text-muted">{open ? T('hide ↑', 'сховати ↑') : T('what’s inside ↓', 'з чого складається ↓')}</span>
@@ -38,7 +38,7 @@ export function PrepCard({ p, who, open: open0 = false }: { p: ReturnType<typeof
 /** Average mock score per exam (as % of the maximum), and every test underneath. */
 export function MockScores({ m, who }: { m: ReturnType<typeof mockAverages>; who: Who }) {
   const [open, setOpen] = useState(false)
-  const T = (en: string, ua: string) => (who === 'student' ? en : ua)
+  const T = (_en: string, ua: string) => { void who; return ua }
   const Tile = ({ label, a }: { label: string; a: { pct: number; n: number } | null }) => (
     <div className="rounded-2xl bg-fg p-4 text-bg">
       <div className="text-[11px] font-bold uppercase tracking-wider opacity-60">{label}</div>
@@ -49,7 +49,7 @@ export function MockScores({ m, who }: { m: ReturnType<typeof mockAverages>; who
   return (
     <div className="rounded-3xl border border-line bg-card p-5">
       <div className="flex items-baseline justify-between gap-3">
-        <div className="text-[11px] font-bold uppercase tracking-wider text-muted">{T('Mock tests · average score', 'Пробні тести · середній бал')}</div>
+        <div className="text-[11px] font-bold uppercase tracking-wider text-muted">Mock tests · середній бал</div>
         {m.rows.length > 0 && <button onClick={() => setOpen(!open)} className="text-xs font-bold underline">{open ? T('hide', 'сховати') : T(`all tests · ${m.rows.length}`, `усі тести · ${m.rows.length}`)}</button>}
       </div>
       <div className="mt-3 grid grid-cols-2 gap-3"><Tile label="English" a={m.en} /><Tile label="GAP" a={m.gap} /></div>

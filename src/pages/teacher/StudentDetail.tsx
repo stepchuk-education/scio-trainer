@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { BackLink } from '../../ui/Back'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useToday } from '../../lib/hooks'
-import { addDays, fmtUa, daysBetween } from '../../lib/dates'
+import { addDays, fmtEn, fmtUa, daysBetween } from '../../lib/dates'
 import { currentWeek, getWeeks, nextExam, weekTitle } from '../../lib/program'
 import { allWords, PACKS } from '../../lib/words'
 import { wordStats, paceInfo, streakOf, newWordsOn } from '../../lib/stats'
@@ -108,7 +108,7 @@ function Overview({ data, today, onTab, onWords }: { data: StudentData; today: s
   return (
     <div className="grid gap-4 md:grid-cols-3">
       <Card tone="ink" className="scroll-mt-20 md:col-span-2">
-        <div id="plan" className="text-[11px] font-bold uppercase tracking-wider opacity-60">Шлях до {fmtUa(data.settings.attempt1)}</div>
+        <div id="plan" className="text-[11px] font-bold uppercase tracking-wider opacity-60">Path to {fmtEn(data.settings.attempt1)}</div>
         <div className="mt-2"><CoursePath s={snap} prep={preparation(prepInput)} /></div>
       </Card>
       <NotesCard data={data} />
@@ -121,7 +121,7 @@ function Overview({ data, today, onTab, onWords }: { data: StudentData; today: s
         <MockScores m={mockAverages(data.results)} who="teacher" />
         <button onClick={() => onTab('Результати')} className="self-end text-xs font-bold underline">Внести результат або змінити — вкладка «Результати» →</button>
       </div>
-      <div className="md:col-span-3"><WeekSummary title="Тиждень коротко" s={weekSummary({ today, attempt1: data.settings.attempt1, attempt2: data.settings.attempt2, attempts: data.attempts, progress: new Map(data.progress.map((p) => [p.word_id, p])), marks: new Map(data.marks.map((m) => [m.topic, m])), results: data.results }, { logs: data.logs, games: data.games, customCount: data.custom.length }, snap.plan, 'teacher')} /></div>
+      <div className="md:col-span-3"><WeekSummary title="Your week in short" s={weekSummary({ today, attempt1: data.settings.attempt1, attempt2: data.settings.attempt2, attempts: data.attempts, progress: new Map(data.progress.map((p) => [p.word_id, p])), marks: new Map(data.marks.map((m) => [m.topic, m])), results: data.results }, { logs: data.logs, games: data.games, customCount: data.custom.length }, snap.plan, 'teacher')} /></div>
       <Activity data={data} today={today} />
       <Card className="flex flex-col gap-3">
         <div className="h-title text-xl">Слова</div>
@@ -130,7 +130,7 @@ function Overview({ data, today, onTab, onWords }: { data: StudentData; today: s
           { value: s.notYet, color: 'var(--color-orange)' }, { value: s.fresh, color: 'transparent' },
         ]} />
         <ul className="space-y-0.5 text-sm font-semibold">
-          {([['known', 'Знала', s.known], ['learned', 'Вивчила', s.learned], ['not_yet', 'Ще ні', s.notYet], ['new', 'Залишилось нових', s.fresh]] as const).map(([f, l, n]) => (
+          {([['known', 'Knew it', s.known], ['learned', 'Got it', s.learned], ['not_yet', 'Not yet', s.notYet], ['new', 'New', s.fresh]] as const).map(([f, l, n]) => (
             <li key={f}><button onClick={() => onWords(f)} className="-mx-2 flex w-[calc(100%+1rem)] justify-between rounded-lg px-2 py-0.5 hover:bg-grey-200/50 dark:hover:bg-ink-800"><span className="underline decoration-line underline-offset-4">{l}</span><b>{n} →</b></button></li>
           ))}
           <li className="flex justify-between py-0.5"><span>На повторення сьогодні</span><b>{s.due}</b></li>
@@ -152,7 +152,7 @@ function NotesCard({ data }: { data: StudentData }) {
   const notes = [...readNotes(data.settings)].sort((a, b) => Number(a.d) - Number(b.d) || Number(!!b.p) - Number(!!a.p))
   return (
     <Card tone="matcha" className="flex scroll-mt-20 flex-col">
-      <div id="notes" className="h-title text-xl">Нотатки учня · {notes.filter((n) => !n.d).length}</div>
+      <div id="notes" className="h-title text-xl">My notes <span className="text-sm font-semibold opacity-70">· нотатки учня</span> · {notes.filter((n) => !n.d).length}</div>
       <p className="text-xs font-semibold opacity-70">Що учень записав собі в to-do: питання до вас, що перечитати.</p>
       {notes.length === 0 ? <p className="mt-3 text-sm opacity-70">Поки немає нотаток.</p> : (
         <ul className="mt-3 flex flex-col gap-1.5 text-sm">
@@ -165,10 +165,10 @@ function NotesCard({ data }: { data: StudentData }) {
 
 export type WordFilter = 'known' | 'learned' | 'not_yet' | 'new'
 const WF_UI: Record<WordFilter, { l: string; cls: string }> = {
-  not_yet: { l: 'Ще ні', cls: 'bg-orange text-ink' },
-  learned: { l: 'Вивчила', cls: 'bg-matcha text-ink' },
-  known: { l: 'Знала', cls: 'bg-fg text-bg' },
-  new: { l: 'Нові', cls: 'border border-line' },
+  not_yet: { l: 'Not yet', cls: 'bg-orange text-ink' },
+  learned: { l: 'Got it', cls: 'bg-matcha text-ink' },
+  known: { l: 'Knew it', cls: 'bg-fg text-bg' },
+  new: { l: 'New', cls: 'border border-line' },
 }
 
 /** The words themselves, by status and pack: what to check or practise in a lesson. */
@@ -187,7 +187,7 @@ function WordList({ data, today, filter, setFilter, pack, setPack }: { data: Stu
   return (
     <Card className="scroll-mt-20 md:col-span-2" >
       <div id="wordlist" className="flex flex-wrap items-center justify-between gap-3">
-        <div className="h-title text-xl">Слова: {WF_UI[filter].l.toLowerCase()} · {rows.length}</div>
+        <div className="h-title text-xl">Words · {WF_UI[filter].l} · {rows.length}</div>
         <div className="flex flex-wrap items-center gap-2">
           <select className="field !min-h-9 !w-auto !py-1 text-sm" value={pack} onChange={(e) => setPack(e.target.value)}>
             <option value="all">Усі набори</option>
@@ -235,10 +235,10 @@ function WordsTab({ data, today, filter, setFilter }: { data: StudentData; today
         <div className="flex flex-wrap items-baseline justify-between gap-3">
           <div className="h-title text-xl">Слова за наборами</div>
           <div className="flex flex-wrap gap-3 text-xs font-semibold text-muted">
-            <span><span className="mr-1 inline-block h-2 w-2 rounded-full bg-fg" />знала</span>
-            <span><span className="mr-1 inline-block h-2 w-2 rounded-full bg-matcha" />вивчила</span>
-            <span><span className="mr-1 inline-block h-2 w-2 rounded-full bg-orange" />ще ні</span>
-            <span><span className="mr-1 inline-block h-2 w-2 rounded-full border border-line" />нові</span>
+            <span><span className="mr-1 inline-block h-2 w-2 rounded-full bg-fg" />Knew it</span>
+            <span><span className="mr-1 inline-block h-2 w-2 rounded-full bg-matcha" />Got it</span>
+            <span><span className="mr-1 inline-block h-2 w-2 rounded-full bg-orange" />Not yet</span>
+            <span><span className="mr-1 inline-block h-2 w-2 rounded-full border border-line" />New</span>
           </div>
         </div>
         <ul className="mt-3 divide-y divide-line">
@@ -253,7 +253,7 @@ function WordsTab({ data, today, filter, setFilter }: { data: StudentData; today
                   <span className="shrink-0 text-sm font-black tabular-nums">{s.known + s.learned}<span className="text-xs font-semibold text-muted">/{s.total}</span></span>
                 </div>
                 <div className="mt-1.5"><Bar parts={[{ value: s.known, color: 'var(--fg)' }, { value: s.learned, color: 'var(--color-matcha)' }, { value: s.notYet, color: 'var(--color-orange)' }, { value: s.fresh, color: 'transparent' }]} /></div>
-                {touched && <div className="mt-1 text-xs font-semibold text-muted tabular-nums">знала {s.known} · вивчила {s.learned} · <span className={s.notYet ? 'text-accent' : ''}>ще ні {s.notYet}</span> · нові {s.fresh}</div>}
+                {touched && <div className="mt-1 text-xs font-semibold text-muted tabular-nums">Knew it {s.known} · Got it {s.learned} · <span className={s.notYet ? 'text-accent' : ''}>Not yet {s.notYet}</span> · New {s.fresh}</div>}
               </li>
             )
           })}
@@ -278,7 +278,7 @@ function WordsTab({ data, today, filter, setFilter }: { data: StudentData; today
 
 function StatusPill({ p }: { p?: WordProgress }) {
   const st = p?.status ?? 'new'
-  const l = { new: 'нове', not_yet: 'ще ні', learned: 'вивчила', known: 'знала' }[st]
+  const l = { new: 'New', not_yet: 'Not yet', learned: 'Got it', known: 'Knew it' }[st]
   return <Pill tone={st === 'learned' ? 'matcha' : st === 'not_yet' ? 'orange' : 'line'}>{l}</Pill>
 }
 

@@ -101,7 +101,7 @@ function StudentRow({ row, onStatus, hidden, open, onToggle }: { row: Row; onSta
           <span className="block truncate text-xs font-semibold text-muted">{s?.week ? `Week ${s.week.n} · ` : ''}{s?.last ? `активність ${new Date(s.last).toLocaleDateString('uk-UA', { day: 'numeric', month: 'short' })}` : loading ? 'завантаження…' : 'ще не займалася'}</span>
         </span>
         {mode && <span className="hidden shrink-0 rounded-full border border-line px-3 py-1 text-xs font-bold md:inline">{MODE_UA[mode]}</span>}
-        {data && <span className="hidden shrink-0 text-xs font-bold text-muted sm:inline">підготовка {Math.round(prep * 100)}%</span>}
+        {data && <span className="hidden shrink-0 text-xs font-bold text-muted sm:inline">готовність до тесту {Math.round(prep * 100)}%</span>}
         {status && <span className={`hidden shrink-0 rounded-full px-3 py-1 text-xs font-black sm:inline ${status === 'help' ? 'bg-orange text-ink' : 'bg-matcha text-ink'}`}>{status === 'help' ? 'Потрібна увага' : 'Все добре'}</span>}
         <span className="shrink-0 text-muted">{open ? '▴' : '▾'}</span>
       </button>
@@ -115,7 +115,7 @@ function StudentRow({ row, onStatus, hidden, open, onToggle }: { row: Row; onSta
           <div className="grid grid-cols-3 gap-2 text-center">
             <Mini v={s.streak} l="днів поспіль" />
             <Mini v={`${s.activeDays}/7`} l="активних днів" />
-            <Mini v={`${Math.round(prep * 100)}%`} l="підготовка" />
+            <Mini v={`${Math.round(prep * 100)}%`} l="готовність до тесту" />
           </div>
           <Link to={`/s/${row.id}`} className="btn btn-dark self-start">Відкрити прогрес →</Link>
         </div>
