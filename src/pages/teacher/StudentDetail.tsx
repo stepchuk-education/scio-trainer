@@ -11,7 +11,7 @@ import { openWeeks, isWeekOpen } from '../../lib/access'
 import { snapshot, type FlagGo } from './snapshot'
 import Activity from './Activity'
 import { readInfo, withInfo, MODE_UA, TESTS_UA, type Tests, type WorkMode } from '../../lib/info'
-import { Flags, MockList, WeekProgress } from './SnapshotUI'
+import { Flags, WeekProgress } from './SnapshotUI'
 import { readNotes } from '../../lib/notes'
 import { theorySummary, theoryTopics, STATUS_UI, type TheoryTopic } from '../../lib/theory'
 import { Bar, Card, Pill, Stat } from '../../ui/kit'
@@ -112,13 +112,17 @@ function Overview({ data, today, onTab, onWords }: { data: StudentData; today: s
         {snap.openMistakes.length > 0 && <p className="mt-3 text-xs text-muted"><b>Невиправлені помилки</b> — завдання цього тижня з помилкою чи пропуском, на які вона ще жодного разу не відповіла правильно. Вони чекають у неї в Library → <i>Growth points</i>: коли відповість правильно, помилка зникне зі списку.</p>}
       </Card>
       <NotesCard data={data} />
-      <Card className="md:col-span-2">
-        <div className="flex items-baseline justify-between gap-3">
-          <div className="h-title text-xl">Пробні тести</div>
-          <span className="text-xs font-semibold text-muted">додати результат — вкладка «Результати»</span>
-        </div>
-        <div className="mt-2"><MockList results={snap.mocks} max={4} /></div>
-      </Card>
+      <button onClick={() => onTab('Результати')} className="group text-left md:col-span-2">
+        <Card className="flex h-full flex-wrap items-center justify-between gap-4 transition group-hover:border-fg">
+          <div className="min-w-0">
+            <div className="h-title text-xl">Результати тестів · {snap.mocks.length}</div>
+            {snap.mocks[0]
+              ? <p className="mt-1 text-sm text-muted">Останній: <b className="text-fg">{snap.mocks[0].exam === 'en' ? 'English' : 'GAP'}</b> · {snap.mocks[0].note.startsWith('PDF') ? 'PDF' : snap.mocks[0].kind === 'mock' ? 'у застосунку' : snap.mocks[0].note.startsWith('baseline') ? 'діагностика' : 'реальний'} · {fmtUa(snap.mocks[0].date)} — <b className="text-fg">{(Math.round(snap.mocks[0].score * 10) / 10).toString().replace('.', ',')}</b></p>
+              : <p className="mt-1 text-sm text-muted">Поки немає результатів.</p>}
+          </div>
+          <span className="btn btn-dark !min-h-9 shrink-0 text-sm">Усі результати →</span>
+        </Card>
+      </button>
       <Activity data={data} today={today} />
       <Card className="flex flex-col gap-3">
         <div className="h-title text-xl">Слова</div>
