@@ -141,3 +141,24 @@ describe('sealed English mock 1', () => {
     expect(qs[59]).toMatchObject({ n: 60, kind: 'wf' })
   })
 })
+
+import { SEALED_EN_MOCK_2, SEALED_EN_MOCK_2_WF } from './items'
+import { nextMock, SEALED_SETS, mockQuestions } from './mock'
+describe('sealed English mock 2', () => {
+  it('60 new items in the real order, not in drills or mock 1', () => {
+    expect(SEALED_EN_MOCK_2).toHaveLength(52)
+    expect(SEALED_EN_MOCK_2_WF).toHaveLength(8)
+    const order = ['en_listening', 'en_long_text', 'en_short_texts', 'en_gap_text', 'en_sentence_gap']
+    expect(order.map((t) => SEALED_EN_MOCK_2.filter((i) => i.type === t).length)).toEqual([12, 11, 4, 16, 9])
+    const other = new Set([...MCQ_ITEMS, ...SEALED_EN_MOCK].map((i) => i.id))
+    expect(SEALED_EN_MOCK_2.some((i) => other.has(i.id))).toBe(false)
+    const dist = [0, 0, 0, 0]; SEALED_EN_MOCK_2.forEach((i) => dist[i.answer]++)
+    expect(Math.min(...dist)).toBeGreaterThanOrEqual(7)
+  })
+  it('mock 2 comes after mock 1 and only from week 7', () => {
+    const en1 = SEALED_SETS.find((x) => x.id === 'en-1')!
+    const used = mockQuestions(en1).slice(0, 1).map((q) => ({ id: 'x', student_id: 's', item_id: q.id, answer: '', correct: true, skipped: false, eliminated: 0, time_ms: 0, context: 'mock' as const, day: '2026-12-10', created_at: '', updated_at: '', deleted: false }))
+    expect(nextMock('en', used, (w) => w <= 3)).toMatchObject({ set: null, done: 1, nextWeek: 7 })
+    expect(nextMock('en', used, (w) => w <= 7).set?.id).toBe('en-2')
+  })
+})

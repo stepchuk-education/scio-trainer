@@ -240,10 +240,10 @@
         "wordBuilding": 25
       },
       "checkpoint": {
-        "en": "GAP mock 3 — official GAP April 2023, at the same time of day as the exam",
-        "ua": "GAP пробний 3 — офіційний GAP квітень 2023, у той самий час доби, що й іспит",
-        "mock": "gap",
-        "link": "https://download.scio.cz/NCE-GAP-T5-2023.pdf"
+        "en": "English mock 5 — new full test in the app (60 questions) + GAP mock 3 (official GAP April 2023, PDF), at the same time of day as the exam",
+        "ua": "Англ. пробний 5 — новий повний тест у застосунку (60 завдань) + GAP пробний 3 (офіційний GAP квітень 2023, PDF), у той самий час доби, що й іспит",
+        "mock": "both",
+        "link": "/train"
       }
     },
     {
@@ -275,8 +275,8 @@
         "wordBuilding": 20
       },
       "checkpoint": {
-        "en": "English mock 5 (official 2025/26 T5) + GAP mock 4 (SCIO online test or the app), at exam time of day",
-        "ua": "Англ. пробний 5 (офіційний 2025/26 T5) + GAP пробний 4 (онлайн-тест SCIO або застосунок), у час іспиту",
+        "en": "English mock 6 (official 2025/26 T5) + GAP mock 4 (SCIO online test or the app), at exam time of day",
+        "ua": "Англ. пробний 6 (офіційний 2025/26 T5) + GAP пробний 4 (онлайн-тест SCIO або застосунок), у час іспиту",
         "mock": "both",
         "link": "/train"
       }

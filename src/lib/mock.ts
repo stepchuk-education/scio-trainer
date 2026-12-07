@@ -1,4 +1,4 @@
-import { SEALED_GAP_MOCK, SEALED_EN_MOCK, SEALED_EN_MOCK_WF, mcqById, wfById, type McqItem } from './items'
+import { SEALED_GAP_MOCK, SEALED_EN_MOCK, SEALED_EN_MOCK_WF, SEALED_EN_MOCK_2, SEALED_EN_MOCK_2_WF, mcqById, wfById, type McqItem } from './items'
 import type { WfItem } from '../content/wordFormation'
 import { TASK_TYPES, type Exam } from './taskTypes'
 import { normalize } from './words'
@@ -34,6 +34,7 @@ type Open = (week: number) => boolean
 export interface SealedSet { id: string; exam: Exam; week: number; mcq: McqItem[]; wf: WfItem[] }
 export const SEALED_SETS: SealedSet[] = [
   { id: 'en-1', exam: 'en', week: 2, mcq: SEALED_EN_MOCK, wf: SEALED_EN_MOCK_WF },
+  { id: 'en-2', exam: 'en', week: 7, mcq: SEALED_EN_MOCK_2, wf: SEALED_EN_MOCK_2_WF },
   { id: 'gap-1', exam: 'gap', week: 5, mcq: SEALED_GAP_MOCK, wf: [] },
 ]
 /** in-app mocks planned by the program (later sets are still being written) */
@@ -41,7 +42,7 @@ export const PLANNED_WEEKS: Record<Exam, number[]> = { en: [2, 7], gap: [5, 8] }
 
 export const setUsed = (st: SealedSet, a: ItemAttempt[]) => st.mcq.some((i) => a.some((x) => x.item_id === i.id))
 /** Has the student already taken the sealed GAP mock 1? (kept for older callers) */
-export const sealedGapUsed = (a: ItemAttempt[]) => setUsed(SEALED_SETS[1], a)
+export const sealedGapUsed = (a: ItemAttempt[]) => setUsed(SEALED_SETS.find((x) => x.id === 'gap-1')!, a)
 
 /** The next in-app mock for this student: a ready set, or the week of the next planned one. */
 export function nextMock(exam: Exam, a: ItemAttempt[], open: Open = () => true): { set: SealedSet | null; done: number; nextWeek: number | null; planned: number } {
