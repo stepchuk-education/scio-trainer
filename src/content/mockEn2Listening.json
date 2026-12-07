@@ -1,0 +1,91 @@
+{
+  "items": [
+    {
+      "id": "mk2-ls-01", "kind": "long", "title": "Podcast: the town that closed its centre to cars",
+      "lines": [
+        ["M1", "Welcome to City Stories. Five years ago, the town of Brenford closed its historic centre to cars. My guest today is Laura Kemp, who was on the town council at the time. Laura, was it a popular decision?"],
+        ["F2", "Not at first, no. When we announced the plan, around sixty per cent of residents were against it. Shop owners were the most worried. They were convinced that if customers couldn't park outside, they would simply go to the shopping centre on the edge of town instead."],
+        ["M1", "And were they right?"],
+        ["F2", "For the first few months, some of them were. Sales dropped in a number of shops, especially those selling heavy goods, like furniture. But after about a year, the picture changed completely. People started coming into the centre to spend time there, not just to buy something and leave. Cafés and restaurants did particularly well, because they could put tables out in the street."],
+        ["M1", "What made the biggest difference, in your opinion?"],
+        ["F2", "I'd say it was the free electric buses. Without them, I don't think the plan would have worked. They run every ten minutes from the car parks outside the centre, so nobody has to walk very far. Older residents had been especially worried about that, and the buses really changed their minds."],
+        ["M1", "Were there any problems you didn't expect?"],
+        ["F2", "Deliveries. We had assumed shops could simply receive their goods early in the morning, before the centre fills up. But many suppliers couldn't change their schedules. In the end we had to allow delivery vans in during two short periods each day, which caused a fair amount of argument."],
+        ["M1", "Would you recommend the idea to other towns?"],
+        ["F2", "Yes, but with one warning. Don't do it overnight. We introduced everything at once, and I think that's why people were so angry at the beginning. If I did it again, I'd start with weekends only and let people get used to it."],
+        ["M1", "And how do residents feel now?"],
+        ["F2", "A survey last spring found that over seventy per cent would not want the cars back. That's almost exactly the opposite of where we started."]
+      ],
+      "questions": [
+        ["Who was most worried about the plan at the beginning?", ["Older residents", "Shop owners", "Bus drivers", "Council members"], 1, "«Shop owners were the most worried». Older residents згадуються пізніше — про відстань пішки."],
+        ["What happened to businesses in the centre after about a year?", ["Furniture shops became the most successful.", "Most shops moved to the shopping centre.", "Places to eat and drink did especially well.", "Sales continued to fall."], 2, "«Cafés and restaurants did particularly well» = places to eat and drink."],
+        ["According to Laura, why did the plan succeed?", ["Parking in the centre became cheaper.", "A new transport service made the centre easy to reach.", "Shops reduced their prices.", "The shopping centre on the edge of town closed."], 1, "«free electric buses … Without them, I don't think the plan would have worked» — перефразування: transport service."],
+        ["What problem had the council NOT expected?", ["Suppliers could not deliver at the planned time.", "Residents refused to use the buses.", "Restaurants put too many tables outside.", "The car parks were too small."], 0, "«many suppliers couldn't change their schedules» → проблема з доставками."],
+        ["What would Laura do differently?", ["Close the centre at weekends only, permanently", "Introduce the changes step by step", "Ask residents to vote first", "Allow deliveries all day"], 1, "«Don't do it overnight … I'd start with weekends only and let people get used to it» = поступово. Пастка: «weekends only» — лише початок, а не назавжди."],
+        ["How has residents’ opinion changed?", ["Most residents now support the car-free centre.", "Residents are still divided equally.", "Most residents want the cars back.", "Residents have not been asked again."], 0, "Спочатку 60% проти, тепер понад 70% не хочуть повернення машин — «almost exactly the opposite»."]
+      ]
+    },
+    {
+      "id": "mk2-ls-02", "kind": "short", "title": "At the gym reception",
+      "lines": [
+        ["F3", "Hi, I'd like to join the gym. How much is a monthly membership?"],
+        ["M3", "It's forty euros a month, or thirty if you're a student. And if you pay for a whole year in advance, you get two months free."],
+        ["F3", "I'm a student, but I'm only here until June, so a year doesn't make sense. I'll just pay monthly."]
+      ],
+      "questions": [
+        ["How much will the woman pay each month?", ["€40", "€30", "€25", "Nothing for the first two months"], 1, "Вона студентка (30 €) і платить щомісяця — річна знижка їй не підходить."]
+      ]
+    },
+    {
+      "id": "mk2-ls-03", "kind": "short", "title": "Announcement at an airport",
+      "lines": [
+        ["N", "This is an announcement for passengers on flight BA 862 to Edinburgh. Due to a technical problem, the flight will now depart from gate 14 instead of gate 9. The new departure time is 16:40, a delay of approximately fifty minutes. Passengers are asked to go to the new gate immediately, as boarding will begin shortly."]
+      ],
+      "questions": [
+        ["What are passengers asked to do?", ["Wait at gate 9 for more information", "Go to a different gate straight away", "Return to the check-in desk", "Wait fifty minutes before going to the gate"], 1, "«go to the new gate immediately, as boarding will begin shortly». Пастка: затримка 50 хв не означає, що можна чекати."]
+      ]
+    },
+    {
+      "id": "mk2-ls-04", "kind": "short", "title": "Two students and a group project",
+      "lines": [
+        ["M4", "How's the group project going?"],
+        ["F2", "Well, the topic's interesting and the deadline isn't until March. The problem is Mark. He agrees to do things in our meetings and then just doesn't do them. I ended up writing his part of the presentation last week."],
+        ["M4", "Have you talked to the teacher?"],
+        ["F2", "Not yet. I'd rather talk to Mark first."]
+      ],
+      "questions": [
+        ["What is the woman unhappy about?", ["The topic of the project", "The deadline", "A member of her group", "The teacher’s feedback"], 2, "Проблема — Mark, який не виконує свою частину. Тема цікава, дедлайн далеко."]
+      ]
+    },
+    {
+      "id": "mk2-ls-05", "kind": "short", "title": "A message from the landlord",
+      "lines": [
+        ["M2", "Hi, it's Peter, your landlord. The plumber can come to fix the shower on Wednesday, between two and four. I know you're at work then, so I'll let him in myself with my key, if that's all right with you. Just send me a text if you'd prefer to be there."]
+      ],
+      "questions": [
+        ["What does Peter plan to do?", ["Fix the shower himself", "Ask the tenant to take time off work", "Let the plumber into the flat", "Change the day of the repair"], 2, "«I'll let him in myself with my key» — він сам впустить сантехніка."]
+      ]
+    },
+    {
+      "id": "mk2-ls-06", "kind": "short", "title": "A volunteer talks about a year abroad",
+      "lines": [
+        ["F4", "People expect me to say that teaching in Ghana changed my life, and in a way it did. But honestly, I probably learned more than the children did. I arrived thinking I had a lot to offer, and I left realising how much I still had to learn — about patience, about listening, and about myself."]
+      ],
+      "questions": [
+        ["What does the speaker suggest about her experience?", ["It was less useful than people think.", "It taught her more than she expected.", "She would not do it again.", "The children did not learn very much."], 1, "«I probably learned more than the children did … how much I still had to learn» — вона навчилася більше, ніж очікувала. Пастка: вона не каже, що діти нічого не навчились."]
+      ]
+    },
+    {
+      "id": "mk2-ls-07", "kind": "short", "title": "Buying concert tickets",
+      "lines": [
+        ["M1", "Two tickets for Saturday's concert, please."],
+        ["F3", "We only have seats left in the balcony, I'm afraid. They're twenty-five pounds each. There's also a three-pound booking fee per ticket."],
+        ["M1", "Oh, I've got a discount code from the newsletter — it takes ten pounds off the total."],
+        ["F3", "Great, that works for balcony seats too."]
+      ],
+      "questions": [
+        ["How much will the man pay in total?", ["£40", "£46", "£50", "£56"], 1, "2 × (25 + 3) = 56; мінус 10 за кодом = 46 фунтів."]
+      ]
+    }
+  ]
+}
