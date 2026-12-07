@@ -42,8 +42,8 @@ export default function TeacherHome() {
             </button>
           ))}
           <span className="mx-1 self-center text-muted">·</span>
-          {([['all', 'Будь-як'], ['self', MODE_UA.self], ['teacher', MODE_UA.teacher]] as const).map(([k, l]) => (
-            <button key={k} onClick={() => setModeF(k)} className={`rounded-full px-4 py-1.5 text-sm font-bold ${modeF === k ? 'bg-fg text-bg' : 'border border-line'}`}>{l}{k !== 'all' ? ` · ${Object.values(statuses).filter((x) => x.mode === k).length}` : ''}</button>
+          {([['self', MODE_UA.self], ['teacher', MODE_UA.teacher]] as const).map(([k, l]) => (
+            <button key={k} onClick={() => setModeF(modeF === k ? 'all' : k)} aria-pressed={modeF === k} className={`rounded-full px-4 py-1.5 text-sm font-bold ${modeF === k ? 'bg-fg text-bg' : 'border border-line'}`}>{l} · {Object.values(statuses).filter((x) => x.mode === k).length}</button>
           ))}
         </div>
       )}
