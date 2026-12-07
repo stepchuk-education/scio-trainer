@@ -5,10 +5,9 @@ import { planStatus, readiness, timeline, type ProgressInput, type PlanItem } fr
 import { fmtEn } from '../lib/dates'
 import { useMediaQuery } from '../lib/hooks'
 import { weekTitle } from '../lib/program'
-import { weekSummary, type SummaryExtra } from '../lib/summary'
-import WeekSummary from './WeekSummary'
-import { preparation, mockAverages } from '../lib/readiness'
-import { PrepCard, MockScores } from './Readiness'
+import type { SummaryExtra } from '../lib/summary'
+import { preparation } from '../lib/readiness'
+import { ReadinessTip } from './Readiness'
 
 /* Today's dashboard: where we are in time, are we on plan, how ready for each test.
    Three compact cards; a click opens the details underneath (one at a time). */
@@ -44,13 +43,13 @@ export default function ProgressPanel({ input, teacher = false, collapsible = fa
     const coursePct = course * 100 < 10 ? (Math.round(course * 1000) / 10).toString().replace('.', ',') : String(Math.round(course * 100))
     const nowRow = plan.rows.find((r) => r.expected > 0 && r.expected < 1)
     return (
-      <div role="button" tabIndex={0} onClick={() => setExpanded(true)} onKeyDown={(e) => { if (e.key === 'Enter') setExpanded(true) }} className="group w-full cursor-pointer rounded-3xl bg-fg p-5 text-left text-bg transition hover:-translate-y-0.5 md:p-6">
+      <div role="button" tabIndex={0} onClick={() => setExpanded(true)} onKeyDown={(e) => { if (e.key === 'Enter') setExpanded(true) }} className="group relative z-20 w-full cursor-pointer rounded-3xl bg-fg p-5 text-left text-bg transition hover:-translate-y-0.5 md:p-6">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <div className="text-[11px] font-bold uppercase tracking-wider opacity-60">Your path to {fmtEn(input.attempt1)}</div>
             <div className="mt-1 flex items-baseline gap-2"><span className="h-display text-5xl tabular-nums">{coursePct}%</span><span className="text-sm font-bold opacity-80">of the course done{nowRow ? <> · this week <span className="text-orange">{Math.round(nowRow.ratio * 100)}%</span></> : null}</span></div>
           </div>
-          <div className="text-right text-sm font-bold"><span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-orange" />{status}<div className="mt-1 text-xs font-bold opacity-70">Preparation {Math.round(preparation(input).total * 100)}%</div></div>
+          <div className="text-right text-sm font-bold"><span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-orange" />{status}<div className="mt-1 flex justify-end"><ReadinessTip p={preparation(input)} /></div></div>
         </div>
         <div className="mt-4 flex gap-1.5">
           {plan.rows.map((r) => {
@@ -137,8 +136,6 @@ export default function ProgressPanel({ input, teacher = false, collapsible = fa
         </>}
       </div>
 
-      {collapsible && <Summary input={input} extra={extra} plan={plan} />}
-      {collapsible && <div className="grid gap-3 md:grid-cols-2"><PrepCard p={preparation(input)} who="student" /><MockScores m={mockAverages(input.results)} who="student" /></div>}
 
       {open === 'time' && <Details onClose={() => setOpen(null)} title={L('The calendar', 'Календар')}>
         <ul className="divide-y divide-line">
@@ -207,10 +204,6 @@ function AttemptsTile({ input }: { input: ProgressInput }) {
       <div className="mt-3 text-xs font-semibold opacity-80">The better result counts <span lang="uk">· зараховується кращий із двох. Перша спроба — ще й тренування для другої.</span></div>
     </div>
   )
-}
-
-function Summary({ input, extra, plan }: { input: ProgressInput; extra?: SummaryExtra; plan: ReturnType<typeof planStatus> }) {
-  return <WeekSummary s={weekSummary(input, extra, plan, 'student')} />
 }
 
 function daysBetweenSafe(a: string, b: string) { return Math.round((Date.parse(b) - Date.parse(a)) / 86_400_000) }

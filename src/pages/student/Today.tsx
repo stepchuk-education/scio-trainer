@@ -1,4 +1,10 @@
 import { Link } from 'react-router-dom'
+import WeekSummary from '../../ui/WeekSummary'
+import { weekSummary } from '../../lib/summary'
+import { mockAverages } from '../../lib/readiness'
+import { MockScores } from '../../ui/Readiness'
+import { growthPoints } from '../../lib/practice'
+import { reviewMcq, reviewWf } from '../../lib/items'
 import { useSession } from '../../app/session'
 import { useAccess, useAllWords, useAttempts, useGames, useLocalResults, useLocalWeekStatus, useLogs, useProgressMap, useSettings, useTheoryMarks, useToday } from '../../lib/hooks'
 import ProgressPanel from '../../ui/ProgressPanel'
@@ -27,6 +33,9 @@ export default function Today() {
   const access = useAccess(sid, profile!.role === 'teacher')
   const marks = useTheoryMarks(sid)
   const results = useLocalResults(sid)
+  const pin = { today, attempt1: settings.attempt1, attempt2: settings.attempt2, attempts, progress: map, marks, results }
+  const acc = useAccess(sid, profile!.role === 'teacher')
+  const gp = growthPoints(reviewWf().filter((i) => acc.isOpen(i.week)), attempts).length + growthPoints(reviewMcq().filter((i) => acc.isOpen(i.week)), attempts).length
   const ps = planStatus({ today, attempt1: settings.attempt1, attempt2: settings.attempt2, attempts, progress: map, marks, results })
   const sec = secretsTotal(marks)
   const todo = useWeekTodo()
@@ -63,7 +72,7 @@ export default function Today() {
         </div>
       </section>
 
-      <ProgressPanel collapsible input={{ today, attempt1: settings.attempt1, attempt2: settings.attempt2, attempts, progress: map, marks, results }} extra={{ logs, games, customCount: words.filter((w) => w.pack === 'mine').length }} />
+      <ProgressPanel collapsible input={pin} />
 
       {comment && (
         <div className="rounded-2xl bg-orange-100 p-4 text-ink">
@@ -72,7 +81,10 @@ export default function Today() {
         </div>
       )}
 
-      <WeekTodo />
+      <WeekTodo growth={gp} aside={<>
+        <WeekSummary stack s={weekSummary(pin, { logs, games, customCount: words.filter((w) => w.pack === 'mine').length }, planStatus(pin), 'student')} />
+        <MockScores m={mockAverages(results)} who="student" />
+      </>} />
     </div>
   )
 }
