@@ -49,7 +49,7 @@ function weekPlan(w: Week, inp: ProgressInput, seen: Set<string>): PlanItem[] {
 
   // theory of the week first: read before practice
   const th = theoryTopics().filter((t) => t.week === w.n)
-  P('theory', 'Theory & secrets · got it', 'теорія і секретики з позначкою «Зрозуміло»', th.filter((t) => inp.marks.get(t.id)?.status === 'got').length, th.length, '/train/c/theory')
+  P('theory', 'Theory & secrets · got it', 'теорія і секретики з позначкою «Got it»', th.filter((t) => inp.marks.get(t.id)?.status === 'got').length, th.length, '/train/c/theory')
 
   if (hw.pack) {
     const pack = PACKS.find((p) => p.pack === hw.pack)

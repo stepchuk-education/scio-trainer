@@ -117,7 +117,7 @@ export default function McqDrill({ items, title, context, strategy = true, backT
   return (
     <div className="mx-auto flex min-h-[calc(100dvh-3rem)] max-w-5xl flex-col">
       <div className="flex items-center gap-3">
-        <button onClick={() => back()} className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-line text-lg" aria-label="Закрити">✕</button>
+        <button onClick={() => back()} className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-line text-lg" aria-label="Close">✕</button>
         <div className="min-w-0 flex-1">
           <div className="truncate text-sm font-bold">{title}</div>
           <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-grey-200 dark:bg-ink-800"><div className="h-full bg-orange transition-all" style={{ width: `${(i / items.length) * 100}%` }} /></div>
@@ -156,7 +156,7 @@ export default function McqDrill({ items, title, context, strategy = true, backT
 
         <div className="flex flex-col">
           <div className={`font-semibold leading-snug ${passage ? 'text-lg' : 'text-xl md:text-2xl'}`}>{renderStem(item.stem)}</div>
-          {item.pair && <div className="mt-4 text-xs font-bold uppercase tracking-wider text-muted">Синонім (A–D)</div>}
+          {item.pair && <div className="mt-4 text-xs font-bold uppercase tracking-wider text-muted">Synonym (A–D)</div>}
           <div className="mt-5 flex flex-col gap-2.5">
             {item.options.map((o, k) => {
               const isX = crossed.has(k)
@@ -182,7 +182,7 @@ export default function McqDrill({ items, title, context, strategy = true, backT
           </div>
           {item.pair && (
             <>
-              <div className="mt-5 text-xs font-bold uppercase tracking-wider text-muted">Антонім (E–H)</div>
+              <div className="mt-5 text-xs font-bold uppercase tracking-wider text-muted">Antonym (E–H)</div>
               <div className="mt-2 flex flex-col gap-2.5">
                 {item.pair.options.map((o, k) => {
                   const isX = crossed2.has(k)
@@ -211,36 +211,36 @@ export default function McqDrill({ items, title, context, strategy = true, backT
 
           {!checked ? (
             <div className="safe-bottom mt-5 flex flex-wrap items-center gap-3">
-              <button className="btn btn-primary !px-8" disabled={choice == null || (!!item.pair && choice2 == null)} onClick={() => void check()}>Перевірити <span className="kbd hidden border-ink/30 text-ink md:inline">Enter</span></button>
-              <button className="btn btn-ghost" onClick={() => void check(true)}>Пропустити <span className="kbd hidden md:inline">S</span></button>
+              <button className="btn btn-primary !px-8" disabled={choice == null || (!!item.pair && choice2 == null)} onClick={() => void check()}>Check <span className="kbd hidden border-ink/30 text-ink md:inline">Enter</span></button>
+              <button className="btn btn-ghost" onClick={() => void check(true)}>Skip <span className="kbd hidden md:inline">S</span></button>
               {strategy && (item.pair ? <PairHint a={crossed.size} b={crossed2.size} /> : <StrategyHint crossed={crossed.size} chosen={choice != null} />)}
             </div>
           ) : (
             <div className="mt-5 flex flex-wrap items-center gap-3">
               <button onClick={() => setFb(true)} className={`rounded-2xl px-4 py-2.5 text-left font-bold ${r.correct ? 'bg-matcha-100 text-ink' : r.choice == null ? 'border border-line' : 'bg-orange-100 text-ink'}`}>
-                {r.correct ? 'Правильно ✓' : `Відповідь: ${LETTERS[item.answer]}${item.pair ? ` + ${LETTERS2[item.pair.answer]}` : ''}`} <span className="font-semibold underline">· пояснення</span>
+                {r.correct ? 'Correct ✓' : `Answer: ${LETTERS[item.answer]}${item.pair ? ` + ${LETTERS2[item.pair.answer]}` : ''}`} <span className="font-semibold underline">· explanation</span>
               </button>
-              <button className="btn btn-dark !px-8" onClick={next}>Далі → <span className="kbd hidden border-bg/30 text-bg md:inline">Enter</span></button>
+              <button className="btn btn-dark !px-8" onClick={next}>Next → <span className="kbd hidden border-bg/30 text-bg md:inline">Enter</span></button>
             </div>
           )}
           {checked && fb && (
             <FeedbackModal tone={r.correct ? 'ok' : r.choice == null ? 'skip' : 'no'} onNext={next} onClose={() => setFb(false)}
-              title={r.correct ? 'Правильно ✓' : r.choice == null ? 'Пропущено' : 'Помилка'}>
+              title={r.correct ? 'Correct ✓' : r.choice == null ? 'Skipped' : 'Growth point'}>
               <div className="flex flex-col gap-4">
                 <div className="rounded-2xl bg-card p-4 text-fg">
-                  <div className="text-xs font-bold uppercase tracking-wider text-muted">Правильна відповідь</div>
+                  <div className="text-xs font-bold uppercase tracking-wider text-muted">Correct answer</div>
                   <div className="h-title mt-1 text-2xl">
                     <span className="mr-2 text-accent">{LETTERS[item.answer]}</span>{item.passage?.parts ? `Part ${LETTERS[item.answer]}` : item.options[item.answer]}
                     {item.pair && <><span className="mx-2 text-muted">+</span><span className="mr-2 text-accent">{LETTERS2[item.pair.answer]}</span>{item.pair.options[item.pair.answer]}</>}
                   </div>
-                  {!r.correct && r.choice != null && <div className="mt-1 text-sm font-semibold text-muted">Твоя відповідь: <s className="decoration-orange-700 decoration-2">{LETTERS[r.choice]} {item.passage?.parts ? '' : item.options[r.choice]}</s></div>}
+                  {!r.correct && r.choice != null && <div className="mt-1 text-sm font-semibold text-muted">Your answer: <s className="decoration-orange-700 decoration-2">{LETTERS[r.choice]} {item.passage?.parts ? '' : item.options[r.choice]}</s></div>}
                 </div>
                 <Explain text={item.explain} />
                 {strategy && <div className="rounded-2xl bg-matcha-100 p-3 text-ink"><StrategyFeedback r={r} /></div>}
               </div>
             </FeedbackModal>
           )}
-          <p className="mt-auto hidden pt-6 text-xs text-muted md:block">1–4 / A–D — вибір · Shift+1–4 — викреслити · Enter — перевірити / далі · S — пропустити · Esc — вийти</p>
+          <p className="mt-auto hidden pt-6 text-xs text-muted md:block">1–4 / A–D — choose · Shift+1–4 — cross out · Enter — check / next · S — skip · Esc — exit</p>
         </div>
       </div>
     </div>
@@ -325,15 +325,15 @@ function Summary({ results, title, strategy, backTo, timeUp = 0 }: { results: Re
   return (
     <div className="pop mx-auto max-w-2xl py-6">
       <div className="eyebrow">{title}</div>
-      {timeUp > 0 && <p className="mt-2 font-semibold">Час вийшов — без відповіді: {timeUp}. <Ua>Правило 90 секунд: застрягла — позначила й далі.</Ua></p>}
+      {timeUp > 0 && <p className="mt-2 font-semibold">Time’s up — {timeUp} question{timeUp > 1 ? 's' : ''} left unanswered. <Ua>Правило 90 секунд: застрягла — позначила й далі.</Ua></p>}
       <div className="mt-3 flex items-end gap-4">
         <div className="h-display text-8xl tabular-nums">{round2(score)}</div>
-        <div className="pb-3 font-bold">балів<br /><span className="text-sm text-muted">з {results.length} · за правилами SCIO</span></div>
+        <div className="pb-3 font-bold">points<br /><span className="text-sm text-muted">of {results.length} · SCIO scoring</span></div>
       </div>
       <div className="mt-6 grid grid-cols-3 gap-3">
-        <div className="rounded-3xl bg-matcha p-4 text-ink"><div className="h-display text-4xl">{c}</div><div className="text-xs font-bold uppercase">правильно</div></div>
-        <div className="rounded-3xl bg-orange-100 p-4 text-ink"><div className="h-display text-4xl">{w}</div><div className="text-xs font-bold uppercase">помилки</div></div>
-        <div className="rounded-3xl border border-line p-4"><div className="h-display text-4xl">{s}</div><div className="text-xs font-bold uppercase">пропущено</div></div>
+        <div className="rounded-3xl bg-matcha p-4 text-ink"><div className="h-display text-4xl">{c}</div><div className="text-xs font-bold uppercase">correct</div></div>
+        <div className="rounded-3xl bg-orange-100 p-4 text-ink"><div className="h-display text-4xl">{w}</div><div className="text-xs font-bold uppercase">growth points</div></div>
+        <div className="rounded-3xl border border-line p-4"><div className="h-display text-4xl">{s}</div><div className="text-xs font-bold uppercase">skipped</div></div>
       </div>
       {perfect && <div className="mt-4 rounded-3xl bg-matcha p-4 text-lg font-bold text-ink">{c}/{c} — clean sweep ✓</div>}
       {strategy && results.length > 0 && (
@@ -343,12 +343,12 @@ function Summary({ results, title, strategy, backTo, timeUp = 0 }: { results: Re
       )}
       {strategy && (
         <p className="mt-2 text-sm font-semibold">
-          {blind === 0 ? <>Жодного вгадування навмання — саме так ✓</> : <>Вгадувань навмання: {blind}. <Ua>На тесті це в середньому 0 балів, але з ризиком.</Ua></>}
+          {blind === 0 ? <>No blind guesses — exactly the rule ✓</> : <>Blind guesses: {blind}. <Ua>На тесті це в середньому 0 балів, але з ризиком.</Ua></>}
         </p>
       )}
       {misses.length > 0 && (
         <div className="mt-6 rounded-3xl border border-line p-4">
-          <div className="eyebrow mb-2">Робота над помилками</div>
+          <div className="eyebrow mb-2">Growth points</div>
           <ul className="space-y-3 text-sm">
             {misses.map((m) => (
               <li key={m.item.id}>
@@ -357,13 +357,13 @@ function Summary({ results, title, strategy, backTo, timeUp = 0 }: { results: Re
               </li>
             ))}
           </ul>
-          <p className="mt-3 text-xs text-muted" lang="uk">Ці завдання автоматично потраплять у «Робота над помилками» для повторення.</p>
+          <p className="mt-3 text-xs text-muted" lang="uk">Ці завдання автоматично потраплять у «Growth points» для повторення.</p>
         </div>
       )}
       <div className="mt-8 flex flex-wrap gap-3">
         <div className="w-full max-w-md"><NextUp /></div>
-        <Link to={backTo} className="btn btn-dark">Готово</Link>
-        <Link to="/" className="btn btn-ghost">Сьогодні</Link>
+        <Link to={backTo} className="btn btn-dark">Done</Link>
+        <Link to="/" className="btn btn-ghost">Today</Link>
       </div>
     </div>
   )
@@ -372,9 +372,9 @@ function Summary({ results, title, strategy, backTo, timeUp = 0 }: { results: Re
 function EmptyDrill({ title, backTo }: { title: string; backTo: string }) {
   return (
     <div className="mx-auto max-w-xl py-16 text-center">
-      <div className="h-display text-5xl">Усе зроблено<span className="text-orange">.</span></div>
+      <div className="h-display text-5xl">All clear<span className="text-orange">.</span></div>
       <p className="mt-3 font-semibold">{title}: nothing here right now.</p>
-      <Link to={backTo} className="btn btn-primary mt-8">Назад</Link>
+      <Link to={backTo} className="btn btn-primary mt-8">Back</Link>
     </div>
   )
 }

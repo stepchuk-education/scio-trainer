@@ -1,9 +1,9 @@
 import { useRef, useState, type ReactNode } from 'react'
 import { weekTests, weekTestDone } from '../lib/mock'
 import { Link, useNavigate } from 'react-router-dom'
-import { pl, rowState, type RowState, type SubRow, type TodoRow, useWeekTodo } from '../lib/todo'
+import { rowState, type RowState, type SubRow, type TodoRow, useWeekTodo } from '../lib/todo'
 import { getWeeks, type Week } from '../lib/program'
-import { daysBetween, fmtUa } from '../lib/dates'
+import { daysBetween, fmtEn } from '../lib/dates'
 import MoreWords from './MoreWords'
 import { useSession } from '../app/session'
 import { useAttempts, useLocalResults, useSettings } from '../lib/hooks'
@@ -19,9 +19,8 @@ const Ring = ({ st, r = 0 }: { st: RowState; r?: number }) => {
     </svg>
   )
 }
-const TAG: Record<string, string> = { long: 'довгий', short: 'короткий' }
-const TodayPill = () => <span className="shrink-0 rounded-full bg-orange px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-ink">сьогодні</span>
-const minLabel = (m: number) => `≈ ${Math.max(2, Math.round(m))} хв`
+const TodayPill = () => <span className="shrink-0 rounded-full bg-orange px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-ink">today</span>
+const minLabel = (m: number) => `≈ ${Math.max(2, Math.round(m))} min`
 
 function Row({ r, attn }: { r: TodoRow; attn: boolean }) {
   const st = rowState(r)
@@ -30,7 +29,7 @@ function Row({ r, attn }: { r: TodoRow; attn: boolean }) {
   const expandable = !!r.subs && r.subs.length > 1
   const tasks = r.subs?.filter((x) => !x.secret) ?? []
   const secrets = r.subs?.filter((x) => x.secret) ?? []
-  const base = r.sub || tasks.map((x) => (x.tag ? `${TAG[x.tag] ?? x.tag}: ` : '') + x.title).slice(0, 2).join(' · ') + (tasks.length > 2 ? ' …' : '')
+  const base = r.sub || tasks.map((x) => (x.tag ? `${x.tag}: ` : '') + x.title).slice(0, 2).join(' · ') + (tasks.length > 2 ? ' …' : '')
   const sub = base + (secrets.length ? ` · 💡 ${secrets.filter((x) => x.state === 'done').length}/${secrets.length}` : '')
   return (
     <li className={`rounded-2xl border bg-card transition ${st === 'done' ? 'border-line opacity-70' : attn ? 'attn border-orange' : st === 'doing' ? 'border-orange/60' : 'border-line'}`}>
@@ -38,9 +37,9 @@ function Row({ r, attn }: { r: TodoRow; attn: boolean }) {
         <Ring st={st} r={r.n ? r.done / r.n : 0} />
         <div className="min-w-0 flex-1">
           <div className={`text-sm font-bold ${st === 'done' ? 'line-through decoration-2' : ''}`}>{r.title}</div>
-          {sub && <div className="truncate text-xs font-semibold text-muted">{st === 'doing' ? `${r.done} з ${r.n} · ` : ''}{sub}</div>}
+          {sub && <div className="truncate text-xs font-semibold text-muted">{st === 'doing' ? `${r.done} of ${r.n} · ` : ''}{sub}</div>}
         </div>
-        {attn && <span className="hand flex shrink-0 -rotate-2 items-center gap-1.5 text-xl leading-none text-accent"><span className="h-1.5 w-1.5 rounded-full bg-orange" />почни тут</span>}
+        {attn && <span className="hand flex shrink-0 -rotate-2 items-center gap-1.5 text-xl leading-none text-accent"><span className="h-1.5 w-1.5 rounded-full bg-orange" />start here</span>}
         {r.today && !attn && st !== 'done' && <TodayPill />}
         {st !== 'done' && r.min > 0 && <span className="shrink-0 text-[11px] font-semibold text-muted">{minLabel(r.min)}</span>}
         <span className="shrink-0 text-muted">{expandable ? (open ? '▴' : '▾') : '→'}</span>
@@ -58,7 +57,7 @@ const Sub = ({ x }: { x: SubRow }) => (
   <li>
     <Link to={x.to} className={`flex items-center gap-3 rounded-xl border px-3 py-2 hover:border-fg/40 ${x.secret ? 'border-dashed border-line bg-bg/40' : 'border-line'}`}>
       <Ring st={x.state} r={0.5} />
-      {x.tag && <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-black uppercase tracking-wider ${x.tag === 'long' ? 'bg-fg text-bg' : 'border border-line'}`}>{TAG[x.tag] ?? x.tag}</span>}
+      {x.tag && <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-black uppercase tracking-wider ${x.tag === 'long' ? 'bg-fg text-bg' : 'border border-line'}`}>{x.tag}</span>}
       <span className={`min-w-0 flex-1 truncate text-sm ${x.secret ? 'font-bold' : 'font-semibold'} ${x.state === 'done' ? 'text-muted line-through' : ''}`}>{x.title}</span>
       <span className={`shrink-0 rounded-full px-3 py-1 text-xs font-bold ${x.state === 'done' ? 'border border-line' : 'bg-fg text-bg'}`}>{x.cta}</span>
     </Link>
@@ -81,21 +80,21 @@ export default function WeekTodo({ aside, growth = 0 }: { aside?: ReactNode; gro
       {/* ── to-do list ── */}
       <section id="todo" className="flex scroll-mt-6 flex-col gap-3">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="h-title text-2xl">Що зробити<span className="text-orange">.</span></h2>
-          <span className="text-xs font-bold text-muted">Тиждень {w.n} · зроблено {doneN} з {rows.length} · {daysLeft === 1 ? 'лишився' : 'лишилось'} {daysLeft} {pl(daysLeft, ['день', 'дні', 'днів'])}</span>
+          <h2 className="h-title text-2xl">To-do list<span className="text-orange">.</span></h2>
+          <span className="text-xs font-bold text-muted">Week {w.n} · {doneN} of {rows.length} done · {daysLeft} {daysLeft === 1 ? 'day' : 'days'} left</span>
         </div>
 
-        <div className="text-[11px] font-black uppercase tracking-wider text-muted">Щодня</div>
+        <div className="text-[11px] font-black uppercase tracking-wider text-muted">Every day</div>
         <ul className="flex flex-col gap-2">
           <li className={`rounded-2xl border bg-card ${wd.done ? 'border-line opacity-70' : 'attn border-orange'}`}>
             <Link to="/study?set=today" className="flex items-center gap-3 px-4 py-3">
               <Ring st={wd.done ? 'done' : wd.portion.done > 0 ? 'doing' : 'todo'} r={wd.portion.done / Math.max(1, wd.portion.allowance)} />
               <div className="min-w-0 flex-1">
-                <div className={`text-sm font-bold ${wd.done ? 'line-through decoration-2' : ''}`}>{wd.portion.allowance} {pl(wd.portion.allowance, ['нове слово', 'нові слова', 'нових слів'])}{wd.reviews ? ` + ${wd.reviews} на повторення` : ''}</div>
+                <div className={`text-sm font-bold ${wd.done ? 'line-through decoration-2' : ''}`}>{wd.portion.allowance} words{wd.reviews ? ` + ${wd.reviews} to review` : ''}</div>
                 <div className="truncate text-xs font-semibold text-muted">сьогодні {wd.portion.done} з {wd.portion.allowance} · вивчені слова повертаються самі</div>
               </div>
               {!wd.done && <TodayPill />}
-              {!wd.done && <span className="shrink-0 text-[11px] font-semibold text-muted">≈ 8 хв</span>}
+              {!wd.done && <span className="shrink-0 text-[11px] font-semibold text-muted">≈ 8 min</span>}
               <span className="text-muted">→</span>
             </Link>
             {wd.done && <div className="px-4 pb-3 pl-12"><MoreWords sid={t.sid} day={t.today} canAddMore={wd.portion.canAddMore} /></div>}
@@ -105,10 +104,10 @@ export default function WeekTodo({ aside, growth = 0 }: { aside?: ReactNode; gro
               <Link to="/train/review" className="flex items-center gap-3 px-4 py-3">
                 <Ring st="todo" r={0} />
                 <div className="min-w-0 flex-1">
-                  <div className="text-sm font-bold">Робота над помилками · {growth}</div>
+                  <div className="text-sm font-bold">Growth points · {growth} to fix</div>
                   <div className="truncate text-xs font-semibold text-muted" lang="uk">завдання, де була помилка або пропуск — правильна відповідь прибирає їх зі списку</div>
                 </div>
-                <span className="shrink-0 text-[11px] font-semibold text-muted">≈ {Math.max(3, Math.min(15, Math.round(growth * 1)))} хв</span>
+                <span className="shrink-0 text-[11px] font-semibold text-muted">≈ {Math.max(3, Math.min(15, Math.round(growth * 1)))} min</span>
                 <span className="text-muted">→</span>
               </Link>
             </li>
@@ -116,17 +115,17 @@ export default function WeekTodo({ aside, growth = 0 }: { aside?: ReactNode; gro
         </ul>
 
         {t.missed.length > 0 && (<>
-          <div className="mt-2 text-[11px] font-black uppercase tracking-wider text-muted">З минулих тижнів</div>
+          <div className="mt-2 text-[11px] font-black uppercase tracking-wider text-muted">From past weeks</div>
           <ul className="flex flex-col gap-2">
             <Row attn={false} r={{
-              key: 'missed', title: `Не завершено з минулих тижнів · ${t.missed.length}`, sub: 'надолуж, коли буде час — без стресу', n: t.missed.reduce((m, i) => m + i.target, 0), done: t.missed.reduce((m, i) => m + i.done, 0),
+              key: 'missed', title: `Unfinished from past weeks · ${t.missed.length}`, sub: 'надолуж, коли буде час — без стресу', n: t.missed.reduce((m, i) => m + i.target, 0), done: t.missed.reduce((m, i) => m + i.done, 0),
               to: t.missed[0].to, min: Math.round(t.missed.reduce((m, i) => m + (i.target - i.done), 0) * 1),
-              subs: t.missed.map((i) => ({ key: i.key, title: `Т${i.week} · ${i.ua} · ${i.done}/${i.target}`, state: i.done > 0 ? 'doing' : 'todo', to: i.to, cta: i.done > 0 ? 'Продовжити' : 'Почати' })),
+              subs: t.missed.map((i) => ({ key: i.key, title: `W${i.week} · ${i.en} · ${i.done}/${i.target}`, state: i.done > 0 ? 'doing' : 'todo', to: i.to, cta: i.done > 0 ? 'Continue' : 'Start' })),
             }} />
           </ul>
         </>)}
         <div className="mt-2 flex items-center justify-between gap-3">
-          <span className="text-[11px] font-black uppercase tracking-wider text-muted">Цей тиждень · {fmtUa(w.start)}–{fmtUa(w.end)}</span>
+          <span className="text-[11px] font-black uppercase tracking-wider text-muted">This week · {fmtEn(w.start)}–{fmtEn(w.end)}</span>
         </div>
         <div className="flex h-2 gap-1" aria-hidden>
           {rows.map((r) => <span key={r.key} className={`flex-1 rounded-full ${r.done >= r.n ? 'bg-matcha' : r.today ? 'bg-orange' : 'bg-grey-200 dark:bg-ink-800'}`} />)}
@@ -156,29 +155,29 @@ function ProgramCard({ current }: { current: Week }) {
   const [open, setOpen] = useState(false)
   const w = weeks.find((x) => x.n === n) ?? current
   const i = weeks.findIndex((x) => x.n === w.n)
-  const tag = w.n === current.n ? 'цей тиждень' : w.n < current.n ? 'минулий' : 'попереду'
+  const tag = w.n === current.n ? 'this week' : w.n < current.n ? 'past week' : 'coming up'
   const go = (d: number) => { const x = weeks[i + d]; if (x) { setN(x.n); setOpen(true) } }
   return (
     <div className="rounded-3xl bg-fg p-5 text-bg">
       <div className="flex items-center justify-between gap-2">
-        <div className="text-[11px] font-bold uppercase tracking-wider opacity-60">Тиждень {w.n} · {fmtUa(w.start)}–{fmtUa(w.end)} · <span className={w.n === current.n ? 'text-orange opacity-100' : ''}>{tag}</span></div>
+        <div className="text-[11px] font-bold uppercase tracking-wider opacity-60">Week {w.n} · {fmtEn(w.start)}–{fmtEn(w.end)} · <span className={w.n === current.n ? 'text-orange opacity-100' : ''}>{tag}</span></div>
         <div className="flex gap-1">
-          <button onClick={() => go(-1)} disabled={i <= 0} aria-label="Попередній тиждень" title="Попередній тиждень" className="grid h-8 w-8 place-items-center rounded-full border border-bg/30 text-sm font-black disabled:opacity-30">‹</button>
-          <button onClick={() => go(1)} disabled={i >= weeks.length - 1} aria-label="Наступний тиждень" title="Наступний тиждень" className="grid h-8 w-8 place-items-center rounded-full border border-bg/30 text-sm font-black disabled:opacity-30">›</button>
+          <button onClick={() => go(-1)} disabled={i <= 0} aria-label="Previous week" title="Previous week" className="grid h-8 w-8 place-items-center rounded-full border border-bg/30 text-sm font-black disabled:opacity-30">‹</button>
+          <button onClick={() => go(1)} disabled={i >= weeks.length - 1} aria-label="Next week" title="Next week" className="grid h-8 w-8 place-items-center rounded-full border border-bg/30 text-sm font-black disabled:opacity-30">›</button>
         </div>
       </div>
       <div className="mt-2 flex flex-wrap items-center gap-2">
-        <button onClick={() => setOpen(!open)} className="inline-flex items-center gap-2 rounded-full bg-orange px-4 py-2 text-sm font-black text-ink">Програма {open ? '▴' : '▾'}</button>
-        {w.n !== current.n && <button onClick={() => { setN(current.n) }} className="text-xs font-bold underline opacity-70">до цього тижня</button>}
+        <button onClick={() => setOpen(!open)} className="inline-flex items-center gap-2 rounded-full bg-orange px-4 py-2 text-sm font-black text-ink">Program {open ? '▴' : '▾'}</button>
+        {w.n !== current.n && <button onClick={() => { setN(current.n) }} className="text-xs font-bold underline opacity-70">back to this week</button>}
       </div>
       {open ? (
         <dl className="mt-4 flex flex-col gap-3 text-sm">
-          <div><dt className="text-[11px] font-bold uppercase tracking-wider opacity-60">Граматика</dt><dd className="font-semibold">{w.grammar.ua}</dd></div>
-          <div><dt className="text-[11px] font-bold uppercase tracking-wider opacity-60">Словотвір</dt><dd className="font-semibold">{w.wordBuilding.ua}</dd></div>
-          <div><dt className="text-[11px] font-bold uppercase tracking-wider opacity-60">Англійська: навичка</dt><dd className="font-semibold">{w.engSkill.ua}</dd></div>
-          <div><dt className="text-[11px] font-bold uppercase tracking-wider opacity-60">GAP: навичка</dt><dd className="font-semibold">{w.gapSkill.ua}</dd></div>
-          {(w.checkpoint.link || w.n > 1) && <div><dt className="text-[11px] font-bold uppercase tracking-wider opacity-60">Тест тижня</dt><dd className="font-semibold">{w.checkpoint.ua}</dd></div>}
-          {w.n < current.n && <Link to="/train" className="self-start text-xs font-bold underline">Повторити ці теми в Бібліотеці →</Link>}
+          <div><dt className="text-[11px] font-bold uppercase tracking-wider opacity-60">Grammar</dt><dd className="font-semibold">{w.grammar.ua}</dd></div>
+          <div><dt className="text-[11px] font-bold uppercase tracking-wider opacity-60">Word formation</dt><dd className="font-semibold">{w.wordBuilding.ua}</dd></div>
+          <div><dt className="text-[11px] font-bold uppercase tracking-wider opacity-60">English skill</dt><dd className="font-semibold">{w.engSkill.ua}</dd></div>
+          <div><dt className="text-[11px] font-bold uppercase tracking-wider opacity-60">GAP skill</dt><dd className="font-semibold">{w.gapSkill.ua}</dd></div>
+          {(w.checkpoint.link || w.n > 1) && <div><dt className="text-[11px] font-bold uppercase tracking-wider opacity-60">Test of the week</dt><dd className="font-semibold">{w.checkpoint.ua}</dd></div>}
+          {w.n < current.n && <Link to="/train" className="self-start text-xs font-bold underline">Review these topics in Library →</Link>}
         </dl>
       ) : <p className="mt-3 text-sm font-semibold opacity-70" lang="uk">Що вивчаємо цього тижня — відкрий програму. ‹ › — минулі й наступні тижні.</p>}
     </div>
@@ -226,11 +225,11 @@ function MyNotes() {
 
   return (
     <div className="rounded-3xl bg-matcha p-5 text-ink">
-      <div className="h-title text-xl">Мої нотатки<span className="text-orange">.</span></div>
+      <div className="h-title text-xl">My notes<span className="text-orange">.</span></div>
       <p className="text-xs font-semibold opacity-70" lang="uk">Свої пункти: запитати вчителя, перечитати, повторити. 🚩 — важливе, піднімається нагору; ⋮⋮ — перетягни, щоб змінити порядок. Викладач теж їх бачить.</p>
       <form className="mt-3 flex gap-2" onSubmit={(e) => { e.preventDefault(); const v = text.trim(); if (!v) return; save([...saved, { id: crypto.randomUUID(), t: v, d: false }]); setText('') }}>
-        <input value={text} onChange={(e) => setText(e.target.value)} placeholder="напр.: запитати про since і for" className="min-w-0 flex-1 rounded-full border border-ink/20 bg-white/60 px-3 py-1.5 text-sm text-ink placeholder:text-ink/50" />
-        <button className="shrink-0 rounded-full bg-ink px-3 py-1.5 text-sm font-bold text-white">+ Додати</button>
+        <input value={text} onChange={(e) => setText(e.target.value)} placeholder="e.g. Ask about since vs for" className="min-w-0 flex-1 rounded-full border border-ink/20 bg-white/60 px-3 py-1.5 text-sm text-ink placeholder:text-ink/50" />
+        <button className="shrink-0 rounded-full bg-ink px-3 py-1.5 text-sm font-bold text-white">+ Add</button>
       </form>
       {notes.length > 0 && (
         <ul ref={listRef} className="mt-3 flex flex-col gap-1.5" onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}>
@@ -238,13 +237,13 @@ function MyNotes() {
             <li key={n.id} data-note={n.id}
               className={`flex items-center gap-2 rounded-xl px-2 py-1.5 text-sm transition-colors ${n.p && !n.d ? 'bg-orange text-ink' : 'bg-white/40'} ${drag?.id === n.id ? 'shadow-lg ring-2 ring-ink/40' : ''}`}>
               <span onPointerDown={(e) => { e.preventDefault(); (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId); setDrag({ id: n.id, order: notes }) }}
-                className="cursor-grab touch-none select-none px-0.5 text-base font-black leading-none opacity-40 active:cursor-grabbing" aria-label="Перетягни, щоб змінити порядок" title="Перетягни, щоб змінити порядок">⋮⋮</span>
-              <button onClick={() => save(saved.map((x) => x.id === n.id ? { ...x, d: !x.d } : x))} aria-label={n.d ? 'Повернути' : 'Зроблено'}
+                className="cursor-grab touch-none select-none px-0.5 text-base font-black leading-none opacity-40 active:cursor-grabbing" aria-label="Drag to reorder" title="Drag to reorder">⋮⋮</span>
+              <button onClick={() => save(saved.map((x) => x.id === n.id ? { ...x, d: !x.d } : x))} aria-label={n.d ? 'Undo' : 'Done'}
                 className={`grid h-5 w-5 shrink-0 place-items-center rounded-full border-2 border-ink text-[10px] font-black ${n.d ? 'bg-ink text-matcha' : ''}`}>{n.d ? '✓' : ''}</button>
               <span className={`min-w-0 flex-1 font-semibold ${n.d ? 'line-through opacity-50' : ''}`}>{n.t}</span>
-              {!n.d && <button onClick={() => save(saved.map((x) => x.id === n.id ? { ...x, p: !x.p } : x))} aria-label={n.p ? 'Зняти позначку' : 'Важливе'} title={n.p ? 'Зняти позначку' : 'Важливе'}
+              {!n.d && <button onClick={() => save(saved.map((x) => x.id === n.id ? { ...x, p: !x.p } : x))} aria-label={n.p ? 'Remove priority' : 'Mark as priority'} title={n.p ? 'Remove priority' : 'Priority'}
                 className={`text-sm leading-none ${n.p ? '' : 'opacity-30 grayscale hover:opacity-70'}`}>🚩</button>}
-              <button onClick={() => save(saved.filter((x) => x.id !== n.id))} aria-label="Видалити" className="text-xs font-bold opacity-50 hover:opacity-100">✕</button>
+              <button onClick={() => save(saved.filter((x) => x.id !== n.id))} aria-label="Delete" className="text-xs font-bold opacity-50 hover:opacity-100">✕</button>
             </li>
           ))}
         </ul>
@@ -258,11 +257,11 @@ export function NextUp({ exclude }: { exclude?: string }) {
   const t = useWeekTodo()
   const here = typeof window !== 'undefined' ? window.location.pathname + window.location.search : ''
   const next = t.rows.find((r) => r.done < r.n && r.to !== here && r.to !== exclude)
-  if (!next) return <div className="rounded-2xl bg-matcha px-4 py-3 text-sm font-bold text-ink">✓ Готово! Увесь тиждень зроблено — чудова робота.</div>
+  if (!next) return <div className="rounded-2xl bg-matcha px-4 py-3 text-sm font-bold text-ink">✓ Done! Увесь тиждень зроблено — чудова робота.</div>
   return (
     <Link to={next.to} className="flex items-center justify-between gap-3 rounded-2xl border border-orange px-4 py-3 text-left hover:bg-orange/10">
-      <span className="min-w-0"><span className="block text-[11px] font-black uppercase tracking-wider text-accent">✓ Готово · далі</span><span className="block truncate text-sm font-bold">{next.title}</span></span>
-      <span className="shrink-0 rounded-full bg-fg px-3 py-1 text-xs font-bold text-bg">Далі →</span>
+      <span className="min-w-0"><span className="block text-[11px] font-black uppercase tracking-wider text-accent">✓ Done · next</span><span className="block truncate text-sm font-bold">{next.title}</span></span>
+      <span className="shrink-0 rounded-full bg-fg px-3 py-1 text-xs font-bold text-bg">Go →</span>
     </Link>
   )
 }
@@ -276,18 +275,18 @@ function TestOfWeek({ w, sid }: { w: Week; sid: string }) {
   const all = tests.length > 0 && done.every(Boolean)
   return (
     <div className={`flex flex-col gap-2 rounded-2xl p-3 text-sm font-semibold text-ink ${all ? 'bg-matcha' : 'bg-matcha-100'}`}>
-      <span className={all ? 'line-through decoration-2' : ''}>✦ Тест тижня: {w.checkpoint.ua}</span>
+      <span className={all ? 'line-through decoration-2' : ''}>✦ Test of the week: {w.checkpoint.ua}</span>
       {tests.length > 0 ? (
         <div className="flex flex-wrap gap-2">
           {tests.map((x, k) => {
             const to = x.kind === 'app' ? `/train/mock/${x.set.exam}` : `/train/pdf/${x.test.id}`
-            const label = x.kind === 'app' ? `${x.set.exam === 'en' ? 'English' : 'GAP'} · у застосунку` : `${x.test.exam === 'en' ? 'English' : 'GAP'} · PDF`
+            const label = x.kind === 'app' ? `${x.set.exam === 'en' ? 'English' : 'GAP'} · in the app` : `${x.test.exam === 'en' ? 'English' : 'GAP'} · PDF`
             return done[k]
-              ? <span key={to} className="rounded-full bg-ink/10 px-3 py-1.5 text-xs font-black">✓ {label} · зроблено</span>
+              ? <span key={to} className="rounded-full bg-ink/10 px-3 py-1.5 text-xs font-black">✓ {label} · done</span>
               : <Link key={to} to={to} className="btn btn-dark !min-h-9 text-xs">{label} →</Link>
           })}
         </div>
-      ) : <Link to={w.checkpoint.link!} className="btn btn-dark !min-h-9 self-start text-xs">Відкрити →</Link>}
+      ) : <Link to={w.checkpoint.link!} className="btn btn-dark !min-h-9 self-start text-xs">Open →</Link>}
     </div>
   )
 }

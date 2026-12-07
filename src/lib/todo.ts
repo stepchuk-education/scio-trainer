@@ -1,5 +1,4 @@
 import { useSession } from '../app/session'
-import { typeById } from './taskTypes'
 import { readInfo, type Tests } from './info'
 import { useAccess, useAllWords, useAttempts, useLogs, useProgressMap, useSettings, useTheoryMarks, useToday } from './hooks'
 import { WF_GROUPS, type WfGroup } from '../content/wordFormation'
@@ -22,10 +21,6 @@ import type { ItemAttempt, TheoryMark } from './types'
    “today ≈ 30 min” without taking away the freedom to work ahead. */
 
 export type RowState = 'todo' | 'doing' | 'done'
-/** Ukrainian plural: 1 запис · 2 записи · 5 записів */
-export const pl = (n: number, f: [string, string, string]) => { const m10 = n % 10, m100 = n % 100; return m10 === 1 && m100 !== 11 ? f[0] : m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14) ? f[1] : f[2] }
-const CTA = (done: number, n: number) => (done >= n ? 'Повторити' : done ? 'Продовжити' : 'Почати')
-
 export interface SubRow { key: string; title: string; state: RowState; to: string; cta: string; tag?: string; secret?: boolean }
 export interface TodoRow { key: string; title: string; sub: string; n: number; done: number; to: string; min: number; subs?: SubRow[]; today?: boolean }
 
@@ -55,7 +50,7 @@ export function buildWeekTodo(w: Week, ctx: { attempts: ItemAttempt[]; marks: Ma
     used.add(id)
     const m = marks.get(t.id)
     const state: RowState = m?.status === 'got' ? 'done' : m?.views ? 'doing' : 'todo'
-    return { key: t.id, title: `${t.kind === 'secret' ? '💡 Секретик' : '📘 Теорія'} · ${t.kind === 'secret' ? t.ua : t.title}`, state, to: t.to, cta: state === 'done' ? 'Повторити' : state === 'doing' ? 'Позначити' : 'Читати', secret: true }
+    return { key: t.id, title: `${t.kind === 'secret' ? '💡 Secret' : '📘 Theory'} · ${t.title}`, state, to: t.to, cta: state === 'done' ? 'Review' : state === 'doing' ? 'Mark' : 'Read', secret: true }
   }
   const secretsFor = (types: string[]) => SECRETS.filter((x) => x.types.some((ty) => types.includes(ty))).map((x) => topicSub(`secret:${x.id}`)).filter((x): x is SubRow => !!x)
   const theoryMin = (subs: SubRow[]) => subs.filter((x) => x.secret && x.state !== 'done').length * 2
@@ -67,8 +62,8 @@ export function buildWeekTodo(w: Week, ctx: { attempts: ItemAttempt[]; marks: Ma
     const done = Math.min(n, attemptedBetween(attempts, w.start, w.end, (a) => wfById(a.item_id)?.group === g))
     // theory first, then the secret, then practice
     const subs = [topicSub(`wf:${g}`), ...secretsFor(['en_word_formation'])].filter((x): x is SubRow => !!x)
-    subs.push({ key: 'wf-practice', title: `✍️ Вправи · ${n} ${pl(n, ['речення', 'речення', 'речень'])}`, state: rowState({ n, done }), to: `/train/wf?group=${g}`, cta: CTA(done, n) })
-    rows.push({ key: 'wf', title: `Словотвір · ${WF_GROUPS[g].ua}`, sub: `${n} ${pl(n, ['речення', 'речення', 'речень'])}`, n, done, to: `/train/wf?group=${g}`, min: 0.6 * (n - done) + theoryMin(subs), subs })
+    subs.push({ key: 'wf-practice', title: `✍️ Practice · ${n} sentences`, state: rowState({ n, done }), to: `/train/wf?group=${g}`, cta: done >= n ? 'Review' : done ? 'Continue' : 'Start' })
+    rows.push({ key: 'wf', title: `Word formation · ${WF_GROUPS[g].en}`, sub: `${n} sentences`, n, done, to: `/train/wf?group=${g}`, min: 0.6 * (n - done) + theoryMin(subs), subs })
   }
 
   // 3. grammar topics
@@ -76,8 +71,8 @@ export function buildWeekTodo(w: Week, ctx: { attempts: ItemAttempt[]; marks: Ma
     const n = Math.min(8, t.items.length)
     const done = Math.min(n, distinct(t.items.map((i) => i.id)))
     const rule = topicSub(`gr:${t.id}`)
-    const subs = rule ? [rule, { key: `gr-${t.id}-practice`, title: `✍️ Вправи · ${n} ${pl(n, ['вправа', 'вправи', 'вправ'])}`, state: rowState({ n, done }), to: `/train/grammar/${t.id}/practice`, cta: CTA(done, n) }] : undefined
-    rows.push({ key: `gr-${t.id}`, title: `Граматика · ${t.title}`, sub: 'правило + 8 вправ', n, done, to: `/train/grammar/${t.id}`, min: 0.8 * (n - done) + (done ? 0 : 3), subs })
+    const subs = rule ? [rule, { key: `gr-${t.id}-practice`, title: `✍️ Practice · ${n} exercises`, state: rowState({ n, done }), to: `/train/grammar/${t.id}/practice`, cta: done >= n ? 'Review' : done ? 'Continue' : 'Start' }] : undefined
+    rows.push({ key: `gr-${t.id}`, title: `Grammar · ${t.title}`, sub: 'rule + 8 exercises', n, done, to: `/train/grammar/${t.id}`, min: 0.8 * (n - done) + (done ? 0 : 3), subs })
   }
 
   // 4. texts and recordings: one row per section, the week's texts inside
@@ -85,7 +80,7 @@ export function buildWeekTodo(w: Week, ctx: { attempts: ItemAttempt[]; marks: Ma
     const st = unitState(u, last)
     const answered = u.items.every((i) => last.has(i.id))
     const state: RowState = st.state === 'done' || answered ? 'done' : st.state === 'doing' ? 'doing' : 'todo'
-    return { key: u.key, title: u.title, state, to: u.to, cta: st.state === 'new' ? 'Почати' : st.state === 'doing' && !answered ? 'Продовжити' : 'Повторити' }
+    return { key: u.key, title: u.title, state, to: u.to, cta: st.state === 'new' ? 'Start' : st.state === 'doing' && !answered ? 'Continue' : 'Review' }
   }
   const textRow = (id: string, title: string, sub: string, perQ: number) => {
     const sec = SECTIONS.find((x) => x.id === id)
@@ -98,11 +93,11 @@ export function buildWeekTodo(w: Week, ctx: { attempts: ItemAttempt[]; marks: Ma
     const done = taskSubs.filter((x) => x.state === 'done').length
     const left = units.filter((_, k) => taskSubs[k].state !== 'done').reduce((m, u) => m + u.items.length * perQ, 0)
     const subs = [...secretSubs, ...taskSubs]
-    rows.push({ key: id, title: `${title} · ${units.length} ${pl(units.length, sub.split('|') as [string, string, string])}`, sub: '', n: units.length, done, to: (taskSubs.find((x) => x.state !== 'done') ?? taskSubs[0]).to, min: left + theoryMin(subs), subs })
+    rows.push({ key: id, title: `${title} · ${units.length} ${units.length === 1 ? sub.replace(/s$/, '') : sub}`, sub: '', n: units.length, done, to: (taskSubs.find((x) => x.state !== 'done') ?? taskSubs[0]).to, min: left + theoryMin(subs), subs })
   }
-  textRow('listening', 'Аудіювання', 'запис|записи|записів', 1.7)
-  textRow('reading', 'Читання', 'текст|тексти|текстів', 1.6)
-  textRow('gaptext', 'Тексти з пропусками', 'текст|тексти|текстів', 1)
+  textRow('listening', 'Listening', 'recordings', 1.7)
+  textRow('reading', 'Reading', 'texts', 1.6)
+  textRow('gaptext', 'Gap texts', 'texts', 1)
 
   // 5. sentence gap (single tasks)
   const sg = SECTIONS.find((s) => s.id === 'sentencegap')
@@ -110,8 +105,8 @@ export function buildWeekTodo(w: Week, ctx: { attempts: ItemAttempt[]; marks: Ma
   if (sgItems.length) {
     const done = distinct(sgItems.map((i) => i.id))
     const sec2 = secretsFor(['en_sentence_gap'])
-    const subs = sec2.length ? [...sec2, { key: 'sg-practice', title: `✍️ Вправи · ${sgItems.length} ${pl(sgItems.length, ['речення', 'речення', 'речень'])}`, state: rowState({ n: sgItems.length, done }), to: `/train/drill/en_sentence_gap?week=${w.n}`, cta: CTA(done, sgItems.length) }] : undefined
-    rows.push({ key: 'sentencegap', title: 'Пропуски в реченнях', sub: `${sgItems.length} ${pl(sgItems.length, ['речення', 'речення', 'речень'])}`, n: sgItems.length, done, to: `/train/drill/en_sentence_gap?week=${w.n}`, min: 1 * (sgItems.length - done), subs })
+    const subs = sec2.length ? [...sec2, { key: 'sg-practice', title: `✍️ Practice · ${sgItems.length} sentences`, state: rowState({ n: sgItems.length, done }), to: `/train/drill/en_sentence_gap?week=${w.n}`, cta: done >= sgItems.length ? 'Review' : done ? 'Continue' : 'Start' }] : undefined
+    rows.push({ key: 'sentencegap', title: 'Sentence gap', sub: `${sgItems.length} sentences`, n: sgItems.length, done, to: `/train/drill/en_sentence_gap?week=${w.n}`, min: 1 * (sgItems.length - done), subs })
   }
 
   // 6. GAP: all task types of the week in one row, at most 8 tasks each
@@ -126,24 +121,24 @@ export function buildWeekTodo(w: Week, ctx: { attempts: ItemAttempt[]; marks: Ma
       n += cap; done += d
       const units = s.shelves.flatMap((sh) => shelfUnits(sh)).filter((u) => u.week === w.n)
       const state = rowState({ n: cap, done: d })
-      subs.push({ key: s.id, title: `${typeById(s.id)?.ua ?? s.title} · ${cap}`, state, to: units[0]?.to ?? `/train/c/gap`, cta: state === 'done' ? 'Повторити' : state === 'doing' ? 'Продовжити' : 'Почати' })
+      subs.push({ key: s.id, title: `${s.title} · ${cap}`, state, to: units[0]?.to ?? `/train/c/gap`, cta: state === 'done' ? 'Review' : state === 'doing' ? 'Continue' : 'Start' })
     }
     const gsec = secretsFor(gapSecs.flatMap((x) => x.shelves.map((sh) => sh.type)))
-    rows.push({ key: 'gap', title: `GAP · ${gapSecs.map((s) => (typeById(s.id)?.ua ?? s.title).toLowerCase()).join(' і ')}`, sub: `${n} ${pl(n, ['завдання', 'завдання', 'завдань'])}`, n, done, to: (subs.find((x) => x.state !== 'done') ?? subs[0]).to, min: 1.2 * (n - done) + theoryMin(gsec), subs: [...gsec, ...subs] })
+    rows.push({ key: 'gap', title: `GAP · ${gapSecs.map((s) => s.title.toLowerCase()).join(' & ')}`, sub: `${n} tasks`, n, done, to: (subs.find((x) => x.state !== 'done') ?? subs[0]).to, min: 1.2 * (n - done) + theoryMin(gsec), subs: [...gsec, ...subs] })
   }
 
   // 7. strategy games
   for (const x of STRATEGY.filter((s) => s.week === w.n)) {
     const done = Math.min(10, attempts.filter((a) => a.context === x.ctx).length)
     const general = topics.filter((t) => t.kind === 'secret' && !used.has(t.id) && SECRETS.find((z) => `secret:${z.id}` === t.id)?.types.length === 0).map((t) => topicSub(t.id)!).filter(Boolean)
-    const subs = general.length ? [...general, { key: `${x.key}-play`, title: `🎯 ${x.label} · 10 завдань`, state: rowState({ n: 10, done }), to: x.to, cta: CTA(done, 10) }] : undefined
-    rows.push({ key: x.key, title: x.label, sub: '10 завдань · стратегія', n: 10, done, to: x.to, min: 1 * (10 - done) + (subs ? theoryMin(subs) : 0), subs })
+    const subs = general.length ? [...general, { key: `${x.key}-play`, title: `🎯 ${x.label} · 10 tasks`, state: rowState({ n: 10, done }), to: x.to, cta: done >= 10 ? 'Review' : done ? 'Continue' : 'Start' }] : undefined
+    rows.push({ key: x.key, title: x.label, sub: '10 tasks · strategy', n: 10, done, to: x.to, min: 1 * (10 - done) + (subs ? theoryMin(subs) : 0), subs })
   }
   // any topic of the week not attached to a task yet (safety net): a quiet row at the end
   const rest = topics.filter((t) => !used.has(t.id)).map((t) => topicSub(t.id)!).filter(Boolean)
   if (rest.length) {
     const done = rest.filter((x) => x.state === 'done').length
-    rows.push({ key: 'theory-rest', title: 'Ще секретики й теорія', sub: `${rest.length} ${pl(rest.length, ['тема', 'теми', 'тем'])}`, n: rest.length, done, to: rest.find((x) => x.state !== 'done')?.to ?? rest[0].to, min: theoryMin(rest), subs: rest })
+    rows.push({ key: 'theory-rest', title: 'More secrets & theory', sub: `${rest.length} topics`, n: rest.length, done, to: rest.find((x) => x.state !== 'done')?.to ?? rest[0].to, min: theoryMin(rest), subs: rest })
   }
   return rows
 }

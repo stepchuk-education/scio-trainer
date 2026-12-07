@@ -9,7 +9,7 @@ import { GRAMMAR } from '../../../content/grammar'
 import { MCQ_ITEMS, mcqByType, reviewMcq, reviewWf } from '../../../lib/items'
 import { latestByItem, growthPoints } from '../../../lib/practice'
 import { currentWeek } from '../../../lib/program'
-import { fmtEn, fmtUa } from '../../../lib/dates'
+import { fmtEn } from '../../../lib/dates'
 import { opensOn } from '../../../lib/access'
 import { SECTIONS, shelfUnits, unitState } from '../../../lib/sections'
 import { Card, PageHead, Pill } from '../../../ui/kit'
@@ -31,18 +31,18 @@ interface Unit { key: string; week: number; eyebrow: string; title: string; ua: 
 type Cat = 'theory' | 'strategy' | 'wf' | 'grammar' | 'en' | 'gap' | 'official'
 
 export const CATS: Array<{ id: Cat; title: string; ua: string; tone: Tone }> = [
-  { id: 'theory', title: 'Теорія і секретики', ua: 'Секретики проходження тесту, схеми словотвору, правила. Повертайся будь-коли', tone: 'ink' },
-  { id: 'wf', title: 'Словотвір', ua: 'Словотвір · Q53–60 · без штрафу — 8 «безкоштовних» балів', tone: 'orange' },
-  { id: 'grammar', title: 'Граматика', ua: 'Правило-схема + вправи у форматі SCIO', tone: 'card' },
-  { id: 'en', title: 'English · типи завдань', ua: 'Аудіювання, читання, тексти з пропусками', tone: 'card' },
-  { id: 'gap', title: 'GAP · типи завдань', ua: 'Усі 12 типів завдань з викреслюванням', tone: 'card' },
-  { id: 'strategy', title: 'Стратегія і тести', ua: 'Стратегія штрафів і пробні тести, як на справжньому іспиті', tone: 'ink' },
-  { id: 'official', title: 'Офіційні тести SCIO', ua: 'Справжні тести з архіву SCIO (PDF)', tone: 'matcha' },
+  { id: 'theory', title: 'Theory & secrets', ua: 'Секретики проходження тесту, схеми словотвору, правила. Повертайся будь-коли', tone: 'ink' },
+  { id: 'wf', title: 'Word formation', ua: 'Словотвір · Q53–60 · без штрафу — 8 «безкоштовних» балів', tone: 'orange' },
+  { id: 'grammar', title: 'Grammar', ua: 'Правило-схема + вправи у форматі SCIO', tone: 'card' },
+  { id: 'en', title: 'English · task types', ua: 'Аудіювання, читання, тексти з пропусками', tone: 'card' },
+  { id: 'gap', title: 'GAP · task types', ua: 'Усі 12 типів завдань з викреслюванням', tone: 'card' },
+  { id: 'strategy', title: 'Strategy & tests', ua: 'Стратегія штрафів і пробні тести, як на справжньому іспиті', tone: 'ink' },
+  { id: 'official', title: 'Official SCIO tests', ua: 'Справжні тести з архіву SCIO (PDF)', tone: 'matcha' },
 ]
 
 function mockMeta(exam: 'en' | 'gap') {
   const keys = Object.keys(localStorage).filter((k) => k.startsWith('scio.mock.') && k.endsWith('.' + exam))
-  return keys.length ? 'Розпочато — продовжити' : undefined
+  return keys.length ? 'In progress — continue' : undefined
 }
 
 function useUnits() {
@@ -52,7 +52,7 @@ function useUnits() {
   const acc = useAccess(sid, profile!.role === 'teacher')
   const last = latestByItem(attempts)
   const correctOf = (ids: string[]) => ids.filter((id) => last.get(id)?.correct).length
-  const mastered = (ids: string[]) => `засвоєно ${correctOf(ids)}/${ids.length}`
+  const mastered = (ids: string[]) => `${correctOf(ids)}/${ids.length} mastered`
   /** a practice topic counts as done when the week's target (8, or all if fewer) is answered correctly */
   const topicDone = (ids: string[]) => correctOf(ids) >= Math.min(8, ids.length)
 
@@ -64,10 +64,10 @@ function useUnits() {
     const st = m?.status ? STATUS_UI[m.status] : null
     units.theory.push({
       key: `th-${t.id}`, week: t.week,
-      eyebrow: `${t.kind === 'secret' ? '💡 Секретик' : t.kind === 'wf' ? 'Словотвір' : 'Граматика'} · тиждень ${t.week}`,
+      eyebrow: `${t.kind === 'secret' ? '💡 Secret' : t.kind === 'wf' ? 'Word formation' : 'Grammar'} · week ${t.week}`,
       title: t.title, ua: t.ua,
-      meta: st ? `${st.icon} ${st.ua}` : m?.views ? 'Прочитано · без позначки' : 'Ще не прочитано',
-      links: [{ to: t.to, label: m?.views ? 'Перечитати' : 'Читати' }],
+      meta: st ? `${st.icon} ${st.en}` : m?.views ? 'Read · not marked yet' : 'Not read yet',
+      links: [{ to: t.to, label: m?.views ? 'Read again' : 'Read' }],
       tone: t.kind === 'secret' ? 'ink' : 'card',
     })
   }
@@ -76,19 +76,19 @@ function useUnits() {
     const meta = WF_GROUPS[g]
     const ids = WF_ITEMS.filter((w) => w.group === g).map((w) => w.id)
     units.wf.push({
-      key: `wf-${g}`, week: meta.week, eyebrow: 'Словотвір', title: meta.ua, ua: meta.ua, meta: mastered(ids), done: topicDone(ids),
+      key: `wf-${g}`, week: meta.week, eyebrow: 'Word formation', title: meta.en, ua: meta.ua, meta: mastered(ids), done: topicDone(ids),
       links: [
-        { to: `/train/theory/${g}`, label: 'Теорія' },
-        { to: `/train/wf?group=${g}`, label: '8 пропусків' },
+        { to: `/train/theory/${g}`, label: 'Theory' },
+        { to: `/train/wf?group=${g}`, label: '8 gaps' },
       ],
     })
   }
-  units.wf.push({ key: 'wf-exam', week: 8, eyebrow: 'Словотвір · режим іспиту', title: '8 пропусків за 5 хвилин', ua: 'Повний набір 53–60 з таймером, слова з усіх тижнів', links: [{ to: '/train/wf-exam', label: 'Почати' }], tone: 'ink' })
+  units.wf.push({ key: 'wf-exam', week: 8, eyebrow: 'Word formation · exam mode', title: '8 gaps in 5 minutes', ua: 'Повний набір 53–60 з таймером, слова з усіх тижнів', links: [{ to: '/train/wf-exam', label: 'Start' }], tone: 'ink' })
 
   for (const t of GRAMMAR) {
-    units.grammar.push({ key: `g-${t.id}`, week: t.week, eyebrow: 'Граматика', title: t.title, ua: t.ua, meta: mastered(t.items.map((i) => i.id)), done: topicDone(t.items.map((i) => i.id)), links: [{ to: `/train/grammar/${t.id}`, label: 'Правило + вправи' }] })
+    units.grammar.push({ key: `g-${t.id}`, week: t.week, eyebrow: 'Grammar', title: t.title, ua: t.ua, meta: mastered(t.items.map((i) => i.id)), done: topicDone(t.items.map((i) => i.id)), links: [{ to: `/train/grammar/${t.id}`, label: 'Rule + practice' }] })
   }
-  units.grammar.push({ key: 'g-top10', week: 8, eyebrow: 'Граматика · топ-10', title: 'Мій топ-10 помилок', ua: '10 граматичних завдань, де ти помилялася найчастіше', links: [{ to: '/train/top10', label: 'Почати' }], tone: 'orange' })
+  units.grammar.push({ key: 'g-top10', week: 8, eyebrow: 'Grammar · top-10', title: 'My top-10 growth points', ua: '10 граматичних завдань, де ти помилялася найчастіше', links: [{ to: '/train/top10', label: 'Start' }], tone: 'orange' })
 
   // English & GAP: one card per text / recording (or per week's set of single tasks), numbered “Listening 1 of 24”
   for (const sec of SECTIONS) {
@@ -111,21 +111,21 @@ function useUnits() {
         ua: '',
         meta: `${st.state === 'done' ? '✓ ' : ''}${st.correct}/${nq} correct`,
         meta2: `${range} of ${total}`,
-        links: [{ to: u.to, label: st.state === 'new' ? 'Почати' : st.state === 'doing' ? 'Продовжити' : 'Повторити' }],
+        links: [{ to: u.to, label: st.state === 'new' ? 'Start' : st.state === 'doing' ? 'Continue' : 'Review' }],
       })
     }
   }
 
   units.strategy.push(
-    { key: 's-bet', week: 1, eyebrow: 'Стратегія · 10 завдань', title: 'Bet or pass', ua: 'Викресли — і вирішуй: ставити чи пропустити. Бал SCIO видно наживо.', links: [{ to: '/train/bet', label: 'Грати' }], tone: 'ink' },
-    { key: 's-mix', week: 2, eyebrow: 'Стратегія · 10 завдань · персонально', title: 'Daily mix', ua: '10 завдань з твоїх найслабших типів', links: [{ to: '/train/mix', label: 'Почати' }], tone: 'orange' },
-    { key: 's-clock', week: 2, eyebrow: 'Стратегія · 12 хвилин', title: 'Clock challenge', ua: '10 завдань за 12 хвилин — темп і правило 90 секунд', links: [{ to: '/train/clock', label: 'Почати' }] },
-    { key: 's-mock-en', week: 2, eyebrow: 'Пробний тест · 60 завдань · 60 хв', title: 'Пробний тест English', ua: 'Новий повний тест з аудіюванням — жодного завдання з тренажерів. Створено школою ABROAD у форматі SCIO.', meta: mockMeta('en'), links: [{ to: '/train/mock/en', label: mockMeta('en') ? 'Продовжити' : 'Почати' }], tone: 'orange' },
-    { key: 's-mock-gap', week: 5, eyebrow: 'Пробний тест · 54 завдання · 80 хв', title: 'Пробний тест GAP', ua: 'Новий повний тест — жодного завдання з тренажерів', meta: mockMeta('gap'), links: [{ to: '/train/mock/gap', label: mockMeta('gap') ? 'Продовжити' : 'Почати' }], tone: 'orange' },
+    { key: 's-bet', week: 1, eyebrow: 'Strategy · 10 tasks', title: 'Bet or pass', ua: 'Викресли — і вирішуй: ставити чи пропустити. Бал SCIO видно наживо.', links: [{ to: '/train/bet', label: 'Play' }], tone: 'ink' },
+    { key: 's-mix', week: 2, eyebrow: 'Strategy · 10 tasks · personal', title: 'Daily mix', ua: '10 завдань з твоїх найслабших типів', links: [{ to: '/train/mix', label: 'Start' }], tone: 'orange' },
+    { key: 's-clock', week: 2, eyebrow: 'Strategy · 12 minutes', title: 'Clock challenge', ua: '10 завдань за 12 хвилин — темп і правило 90 секунд', links: [{ to: '/train/clock', label: 'Start' }] },
+    { key: 's-mock-en', week: 2, eyebrow: 'Mock test · 60 questions · 60 min', title: 'English mock test', ua: 'Новий повний тест з аудіюванням — жодного завдання з тренажерів. Створено школою ABROAD у форматі SCIO.', meta: mockMeta('en'), links: [{ to: '/train/mock/en', label: mockMeta('en') ? 'Continue' : 'Start' }], tone: 'orange' },
+    { key: 's-mock-gap', week: 5, eyebrow: 'Mock test · 54 questions · 80 min', title: 'GAP mock test', ua: 'Новий повний тест — жодного завдання з тренажерів', meta: mockMeta('gap'), links: [{ to: '/train/mock/gap', label: mockMeta('gap') ? 'Continue' : 'Start' }], tone: 'orange' },
   )
 
   for (const t of [...OFFICIAL_TESTS].sort((a, b) => a.week - b.week)) {
-    units.official.push({ key: t.id, week: Math.min(t.week, 9), eyebrow: `Офіційний тест${t.note ? ` · ${t.note.replace('English mock', 'англ. пробний').replace('GAP mock', 'GAP пробний').replace('Extra', 'додатково').replace('Phase 2', 'етап 2')}` : ''}`, title: t.title, ua: t.info ?? '60 хв · 60 завдань. Аудіо в архіві немає — частину Listening тренуй у застосунку.', links: [{ to: `/train/pdf/${t.id}`, label: 'Режим PDF: таймер + бланк' }, { to: t.url, label: 'Відкрити PDF ↗', external: true }] })
+    units.official.push({ key: t.id, week: Math.min(t.week, 9), eyebrow: `Official test${t.note ? ` · ${t.note}` : ''}`, title: t.title, ua: t.info ?? '60 хв · 60 завдань. Аудіо в архіві немає — частину Listening тренуй у застосунку.', links: [{ to: `/train/pdf/${t.id}`, label: 'PDF mode: timer + answer sheet' }, { to: t.url, label: 'Open PDF ↗', external: true }] })
   }
   return { units, acc, attempts }
 }
@@ -151,7 +151,7 @@ function UnitCard({ u, isNow, wnow, attention = false }: { u: Unit; isNow: boole
       <div className="flex items-start justify-between gap-2">
         <div className="text-xs font-bold uppercase tracking-wider opacity-70">{u.eyebrow}</div>
         <div className="flex shrink-0 flex-col items-end gap-1">
-          {isNow && open && <Pill>цей тиждень</Pill>}
+          {isNow && open && <Pill>this week</Pill>}
           {overdue && <span className="rounded-full bg-orange px-2.5 py-0.5 text-[11px] font-black text-ink">week {u.week}</span>}
           {acc.teacher && !studentOpen && date && <Pill>у учня з {date.slice(8)}.{date.slice(5, 7)}</Pill>}
           {u.meta && <div className="text-xs font-bold">{u.meta}</div>}
@@ -175,7 +175,7 @@ function UnitCard({ u, isNow, wnow, attention = false }: { u: Unit; isNow: boole
       <div className="absolute inset-0 grid place-items-center">
         <div className="rounded-2xl bg-bg/90 px-4 py-2 text-center shadow-lg">
           <div className="text-lg">🔒</div>
-          <div className="text-sm font-bold">Відкриється {date ? fmtUa(date) : 'пізніше'}</div>
+          <div className="text-sm font-bold">Opens {date ? fmtEn(date) : 'later'}</div>
           <div className="text-xs text-muted" lang="uk">відкриється за програмою</div>
         </div>
       </div>
@@ -198,18 +198,18 @@ export default function Train() {
 
   return (
     <div>
-      <PageHead eyebrow="Усі матеріали" title={<>Бібліотека<span className="text-orange">.</span></>} ua="Тут усе за темами: теорія, секретики, усі завдання. Повертайся сюди, щоб повторити. План на сьогодні — на сторінці «Сьогодні»." />
+      <PageHead eyebrow="All materials" title={<>Library<span className="text-orange">.</span></>} ua="Тут усе за темами: теорія, секретики, усі завдання. Повертайся сюди, щоб повторити. План на сьогодні — у Today." />
 
       {gp > 0 && (
         <Link to="/train/review" className="mb-8 block">
           <Card tone="orange" className="flex items-center justify-between gap-4">
-            <div><div className="h-title text-2xl">Робота над помилками · {gp}</div><div className="text-sm font-semibold" lang="uk">Завдання, де була помилка чи пропуск. Повтори — і вони зникнуть зі списку.</div></div>
-            <span className="btn btn-dark shrink-0">Повторити →</span>
+            <div><div className="h-title text-2xl">Growth points · {gp}</div><div className="text-sm font-semibold" lang="uk">Завдання, де була помилка чи пропуск. Повтори — і вони зникнуть зі списку.</div></div>
+            <span className="btn btn-dark shrink-0">Review →</span>
           </Card>
         </Link>
       )}
 
-      <h2 className="h-title mb-3 text-2xl">За темами</h2>
+      <h2 className="h-title mb-3 text-2xl">By topic</h2>
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
         {CATS.filter((c) => tests === 'both' || (tests === 'en' ? c.id !== 'gap' : !['en', 'wf', 'grammar'].includes(c.id))).map((c) => {
           const list = units[c.id]
@@ -228,7 +228,7 @@ export default function Train() {
       </div>
 
       <div className="mt-8">
-        <Link to="/rules" className="btn btn-ghost">Мої 3 правила й штрафи</Link>
+        <Link to="/rules" className="btn btn-ghost">My 3 rules & penalty maths</Link>
       </div>
     </div>
   )
@@ -243,7 +243,7 @@ function CourseCounter() {
   return (
     <Link to="/train/c/theory" className="shrink-0 md:text-right" title="All secrets of the course">
       <div className="h-display text-4xl tabular-nums">{all.got}<span className="opacity-50">/{all.total}</span></div>
-      <div className="text-[11px] font-bold uppercase opacity-70">секретиків у курсі</div>
+      <div className="text-[11px] font-bold uppercase opacity-70">secrets in the course</div>
       <div className="text-[11px] font-semibold opacity-60" lang="uk">усі, що треба запам’ятати</div>
     </Link>
   )
@@ -318,7 +318,7 @@ function TheoryCategory() {
   const meta = CATS.find((c) => c.id === 'theory')!
   return (
     <div>
-      <BackLink fallback="/train" label="Бібліотека" />
+      <BackLink fallback="/train" label="Library" />
       <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
         <PageHead title={<>{meta.title}<span className="text-orange">.</span></>} ua={meta.ua} />
         <div className="mb-8"><CourseCounter /></div>
@@ -350,11 +350,11 @@ export function TrainCategory() {
   const attention = new Set(all.filter((u) => acc.isOpen(u.week) && u.done === false && u.week < wnow).sort((a, b) => a.week - b.week).slice(0, 2).map((u) => u.key))
   return (
     <div>
-      <BackLink fallback="/train" label="Бібліотека" />
+      <BackLink fallback="/train" label="Library" />
       <PageHead title={<>{meta.title}<span className="text-orange">.</span></>} ua={meta.ua} />
       {groups.length > 1 && (
         <div className="-mt-2 mb-5 flex flex-wrap gap-2">
-          {[['', 'Усі'] as [string, string], ...groups].map(([id, label]) => (
+          {[['', 'All'] as [string, string], ...groups].map(([id, label]) => (
             <button key={id || 'all'} onClick={() => setParams(id ? { f: id } : {}, { replace: true })}
               className={`rounded-full px-4 py-1.5 text-sm font-bold ${(f ?? '') === id ? 'bg-fg text-bg' : 'border border-line'}`}>{label}</button>
           ))}

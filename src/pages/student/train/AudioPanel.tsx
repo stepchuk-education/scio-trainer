@@ -54,7 +54,7 @@ export default function AudioPanel({ item, siblings, current, checked }: { item:
 
       {siblings.length > 1 && (
         <div>
-          <div className="eyebrow mb-2">Питання до цього запису</div>
+          <div className="eyebrow mb-2">Questions in this recording</div>
           <ol className="space-y-1 text-sm">
             {siblings.map((s, k) => <li key={s.id} className={k === current ? 'font-bold text-accent' : 'text-muted'}>{k + 1}. {s.stem}</li>)}
           </ol>
@@ -63,7 +63,7 @@ export default function AudioPanel({ item, siblings, current, checked }: { item:
 
       {checked && current === siblings.length - 1 && (
         <div>
-          <button className="text-sm font-bold underline" onClick={() => setShowText((x) => !x)}>{showText ? 'Сховати текст запису' : 'Показати текст запису'}</button>
+          <button className="text-sm font-bold underline" onClick={() => setShowText((x) => !x)}>{showText ? 'Hide transcript' : 'Show transcript'}</button>
           {showText && (
             <div className="mt-3 max-h-72 space-y-2 overflow-y-auto text-sm leading-relaxed">
               {a.transcript.map(([who, line], k) => <p key={k}><b>{who}:</b> {line}</p>)}

@@ -85,7 +85,7 @@ export default function WfTheory() {
         <div className="mt-8"><SelfMark topic={`wf:${group}`} /></div>
         <div className="mt-6 flex flex-wrap gap-3">
           <Link to={`/train/wf?group=${group}`} className="btn btn-primary">Practise · 8 gaps</Link>
-          {FAMILIES[group] && <Link to={`/train/builder?group=${group}`} className="btn btn-ghost">Конструктор слів</Link>}
+          {FAMILIES[group] && <Link to={`/train/builder?group=${group}`} className="btn btn-ghost">Word builder</Link>}
         </div>
       </div>
     </Gate>

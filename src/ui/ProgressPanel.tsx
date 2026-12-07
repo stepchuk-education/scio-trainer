@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react'
 import AddResult from './AddResult'
 import { Link } from 'react-router-dom'
 import { planStatus, readiness, timeline, type ProgressInput, type PlanItem } from '../lib/progress'
-import { fmtEn, fmtUa } from '../lib/dates'
+import { fmtEn } from '../lib/dates'
 import { useMediaQuery } from '../lib/hooks'
 import { weekTitle } from '../lib/program'
 import type { SummaryExtra } from '../lib/summary'
@@ -35,7 +35,7 @@ export default function ProgressPanel({ input, teacher = false, collapsible = fa
   }[plan.status]
 
   if (collapsible) {
-    const status = { notStarted: 'скоро старт', ahead: 'попереду плану ↑', on: 'за планом ✓', behind: <>трохи відстаєш — <span className="hand ml-1 inline-block -rotate-2 text-2xl leading-none text-orange">це нормально</span></> }[plan.status]
+    const status = { notStarted: 'starts soon', ahead: 'ahead of plan ↑', on: 'on track ✓', behind: <>a little behind — <span className="hand ml-1 inline-block -rotate-2 text-2xl leading-none text-orange">that’s ok</span></> }[plan.status]
     const prep = preparation(input)
     const nowRow = plan.rows.find((r) => r.expected > 0 && r.expected < 1)
     const missed = plan.missed.filter((i) => !nowRow || i.week !== nowRow.w.n)
@@ -44,12 +44,12 @@ export default function ProgressPanel({ input, teacher = false, collapsible = fa
         <div className="relative z-20 w-full rounded-3xl bg-fg p-5 text-left text-bg md:p-6">
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
-              <div className="text-[11px] font-bold uppercase tracking-wider opacity-60">{exam.dateKnown ? `Твій шлях до ${fmtUa(input.attempt1)}` : 'Твій шлях · дата іспиту ще невідома'}</div>
+              <div className="text-[11px] font-bold uppercase tracking-wider opacity-60">{exam.dateKnown ? `Your path to ${fmtEn(input.attempt1)}` : 'Your path · exam date not set yet'}</div>
               <div className="mt-1 flex flex-wrap items-baseline gap-2" lang="uk">
                 <span className="h-display text-5xl tabular-nums">{Math.round(prep.total * 100)}%</span>
                 <span className="text-sm font-bold opacity-80">готовність до тесту</span>
                 <ReadinessInfo p={prep} />
-                {nowRow && <span className="text-sm font-bold opacity-80">· цей тиждень <span className="text-orange">{Math.round(nowRow.ratio * 100)}%</span></span>}
+                {nowRow && <span className="text-sm font-bold opacity-80">· this week <span className="text-orange">{Math.round(nowRow.ratio * 100)}%</span></span>}
               </div>
             </div>
             <div className="text-right text-sm font-bold"><span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-orange" />{status}</div>
@@ -62,15 +62,15 @@ export default function ProgressPanel({ input, teacher = false, collapsible = fa
                   <div className={`relative h-4 overflow-hidden rounded-full bg-bg/15 ${now ? 'ring-2 ring-orange ring-offset-2 ring-offset-fg' : ''}`}>
                     <div className="h-full rounded-full bg-matcha transition-all dark:bg-[#9aa53b]" style={{ width: `${r.ratio > 0 ? Math.max(8, Math.round(r.ratio * 100)) : 0}%` }} />
                   </div>
-                  <div className={`mt-1.5 text-center text-[10px] font-bold ${now ? 'text-orange' : 'opacity-60'}`}>{now ? '● Т' : 'Т'}{r.w.n}</div>
+                  <div className={`mt-1.5 text-center text-[10px] font-bold ${now ? 'text-orange' : 'opacity-60'}`}>{now ? '● W' : 'W'}{r.w.n}</div>
                 </div>
               )
             })}
-            <div className="w-6 shrink-0"><div className="grid h-4 place-items-center rounded-full bg-orange text-[9px] font-black text-ink">★</div><div className="mt-1.5 text-center text-[10px] font-bold opacity-60">іспит</div></div>
+            <div className="w-6 shrink-0"><div className="grid h-4 place-items-center rounded-full bg-orange text-[9px] font-black text-ink">★</div><div className="mt-1.5 text-center text-[10px] font-bold opacity-60">exam</div></div>
           </div>
           <div className="mt-4 flex items-center justify-between gap-3">
-            <button onClick={() => setPrev(true)} className="rounded-full border border-bg/30 px-3 py-1 text-xs font-bold hover:bg-bg/10">Мої результати</button>
-            <button onClick={() => setExpanded(!expanded)} className="text-xs font-bold opacity-70 hover:opacity-100" aria-expanded={expanded}>{expanded ? 'сховати ↑' : 'детальніше ↓'}</button>
+            <button onClick={() => setPrev(true)} className="rounded-full border border-bg/30 px-3 py-1 text-xs font-bold hover:bg-bg/10">My results</button>
+            <button onClick={() => setExpanded(!expanded)} className="text-xs font-bold opacity-70 hover:opacity-100" aria-expanded={expanded}>{expanded ? 'hide details ↑' : 'details ↓'}</button>
           </div>
           {prev && <PreviousResults results={input.results} onClose={() => setPrev(false)} />}
         </div>
@@ -78,14 +78,14 @@ export default function ProgressPanel({ input, teacher = false, collapsible = fa
           <div className="pop grid gap-3 md:grid-cols-2">
             <AttemptsTile input={input} exam={exam} />
             <div className={`flex flex-col rounded-3xl p-5 ${planTone}`}>
-              <Eyebrow>Чи за планом?</Eyebrow>
+              <Eyebrow>Are we on plan?</Eyebrow>
               <div className="h-title mt-1 text-2xl">{planTitle}</div>
               <div className="mt-3">
                 <div className="relative h-3 rounded-full bg-ink/15">
                   <div className="h-full rounded-full bg-ink" style={{ width: pctS(plan.actual) }} />
-                  {plan.status !== 'notStarted' && <div className="absolute -top-1 h-5 w-1 rounded bg-ink" style={{ left: `calc(${pctS(plan.expected)} - 2px)` }} title="має бути на сьогодні" />}
+                  {plan.status !== 'notStarted' && <div className="absolute -top-1 h-5 w-1 rounded bg-ink" style={{ left: `calc(${pctS(plan.expected)} - 2px)` }} title="expected by today" />}
                 </div>
-                <div className="mt-1.5 flex justify-between text-xs font-bold"><span>зроблено {plan.done}/{plan.target}</span><span className="opacity-70">▮ має бути на сьогодні</span></div>
+                <div className="mt-1.5 flex justify-between text-xs font-bold"><span>done {plan.done}/{plan.target}</span><span className="opacity-70">▮ expected by today</span></div>
               </div>
               {missed.length > 0 && <a href="#todo" className="mt-2 text-xs font-bold underline" lang="uk">{missed.length} незавершених з минулих тижнів — вони вже у твоєму to-do ↓</a>}
             </div>
@@ -217,28 +217,28 @@ function AttemptsTile({ input, exam }: { input: ProgressInput; exam: { attempts:
   if (!exam.dateKnown) {
     return (
       <div className="flex flex-col rounded-3xl bg-fg p-5 text-bg">
-        <Eyebrow>Твій іспит</Eyebrow>
-        <div className="h-title mt-2 text-2xl">Дата ще невідома</div>
-        <div className="mt-2 text-xs font-semibold opacity-80" lang="uk">Коли дізнаєшся дату — впиши її в Налаштуваннях, і відлік днів з’явиться тут.</div>
+        <Eyebrow>Your exam</Eyebrow>
+        <div className="h-title mt-2 text-2xl">Date not set yet</div>
+        <div className="mt-2 text-xs font-semibold opacity-80" lang="uk">Коли дізнаєшся дату — впиши її в Settings → Exam dates, і відлік днів з’явиться тут.</div>
       </div>
     )
   }
   if (exam.attempts === 1) {
     return (
       <div className="flex flex-col rounded-3xl bg-fg p-5 text-bg">
-        <Eyebrow>Твій іспит</Eyebrow>
-        <div className="mt-2"><div className="h-display text-4xl tabular-nums">{d1}</div><div className="text-xs font-bold">днів до іспиту · {fmtUa(input.attempt1)}</div></div>
+        <Eyebrow>Your exam</Eyebrow>
+        <div className="mt-2"><div className="h-display text-4xl tabular-nums">{d1}</div><div className="text-xs font-bold">days to the exam · {fmtEn(input.attempt1)}</div></div>
       </div>
     )
   }
   return (
     <div className="flex flex-col rounded-3xl bg-fg p-5 text-bg">
-      <Eyebrow>Дві спроби</Eyebrow>
+      <Eyebrow>Two attempts</Eyebrow>
       <div className="mt-2 grid grid-cols-2 gap-3">
-        <div><div className="h-display text-4xl tabular-nums">{d1}</div><div className="text-xs font-bold">днів до спроби 1 · {fmtUa(input.attempt1)}</div></div>
-        <div><div className="h-display text-4xl tabular-nums opacity-70">{d2}</div><div className="text-xs font-bold opacity-70">днів до спроби 2 · {fmtUa(input.attempt2)}</div></div>
+        <div><div className="h-display text-4xl tabular-nums">{d1}</div><div className="text-xs font-bold">days to attempt 1 · {fmtEn(input.attempt1)}</div></div>
+        <div><div className="h-display text-4xl tabular-nums opacity-70">{d2}</div><div className="text-xs font-bold opacity-70">days to attempt 2 · {fmtEn(input.attempt2)}</div></div>
       </div>
-      <div className="mt-3 text-xs font-semibold opacity-80" lang="uk">Зараховується кращий результат із двох. Перша спроба — ще й тренування для другої.</div>
+      <div className="mt-3 text-xs font-semibold opacity-80">The better result counts <span lang="uk">· зараховується кращий із двох. Перша спроба — ще й тренування для другої.</span></div>
     </div>
   )
 }
@@ -382,16 +382,16 @@ function PreviousResults({ results, onClose }: { results: ProgressInput['results
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-ink/30 p-3 text-fg backdrop-blur-md md:items-center" onClick={(e) => { e.stopPropagation(); onClose() }}>
       <div className="pop max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-3xl bg-bg shadow-2xl" onClick={(e) => e.stopPropagation()} role="dialog">
-        <div className="sticky top-0 z-10 flex items-center justify-between bg-fg px-5 py-3 text-bg"><div className="h-title text-xl">Мої результати</div><button onClick={onClose} aria-label="Close" className="grid h-9 w-9 place-items-center rounded-full bg-bg/15">✕</button></div>
+        <div className="sticky top-0 z-10 flex items-center justify-between bg-fg px-5 py-3 text-bg"><div className="h-title text-xl">My results</div><button onClick={onClose} aria-label="Close" className="grid h-9 w-9 place-items-center rounded-full bg-bg/15">✕</button></div>
         <div className="flex flex-col gap-4 px-5 py-4">
-          <MockScores m={mockAverages(results)} who="teacher" />
+          <MockScores m={mockAverages(results)} who="student" />
           <div>
-            <div className="text-[11px] font-bold uppercase tracking-wider text-muted">Попередні спроби й діагностика</div>
+            <div className="text-[11px] font-bold uppercase tracking-wider text-muted">Previous attempts &amp; diagnostics</div>
             {past.length === 0 ? <p className="py-2 text-sm text-muted" lang="uk">Поки немає. Якщо ти вже складала SCIO — внеси результат нижче (або його внесе викладач).</p> : (
               <table className="mt-2 w-full text-sm">
-                <thead><tr className="text-left text-xs uppercase tracking-wider text-muted"><th className="py-2">Дата</th><th>Тест</th><th>✓</th><th>✗</th><th>пропуск</th><th className="text-right">бал</th></tr></thead>
+                <thead><tr className="text-left text-xs uppercase tracking-wider text-muted"><th className="py-2">Date</th><th>Test</th><th>✓</th><th>✗</th><th>skip</th><th className="text-right">score</th></tr></thead>
                 <tbody className="divide-y divide-line">
-                  {past.map((r) => <tr key={r.id}><td className="py-2">{fmtUa(r.date)}</td><td className="font-bold">{r.exam === 'en' ? 'English' : 'GAP'} <span className="text-xs font-semibold text-muted">· {r.note.startsWith('baseline') ? 'діагностика' : 'справжній тест'}</span></td><td>{r.correct}</td><td>{r.wrong}</td><td>{r.skipped}</td><td className="text-right font-black tabular-nums">{(Math.round(r.score * 10) / 10).toString().replace('.', ',')}<span className="text-xs font-semibold text-muted"> / {r.exam === 'en' ? 60 : 54}</span>{r.percentile != null && <span className="block text-[10px] font-semibold text-muted">перцентиль {r.percentile}</span>}</td></tr>)}
+                  {past.map((r) => <tr key={r.id}><td className="py-2">{fmtEn(r.date)}</td><td className="font-bold">{r.exam === 'en' ? 'English' : 'GAP'} <span className="text-xs font-semibold text-muted">· {r.note.startsWith('baseline') ? 'diagnostic' : 'real test'}</span></td><td>{r.correct}</td><td>{r.wrong}</td><td>{r.skipped}</td><td className="text-right font-black tabular-nums">{(Math.round(r.score * 10) / 10).toString().replace('.', ',')}<span className="text-xs font-semibold text-muted"> / {r.exam === 'en' ? 60 : 54}</span>{r.percentile != null && <span className="block text-[10px] font-semibold text-muted">percentile {r.percentile}</span>}</td></tr>)}
                 </tbody>
               </table>
             )}

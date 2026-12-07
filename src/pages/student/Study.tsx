@@ -122,7 +122,7 @@ export default function Study() {
   return (
     <div className="mx-auto flex min-h-[calc(100dvh-3rem)] max-w-xl flex-col">
       <div className="flex items-center gap-3">
-        <button onClick={() => nav(-1)} className="grid h-10 w-10 place-items-center rounded-full border border-line text-lg" aria-label="Закрити">✕</button>
+        <button onClick={() => nav(-1)} className="grid h-10 w-10 place-items-center rounded-full border border-line text-lg" aria-label="Close">✕</button>
         <div className="h-2 flex-1 overflow-hidden rounded-full bg-grey-200 dark:bg-ink-800">
           <div className="h-full bg-orange transition-all" style={{ width: `${total ? (Math.min(i, total) / total) * 100 : 100}%` }} />
         </div>
@@ -135,7 +135,7 @@ export default function Study() {
       ) : (
         <>
           <div className="mt-4 flex items-center justify-between">
-            <span className="eyebrow">{current!.kind === 'review' ? 'Повторення' : current!.kind === 'again' ? 'Ще раз' : 'Нове слово'}{current!.word.pack === 'mine' ? ' · моє слово' : ''}</span>
+            <span className="eyebrow">{current!.kind === 'review' ? 'Review' : current!.kind === 'again' ? 'Once more' : 'New word'}{current!.word.pack === 'mine' ? ' · my word' : ''}</span>
             <ModeSwitch mode={mode} setMode={setMode} />
           </div>
           <SwipeCard key={`${i}-${current!.word.id}`} flipped={flipped} onFlip={() => setFlipped((f) => !f)}
@@ -154,22 +154,22 @@ export default function Study() {
           <div className="safe-bottom mt-auto">
             {isReview ? (
               <div className="grid grid-cols-2 gap-3">
-                <button className="btn btn-primary !min-h-14" onClick={() => void act('review_fail')}>← Забуто <span className="kbd hidden border-ink/30 text-ink md:inline">1</span></button>
-                <button className="btn btn-matcha !min-h-14" onClick={() => void act('review_ok')}>Пам’ятаю ✓ <span className="kbd hidden border-ink/30 text-ink md:inline">3</span></button>
+                <button className="btn btn-primary !min-h-14" onClick={() => void act('review_fail')}>← Forgot <span className="kbd hidden border-ink/30 text-ink md:inline">1</span></button>
+                <button className="btn btn-matcha !min-h-14" onClick={() => void act('review_ok')}>Still know ✓ <span className="kbd hidden border-ink/30 text-ink md:inline">3</span></button>
               </div>
             ) : (
               <div className="grid grid-cols-3 gap-x-2 gap-y-1.5 md:gap-x-3">
-                <button className="btn btn-dark !min-h-14 !px-2" onClick={() => void act('know')}>Знаю <span className="kbd hidden border-bg/30 text-bg md:inline">1</span></button>
-                <button className="btn btn-primary !min-h-14 !px-2" onClick={() => void act('not_yet')}>Ще ні <span className="kbd hidden border-ink/30 text-ink md:inline">2</span></button>
-                <button className="btn btn-matcha !min-h-14 !px-2" onClick={() => void act('learned')}>Тепер знаю ✓ <span className="kbd hidden border-ink/30 text-ink md:inline">3</span></button>
+                <button className="btn btn-dark !min-h-14 !px-2" onClick={() => void act('know')}>Know it <span className="kbd hidden border-bg/30 text-bg md:inline">1</span></button>
+                <button className="btn btn-primary !min-h-14 !px-2" onClick={() => void act('not_yet')}>Not yet <span className="kbd hidden border-ink/30 text-ink md:inline">2</span></button>
+                <button className="btn btn-matcha !min-h-14 !px-2" onClick={() => void act('learned')}>Got it now ✓ <span className="kbd hidden border-ink/30 text-ink md:inline">3</span></button>
                 <span className="text-center text-[10px] font-semibold leading-tight text-muted" lang="uk">знала раніше — зникне</span>
                 <span className="text-center text-[10px] font-semibold leading-tight text-muted" lang="uk">повернеться завтра</span>
                 <span className="text-center text-[10px] font-semibold leading-tight text-muted" lang="uk">повтор через 1, 3, 7… днів</span>
               </div>
             )}
             <div className="mt-3 flex items-center justify-between text-xs font-semibold text-muted">
-              <span className="flex items-center gap-4"><button disabled={!undo.length} onClick={() => void doUndo()} className="font-bold underline disabled:opacity-30">↶ Назад</button><Link to="/words/how" className="font-bold underline">? How words work</Link></span>
-              <span className="hidden md:inline">Пробіл — перевернути · 1 2 3 — відповідь · Z — назад</span>
+              <span className="flex items-center gap-4"><button disabled={!undo.length} onClick={() => void doUndo()} className="font-bold underline disabled:opacity-30">↶ Undo</button><Link to="/words/how" className="font-bold underline">? How words work</Link></span>
+              <span className="hidden md:inline">Space — flip · 1 2 3 — answer · Z — undo</span>
               <span className="md:hidden" lang="uk">{isReview ? 'Свайп → пам’ятаю · ← забула' : 'Свайп ↑ знаю · ← ще ні · → got it'}</span>
             </div>
           </div>
@@ -197,7 +197,7 @@ function SwipeCard({ front, back, frontLang, example, seen, flipped, onFlip, onS
     else if (y < -T) onSwipe('up')
     setD({ x: 0, y: 0 })
   }
-  const hint = d.x > T / 2 ? 'Тепер знаю ✓' : d.x < -T / 2 ? 'Ще ні' : d.y < -T / 2 ? 'Знаю' : ''
+  const hint = d.x > T / 2 ? 'Got it now ✓' : d.x < -T / 2 ? 'Not yet' : d.y < -T / 2 ? 'Know it' : ''
 
   return (
     <div className="relative my-6 flex flex-1 items-center justify-center" style={{ minHeight: '18rem' }}>
@@ -210,7 +210,7 @@ function SwipeCard({ front, back, frontLang, example, seen, flipped, onFlip, onS
         className="pop relative flex h-full min-h-72 w-full cursor-pointer touch-none select-none flex-col items-center justify-center rounded-[2rem] border border-line bg-card p-8 text-center shadow-[0_1px_0_var(--line)]"
         style={{ transform: `translate(${d.x}px, ${Math.min(0, d.y)}px) rotate(${d.x / 25}deg)`, transition: start.current ? 'none' : 'transform .2s' }}
       >
-        {seen && <span className="absolute top-5 left-5 rounded-full bg-orange-100 px-2.5 py-0.5 text-[11px] font-bold text-orange-700">було в справжньому тесті</span>}
+        {seen && <span className="absolute top-5 left-5 rounded-full bg-orange-100 px-2.5 py-0.5 text-[11px] font-bold text-orange-700">seen in a real test</span>}
         {hint && <span className="absolute top-5 right-5 rounded-full bg-fg px-3 py-1 text-xs font-bold text-bg">{hint}</span>}
         {pair && frontLang === 'en'
           ? <WordScheme w={pair} big hideUa />
@@ -239,28 +239,28 @@ function Summary({ tally, empty, onUndo, set, more }: { tally: Record<string, nu
   if (empty) {
     return (
       <div className="pop my-auto text-center">
-        <div className="h-display text-5xl">Усе зроблено<span className="text-orange">.</span></div>
+        <div className="h-display text-5xl">All clear<span className="text-orange">.</span></div>
         <p className="mt-3 font-semibold">{more ? 'Today’s new words are done.' : 'No cards here right now.'}</p>
         {more && <div className="mx-auto mt-6 flex max-w-sm justify-center text-left">{more}</div>}
-        <div className="mt-8 flex justify-center gap-3"><Link to="/" className="btn btn-dark">На Сьогодні</Link><Link to="/play" className="btn btn-ghost">Пограти</Link></div>
+        <div className="mt-8 flex justify-center gap-3"><Link to="/" className="btn btn-dark">Back to Today</Link><Link to="/play" className="btn btn-ghost">Play a game</Link></div>
       </div>
     )
   }
   return (
     <div className="pop my-auto text-center">
-      <div className="eyebrow">Готово</div>
-      <div className="h-display mt-3 text-6xl">Чудова робота<span className="text-orange">.</span></div>
+      <div className="eyebrow">Session done</div>
+      <div className="h-display mt-3 text-6xl">Nice work<span className="text-orange">.</span></div>
       <div className="mt-8 grid grid-cols-3 gap-3">
-        <div className="rounded-3xl bg-matcha p-4 text-ink"><div className="h-display text-4xl">{learned}</div><div className="text-xs font-bold uppercase">тепер знаю</div></div>
-        <div className="rounded-3xl bg-fg p-4 text-bg"><div className="h-display text-4xl">{known}</div><div className="text-xs font-bold uppercase">знаю</div></div>
-        <div className="rounded-3xl bg-orange p-4 text-ink"><div className="h-display text-4xl">{again}</div><div className="text-xs font-bold uppercase">ще ні</div></div>
+        <div className="rounded-3xl bg-matcha p-4 text-ink"><div className="h-display text-4xl">{learned}</div><div className="text-xs font-bold uppercase">learned</div></div>
+        <div className="rounded-3xl bg-fg p-4 text-bg"><div className="h-display text-4xl">{known}</div><div className="text-xs font-bold uppercase">knew it</div></div>
+        <div className="rounded-3xl bg-orange p-4 text-ink"><div className="h-display text-4xl">{again}</div><div className="text-xs font-bold uppercase">growth points</div></div>
       </div>
-      {again > 0 && <p className="mt-4 text-sm"><Ua>«Ще ні» — це нормально. Ці слова повернуться завтра.</Ua></p>}
+      {again > 0 && <p className="mt-4 text-sm"><Ua>«Not yet» — це нормально. Ці слова повернуться завтра.</Ua></p>}
       {more && <div className="mx-auto mt-6 flex max-w-sm justify-center rounded-3xl border border-line p-4 text-left">{more}</div>}
       <div className="mt-8 flex flex-wrap justify-center gap-3">
-        <Link to="/" className="btn btn-dark">На Сьогодні</Link>
-        <Link to="/play" className="btn btn-ghost">Пограти</Link>
-        {onUndo && <button className="btn" onClick={onUndo}>↶ Назад last</button>}
+        <Link to="/" className="btn btn-dark">Back to Today</Link>
+        <Link to="/play" className="btn btn-ghost">Play a game</Link>
+        {onUndo && <button className="btn" onClick={onUndo}>↶ Undo last</button>}
       </div>
     </div>
   )
@@ -272,10 +272,10 @@ function SpeakBar({ en, example, showExample, auto, cardKey }: { en: string; exa
   useEffect(() => { if (on && auto) { const t = setTimeout(() => speak(spoken(en)), 250); return () => clearTimeout(t) } }, [cardKey]) // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div className="mt-3 flex flex-wrap items-center justify-center gap-2 text-sm">
-      <button onClick={() => speak(spoken(en))} className="rounded-full border border-line px-4 py-1.5 font-bold hover:border-fg" aria-label="Послухати слово">🔊 Слухати</button>
-      <button onClick={() => speak(spoken(en), 0.6)} className="rounded-full border border-line px-3 py-1.5 font-bold hover:border-fg" aria-label="Послухати повільно">🐢 Повільно</button>
-      {showExample && example && <button onClick={() => speak(example)} className="rounded-full border border-line px-3 py-1.5 font-bold hover:border-fg">🔊 Речення</button>}
-      <button onClick={() => { setOn(!on); setAutoSpeak(!on); if (on) window.speechSynthesis.cancel() }} aria-pressed={!on} title={on ? 'Вимкнути озвучку карток' : 'Увімкнути звук'} className={`rounded-full px-3 py-1.5 text-xs font-bold ${on ? 'border border-line text-muted hover:border-fg' : 'bg-fg text-bg'}`}>{on ? '🔇 Без звуку' : '🔇 Звук вимкнено · увімкнути'}</button>
+      <button onClick={() => speak(spoken(en))} className="rounded-full border border-line px-4 py-1.5 font-bold hover:border-fg" aria-label="Listen to the word">🔊 Listen</button>
+      <button onClick={() => speak(spoken(en), 0.6)} className="rounded-full border border-line px-3 py-1.5 font-bold hover:border-fg" aria-label="Listen slowly">🐢 Slow</button>
+      {showExample && example && <button onClick={() => speak(example)} className="rounded-full border border-line px-3 py-1.5 font-bold hover:border-fg">🔊 Sentence</button>}
+      <button onClick={() => { setOn(!on); setAutoSpeak(!on); if (on) window.speechSynthesis.cancel() }} aria-pressed={!on} title={on ? 'Mute: cards will not be read aloud' : 'Sound on'} className={`rounded-full px-3 py-1.5 text-xs font-bold ${on ? 'border border-line text-muted hover:border-fg' : 'bg-fg text-bg'}`}>{on ? '🔇 Mute' : '🔇 Muted · tap to unmute'}</button>
     </div>
   )
 }

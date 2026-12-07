@@ -1,6 +1,5 @@
 import { Link } from 'react-router-dom'
 import { examPlan } from '../../lib/info'
-import { fmtUa } from '../../lib/dates'
 import WeekSummary from '../../ui/WeekSummary'
 import { weekSummary } from '../../lib/summary'
 import { growthPoints } from '../../lib/practice'
@@ -9,7 +8,7 @@ import { useSession } from '../../app/session'
 import { useAccess, useAllWords, useAttempts, useGames, useLocalResults, useLocalWeekStatus, useLogs, useProgressMap, useSettings, useTheoryMarks, useToday } from '../../lib/hooks'
 import ProgressPanel from '../../ui/ProgressPanel'
 import WeekTodo from '../../ui/WeekTodo'
-import { pl, useWeekTodo } from '../../lib/todo'
+import { useWeekTodo } from '../../lib/todo'
 import { planStatus } from '../../lib/progress'
 import { dailyPortion } from '../../lib/dailyWords'
 import { secretsTotal } from '../../lib/theory'
@@ -60,16 +59,16 @@ export default function Today() {
       {/* hero */}
       <section className="grid gap-6 md:grid-cols-[1.4fr_1fr] md:items-end">
         <div>
-          <div className="eyebrow mb-3">{fmtUa(today)} · {upcoming ? (week ? `Тиждень ${upcoming.n}` : `Старт ${fmtUa(upcoming.start)}`) : 'Програма'}</div>
-          <h1 className="h-display text-5xl md:text-7xl">Привіт, {profile!.name}<span className="text-orange">.</span></h1>
-          <p className="mt-3 max-w-xl text-lg font-semibold">{todo.todayMin ? <>Сьогодні ≈ {todo.todayMin} хв: {todo.words.done ? '' : '5 слів'}{!todo.words.done && todo.todayRows.length ? ' + ' : ''}{todo.todayRows.length ? `${todo.todayRows.length} ${pl(todo.todayRows.length, ['завдання', 'завдання', 'завдань'])}` : ''}. Решта — бонус.</> : <>Норму на сьогодні виконано ✓ Решта — бонус.</>}</p>
+          <div className="eyebrow mb-3">{fmtEn(today)} · {upcoming ? (week ? weekTitle(upcoming, 'en') : `Starts ${fmtEn(upcoming.start)}`) : 'Program'}</div>
+          <h1 className="h-display text-5xl md:text-7xl">Hi, {profile!.name}<span className="text-orange">.</span></h1>
+          <p className="mt-3 max-w-xl text-lg font-semibold">{todo.todayMin ? <>Today ≈ {todo.todayMin} min: {todo.words.done ? '' : '5 words'}{!todo.words.done && todo.todayRows.length ? ' + ' : ''}{todo.todayRows.length ? `${todo.todayRows.length} ${todo.todayRows.length === 1 ? 'task' : 'tasks'}` : ''}. Everything else is a bonus.</> : <>Today’s portion is done ✓ Everything else is a bonus.</>}</p>
           <p className="hand mt-2 text-2xl leading-tight text-accent" lang="uk">{greeting(streak, goalDone)}{ps.status === 'ahead' ? ' Ти випереджаєш план — так тримати!' : ps.status === 'on' ? ' Все за планом ✓' : ''}</p>
         </div>
         <div className="grid grid-cols-3 gap-3">
-          <Card tone="matcha" className="text-center"><div className="h-display text-3xl">{streak}</div><div className="text-[11px] font-bold uppercase">днів поспіль</div></Card>
-          <Link to="/train/c/theory"><Card tone="grey" className="h-full text-center"><div className="h-display text-3xl">{sec.got}<span className="text-lg opacity-60">/{sec.total}</span></div><div className="text-[11px] font-bold uppercase">секретиків</div></Card></Link>
-          {!ep.dateKnown ? <Card tone="orange" className="text-center"><div className="h-display text-3xl">?</div><div className="text-[11px] font-bold uppercase">дата ще невідома</div></Card>
-            : exam ? <Card tone="orange" className="text-center"><div className="h-display text-3xl tabular-nums">{exam.days}</div><div className="text-[11px] font-bold uppercase">днів до іспиту</div></Card> : <Card className="text-center"><div className="h-display text-3xl">✓</div><div className="text-[11px] font-bold uppercase">іспити позаду</div></Card>}
+          <Card tone="matcha" className="text-center"><div className="h-display text-3xl">{streak}</div><div className="text-[11px] font-bold uppercase">day streak</div></Card>
+          <Link to="/train/c/theory"><Card tone="grey" className="h-full text-center"><div className="h-display text-3xl">{sec.got}<span className="text-lg opacity-60">/{sec.total}</span></div><div className="text-[11px] font-bold uppercase">secrets got</div></Card></Link>
+          {!ep.dateKnown ? <Card tone="orange" className="text-center"><div className="h-display text-3xl">?</div><div className="text-[11px] font-bold uppercase">exam date not set</div></Card>
+            : exam ? <Card tone="orange" className="text-center"><div className="h-display text-3xl tabular-nums">{exam.days}</div><div className="text-[11px] font-bold uppercase">days to the exam</div></Card> : <Card className="text-center"><div className="h-display text-3xl">✓</div><div className="text-[11px] font-bold uppercase">exams done</div></Card>}
         </div>
       </section>
 
@@ -77,7 +76,7 @@ export default function Today() {
 
       {comment && (
         <div className="rounded-2xl bg-orange-100 p-4 text-ink">
-          <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-orange-700"><span className="h-1.5 w-1.5 rounded-full bg-orange" />Від Анастасії</div>
+          <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-orange-700"><span className="h-1.5 w-1.5 rounded-full bg-orange" />From Anastasia</div>
           <p className="hand text-2xl leading-tight">{comment}</p>
         </div>
       )}
@@ -90,8 +89,8 @@ export default function Today() {
 }
 
 function greeting(streak: number, done: boolean) {
-  if (done) return 'Чудова робота сьогодні!'
-  if (streak >= 7) return `${streak} днів поспіль — це вже звичка.`
-  if (streak >= 2) return `${streak} ${pl(streak, ['день', 'дні', 'днів'])} поспіль — тримай ритм, без тиску.`
-  return 'Кілька хвилин сьогодні — вже крок уперед.'
+  if (done) return 'Nice work today!'
+  if (streak >= 7) return `${streak} days in a row. That’s a habit now.`
+  if (streak >= 2) return `${streak} days in a row — keep the rhythm, not the pressure.`
+  return 'A few minutes today is enough to move forward.'
 }

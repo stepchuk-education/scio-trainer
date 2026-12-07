@@ -11,11 +11,11 @@ import { SidebarDoodles } from '../ui/Ink'
 import { GuideModal } from '../ui/Guide'
 
 const STUDENT_NAV: Array<{ to: string; label: string; icon: string; short?: string; desktopOnly?: boolean; mobileOnly?: boolean }> = [
-  { to: '/', label: 'Сьогодні', icon: '◐' },
-  { to: '/words', label: 'Слова', icon: '▤' },
-  { to: '/play', label: 'Ігри', icon: '▶' },
-  { to: '/train', label: 'Бібліотека', short: 'Бібліо­тека', icon: '◆' },
-  { to: '/guide', label: 'Як це працює', short: 'Довідка', icon: '?', mobileOnly: true },
+  { to: '/', label: 'Today', icon: '◐' },
+  { to: '/words', label: 'Words', icon: '▤' },
+  { to: '/play', label: 'Play', icon: '▶' },
+  { to: '/train', label: 'Library', icon: '◆' },
+  { to: '/guide', label: 'How it works', short: 'Guide', icon: '?', mobileOnly: true },
 ]
 const TEACHER_NAV: Array<{ to: string; label: string; icon: string; short?: string; desktopOnly?: boolean; mobileOnly?: boolean }> = [
   { to: '/', label: 'Students', icon: '◐' },
@@ -55,13 +55,13 @@ export default function Layout({ role, children }: { role: 'student' | 'teacher'
             </NavLink>
           ))}
           {role === 'student' && (
-            <NavLink to="/rules" className={({ isActive }) => `rounded-full px-4 py-2 text-sm font-bold ${isActive ? 'bg-fg text-bg' : 'hover:bg-grey-200 dark:hover:bg-ink-800'}`}>Правила</NavLink>
+            <NavLink to="/rules" className={({ isActive }) => `rounded-full px-4 py-2 text-sm font-bold ${isActive ? 'bg-fg text-bg' : 'hover:bg-grey-200 dark:hover:bg-ink-800'}`}>Rules</NavLink>
           )}
           {role === 'student' && (
-            <NavLink to="/settings" className={({ isActive }) => `rounded-full px-4 py-2 text-sm font-bold ${isActive ? 'bg-fg text-bg' : 'hover:bg-grey-200 dark:hover:bg-ink-800'}`}>Налаштування</NavLink>
+            <NavLink to="/settings" className={({ isActive }) => `rounded-full px-4 py-2 text-sm font-bold ${isActive ? 'bg-fg text-bg' : 'hover:bg-grey-200 dark:hover:bg-ink-800'}`}>Settings</NavLink>
           )}
           {role === 'student' && (
-            <NavLink to="/guide" className={({ isActive }) => `rounded-full px-4 py-2 text-sm font-bold ${isActive ? 'bg-fg text-bg' : 'text-muted hover:bg-grey-200 dark:hover:bg-ink-800'}`}>? Як це працює</NavLink>
+            <NavLink to="/guide" className={({ isActive }) => `rounded-full px-4 py-2 text-sm font-bold ${isActive ? 'bg-fg text-bg' : 'text-muted hover:bg-grey-200 dark:hover:bg-ink-800'}`}>? How it works</NavLink>
           )}
         </nav>
         <div className="relative mt-auto self-start rounded-full bg-bg px-3 py-1.5"><SyncBadge /></div>
@@ -123,11 +123,11 @@ function SyncBadge({ compact = false }: { compact?: boolean }) {
   const s = useSyncState()
   if (profile?.role === 'teacher') return null
   const map = {
-    local: { dot: 'bg-grey-300', text: 'Локальний режим' },
-    idle: { dot: 'bg-matcha', text: s.pending && s.missing.length ? 'Збережено на пристрої' : s.pending ? `${s.pending} чекає синхронізації` : 'Синхронізовано' },
-    syncing: { dot: 'bg-orange animate-pulse', text: 'Синхронізую…' },
-    offline: { dot: 'bg-grey-300', text: s.pending ? `Офлайн · ${s.pending} збережено` : 'Офлайн' },
-    error: { dot: 'bg-orange-700', text: 'Синхронізацію призупинено' },
+    local: { dot: 'bg-grey-300', text: 'Local mode' },
+    idle: { dot: 'bg-matcha', text: s.pending && s.missing.length ? 'Synced · saved on device' : s.pending ? `${s.pending} to sync` : 'Synced' },
+    syncing: { dot: 'bg-orange animate-pulse', text: 'Syncing…' },
+    offline: { dot: 'bg-grey-300', text: s.pending ? `Offline · ${s.pending} saved` : 'Offline' },
+    error: { dot: 'bg-orange-700', text: 'Sync paused' },
   } as const
   const m = map[cloud ? s.state : 'local']
   return (
