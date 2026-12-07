@@ -90,8 +90,8 @@ export function ReviewRoute() {
   const acc = useAccess(profile!.id, profile!.role === 'teacher')
   const set = useFrozen((a) => (kind === 'wf' ? growthPoints(reviewWf().filter((i) => acc.isOpen(i.week)), a).slice(0, 10) : growthPoints(reviewMcq().filter((i) => acc.isOpen(i.week)), a).slice(0, 10)))
   if (!set) return null
-  if (kind === 'wf') return <WfTrainer items={set as typeof WF_ITEMS} title="Growth points · word formation" backTo="/train/review" context="review" />
-  return <McqDrill items={set as typeof MCQ_ITEMS} title="Growth points" context="review" backTo="/train/review" />
+  if (kind === 'wf') return <WfTrainer items={set as typeof WF_ITEMS} title="Робота над помилками · словотвір" backTo="/train/review" context="review" />
+  return <McqDrill items={set as typeof MCQ_ITEMS} title="Робота над помилками" context="review" backTo="/train/review" />
 }
 
 /** Preview one item (used by the teacher's content editor). */

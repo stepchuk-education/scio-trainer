@@ -68,7 +68,7 @@ export default function WfTrainer({ items, title, backTo = '/train', context = '
         {filled === results.length && c < results.length && <p className="mt-4 font-semibold">Every gap filled — exactly right for 53–60. <Ua>Порожніх не залишила ✓</Ua></p>}
         {results.some((r) => !r.correct) && (
           <div className="mt-6 rounded-3xl border border-line p-4">
-            <div className="eyebrow mb-2">Growth points</div>
+            <div className="eyebrow mb-2">Робота над помилками</div>
             <ul className="space-y-3 text-sm">
               {results.filter((r) => !r.correct).map((r) => (
                 <li key={r.item.id}>

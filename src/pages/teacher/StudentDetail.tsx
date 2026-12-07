@@ -115,7 +115,7 @@ function Overview({ data, today, onTab, onWords }: { data: StudentData; today: s
       <Card className={`${snap.needsHelp ? 'border-orange' : ''}`}>
         <div className="text-[11px] font-bold uppercase tracking-wider text-muted">З чим допомогти</div>
         <div className="mt-3"><Flags flags={snap.flags} onGo={go} /></div>
-        {snap.openMistakes.length > 0 && <p className="mt-3 text-xs text-muted"><b>Невиправлені помилки</b> — завдання цього тижня з помилкою чи пропуском, на які вона ще жодного разу не відповіла правильно. Вони чекають у неї в Library → <i>Growth points</i>: коли відповість правильно, помилка зникне зі списку.</p>}
+        {snap.openMistakes.length > 0 && <p className="mt-3 text-xs text-muted"><b>Невиправлені помилки</b> — завдання цього тижня з помилкою чи пропуском, на які вона ще жодного разу не відповіла правильно. Вони чекають у неї в блоці <i>«Робота над помилками»</i> на сторінці «Сьогодні»: коли відповість правильно, помилка зникне зі списку.</p>}
       </Card>
       <div className="flex flex-col gap-3 md:col-span-2">
         <MockScores m={mockAverages(data.results)} who="teacher" />

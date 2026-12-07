@@ -44,7 +44,7 @@ const sectionOf = (sections: ReturnType<typeof shape>['sections'], n: number) =>
 export default function PdfTest() {
   const { id = '' } = useParams()
   const t = OFFICIAL_TESTS.find((x) => x.id === id)
-  if (!t) return <Card tone="line">Тест не знайдено. <Link to="/train" className="font-bold underline">Library</Link></Card>
+  if (!t) return <Card tone="line">Тест не знайдено. <Link to="/train" className="font-bold underline">Бібліотека</Link></Card>
   return <PdfTestInner t={t} />
 }
 

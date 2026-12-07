@@ -348,7 +348,7 @@ function Summary({ results, title, strategy, backTo, timeUp = 0 }: { results: Re
       )}
       {misses.length > 0 && (
         <div className="mt-6 rounded-3xl border border-line p-4">
-          <div className="eyebrow mb-2">Growth points</div>
+          <div className="eyebrow mb-2">Робота над помилками</div>
           <ul className="space-y-3 text-sm">
             {misses.map((m) => (
               <li key={m.item.id}>
@@ -357,7 +357,7 @@ function Summary({ results, title, strategy, backTo, timeUp = 0 }: { results: Re
               </li>
             ))}
           </ul>
-          <p className="mt-3 text-xs text-muted" lang="uk">Ці завдання автоматично потраплять у «Growth points» для повторення.</p>
+          <p className="mt-3 text-xs text-muted" lang="uk">Ці завдання автоматично потраплять у «Робота над помилками» для повторення.</p>
         </div>
       )}
       <div className="mt-8 flex flex-wrap gap-3">

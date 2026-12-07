@@ -198,12 +198,12 @@ export default function Train() {
 
   return (
     <div>
-      <PageHead eyebrow="All materials" title={<>Library<span className="text-orange">.</span></>} ua="Тут усе за темами: теорія, секретики, усі завдання. Повертайся сюди, щоб повторити. План на сьогодні — у Today." />
+      <PageHead eyebrow="All materials" title={<>Бібліотека<span className="text-orange">.</span></>} ua="Тут усе за темами: теорія, секретики, усі завдання. Повертайся сюди, щоб повторити. План на сьогодні — у Today." />
 
       {gp > 0 && (
         <Link to="/train/review" className="mb-8 block">
           <Card tone="orange" className="flex items-center justify-between gap-4">
-            <div><div className="h-title text-2xl">Growth points · {gp}</div><div className="text-sm font-semibold" lang="uk">Завдання, де була помилка чи пропуск. Повтори — і вони зникнуть зі списку.</div></div>
+            <div><div className="h-title text-2xl">Робота над помилками · {gp}</div><div className="text-sm font-semibold" lang="uk">Завдання, де була помилка чи пропуск. Повтори — і вони зникнуть зі списку.</div></div>
             <span className="btn btn-dark shrink-0">Review →</span>
           </Card>
         </Link>
@@ -318,7 +318,7 @@ function TheoryCategory() {
   const meta = CATS.find((c) => c.id === 'theory')!
   return (
     <div>
-      <BackLink fallback="/train" label="Library" />
+      <BackLink fallback="/train" label="Бібліотека" />
       <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
         <PageHead title={<>{meta.title}<span className="text-orange">.</span></>} ua={meta.ua} />
         <div className="mb-8"><CourseCounter /></div>
@@ -350,7 +350,7 @@ export function TrainCategory() {
   const attention = new Set(all.filter((u) => acc.isOpen(u.week) && u.done === false && u.week < wnow).sort((a, b) => a.week - b.week).slice(0, 2).map((u) => u.key))
   return (
     <div>
-      <BackLink fallback="/train" label="Library" />
+      <BackLink fallback="/train" label="Бібліотека" />
       <PageHead title={<>{meta.title}<span className="text-orange">.</span></>} ua={meta.ua} />
       {groups.length > 1 && (
         <div className="-mt-2 mb-5 flex flex-wrap gap-2">

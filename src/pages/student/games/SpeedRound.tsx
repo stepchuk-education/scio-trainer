@@ -89,7 +89,7 @@ function Speed({ words, sid, onAgain }: { words: Word[]; sid: string; onAgain: (
           celebrate={correct >= 20 ? `${correct} in a minute — that’s fast ✓` : undefined}
           lines={uniq.length > 0 && (
             <div className="rounded-3xl border border-line p-4">
-              <div className="eyebrow mb-2">Growth points</div>
+              <div className="eyebrow mb-2">Робота над помилками</div>
               <ul className="space-y-1 text-sm">{uniq.map((m) => <li key={m.id}><b>{target(m)}</b> <span className="text-muted" lang="uk">— {m.ua}</span></li>)}</ul>
             </div>
           )} />

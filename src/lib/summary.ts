@@ -19,7 +19,7 @@ export function weekSummary(input: ProgressInput, extra: SummaryExtra | undefine
   const good: string[] = [], work: string[] = []
   const best = acc[0], worst = acc[acc.length - 1]
   if (best && best.p >= 0.7) good.push(`Найкраще вдається: ${name(best.k)} (${Math.round(best.p * 100)}%).`)
-  if (worst && worst !== best && worst.p < 0.5) work.push(T(`Найслабше поки: ${name(worst.k)} (${Math.round(worst.p * 100)}%). Повтори ці завдання в Library → Growth points.`, `Найслабше: ${name(worst.k)} (${Math.round(worst.p * 100)}%) — варто розібрати на уроці.`))
+  if (worst && worst !== best && worst.p < 0.5) work.push(T(`Найслабше поки: ${name(worst.k)} (${Math.round(worst.p * 100)}%). Повтори їх у блоці «Робота над помилками» на Сьогодні.`, `Найслабше: ${name(worst.k)} (${Math.round(worst.p * 100)}%) — варто розібрати на уроці.`))
   if (extra) {
     const cards = extra.logs.filter((l) => l.day >= weekAgo).length
     if (cards >= 25) good.push(`Слова йдуть добре: ${cards} карток за тиждень.`)

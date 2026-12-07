@@ -97,7 +97,7 @@ function Intro({ exam, ready, next, onStart }: { exam: Exam; ready: boolean; nex
       ) : (
         <div className="mt-4 rounded-2xl border border-line p-4 text-sm" lang="uk">
           <p className="font-bold">Пробних у застосунку пройдено: {next.done} з {next.planned}.</p>
-          <p className="mt-1">{next.nextWeek ? `Наступний новий тест відкриється на тижні ${next.nextWeek}.` : 'Усі пробні тести в застосунку пройдено.'} Між ними — офіційні тести SCIO у PDF: Library → Official tests. Результат можна внести самостійно.</p>
+          <p className="mt-1">{next.nextWeek ? `Наступний новий тест відкриється на тижні ${next.nextWeek}.` : 'Усі пробні тести в застосунку пройдено.'} Між ними — офіційні тести SCIO у PDF: Бібліотека → Official tests. Результат можна внести самостійно.</p>
         </div>
       )}
       <p className="mt-2 text-xs text-muted" lang="uk">Завдання створені школою ABROAD за форматом SCIO; це не офіційний тест SCIO.</p>
@@ -437,7 +437,7 @@ function Results({ s }: { s: MockState }) {
         <button className="btn btn-ghost" onClick={() => setReview((x) => !x)}>{review ? 'Hide review' : 'Review all answers'}</button>
         <Link to="/train" className="btn btn-dark">Done</Link>
       </div>
-      <p className="mt-3 text-sm"><Ua>Результат збережено — Анастасія побачить його у вкладці «Результати». Помилки потрапили в «Growth points».</Ua></p>
+      <p className="mt-3 text-sm"><Ua>Результат збережено — Анастасія побачить його у вкладці «Результати». Помилки потрапили в «Робота над помилками».</Ua></p>
 
       {review && (
         <ol className="mt-6 space-y-3">

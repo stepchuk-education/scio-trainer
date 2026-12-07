@@ -178,7 +178,7 @@ function ProgramCard({ current }: { current: Week }) {
           <div><dt className="text-[11px] font-bold uppercase tracking-wider opacity-60">Англійська: навичка</dt><dd className="font-semibold">{w.engSkill.ua}</dd></div>
           <div><dt className="text-[11px] font-bold uppercase tracking-wider opacity-60">GAP: навичка</dt><dd className="font-semibold">{w.gapSkill.ua}</dd></div>
           {(w.checkpoint.link || w.n > 1) && <div><dt className="text-[11px] font-bold uppercase tracking-wider opacity-60">Тест тижня</dt><dd className="font-semibold">{w.checkpoint.ua}</dd></div>}
-          {w.n < current.n && <Link to="/train" className="self-start text-xs font-bold underline">Повторити ці теми в Library →</Link>}
+          {w.n < current.n && <Link to="/train" className="self-start text-xs font-bold underline">Повторити ці теми в Бібліотеці →</Link>}
         </dl>
       ) : <p className="mt-3 text-sm font-semibold opacity-70" lang="uk">Що вивчаємо цього тижня — відкрий програму. ‹ › — минулі й наступні тижні.</p>}
     </div>
