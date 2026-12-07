@@ -85,7 +85,7 @@ export default function WeekTodo() {
 
         <div className="text-[11px] font-black uppercase tracking-wider text-muted">Every day</div>
         <ul className="flex flex-col gap-2">
-          <li className={`rounded-2xl border bg-card ${wd.done ? 'border-line opacity-70' : 'border-orange/60'}`}>
+          <li className={`rounded-2xl border bg-card ${wd.done ? 'border-line opacity-70' : 'attn border-orange'}`}>
             <Link to="/study?set=today" className="flex items-center gap-3 px-4 py-3">
               <Ring st={wd.done ? 'done' : wd.portion.done > 0 ? 'doing' : 'todo'} r={wd.portion.done / Math.max(1, wd.portion.allowance)} />
               <div className="min-w-0 flex-1">

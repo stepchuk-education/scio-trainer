@@ -63,7 +63,7 @@ export default function Today() {
         </div>
       </section>
 
-      <ProgressPanel collapsible input={{ today, attempt1: settings.attempt1, attempt2: settings.attempt2, attempts, progress: map, marks, results }} />
+      <ProgressPanel collapsible input={{ today, attempt1: settings.attempt1, attempt2: settings.attempt2, attempts, progress: map, marks, results }} extra={{ logs, games, customCount: words.filter((w) => w.pack === 'mine').length }} />
 
       {comment && (
         <div className="rounded-2xl bg-orange-100 p-4 text-ink">
