@@ -12,6 +12,8 @@ export interface StudentInfo {
   tests?: Tests
   /** false = the exam date is not known yet */
   dateKnown?: boolean
+  /** how many SCIO attempts she plans: 1 or 2 (missing = 2, as at the start) */
+  attempts?: 1 | 2
   mode?: WorkMode
   /** has she taken SCIO before: no / yes, results entered / yes, will add later */
   prev?: 'no' | 'added' | 'later'
@@ -41,3 +43,9 @@ export function withInfo(s: StudentSettings, info: StudentInfo): StudentSettings
 
 export const MODE_UA: Record<WorkMode, string> = { self: 'Самостійно', teacher: 'З викладачем' }
 export const TESTS_UA: Record<Tests, string> = { en: 'English', gap: 'GAP', both: 'English + GAP' }
+
+/** What the app shows about the exam: the real date(s) from the questionnaire. */
+export function examPlan(s: StudentSettings) {
+  const i = readInfo(s)
+  return { attempts: (i?.attempts ?? 2) as 1 | 2, dateKnown: i?.dateKnown !== false }
+}

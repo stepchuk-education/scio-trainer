@@ -5,7 +5,8 @@ import { useSettings, useSyncState } from '../lib/hooks'
 import { saveSettings } from '../lib/repo'
 import { syncNow } from '../lib/sync'
 import { PageHead, Card, Ua } from '../ui/kit'
-import { readInfo, withInfo, TESTS_UA } from '../lib/info'
+import { readInfo, withInfo, examPlan, TESTS_UA } from '../lib/info'
+import { addDays } from '../lib/dates'
 
 export default function Settings() {
   const { profile, cloud, signOut, updateName, setLocalRole } = useSession()
@@ -35,15 +36,15 @@ export default function Settings() {
 
         {!isT && (
           <Card className="flex flex-col gap-3">
-            <div className="text-sm font-bold">Exam dates <Ua className="text-xs font-semibold">· якщо дату перенесли — зміни тут, відлік днів оновиться</Ua></div>
+            <div className="text-sm font-bold">{examPlan(settings).attempts === 1 ? 'Exam date' : 'Exam dates'} <Ua className="text-xs font-semibold">· якщо дату перенесли — зміни тут, відлік днів оновиться</Ua></div>
             <label className="flex items-center justify-between gap-3 text-sm"><span>Attempt 1</span>
               <input type="date" className="field !w-auto" value={a1} onChange={(e) => setA1(e.target.value)} />
             </label>
-            <label className="flex items-center justify-between gap-3 text-sm"><span>Attempt 2</span>
+            {examPlan(settings).attempts === 2 && <label className="flex items-center justify-between gap-3 text-sm"><span>Attempt 2</span>
               <input type="date" className="field !w-auto" value={a2} min={a1} onChange={(e) => setA2(e.target.value)} />
-            </label>
-            {a2 <= a1 && <p className="text-xs font-bold text-orange-700 dark:text-[#ff7a4a]">Attempt 2 must be after attempt 1.</p>}
-            {(a1 !== settings.attempt1 || a2 !== settings.attempt2) && <button className="btn btn-primary self-end" disabled={!a1 || !a2 || a2 <= a1} onClick={() => void saveSettings({ ...settings, attempt1: a1, attempt2: a2 })}>Save dates</button>}
+            </label>}
+            {examPlan(settings).attempts === 2 && a2 <= a1 && <p className="text-xs font-bold text-orange-700 dark:text-[#ff7a4a]">Attempt 2 must be after attempt 1.</p>}
+            {(a1 !== settings.attempt1 || a2 !== settings.attempt2 || !examPlan(settings).dateKnown) && <button className="btn btn-primary self-end" disabled={!a1 || (examPlan(settings).attempts === 2 && a2 <= a1)} onClick={() => { const a2fix = a2 > a1 ? a2 : addDays(a1, 16); const s1 = { ...settings, attempt1: a1, attempt2: a2fix }; const inf = readInfo(settings); void saveSettings(inf ? withInfo(s1, { ...inf, dateKnown: true }) : s1) }}>Save dates</button>}
           </Card>
         )}
 

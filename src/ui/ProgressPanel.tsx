@@ -15,7 +15,7 @@ import { ReadinessInfo } from './Readiness'
 type Panel = 'time' | 'plan' | 'ready'
 const pctS = (x: number) => `${Math.round(x * 100)}%`
 
-export default function ProgressPanel({ input, teacher = false, collapsible = false, extra }: { input: ProgressInput; teacher?: boolean; collapsible?: boolean; extra?: SummaryExtra }) {
+export default function ProgressPanel({ input, teacher = false, collapsible = false, exam = { attempts: 2, dateKnown: true } }: { input: ProgressInput; teacher?: boolean; collapsible?: boolean; extra?: SummaryExtra; exam?: { attempts: 1 | 2; dateKnown: boolean } }) {
   const [open, setOpen] = useState<Panel | null>(null)
   const [expanded, setExpanded] = useState(!collapsible)
   const [prev, setPrev] = useState(false)
@@ -44,7 +44,7 @@ export default function ProgressPanel({ input, teacher = false, collapsible = fa
         <div className="relative z-20 w-full rounded-3xl bg-fg p-5 text-left text-bg md:p-6">
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
-              <div className="text-[11px] font-bold uppercase tracking-wider opacity-60">Your path to {fmtEn(input.attempt1)}</div>
+              <div className="text-[11px] font-bold uppercase tracking-wider opacity-60">{exam.dateKnown ? `Your path to ${fmtEn(input.attempt1)}` : 'Your path · exam date not set yet'}</div>
               <div className="mt-1 flex flex-wrap items-baseline gap-2" lang="uk">
                 <span className="h-display text-5xl tabular-nums">{Math.round(prep.total * 100)}%</span>
                 <span className="text-sm font-bold opacity-80">готовність до тесту</span>
@@ -76,7 +76,7 @@ export default function ProgressPanel({ input, teacher = false, collapsible = fa
         </div>
         {expanded && (
           <div className="pop grid gap-3 md:grid-cols-2">
-            <AttemptsTile input={input} />
+            <AttemptsTile input={input} exam={exam} />
             <div className={`flex flex-col rounded-3xl p-5 ${planTone}`}>
               <Eyebrow>Are we on plan?</Eyebrow>
               <div className="h-title mt-1 text-2xl">{planTitle}</div>
@@ -98,7 +98,7 @@ export default function ProgressPanel({ input, teacher = false, collapsible = fa
   return (
     <section className="flex flex-col gap-3">
             <div className={`grid gap-3 ${collapsible ? 'md:grid-cols-2' : 'md:grid-cols-3'}`}>
-        {collapsible ? <AttemptsTile input={input} /> : <>
+        {collapsible ? <AttemptsTile input={input} exam={exam} /> : <>
         {/* ── time ── */}
         <Tile active={open === 'time'} onClick={() => toggle('time')} cls="bg-fg text-bg">
           <div className="flex items-start justify-between gap-2">
@@ -211,9 +211,26 @@ export default function ProgressPanel({ input, teacher = false, collapsible = fa
 
 /* ───────── student view: the two attempts, and a short summary instead of numbers ───────── */
 
-function AttemptsTile({ input }: { input: ProgressInput }) {
+function AttemptsTile({ input, exam }: { input: ProgressInput; exam: { attempts: 1 | 2; dateKnown: boolean } }) {
   const d1 = Math.max(0, daysBetweenSafe(input.today, input.attempt1))
   const d2 = Math.max(0, daysBetweenSafe(input.today, input.attempt2))
+  if (!exam.dateKnown) {
+    return (
+      <div className="flex flex-col rounded-3xl bg-fg p-5 text-bg">
+        <Eyebrow>Your exam</Eyebrow>
+        <div className="h-title mt-2 text-2xl">Date not set yet</div>
+        <div className="mt-2 text-xs font-semibold opacity-80" lang="uk">Коли дізнаєшся дату — впиши її в Settings → Exam dates, і відлік днів з’явиться тут.</div>
+      </div>
+    )
+  }
+  if (exam.attempts === 1) {
+    return (
+      <div className="flex flex-col rounded-3xl bg-fg p-5 text-bg">
+        <Eyebrow>Your exam</Eyebrow>
+        <div className="mt-2"><div className="h-display text-4xl tabular-nums">{d1}</div><div className="text-xs font-bold">days to the exam · {fmtEn(input.attempt1)}</div></div>
+      </div>
+    )
+  }
   return (
     <div className="flex flex-col rounded-3xl bg-fg p-5 text-bg">
       <Eyebrow>Two attempts</Eyebrow>

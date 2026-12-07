@@ -289,11 +289,12 @@ function InfoCard({ data, onSaved }: { data: StudentData; onSaved: () => void })
   const [tests, setTests] = useState<Tests>(info?.tests ?? 'both')
   const [address, setAddress] = useState<'she' | 'he'>(info?.address ?? 'she')
   const [note, setNote] = useState(info?.teacherNote ?? '')
+  const [att, setAtt] = useState<'1' | '2'>(String(info?.attempts ?? 2) as '1' | '2')
   const [busy, setBusy] = useState(false)
-  const changed = mode !== (info?.mode ?? '') || tests !== (info?.tests ?? 'both') || address !== (info?.address ?? 'she') || note !== (info?.teacherNote ?? '')
+  const changed = mode !== (info?.mode ?? '') || tests !== (info?.tests ?? 'both') || address !== (info?.address ?? 'she') || note !== (info?.teacherNote ?? '') || att !== String(info?.attempts ?? 2)
   const save = async () => {
     setBusy(true)
-    try { await saveSettingsAsTeacher(withInfo(data.settings, { ...(info ?? {}), done: true, mode: mode || undefined, tests, address, teacherNote: note.trim() || undefined })); onSaved() } finally { setBusy(false) }
+    try { await saveSettingsAsTeacher(withInfo(data.settings, { ...(info ?? {}), done: true, mode: mode || undefined, tests, address, attempts: att === '1' ? 1 : 2, teacherNote: note.trim() || undefined })); onSaved() } finally { setBusy(false) }
   }
   const Seg = <T extends string>({ v, set, opts }: { v: T; set: (x: T) => void; opts: Array<[T, string]> }) => (
     <div className="flex flex-wrap gap-1.5">{opts.map(([k, l]) => <button key={k} onClick={() => set(k)} className={`rounded-full px-3 py-1 text-xs font-bold ${v === k ? 'bg-fg text-bg' : 'border border-line'}`}>{l}</button>)}</div>
@@ -304,14 +305,15 @@ function InfoCard({ data, onSaved }: { data: StudentData; onSaved: () => void })
         <div className="h-title text-xl">Анкета</div>
         <span className="text-xs font-semibold text-muted">{info?.at ? `заповнено ${fmtUa(info.at)}` : info ? 'заповнено викладачем' : 'учень ще не заповнював'}</span>
       </div>
-      <div className="grid gap-3 text-sm sm:grid-cols-3">
+      <div className="grid gap-3 text-sm sm:grid-cols-4">
         <div><div className="mb-1 text-[11px] font-bold uppercase tracking-wider text-muted">Як готується</div><Seg v={mode as WorkMode} set={setMode} opts={[['self', MODE_UA.self], ['teacher', MODE_UA.teacher]]} /></div>
         <div><div className="mb-1 text-[11px] font-bold uppercase tracking-wider text-muted">Тест</div><Seg v={tests} set={setTests} opts={[['en', 'English'], ['gap', 'GAP'], ['both', 'Обидва']]} /></div>
         <div><div className="mb-1 text-[11px] font-bold uppercase tracking-wider text-muted">Звертання</div><Seg v={address} set={setAddress} opts={[['she', 'вона'], ['he', 'він']]} /></div>
+        <div><div className="mb-1 text-[11px] font-bold uppercase tracking-wider text-muted">Спроб</div><Seg v={att} set={setAtt} opts={[['1', 'одна'], ['2', 'дві']]} /></div>
       </div>
       {info && (
         <ul className="text-sm text-muted">
-          <li>Дата іспиту: <b className="text-fg">{info.dateKnown === false ? 'ще не знає' : fmtUa(data.settings.attempt1)}</b></li>
+          <li>Дата іспиту: <b className="text-fg">{info.dateKnown === false ? 'ще не знає' : `${fmtUa(data.settings.attempt1)}${(info.attempts ?? 2) === 2 ? ` · спроба 2: ${fmtUa(data.settings.attempt2)}` : ''}`}</b> <span className="text-xs">(змінити — вкладка «Програма»)</span></li>
           <li>Попередні спроби: <b className="text-fg">{info.prev === 'no' ? 'не складала' : info.prev === 'added' ? 'внесла результати (вкладка «Результати»)' : info.prev === 'later' ? 'складала, результати внесе пізніше' : '—'}</b></li>
 
         </ul>

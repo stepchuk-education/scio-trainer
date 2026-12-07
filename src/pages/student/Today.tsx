@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { examPlan } from '../../lib/info'
 import WeekSummary from '../../ui/WeekSummary'
 import { weekSummary } from '../../lib/summary'
 import { mockAverages } from '../../lib/readiness'
@@ -43,7 +44,8 @@ export default function Today() {
   const weeks = getWeeks(settings.attempt2)
   const week = currentWeek(today, settings.attempt2)
   const upcoming = week ?? weeks.find((w) => w.start > today) ?? null
-  const exam = nextExam(today, settings.attempt1, settings.attempt2)
+  const ep = examPlan(settings)
+  const exam = nextExam(today, settings.attempt1, ep.attempts === 1 ? settings.attempt1 : settings.attempt2)
   const stats = wordStats(words, map, today)
   const portion = dailyPortion(sid, today, logs)
   const goal = portion.allowance
@@ -67,12 +69,12 @@ export default function Today() {
         <div className="grid grid-cols-3 gap-3">
           <Card tone="matcha" className="text-center"><div className="h-display text-3xl">{streak}</div><div className="text-[11px] font-bold uppercase">day streak</div></Card>
           <Link to="/train/c/theory"><Card tone="grey" className="h-full text-center"><div className="h-display text-3xl">{sec.got}<span className="text-lg opacity-60">/{sec.total}</span></div><div className="text-[11px] font-bold uppercase">secrets got</div></Card></Link>
-          {exam ? <Card tone="orange" className="text-center"><div className="h-display text-3xl tabular-nums">{exam.days}</div><div className="text-[11px] font-bold uppercase">days to the exam</div></Card> : <Card className="text-center"><div className="h-display text-3xl">✓</div><div className="text-[11px] font-bold uppercase">exams done</div></Card>}
-          {exam && <div className="col-span-3 text-right text-xs font-semibold text-muted">Best result counts · <span lang="uk">зараховується кращий із двох</span></div>}
+          {!ep.dateKnown ? <Card tone="orange" className="text-center"><div className="h-display text-3xl">?</div><div className="text-[11px] font-bold uppercase">exam date not set</div></Card>
+            : exam ? <Card tone="orange" className="text-center"><div className="h-display text-3xl tabular-nums">{exam.days}</div><div className="text-[11px] font-bold uppercase">days to the exam</div></Card> : <Card className="text-center"><div className="h-display text-3xl">✓</div><div className="text-[11px] font-bold uppercase">exams done</div></Card>}
         </div>
       </section>
 
-      <ProgressPanel collapsible input={pin} />
+      <ProgressPanel collapsible input={pin} exam={ep} />
 
       {comment && (
         <div className="rounded-2xl bg-orange-100 p-4 text-ink">

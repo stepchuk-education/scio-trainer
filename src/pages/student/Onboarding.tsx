@@ -34,6 +34,8 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
   const [tests, setTests] = useState<Tests | null>(null)
   const [dateKnown, setDateKnown] = useState(true)
   const [date, setDate] = useState(settings.attempt1)
+  const [attempts, setAttempts] = useState<'1' | '2'>('1')
+  const [date2, setDate2] = useState(settings.attempt2)
   const [prev, setPrev] = useState<'no' | 'yes' | null>(null)
   const [prevNow, setPrevNow] = useState<'now' | 'later'>('later')
   const [res, setRes] = useState({ exam: 'en' as 'en' | 'gap', date: '', correct: '', wrong: '', skipped: '', percentile: '' })
@@ -48,9 +50,9 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
     try {
       if (name.trim() !== profile?.name) await updateName(name.trim())
       let s = { ...settings }
-      if (dateKnown && date) s = { ...s, attempt1: date, attempt2: s.attempt2 > date ? s.attempt2 : addDays(date, 16) }
+      if (dateKnown && date) s = { ...s, attempt1: date, attempt2: attempts === '2' && date2 > date ? date2 : s.attempt2 > date ? s.attempt2 : addDays(date, 16) }
       const addedNow = prev === 'yes' && prevNow === 'now' && res.date && res.correct !== ''
-      const info: StudentInfo = { done: true, address: address!, tests: tests!, dateKnown, mode: mode!, prev: prev === 'no' ? 'no' : addedNow ? 'added' : 'later', comment: comment.trim() || undefined, at: isoDay() }
+      const info: StudentInfo = { done: true, address: address!, tests: tests!, dateKnown, attempts: attempts === '2' ? 2 : 1, mode: mode!, prev: prev === 'no' ? 'no' : addedNow ? 'added' : 'later', comment: comment.trim() || undefined, at: isoDay() }
       await saveSettings(withInfo(s, info))
       if (addedNow) {
         const n = (x: string) => Math.max(0, Number(x) || 0)
@@ -86,6 +88,11 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
         <Q title="When is your exam?" ua="Дата першої спроби">
           {dateKnown && <input type="date" className="field" value={date} onChange={(e) => setDate(e.target.value)} />}
           <label className="mt-2 flex items-center gap-2 text-sm font-semibold"><input type="checkbox" className="h-4 w-4 accent-[#FA841A]" checked={!dateKnown} onChange={(e) => setDateKnown(!e.target.checked)} /><span lang="uk">Ще не знаю</span></label>
+        </Q>
+
+        <Q title="How many attempts do you plan?" ua="Скільки разів плануєш складати? Кожна спроба платна — вирішуй сама, це можна змінити пізніше.">
+          <Choice value={attempts} set={setAttempts} opts={[['1', 'One attempt'], ['2', 'Two attempts']]} />
+          {attempts === '2' && dateKnown && <label className="mt-2 flex flex-col gap-1 text-sm font-semibold">Date of attempt 2<input type="date" className="field" value={date2} min={date} onChange={(e) => setDate2(e.target.value)} /></label>}
         </Q>
 
         <Q title="Have you taken SCIO before?" ua={she ? 'Чи вже складала SCIO?' : 'Чи вже складав SCIO?'}>
