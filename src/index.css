@@ -162,3 +162,7 @@ body {
 .spark { animation: spark .3s ease-in-out infinite; }
 @keyframes card-flake { 0%, 100% { transform: translateY(0) } 50% { transform: translateY(6px) } }
 .card-flake { animation: card-flake 4s ease-in-out infinite; }
+/* the Shake it button wiggles now and then so it is noticed */
+@keyframes shake-cta { 0%, 86%, 100% { transform: rotate(0) } 88% { transform: rotate(-6deg) } 90% { transform: rotate(6deg) } 92% { transform: rotate(-4deg) } 94% { transform: rotate(4deg) } 96% { transform: rotate(0) } }
+.shake-cta { animation: shake-cta 4s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .shake-cta { animation: none; } }

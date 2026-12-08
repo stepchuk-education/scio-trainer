@@ -54,25 +54,26 @@ export default function Play() {
   const totalPlays = open.reduce((n, g) => n + plays(g.id), 0)
   const fave = [...open].sort((a, b) => plays(b.id) - plays(a.id))[0]
   if (fave && plays(fave.id) >= 3 && open.filter((g) => plays(g.id) === plays(fave.id)).length === 1) fave.sticker = 'your fave ♥'
-  const top = open.filter((g) => !g.sticker && plays(g.id) > 0 && ratio(g.id) >= 0.6).sort((a, b) => ratio(b.id) - ratio(a.id))[0]
-  if (top) top.sticker = 'you shine here ✦'
+  const shine = open.filter((g) => !g.sticker && plays(g.id) > 0 && ratio(g.id) >= 0.6).sort((a, b) => ratio(b.id) - ratio(a.id))[0]
+  if (shine) shine.sticker = 'you shine here ✦'
   const skipped = totalPlays >= 6 ? open.find((g) => !g.sticker && plays(g.id) === 0) : undefined
   if (skipped) skipped.sticker = 'miss me? 👀'
   for (const g of open) if (!g.sticker && plays(g.id) === 0 && NEW_GAMES[g.id]) g.sticker = NEW_GAMES[g.id]
   const playable = open
 
   const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+  const touch = typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches
+  const top = (
+    <div>
+      <div className="eyebrow mb-1">2–5 minutes · just for fun</div>
+      <h1 className="h-display text-5xl md:text-7xl">Play<span className="text-orange">.</span></h1>
+      <p className="mt-1 text-sm text-muted" lang="uk">{touch ? 'Тапни картку — або потруси телефон, і гра обере себе сама.' : 'Наведи на картку — вона зупиниться. Клік — і граєш.'}</p>
+      {playedToday > 0 && <span className="hand mt-1 inline-block -rotate-2 text-2xl text-accent">{playedToday} {playedToday === 1 ? 'game' : 'games'} today ✓</span>}
+    </div>
+  )
   return (
     <div>
-      <div className="mb-2 flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <div className="eyebrow mb-1">2–5 minutes · just for fun</div>
-          <h1 className="h-display text-5xl md:text-7xl">Play<span className="text-orange">.</span></h1>
-          <p className="mt-1 text-sm text-muted" lang="uk">Ігри зі словами, які ти вже бачила. Наведи на картку — вона зупиниться.</p>
-        </div>
-        {playedToday > 0 && <span className="hand -rotate-2 text-2xl text-accent">{playedToday} {playedToday === 1 ? 'game' : 'games'} today ✓</span>}
-      </div>
-      {reduced ? <Grid list={list} /> : <Field list={list} playable={playable} />}
+      {reduced ? <>{top}<Grid list={list} /></> : <Field list={list} playable={playable} top={top} touch={touch} />}
       <p className="mt-4 text-xs text-muted"><Ua>Слова для ігор — з наборів, які вже відкриті. Word builder бере тему словотвору, що відкрилась найпізніше.</Ua></p>
     </div>
   )
@@ -118,7 +119,7 @@ function Grid({ list }: { list: Game[] }) {
   return <div className="mt-4 flex flex-wrap gap-4">{list.map((g) => g.locked ? <div key={g.id}><Card g={g} /></div> : <Link key={g.id} to={g.to}><Card g={g} /></Link>)}</div>
 }
 
-function Field({ list, playable }: { list: Game[]; playable: Game[] }) {
+function Field({ list, playable, top, touch }: { list: Game[]; playable: Game[]; top: React.ReactNode; touch: boolean }) {
   const nav = useNavigate()
   const box = useRef<HTMLDivElement>(null)
   const els = useRef<Record<string, HTMLDivElement | null>>({})
@@ -197,28 +198,52 @@ function Field({ list, playable }: { list: Game[]; playable: Game[] }) {
     setTimeout(() => { setPick(playable[Math.floor(Math.random() * playable.length)]); setShaking(false) }, 1100)
   }, [shaking, playable])
 
-  // shaking the phone (iPhone asks for permission once, on the first tap of the button)
-  const [motion, setMotion] = useState(false)
+  // Shaking the phone. Android: works straight away. iPhone: asks for permission once (on the first tap
+  // of the button); after that the listener is simply on whenever this page is open.
+  const shakeRef = useRef(shake)
+  useEffect(() => { shakeRef.current = shake }, [shake])
   useEffect(() => {
-    if (!motion) return
+    let prev: { x: number; y: number; z: number } | null = null
+    let jerks: number[] = []
     let last = 0
     const on = (e: DeviceMotionEvent) => {
-      const a = e.accelerationIncludingGravity; if (!a) return
-      const m = Math.hypot(a.x ?? 0, a.y ?? 0, a.z ?? 0)
-      if (m > 25 && Date.now() - last > 2500) { last = Date.now(); shake() }
+      const a = e.accelerationIncludingGravity; if (!a || a.x == null) return
+      const cur = { x: a.x ?? 0, y: a.y ?? 0, z: a.z ?? 0 }
+      if (prev) {
+        // a shake = two sharp changes of direction within ~0.8 s
+        const d = Math.abs(cur.x - prev.x) + Math.abs(cur.y - prev.y) + Math.abs(cur.z - prev.z)
+        const now = Date.now()
+        if (d > 22) { jerks = [...jerks.filter((t) => now - t < 800), now] }
+        if (jerks.length >= 2 && now - last > 2500) { last = now; jerks = []; shakeRef.current() }
+      }
+      prev = cur
     }
     window.addEventListener('devicemotion', on)
     return () => window.removeEventListener('devicemotion', on)
-  }, [motion, shake])
-  const onShakeButton = async () => {
+  }, [])
+  const [askMotion, setAskMotion] = useState(() => {
     const DM = (window as unknown as { DeviceMotionEvent?: { requestPermission?: () => Promise<string> } }).DeviceMotionEvent
-    if (!motion && DM?.requestPermission) { try { if ((await DM.requestPermission()) === 'granted') setMotion(true) } catch { /* no permission: the button still works */ } }
-    else if (!motion && 'DeviceMotionEvent' in window) setMotion(true)
+    return !!DM?.requestPermission && localStorage.getItem('scio.motionOk') !== '1'
+  })
+  const onShakeButton = async () => {
+    if (askMotion) {
+      const DM = (window as unknown as { DeviceMotionEvent?: { requestPermission?: () => Promise<string> } }).DeviceMotionEvent
+      try { if ((await DM!.requestPermission!()) === 'granted') localStorage.setItem('scio.motionOk', '1') } catch { /* no permission: the button still works */ }
+      setAskMotion(false)
+    }
     shake()
   }
 
   return (
     <>
+      <div className="mb-2 flex flex-wrap items-end justify-between gap-3">
+        {top}
+        <button onClick={() => void onShakeButton()} disabled={shaking}
+          className="shake-cta flex items-center gap-2 rounded-full bg-orange px-5 py-3 text-base font-black text-ink shadow-lg transition-transform hover:scale-105 disabled:opacity-60">
+          <span className="text-xl">📳</span>
+          <span className="text-left leading-tight">Can’t decide? Shake it<span className="block text-[11px] font-bold opacity-70" lang="uk">{touch ? 'тапни або потруси телефон' : 'гра обере себе сама'}</span></span>
+        </button>
+      </div>
       <div ref={box} className="relative mt-3 h-[66dvh] min-h-[26rem] overflow-hidden rounded-3xl border border-dashed border-line md:h-[60vh]">
         {list.map((g) => (
           <div key={g.id} ref={(el) => { els.current[g.id] = el }} className="absolute left-0 top-0 will-change-transform"
@@ -238,9 +263,6 @@ function Field({ list, playable }: { list: Game[]; playable: Game[] }) {
             </div>
           </div>
         )}
-      </div>
-      <div className="mt-4 flex justify-center">
-        <button onClick={() => void onShakeButton()} disabled={shaking} className="btn btn-dark !px-6">Can’t decide? Shake it 📳</button>
       </div>
     </>
   )
