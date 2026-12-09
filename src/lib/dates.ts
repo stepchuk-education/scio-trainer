@@ -1,4 +1,4 @@
-export const TZ = 'Europe/Prague'
+export const TZ = 'Europe/Bratislava' // SCIO is for Slovakia: days and reminders follow Bratislava time
 
 /** YYYY-MM-DD for a moment, in the school time zone. */
 export function isoDay(d: Date = new Date()): string {

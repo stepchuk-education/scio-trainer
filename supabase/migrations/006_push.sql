@@ -19,7 +19,7 @@ create table if not exists public.push_subscriptions (
   auth text not null,
   created_at timestamptz not null default now()
 );
--- о котрій годині (за Києвом) учень хоче щоденне нагадування; 19 — за замовчуванням
+-- о котрій годині (за часом Братислави) учень хоче щоденне нагадування; 19 — за замовчуванням
 alter table public.push_subscriptions add column if not exists remind_hour int not null default 19;
 alter table public.push_subscriptions drop constraint if exists push_subscriptions_hour_check;
 alter table public.push_subscriptions add constraint push_subscriptions_hour_check check (remind_hour between 6 and 23);

@@ -1,6 +1,6 @@
 // SCIO Trainer · push-reminders (Supabase Edge Function)
 //
-// Runs every hour (pg_cron, see supabase/migrations/006_push.sql) and decides by Kyiv time what to send:
+// Runs every hour (pg_cron, see supabase/migrations/006_push.sql) and decides by Bratislava time (SCIO is for Slovakia) what to send:
 //   students — at the hour they chose in Settings (19:00 by default): at most ONE reminder a day
 //              (exam tomorrow → 7 days to exam → streak → 5 words → games);
 //              Monday 09:00: the new week is open (+ the mock test of that week); exam day 08:00: good luck.
@@ -33,9 +33,9 @@ type Note = { id: string; t: string; d: boolean; p?: boolean }
 const DAY = 86_400_000
 const addDays = (d: string, n: number) => new Date(Date.parse(d + 'T12:00:00Z') + n * DAY).toISOString().slice(0, 10)
 
-/** Kyiv date, hour and weekday (0 = Sunday). */
+/** Bratislava date, hour and weekday (0 = Sunday). */
 function kyiv(now = new Date()) {
-  const parts = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Kyiv', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hourCycle: 'h23', weekday: 'short' })
+  const parts = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Bratislava', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hourCycle: 'h23', weekday: 'short' })
     .formatToParts(now).map((p) => [p.type, p.value]))
   return { day: `${parts.year}-${parts.month}-${parts.day}`, hour: Number(parts.hour), wd: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(parts.weekday as string) }
 }

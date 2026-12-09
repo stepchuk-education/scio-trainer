@@ -204,7 +204,7 @@ function Reminders({ teacher, userId }: { teacher: boolean; userId: string }) {
       )}
       {support === 'ok' && on && !teacher && (
         <label className="flex items-center justify-between gap-3 text-sm">
-          <span>Daily reminder at <span className="text-xs text-muted" lang="uk">· за київським часом</span></span>
+          <span>Daily reminder at <span className="text-xs text-muted" lang="uk">· за часом Братислави</span></span>
           <select className="field !w-auto" value={hour} onChange={async (e) => { const h = Number(e.target.value); setHour(h); setMsg((await setRemindHour(userId, h)) ? `✓ Нагадування приходитимуть о ${h}:00` : 'Не вдалося зберегти — спробуй ще раз.') }}>
             {Array.from({ length: 18 }, (_, k) => k + 6).map((h) => <option key={h} value={h}>{String(h).padStart(2, '0')}:00</option>)}
           </select>
