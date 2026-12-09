@@ -203,24 +203,28 @@ function Field({ list, playable, top, touch }: { list: Game[]; playable: Game[];
   const shakeRef = useRef(shake)
   useEffect(() => { shakeRef.current = shake }, [shake])
   useEffect(() => {
-    let prev: { x: number; y: number; z: number } | null = null
-    let jerks: number[] = []
+    // a shake = two strong jolts within a second. Uses acceleration without gravity when the phone gives it,
+    // otherwise the total minus gravity (9.8). One sample alone is not enough: a jolt is a peak above 13 m/s².
+    let peaks: number[] = []
     let last = 0
+    let armed = true
     const on = (e: DeviceMotionEvent) => {
-      const a = e.accelerationIncludingGravity; if (!a || a.x == null) return
-      const cur = { x: a.x ?? 0, y: a.y ?? 0, z: a.z ?? 0 }
-      if (prev) {
-        // a shake = two sharp changes of direction within ~0.8 s
-        const d = Math.abs(cur.x - prev.x) + Math.abs(cur.y - prev.y) + Math.abs(cur.z - prev.z)
-        const now = Date.now()
-        if (d > 22) { jerks = [...jerks.filter((t) => now - t < 800), now] }
-        if (jerks.length >= 2 && now - last > 2500) { last = now; jerks = []; shakeRef.current() }
-      }
-      prev = cur
+      const a = e.acceleration && e.acceleration.x != null ? e.acceleration : null
+      const g = e.accelerationIncludingGravity
+      let m: number
+      if (a) m = Math.hypot(a.x ?? 0, a.y ?? 0, a.z ?? 0)
+      else if (g && g.x != null) m = Math.abs(Math.hypot(g.x ?? 0, g.y ?? 0, g.z ?? 0) - 9.81)
+      else return
+      const now = Date.now()
+      if (m > 13 && armed) { armed = false; peaks = [...peaks.filter((t) => now - t < 1000), now] }
+      if (m < 6) armed = true // the next jolt counts only after the phone swung back
+      if (peaks.length >= 2 && now - last > 2500) { last = now; peaks = []; shakeRef.current() }
     }
     window.addEventListener('devicemotion', on)
     return () => window.removeEventListener('devicemotion', on)
   }, [])
+  const [motionMsg, setMotionMsg] = useState('')
+  useEffect(() => { if (!motionMsg) return; const t = setTimeout(() => setMotionMsg(''), 6000); return () => clearTimeout(t) }, [motionMsg])
   const [askMotion, setAskMotion] = useState(() => {
     const DM = (window as unknown as { DeviceMotionEvent?: { requestPermission?: () => Promise<string> } }).DeviceMotionEvent
     return !!DM?.requestPermission && localStorage.getItem('scio.motionOk') !== '1'
@@ -228,7 +232,10 @@ function Field({ list, playable, top, touch }: { list: Game[]; playable: Game[];
   const onShakeButton = async () => {
     if (askMotion) {
       const DM = (window as unknown as { DeviceMotionEvent?: { requestPermission?: () => Promise<string> } }).DeviceMotionEvent
-      try { if ((await DM!.requestPermission!()) === 'granted') localStorage.setItem('scio.motionOk', '1') } catch { /* no permission: the button still works */ }
+      let ok = false
+      try { ok = (await DM!.requestPermission!()) === 'granted' } catch { /* no permission: the button still works */ }
+      if (ok) localStorage.setItem('scio.motionOk', '1')
+      setMotionMsg(ok ? 'Shake is on ✓ Наступного разу просто потруси телефон.' : 'Струшування вимкнене. Увімкни: Налаштування iPhone → Safari → «Рух і орієнтація», і перезапусти SCIO.')
       setAskMotion(false)
     }
     shake()
@@ -244,6 +251,7 @@ function Field({ list, playable, top, touch }: { list: Game[]; playable: Game[];
           <span className="text-left leading-tight">Can’t decide? Shake it<span className="block text-[11px] font-bold opacity-70" lang="uk">{touch ? 'тапни або потруси телефон' : 'гра обере себе сама'}</span></span>
         </button>
       </div>
+      {motionMsg && <div className="pop mb-2 rounded-2xl bg-fg px-4 py-2 text-sm font-bold text-bg" lang="uk">{motionMsg}</div>}
       <div ref={box} className="relative mt-3 h-[66dvh] min-h-[26rem] overflow-hidden rounded-3xl border border-dashed border-line md:h-[60vh]">
         {list.map((g) => (
           <div key={g.id} ref={(el) => { els.current[g.id] = el }} className="absolute left-0 top-0 will-change-transform"

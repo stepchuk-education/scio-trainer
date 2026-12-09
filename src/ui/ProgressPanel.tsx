@@ -49,7 +49,7 @@ export default function ProgressPanel({ input, teacher = false, collapsible = fa
                 <span className="h-display text-5xl tabular-nums">{Math.round(prep.total * 100)}%</span>
                 <span className="text-sm font-bold opacity-80">готовність до тесту</span>
                 <ReadinessInfo p={prep} />
-                {nowRow && <span className="text-sm font-bold opacity-80">· this week <span className="text-orange">{Math.round(nowRow.ratio * 100)}%</span></span>}
+                {nowRow && <span className="text-sm font-bold opacity-80">· this week <span className="text-orange">{nowRow.done}/{nowRow.target}</span> {L('tasks', 'завдань')}</span>}
               </div>
             </div>
             <div className="text-right text-sm font-bold"><span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-orange" />{status}</div>

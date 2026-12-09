@@ -28,7 +28,8 @@ export default function WordSnow() {
   return <Snow key={seed} words={words} sid={sid} onAgain={() => setSeed((s) => s + 1)} />
 }
 
-interface Flake { id: string; text: string; x: number; delay: number; correct: boolean }
+/** speed: × the fall time; sway: seconds per swing; amp: px; spin: degrees — every flake its own, so they never move in step */
+interface Flake { id: string; text: string; x: number; delay: number; correct: boolean; speed: number; sway: number; amp: number; spin: number; phase: number }
 
 function makeWave(order: Word[], n: number, all: Word[]): { w: Word; flakes: Flake[] } {
   const w = order[n % order.length]
@@ -40,6 +41,11 @@ function makeWave(order: Word[], n: number, all: Word[]): { w: Word; flakes: Fla
     id: `${n}-${x.id}`, text: target(x), correct: k === 0,
     x: 21 + lanes[k] * (58 / (FLAKES - 1)), // centre of its lane, % (21…79, so long words stay inside)
     delay: 0.2 + slots[k] * 1.15 + Math.random() * 0.15,
+    speed: 0.88 + Math.random() * 0.24, // small spread, so a faster flake does not run into a slower neighbour
+    sway: 1.8 + Math.random() * 2.4,
+    amp: (6 + Math.random() * 16) * (Math.random() < 0.5 ? -1 : 1),
+    spin: (Math.random() * 10 - 5),
+    phase: -Math.random() * 4,
   }))
   return { w, flakes }
 }
@@ -158,9 +164,9 @@ function Snow({ words, sid, onAgain }: { words: Word[]; sid: string; onAgain: ()
       <div className="relative mt-3 h-[58dvh] min-h-[22rem] touch-manipulation select-none overflow-hidden rounded-3xl border border-line bg-gradient-to-b from-transparent to-grey-200/40 dark:to-ink-800">
         <BgSnow />
         {wave.flakes.map((f) => (
-          <div key={f.id} className="flake-fall -translate-x-1/2" style={{ left: `${f.x}%`, animationDuration: `${fallS}s`, animationDelay: `${f.delay}s`, animationPlayState: gone[f.id] === 'hit' ? 'paused' : 'running' }}
+          <div key={f.id} className="flake-fall -translate-x-1/2" style={{ left: `${f.x}%`, animationDuration: `${fallS * f.speed}s`, animationDelay: `${f.delay}s`, animationPlayState: gone[f.id] === 'hit' ? 'paused' : 'running' }}
             onAnimationEnd={(e) => { if (e.animationName === 'fall') melted(f) }}>
-            <div className="flake-sway">
+            <div className="flake-sway" style={{ animationDuration: `${f.sway}s`, animationDelay: `${f.phase}s`, ['--amp' as string]: `${f.amp}px`, ['--spin' as string]: `${f.spin}deg` } as React.CSSProperties}>
               <button data-flake={f.id} onPointerDown={() => tap(f)}
                 className={`block max-w-[34vw] rounded-full border-2 px-3 py-2 text-center text-sm font-bold leading-tight shadow-md md:max-w-[13rem] md:px-4 md:text-lg ${gone[f.id] === 'hit' ? 'burst border-matcha bg-matcha text-ink' : gone[f.id] === 'wrong' ? 'melt border-orange-700 bg-orange-100 text-ink' : 'border-line bg-card hover:border-orange'}`}>
                 ❄ {f.text}
