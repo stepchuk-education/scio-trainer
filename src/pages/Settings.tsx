@@ -8,6 +8,7 @@ import { PageHead, Card, Ua } from '../ui/kit'
 import { readInfo, withInfo, examPlan, TESTS_UA } from '../lib/info'
 import { addDays } from '../lib/dates'
 import { playWord, setWordVoice, wordVoice, type WordVoice } from '../lib/speech'
+import { generateVapid, isSubscribed, pushSupport, saveVapidPublic, sendTest, subscribe, unsubscribe, vapidPublic } from '../lib/push'
 
 export default function Settings() {
   const { profile, cloud, signOut, updateName, setLocalRole } = useSession()
@@ -52,6 +53,9 @@ export default function Settings() {
         {!isT && <MyQuestionnaire />}
 
         <VoicePicker teacher={isT} />
+
+        {cloud && <Reminders teacher={isT} userId={profile!.id} />}
+        {cloud && isT && <PushKeys />}
 
         <Card className="flex flex-col gap-3">
           <div className="text-sm font-bold">{L('Theme', 'Тема')}</div>
@@ -146,6 +150,95 @@ function VoicePicker({ teacher }: { teacher: boolean }) {
         <button className="btn btn-ghost !min-h-10" onClick={() => pick(accent, gender)}>▶ {teacher ? 'Послухати' : 'Listen'}</button>
       </div>
       <p className="text-xs text-muted" lang="uk">Слова з програми записані заздалегідь і звучать однаково на всіх пристроях. Свої слова читає голос телефона.</p>
+    </Card>
+  )
+}
+
+/** Push reminders on this device: on/off, a test, and what will come. */
+function Reminders({ teacher, userId }: { teacher: boolean; userId: string }) {
+  const support = pushSupport()
+  const [on, setOn] = useState<boolean | null>(null)
+  const [msg, setMsg] = useState('')
+  const [busy, setBusy] = useState(false)
+  useEffect(() => { void isSubscribed().then(setOn) }, [])
+  const L = (en: string, ua: string) => (teacher ? ua : en)
+  const toggle = async () => {
+    setBusy(true); setMsg('')
+    if (on) { await unsubscribe(); setOn(false) }
+    else {
+      const r = await subscribe(userId)
+      if (r === 'ok') { setOn(true); setMsg('✓') }
+      else setMsg({ denied: 'Сповіщення заборонені в налаштуваннях телефона/браузера — дозволь їх для цього сайту й спробуй ще раз.', 'no-key': 'Сповіщення ще не налаштовані викладачем.', error: 'Не вдалося увімкнути. Спробуй ще раз пізніше.' }[r])
+    }
+    setBusy(false)
+  }
+  return (
+    <Card className="flex flex-col gap-3">
+      <div className="flex items-center justify-between gap-3">
+        <div className="text-sm font-bold">{L('Reminders', 'Сповіщення')} <span className="text-xs font-semibold text-muted" lang="uk">· на цьому пристрої</span></div>
+        {support === 'ok' && on !== null && (
+          <button onClick={() => void toggle()} disabled={busy} className={`relative h-8 w-14 rounded-full transition ${on ? 'bg-matcha' : 'bg-grey-300 dark:bg-ink-700'}`} aria-pressed={on} aria-label="Reminders">
+            <span className={`absolute top-1 h-6 w-6 rounded-full bg-white shadow transition-all ${on ? 'left-7' : 'left-1'}`} />
+          </button>
+        )}
+      </div>
+      {support === 'ios-install' && (
+        <div className="text-sm" lang="uk">
+          <p>На iPhone сповіщення працюють, коли SCIO додано на головний екран:</p>
+          <ol className="mt-2 list-decimal space-y-1 pl-5 text-muted">
+            <li>Відкрий сайт у Safari → кнопка «Поділитися» (квадрат зі стрілкою).</li>
+            <li>«На початковий екран» → «Додати».</li>
+            <li>Відкрий SCIO з іконки на екрані й увімкни тут сповіщення.</li>
+          </ol>
+        </div>
+      )}
+      {support === 'unsupported' && <p className="text-sm text-muted" lang="uk">Цей браузер не підтримує сповіщення. Спробуй Chrome або Safari з головного екрана.</p>}
+      {support === 'ok' && (
+        <p className="text-xs text-muted" lang="uk">
+          {teacher
+            ? 'Новий учень чекає підтвердження · учень позначив нотатку 🚩 · хтось 3 дні не займався · недільний підсумок тижня о 19:00.'
+            : 'Не більше одного нагадування на день, о 19:00: 5 слів, серія днів, ігри. У понеділок о 9:00 — новий тиждень. І напередодні іспиту — щось приємне ✨'}
+        </p>
+      )}
+      {on && <button className="btn btn-ghost self-start !min-h-10" onClick={async () => setMsg((await sendTest()) ? 'Тестове сповіщення надіслано ✓' : 'Не вдалося надіслати тест — перевір налаштування сервера.')}>{L('Send a test', 'Надіслати тест')}</button>}
+      {msg && <p className="text-xs font-semibold" lang="uk">{msg}</p>}
+    </Card>
+  )
+}
+
+/** One-time setup for the teacher: a key pair made in this browser. The private key goes only into Supabase secrets. */
+function PushKeys() {
+  const [have, setHave] = useState<boolean | null>(null)
+  const [keys, setKeys] = useState<{ publicKey: string; privateKey: string } | null>(null)
+  const [saved, setSaved] = useState(false)
+  useEffect(() => { void vapidPublic().then((k) => setHave(!!k)) }, [])
+  const make = async () => {
+    if (have && !confirm('Нові ключі вимкнуть сповіщення на всіх пристроях, доки учні не увімкнуть їх знову. Продовжити?')) return
+    const k = await generateVapid()
+    setKeys(k)
+    setSaved(await saveVapidPublic(k.publicKey))
+  }
+  const copy = (t: string) => void navigator.clipboard?.writeText(t)
+  return (
+    <Card tone="line" className="flex flex-col gap-3">
+      <div className="text-sm font-bold">Ключі сповіщень <span className="text-xs font-semibold text-muted">· налаштування один раз</span></div>
+      {have === true && !keys && <p className="text-sm text-muted">✓ Ключі вже створено. Перестворювати не потрібно.</p>}
+      {(have === false || keys) && (
+        <p className="text-sm text-muted">Ключі створюються прямо в цьому браузері. Публічний збережеться в застосунку сам, а обидва треба вставити в Supabase → Edge Functions → Secrets (інструкція: docs/push-setup.md).</p>
+      )}
+      {keys && (
+        <div className="flex flex-col gap-2 text-xs">
+          {[['VAPID_PUBLIC_KEY', keys.publicKey], ['VAPID_PRIVATE_KEY', keys.privateKey]].map(([n, v]) => (
+            <div key={n} className="rounded-xl border border-line p-2">
+              <div className="flex items-center justify-between gap-2"><b>{n}</b><button className="rounded-full border border-line px-2 py-0.5 font-bold" onClick={() => copy(v)}>Copy</button></div>
+              <div className="mt-1 break-all font-mono text-muted">{v}</div>
+            </div>
+          ))}
+          <p className={saved ? 'font-bold text-[#5d6b16] dark:text-matcha' : 'font-bold text-accent'}>{saved ? '✓ Публічний ключ збережено в застосунку.' : 'Публічний ключ не зберігся — чи виконано SQL 006?'}</p>
+          <p className="font-bold">Приватний ключ нікому не пересилай і не вставляй у чат — лише в Supabase Secrets.</p>
+        </div>
+      )}
+      <button className="btn btn-dark self-start !min-h-10" onClick={() => void make()}>{have ? 'Створити нові ключі' : 'Створити ключі'}</button>
     </Card>
   )
 }

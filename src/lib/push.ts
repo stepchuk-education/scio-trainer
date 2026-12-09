@@ -1,0 +1,89 @@
+import { supabase } from './supabase'
+
+/* Push notifications in the browser: permission, subscription (saved in push_subscriptions),
+   a test push, and — for the teacher, once — generating the key pair right in the browser,
+   so the private key never leaves her hands. */
+
+export type PushSupport = 'ok' | 'ios-install' | 'unsupported' | 'no-cloud'
+
+const isIos = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+const standalone = () => window.matchMedia?.('(display-mode: standalone)').matches || (navigator as unknown as { standalone?: boolean }).standalone === true
+
+export function pushSupport(): PushSupport {
+  if (!supabase) return 'no-cloud'
+  if (typeof window === 'undefined' || !('serviceWorker' in navigator)) return 'unsupported'
+  // iPhone: notifications work only for the app added to the home screen (iOS 16.4+)
+  if (isIos() && !standalone()) return 'ios-install'
+  if (!('PushManager' in window) || !('Notification' in window)) return 'unsupported'
+  return 'ok'
+}
+
+const b64urlToBytes = (s: string) => {
+  const pad = '='.repeat((4 - (s.length % 4)) % 4)
+  const raw = atob((s + pad).replace(/-/g, '+').replace(/_/g, '/'))
+  return Uint8Array.from(raw, (c) => c.charCodeAt(0))
+}
+const bytesToB64url = (b: ArrayBuffer) => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+
+export async function vapidPublic(): Promise<string | null> {
+  if (!supabase) return null
+  const { data } = await supabase.from('app_config').select('value').eq('key', 'vapid_public').maybeSingle()
+  return (data?.value as string | undefined) ?? null
+}
+
+async function registration() {
+  return navigator.serviceWorker.ready
+}
+
+export async function isSubscribed(): Promise<boolean> {
+  if (pushSupport() !== 'ok') return false
+  const reg = await registration()
+  return !!(await reg.pushManager.getSubscription()) && Notification.permission === 'granted'
+}
+
+/** Ask permission, subscribe this device and save it. Returns a short reason when it can’t. */
+export async function subscribe(userId: string): Promise<'ok' | 'denied' | 'no-key' | 'error'> {
+  if (!supabase || pushSupport() !== 'ok') return 'error'
+  const key = await vapidPublic()
+  if (!key) return 'no-key'
+  const perm = await Notification.requestPermission()
+  if (perm !== 'granted') return 'denied'
+  try {
+    const reg = await registration()
+    const sub = (await reg.pushManager.getSubscription()) ?? await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64urlToBytes(key) })
+    const j = sub.toJSON() as { endpoint: string; keys: { p256dh: string; auth: string } }
+    const { error } = await supabase.from('push_subscriptions').upsert({ endpoint: j.endpoint, user_id: userId, p256dh: j.keys.p256dh, auth: j.keys.auth })
+    return error ? 'error' : 'ok'
+  } catch {
+    return 'error'
+  }
+}
+
+export async function unsubscribe(): Promise<void> {
+  if (!supabase || pushSupport() !== 'ok') return
+  const reg = await registration()
+  const sub = await reg.pushManager.getSubscription()
+  if (!sub) return
+  await supabase.from('push_subscriptions').delete().eq('endpoint', sub.endpoint)
+  await sub.unsubscribe()
+}
+
+export async function sendTest(): Promise<boolean> {
+  if (!supabase) return false
+  const { data, error } = await supabase.functions.invoke('push-reminders', { body: { test: true } })
+  return !error && !!(data as { ok?: boolean } | null)?.ok
+}
+
+/** A fresh VAPID key pair (P-256), made in this browser. The public key goes to the app, the private one to Supabase secrets. */
+export async function generateVapid(): Promise<{ publicKey: string; privateKey: string }> {
+  const pair = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify'])
+  const publicKey = bytesToB64url(await crypto.subtle.exportKey('raw', pair.publicKey))
+  const jwk = await crypto.subtle.exportKey('jwk', pair.privateKey)
+  return { publicKey, privateKey: jwk.d! }
+}
+
+export async function saveVapidPublic(k: string): Promise<boolean> {
+  if (!supabase) return false
+  const { error } = await supabase.rpc('set_vapid_public', { k })
+  return !error
+}

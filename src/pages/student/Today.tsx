@@ -8,6 +8,7 @@ import { useSession } from '../../app/session'
 import { useAccess, useAllWords, useAttempts, useGames, useLocalResults, useLocalWeekStatus, useLogs, useProgressMap, useSettings, useTheoryMarks, useToday } from '../../lib/hooks'
 import ProgressPanel from '../../ui/ProgressPanel'
 import WeekTodo from '../../ui/WeekTodo'
+import ReminderNudge from '../../ui/ReminderNudge'
 import { readInfo } from '../../lib/info'
 import { useWeekTodo } from '../../lib/todo'
 import { planStatus } from '../../lib/progress'
@@ -82,6 +83,7 @@ export default function Today() {
         </div>
       )}
 
+      <ReminderNudge userId={sid} />
       <WeekTodo growth={gp} aside={<>
         <WeekSummary stack s={weekSummary(pin, { logs, games, customCount: words.filter((w) => w.pack === 'mine').length, gap: readInfo(settings)?.tests !== 'en' }, planStatus(pin), 'student')} />
       </>} />
