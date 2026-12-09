@@ -8,7 +8,7 @@ import { PageHead, Card, Ua } from '../ui/kit'
 import { readInfo, withInfo, examPlan, TESTS_UA } from '../lib/info'
 import { addDays } from '../lib/dates'
 import { playWord, setWordVoice, wordVoice, type WordVoice } from '../lib/speech'
-import { generateVapid, getRemindHour, isSubscribed, pushSupport, saveVapidPublic, sendTest, setRemindHour, subscribe, unsubscribe, vapidPublic } from '../lib/push'
+import { generateVapid, getRemindHour, isSubscribed, lastPushError, pushSupport, saveVapidPublic, sendTest, setRemindHour, subscribe, syncSubscription, unsubscribe, vapidPublic } from '../lib/push'
 
 export default function Settings() {
   const { profile, cloud, signOut, updateName, setLocalRole } = useSession()
@@ -161,7 +161,8 @@ function Reminders({ teacher, userId }: { teacher: boolean; userId: string }) {
   const [msg, setMsg] = useState('')
   const [busy, setBusy] = useState(false)
   const [hour, setHour] = useState(19)
-  useEffect(() => { void isSubscribed().then(setOn) }, [])
+  // on: the browser is subscribed; then make sure the server has this device too
+  useEffect(() => { void isSubscribed().then(async (v) => { setOn(v); if (v && !(await syncSubscription(userId)) && lastPushError) setMsg(`Сервер не зберіг підписку: ${lastPushError}`) }) }, [userId])
   useEffect(() => { if (on && !teacher) void getRemindHour(userId).then(setHour) }, [on, teacher, userId])
   const L = (en: string, ua: string) => (teacher ? ua : en)
   const toggle = async () => {
@@ -170,7 +171,7 @@ function Reminders({ teacher, userId }: { teacher: boolean; userId: string }) {
     else {
       const r = await subscribe(userId)
       if (r === 'ok') { setOn(true); setMsg('✓'); if (hour !== 19) void setRemindHour(userId, hour) }
-      else setMsg({ denied: 'Сповіщення заборонені в налаштуваннях телефона/браузера — дозволь їх для цього сайту й спробуй ще раз.', 'no-key': 'Сповіщення ще не налаштовані викладачем.', error: 'Не вдалося увімкнути. Спробуй ще раз пізніше.' }[r])
+      else setMsg({ denied: 'Сповіщення заборонені в налаштуваннях телефона/браузера — дозволь їх для цього сайту й спробуй ще раз.', 'no-key': 'Сповіщення ще не налаштовані викладачем.', error: `Не вдалося увімкнути${lastPushError ? `: ${lastPushError}` : '. Спробуй ще раз пізніше.'}` }[r])
     }
     setBusy(false)
   }
@@ -210,7 +211,7 @@ function Reminders({ teacher, userId }: { teacher: boolean; userId: string }) {
           </select>
         </label>
       )}
-      {on && <button className="btn btn-ghost self-start !min-h-10" onClick={async () => { setMsg('Надсилаю…'); const r = await sendTest(); setMsg(r.ok ? 'Тестове сповіщення надіслано ✓' : `Не вдалося надіслати тест: ${r.reason}`) }}>{L('Send a test', 'Надіслати тест')}</button>}
+      {on && <button className="btn btn-ghost self-start !min-h-10" onClick={async () => { setMsg('Надсилаю…'); const r = await sendTest(userId); setMsg(r.ok ? 'Тестове сповіщення надіслано ✓' : `Не вдалося надіслати тест: ${r.reason}`) }}>{L('Send a test', 'Надіслати тест')}</button>}
       {msg && <p className="text-xs font-semibold" lang="uk">{msg}</p>}
     </Card>
   )

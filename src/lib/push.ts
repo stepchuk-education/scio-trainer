@@ -42,6 +42,17 @@ export async function isSubscribed(): Promise<boolean> {
 }
 
 /** Ask permission, subscribe this device and save it. Returns a short reason when it can’t. */
+/** The reason the last save failed (shown in Settings, so a silent failure can't hide). */
+export let lastPushError = ''
+
+async function save(userId: string, sub: PushSubscription): Promise<boolean> {
+  const j = sub.toJSON() as { endpoint: string; keys: { p256dh: string; auth: string } }
+  const { error } = await supabase!.from('push_subscriptions').upsert({ endpoint: j.endpoint, user_id: userId, p256dh: j.keys.p256dh, auth: j.keys.auth }, { onConflict: 'endpoint' })
+  lastPushError = error ? `${error.code ?? ''} ${error.message}`.trim() : ''
+  return !error
+}
+
+/** Ask permission, subscribe this device and save it. Returns a short reason when it can’t. */
 export async function subscribe(userId: string): Promise<'ok' | 'denied' | 'no-key' | 'error'> {
   if (!supabase || pushSupport() !== 'ok') return 'error'
   const key = await vapidPublic()
@@ -50,13 +61,28 @@ export async function subscribe(userId: string): Promise<'ok' | 'denied' | 'no-k
   if (perm !== 'granted') return 'denied'
   try {
     const reg = await registration()
-    const sub = (await reg.pushManager.getSubscription()) ?? await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64urlToBytes(key) })
-    const j = sub.toJSON() as { endpoint: string; keys: { p256dh: string; auth: string } }
-    const { error } = await supabase.from('push_subscriptions').upsert({ endpoint: j.endpoint, user_id: userId, p256dh: j.keys.p256dh, auth: j.keys.auth })
-    return error ? 'error' : 'ok'
-  } catch {
+    let sub = await reg.pushManager.getSubscription()
+    // a subscription made with another key (keys were re-created) can't receive anything: make a fresh one
+    const made = sub?.options?.applicationServerKey ? bytesToB64url(sub.options.applicationServerKey) : null
+    if (sub && made && made !== key) { await sub.unsubscribe(); sub = null }
+    sub ??= await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64urlToBytes(key) })
+    return (await save(userId, sub)) ? 'ok' : 'error'
+  } catch (e) {
+    lastPushError = String(e)
     return 'error'
   }
+}
+
+/** If this device is subscribed in the browser, make sure the server has it too (self-healing). */
+export async function syncSubscription(userId: string): Promise<boolean> {
+  if (!supabase || pushSupport() !== 'ok' || Notification.permission !== 'granted') return false
+  const key = await vapidPublic()
+  const reg = await registration()
+  const sub = await reg.pushManager.getSubscription()
+  if (!sub || !key) return false
+  const made = sub.options?.applicationServerKey ? bytesToB64url(sub.options.applicationServerKey) : null
+  if (made && made !== key) return (await subscribe(userId)) === 'ok'
+  return save(userId, sub)
 }
 
 export async function unsubscribe(): Promise<void> {
@@ -69,13 +95,14 @@ export async function unsubscribe(): Promise<void> {
 }
 
 /** A test push to this user's devices; on failure a short reason to show. */
-export async function sendTest(): Promise<{ ok: boolean; reason?: string }> {
+export async function sendTest(userId: string): Promise<{ ok: boolean; reason?: string }> {
   if (!supabase) return { ok: false, reason: 'немає зв’язку з сервером' }
+  if (!(await syncSubscription(userId))) return { ok: false, reason: lastPushError ? `сервер не зберіг підписку (${lastPushError})` : 'цей пристрій не підписаний — вимкни й знову увімкни сповіщення' }
   const { data, error } = await supabase.functions.invoke('push-reminders', { body: { test: true } })
   const d = data as { ok?: boolean; devices?: number; errors?: string[]; reason?: string } | null
   if (d?.ok) return { ok: true }
   if (error && !d) return { ok: false, reason: `функція не відповіла (${error.message})` }
-  if (d?.devices === 0) return { ok: false, reason: 'цей пристрій ще не підписаний — вимкни й знову увімкни сповіщення' }
+  if (d?.devices === 0) return { ok: false, reason: 'сервер не бачить підписки цього пристрою' }
   return { ok: false, reason: d?.errors?.[0] ?? d?.reason ?? 'невідома помилка' }
 }
 
