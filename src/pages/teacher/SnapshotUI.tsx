@@ -34,13 +34,13 @@ export function WeekProgress({ s, chips = false }: { s: Snapshot; chips?: boolea
     <div>
       <div className="flex items-baseline justify-between gap-3">
         <div className="text-sm font-bold">{weekTitle(s.week, 'en')} · <span className="font-semibold opacity-60">{fmtUa(s.week.start)}–{fmtUa(s.week.end)}</span></div>
-        <div className="text-sm font-black tabular-nums">{pct}%</div>
+        <div className="shrink-0 text-right text-sm font-black tabular-nums">{pct}% <span className="block text-[10px] font-bold uppercase tracking-wider opacity-60">цей тиждень</span></div>
       </div>
       <div className="relative mt-2 h-3 rounded-full bg-grey-200 dark:bg-ink-800">
         <div className={`h-full rounded-full ${r.ratio >= r.expected - 0.1 ? 'bg-matcha' : 'bg-orange'}`} style={{ width: `${r.ratio > 0 ? Math.max(4, pct) : 0}%` }} />
         {r.expected < 1 && <div className="absolute -top-1 h-5 w-1 rounded bg-fg" style={{ left: `calc(${exp}% - 2px)` }} title="має бути на сьогодні" />}
       </div>
-      <div className="mt-1 text-[11px] font-semibold opacity-60">зроблено {r.done}/{r.target} · ▮ має бути на сьогодні ≈ {exp}%</div>
+      <div className="mt-1 text-[11px] font-semibold opacity-60">завдань тижня зроблено {r.done}/{r.target} · ▮ має бути на сьогодні ≈ {exp}%</div>
       {chips && (
         <div className="mt-3 flex flex-wrap gap-1.5">
           {r.items.map((i) => {

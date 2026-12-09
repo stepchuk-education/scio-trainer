@@ -121,7 +121,7 @@ function Overview({ data, today, onTab, onWords }: { data: StudentData; today: s
         <MockScores m={mockAverages(data.results)} who="teacher" />
         <button onClick={() => onTab('Результати')} className="self-end text-xs font-bold underline">Внести результат або змінити — вкладка «Результати» →</button>
       </div>
-      <div className="md:col-span-3"><WeekSummary title="Your week in short" s={weekSummary({ today, attempt1: data.settings.attempt1, attempt2: data.settings.attempt2, attempts: data.attempts, progress: new Map(data.progress.map((p) => [p.word_id, p])), marks: new Map(data.marks.map((m) => [m.topic, m])), results: data.results }, { logs: data.logs, games: data.games, customCount: data.custom.length }, snap.plan, 'teacher')} /></div>
+      <div className="md:col-span-3"><WeekSummary title="Your week in short" s={weekSummary({ today, attempt1: data.settings.attempt1, attempt2: data.settings.attempt2, attempts: data.attempts, progress: new Map(data.progress.map((p) => [p.word_id, p])), marks: new Map(data.marks.map((m) => [m.topic, m])), results: data.results }, { logs: data.logs, games: data.games, customCount: data.custom.length, gap: readInfo(data.settings)?.tests !== 'en' }, snap.plan, 'teacher')} /></div>
       <Activity data={data} today={today} />
       <Card className="flex flex-col gap-3">
         <div className="h-title text-xl">Слова</div>

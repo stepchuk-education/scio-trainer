@@ -25,19 +25,26 @@ export default function WfTheory() {
 
         <Card tone="ink" className="mt-6"><p className="text-xl font-bold leading-snug md:text-2xl" lang="uk">{t.big}</p></Card>
 
-        {/* signals: which part of speech the gap needs */}
-        <section className="mt-6">
-          <div className="eyebrow mb-2">Which form does the gap need?</div>
-          <div className="grid gap-2 md:grid-cols-4">
+        {/* signals: which part of speech the gap needs — the same every week, so it opens only on request */}
+        <details className="group mt-6 rounded-2xl border border-line bg-card">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 [&::-webkit-details-marker]:hidden">
+            <span>
+              <span className="block text-sm font-black">Which form does the gap need?</span>
+              <span className="block text-xs font-semibold text-muted" lang="uk">Як за сусідніми словами зрозуміти, чи потрібен іменник, прикметник, дієслово чи прислівник</span>
+            </span>
+            <span className="shrink-0 rounded-full border border-line px-3 py-1 text-xs font-bold group-open:hidden">Show</span>
+            <span className="hidden shrink-0 rounded-full border border-line px-3 py-1 text-xs font-bold group-open:inline">Hide</span>
+          </summary>
+          <div className="grid gap-2 px-3 pb-3 md:grid-cols-4">
             {SIGNALS.map((s) => (
-              <div key={s.pos} className="rounded-2xl border border-line bg-card p-3">
+              <div key={s.pos} className="rounded-2xl border border-line bg-bg p-3">
                 <PosChip p={s.pos} />
                 <p className="mt-2 text-sm font-semibold" lang="uk">{s.text}</p>
                 <p className="mt-1 text-xs italic text-muted">{s.example}</p>
               </div>
             ))}
           </div>
-        </section>
+        </details>
 
         {t.cards.length > 0 && (
           <section className="mt-8 grid gap-4 md:grid-cols-2">

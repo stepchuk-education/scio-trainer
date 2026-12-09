@@ -8,11 +8,11 @@ export default function WeekSummary({ s, title = 'Your week in short', stack = f
       <div className={`mt-3 grid gap-4 ${stack ? '' : 'md:grid-cols-2'}`}>
         <div>
           <div className="mb-1 text-xs font-black uppercase tracking-wider text-[#5d6b16] dark:text-matcha">Going well</div>
-          {s.good.length ? <ul className="flex flex-col gap-1.5 text-sm">{s.good.map((t) => <li key={t} className="flex gap-2"><span className="shrink-0 font-black text-[#5d6b16] dark:text-matcha">✓</span><span>{t}</span></li>)}</ul> : <p className="text-sm text-muted">{s.emptyGood}</p>}
+          {s.good.length ? <ul className="flex flex-col gap-1.5 text-sm">{s.good.map((l) => <li key={l.area + l.text} className="flex gap-2"><span className="shrink-0 font-black text-[#5d6b16] dark:text-matcha">✓</span><span><b>{l.area}:</b> {l.text}</span></li>)}</ul> : <p className="text-sm text-muted">{s.emptyGood}</p>}
         </div>
         <div>
           <div className="mb-1 text-xs font-black uppercase tracking-wider text-accent">Worth more attention</div>
-          {s.work.length ? <ul className="flex flex-col gap-1.5 text-sm">{s.work.map((t) => <li key={t} className="flex gap-2"><span className="mt-[0.45em] h-2 w-2 shrink-0 rounded-full bg-orange" /><span>{t}</span></li>)}</ul> : <p className="text-sm text-muted">{s.emptyWork}</p>}
+          {s.work.length ? <ul className="flex flex-col gap-1.5 text-sm">{s.work.map((l) => <li key={l.area + l.text} className="flex gap-2"><span className="mt-[0.45em] h-2 w-2 shrink-0 rounded-full bg-orange" /><span><b>{l.area}:</b> {l.text}</span></li>)}</ul> : <p className="text-sm text-muted">{s.emptyWork}</p>}
         </div>
       </div>
     </div>
