@@ -68,10 +68,15 @@ export async function unsubscribe(): Promise<void> {
   await sub.unsubscribe()
 }
 
-export async function sendTest(): Promise<boolean> {
-  if (!supabase) return false
+/** A test push to this user's devices; on failure a short reason to show. */
+export async function sendTest(): Promise<{ ok: boolean; reason?: string }> {
+  if (!supabase) return { ok: false, reason: 'немає зв’язку з сервером' }
   const { data, error } = await supabase.functions.invoke('push-reminders', { body: { test: true } })
-  return !error && !!(data as { ok?: boolean } | null)?.ok
+  const d = data as { ok?: boolean; devices?: number; errors?: string[]; reason?: string } | null
+  if (d?.ok) return { ok: true }
+  if (error && !d) return { ok: false, reason: `функція не відповіла (${error.message})` }
+  if (d?.devices === 0) return { ok: false, reason: 'цей пристрій ще не підписаний — вимкни й знову увімкни сповіщення' }
+  return { ok: false, reason: d?.errors?.[0] ?? d?.reason ?? 'невідома помилка' }
 }
 
 /** A fresh VAPID key pair (P-256), made in this browser. The public key goes to the app, the private one to Supabase secrets. */

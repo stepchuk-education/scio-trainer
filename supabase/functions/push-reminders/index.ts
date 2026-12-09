@@ -27,6 +27,14 @@ const WEEKS: Array<{ n: number; start: string }> = [
 const MOCK_WEEKS = { en: [2, 7], gap: [5, 8] }
 
 interface Push { title: string; body: string; url: string; tag: string }
+
+// the test button calls this function straight from the browser, so it must answer the CORS check
+const CORS = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+}
+const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...CORS, 'Content-Type': 'application/json' } })
 type Info = { address?: 'she' | 'he'; tests?: 'en' | 'gap' | 'both'; dateKnown?: boolean; attempts?: 1 | 2 }
 type Note = { id: string; t: string; d: boolean; p?: boolean }
 
@@ -53,30 +61,42 @@ async function sendOnce(userId: string, kind: string, day: string, p: Push): Pro
 }
 
 async function deliver(userId: string, p: Push): Promise<boolean> {
+  return (await deliverDetailed(userId, p)).sent > 0
+}
+
+/** Send to every device of the user; report what happened (for the test button). */
+async function deliverDetailed(userId: string, p: Push): Promise<{ devices: number; sent: number; errors: string[] }> {
   const { data: subs } = await db.from('push_subscriptions').select('endpoint, p256dh, auth').eq('user_id', userId)
-  let ok = false
+  let sent = 0
+  const errors: string[] = []
   for (const s of subs ?? []) {
     try {
       await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify(p), { TTL: 60 * 60 * 6 })
-      ok = true
+      sent++
     } catch (e) {
-      const code = (e as { statusCode?: number }).statusCode
-      if (code === 404 || code === 410) await db.from('push_subscriptions').delete().eq('endpoint', s.endpoint) // the phone unsubscribed
+      const err = e as { statusCode?: number; body?: string; message?: string }
+      errors.push(`${err.statusCode ?? ''} ${(err.body || err.message || String(e)).slice(0, 160)}`.trim())
+      if (err.statusCode === 404 || err.statusCode === 410) await db.from('push_subscriptions').delete().eq('endpoint', s.endpoint) // the phone unsubscribed
     }
   }
-  return ok
+  return { devices: subs?.length ?? 0, sent, errors }
 }
 
 Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS })
   const body = await req.json().catch(() => ({})) as { test?: boolean }
 
   // a test notification for the signed-in user (button in Settings)
   if (body.test) {
     const token = (req.headers.get('Authorization') ?? '').replace('Bearer ', '')
     const { data } = await db.auth.getUser(token)
-    if (!data.user) return new Response('sign in first', { status: 401 })
-    const ok = await deliver(data.user.id, { title: 'SCIO · Reminders are on ✓', body: 'Так виглядатимуть нагадування. До зустрічі о 19:00!', url: '/', tag: 'test' })
-    return Response.json({ ok })
+    if (!data.user) return json({ ok: false, reason: 'not signed in' }, 401)
+    try {
+      const r = await deliverDetailed(data.user.id, { title: 'SCIO · Reminders are on ✓', body: 'Так виглядатимуть нагадування.', url: '/', tag: 'test' })
+      return json({ ok: r.sent > 0, ...r })
+    } catch (e) {
+      return json({ ok: false, reason: String(e).slice(0, 200) }, 500)
+    }
   }
 
   // otherwise only the hourly schedule may call

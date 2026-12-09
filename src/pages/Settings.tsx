@@ -210,7 +210,7 @@ function Reminders({ teacher, userId }: { teacher: boolean; userId: string }) {
           </select>
         </label>
       )}
-      {on && <button className="btn btn-ghost self-start !min-h-10" onClick={async () => setMsg((await sendTest()) ? 'Тестове сповіщення надіслано ✓' : 'Не вдалося надіслати тест — перевір налаштування сервера.')}>{L('Send a test', 'Надіслати тест')}</button>}
+      {on && <button className="btn btn-ghost self-start !min-h-10" onClick={async () => { setMsg('Надсилаю…'); const r = await sendTest(); setMsg(r.ok ? 'Тестове сповіщення надіслано ✓' : `Не вдалося надіслати тест: ${r.reason}`) }}>{L('Send a test', 'Надіслати тест')}</button>}
       {msg && <p className="text-xs font-semibold" lang="uk">{msg}</p>}
     </Card>
   )
