@@ -56,8 +56,8 @@ end $$;
 grant execute on function public.set_vapid_public(text) to authenticated;
 
 -- 4. Щогодинний запуск функції push-reminders
-create extension if not exists pg_cron;
-create extension if not exists pg_net;
+create extension if not exists pg_cron with schema pg_catalog;
+create extension if not exists pg_net with schema extensions;
 
 -- випадковий секрет для виклику функції: створюється тут і зберігається у Vault (його ніхто не копіює вручну)
 do $$ begin
