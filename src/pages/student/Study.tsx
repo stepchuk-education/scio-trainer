@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { autoSpeak, canSpeak, setAutoSpeak, speakParts, spokenParts } from '../../lib/speech'
+import { autoSpeak, canSpeak, playWord, setAutoSpeak, speakParts } from '../../lib/speech'
 import { sfx } from './games/kit'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
@@ -224,14 +224,13 @@ function FlipCard({ word, mode, flipped, sound, isReview, onFlip, onSwipe }: {
   const T = 90
   const pair = isPair(word) ? word : undefined
   const enFront = mode === 'en_ua'
-  const parts = spokenParts(word.en)
 
   // read the English side aloud when it shows (if sound is on)
   useEffect(() => {
     if (!sound || !canSpeak()) return
     const showsEn = enFront ? !flipped : flipped
     if (!showsEn) return
-    const t = setTimeout(() => speakParts(parts), flipped ? 380 : 250)
+    const t = setTimeout(() => playWord(word), flipped ? 380 : 250)
     return () => clearTimeout(t)
   }, [flipped]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -251,9 +250,9 @@ function FlipCard({ word, mode, flipped, sound, isReview, onFlip, onSwipe }: {
 
   const say = (e: React.SyntheticEvent, what: 'word' | 'example') => {
     e.stopPropagation()
-    if (what === 'example' && word.example) speakParts([word.example]); else speakParts(parts)
+    if (what === 'example' && word.example) speakParts([word.example]); else playWord(word)
   }
-  const Speak = ({ what }: { what: 'word' | 'example' }) => canSpeak()
+  const Speak = ({ what }: { what: 'word' | 'example' }) => (canSpeak() || typeof Audio !== 'undefined')
     ? <button onPointerDown={(e) => e.stopPropagation()} onClick={(e) => say(e, what)} aria-label={what === 'word' ? 'Listen to the word' : 'Listen to the sentence'}
         className="absolute right-4 top-4 grid h-10 w-10 place-items-center rounded-full border border-line bg-bg/70 text-base hover:border-fg">🔊</button>
     : null

@@ -7,6 +7,7 @@ import { syncNow } from '../lib/sync'
 import { PageHead, Card, Ua } from '../ui/kit'
 import { readInfo, withInfo, examPlan, TESTS_UA } from '../lib/info'
 import { addDays } from '../lib/dates'
+import { playWord, setWordVoice, wordVoice, type WordVoice } from '../lib/speech'
 
 export default function Settings() {
   const { profile, cloud, signOut, updateName, setLocalRole } = useSession()
@@ -49,6 +50,8 @@ export default function Settings() {
         )}
 
         {!isT && <MyQuestionnaire />}
+
+        <VoicePicker teacher={isT} />
 
         <Card className="flex flex-col gap-3">
           <div className="text-sm font-bold">{L('Theme', 'Тема')}</div>
@@ -113,6 +116,36 @@ function MyQuestionnaire() {
         <textarea className="field min-h-20" value={comment} onChange={(e) => { setComment(e.target.value); setSaved(false) }} placeholder="e.g. Listening is the hardest for me" />
       </label>
       <button className="btn btn-dark self-end" disabled={comment === (info?.comment ?? '')} onClick={async () => { await saveSettings(withInfo(settings, { ...(info ?? { done: true }), comment: comment.trim() || undefined })); setSaved(true) }}>{saved ? 'Saved ✓' : 'Save'}</button>
+    </Card>
+  )
+}
+
+/** Which voice reads the programme words on the cards: American or British, female or male. */
+function VoicePicker({ teacher }: { teacher: boolean }) {
+  const [v, setV] = useState<WordVoice>(wordVoice())
+  const accent = v.slice(0, 2) as 'us' | 'gb'
+  const gender = v.slice(3) as 'f' | 'm'
+  const pick = (a: 'us' | 'gb', g: 'f' | 'm') => {
+    const nv = `${a}-${g}` as WordVoice
+    setWordVoice(nv); setV(nv)
+    playWord({ id: 'p1-01', en: 'threaten → threatening', pack: 1 }) // a sample in the new voice
+  }
+  const seg = (on: boolean) => `rounded-full px-4 py-1.5 ${on ? 'bg-fg text-bg' : ''}`
+  return (
+    <Card className="flex flex-col gap-3">
+      <div className="text-sm font-bold">{teacher ? 'Озвучка слів' : 'Word voice'} <span className="text-xs font-semibold text-muted" lang="uk">· голос, що читає слова в картках</span></div>
+      <div className="flex flex-wrap gap-2">
+        <div className="inline-flex rounded-full border border-line p-1 text-sm font-bold">
+          <button className={seg(accent === 'us')} onClick={() => pick('us', gender)}>American</button>
+          <button className={seg(accent === 'gb')} onClick={() => pick('gb', gender)}>British</button>
+        </div>
+        <div className="inline-flex rounded-full border border-line p-1 text-sm font-bold">
+          <button className={seg(gender === 'f')} onClick={() => pick(accent, 'f')}>{teacher ? 'Жіночий' : 'Female'}</button>
+          <button className={seg(gender === 'm')} onClick={() => pick(accent, 'm')}>{teacher ? 'Чоловічий' : 'Male'}</button>
+        </div>
+        <button className="btn btn-ghost !min-h-10" onClick={() => pick(accent, gender)}>▶ {teacher ? 'Послухати' : 'Listen'}</button>
+      </div>
+      <p className="text-xs text-muted" lang="uk">Слова з програми записані заздалегідь і звучать однаково на всіх пристроях. Свої слова читає голос телефона.</p>
     </Card>
   )
 }

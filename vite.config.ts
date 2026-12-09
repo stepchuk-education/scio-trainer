@@ -36,6 +36,12 @@ export default defineConfig({
         navigateFallbackDenylist: [/^\/audio\//],
         runtimeCaching: [
           {
+            // word pronunciations: small files, kept as she listens, so cards speak offline too
+            urlPattern: /\/audio\/words\/.*\.mp3$/,
+            handler: 'CacheFirst',
+            options: { cacheName: 'scio-words-v1', cacheableResponse: { statuses: [0, 200] }, expiration: { maxEntries: 1200 } },
+          },
+          {
             urlPattern: /\/audio\/.*\.mp3(\?.*)?$/,
             handler: 'CacheFirst',
             options: { cacheName: 'scio-audio-v2', rangeRequests: true, cacheableResponse: { statuses: [0, 200] }, expiration: { maxEntries: 60 } },

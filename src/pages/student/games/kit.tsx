@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { useGames } from '../../../lib/hooks'
 import { reviewWord } from '../../../lib/repo'
-import { speak, spoken, canSpeak } from '../../../lib/speech'
+import { canSpeak, playWord } from '../../../lib/speech'
 import type { GameSession } from '../../../lib/types'
 
 /* Shared pieces that make every game feel like a game:
@@ -105,7 +105,7 @@ function EscapedList({ sid, items }: { sid: string; items: Escaped[] }) {
               <b>{m.en}</b>{m.ua && <span className="text-sm text-muted" lang="uk"> — {m.ua}</span>}
               {m.note && <div className="text-xs text-muted" lang="uk">{m.note}</div>}
             </div>
-            {canSpeak() && <button onClick={() => speak(spoken(m.en))} className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-line" aria-label={`Listen: ${m.en}`}>🔊</button>}
+            {(canSpeak() || m.wordId) && <button onClick={() => playWord({ id: m.wordId ?? m.key, en: m.en, pack: m.wordId ? undefined : 'mine' })} className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-line" aria-label={`Listen: ${m.en}`}>🔊</button>}
             {m.wordId && (
               <button onClick={() => add(m)} disabled={added.has(m.key)} className={`shrink-0 rounded-full border px-3 py-1 text-xs font-bold ${added.has(m.key) ? 'border-transparent bg-matcha-100 text-ink' : 'border-line hover:border-fg'}`}>
                 {added.has(m.key) ? 'Added ✓' : 'Not yet'}
