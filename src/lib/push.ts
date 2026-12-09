@@ -102,7 +102,7 @@ export async function sendTest(userId: string): Promise<{ ok: boolean; reason?: 
   const d = data as { ok?: boolean; devices?: number; errors?: string[]; reason?: string } | null
   if (d?.ok) return { ok: true }
   if (error && !d) return { ok: false, reason: `функція не відповіла (${error.message})` }
-  if (d?.devices === 0) return { ok: false, reason: 'сервер не бачить підписки цього пристрою' }
+  if (d?.devices === 0) return { ok: false, reason: d.errors?.[0] ? `сервер не бачить підписки (${d.errors[0]})` : 'сервер не бачить підписки цього пристрою' }
   return { ok: false, reason: d?.errors?.[0] ?? d?.reason ?? 'невідома помилка' }
 }
 

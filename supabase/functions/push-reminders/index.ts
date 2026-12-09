@@ -15,7 +15,15 @@ import webpush from 'npm:web-push@3.6.7'
 import { createClient } from 'npm:@supabase/supabase-js@2'
 
 const SITE = 'https://scio-abroad.pages.dev'
-const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } })
+/** The server key: projects on the new API keys get SUPABASE_SECRET_KEYS (JSON), older ones SUPABASE_SERVICE_ROLE_KEY. */
+function serverKey(): string {
+  const raw = Deno.env.get('SUPABASE_SECRET_KEYS')
+  if (raw) {
+    try { const m = JSON.parse(raw) as Record<string, string>; const k = m.default ?? Object.values(m)[0]; if (k) return k } catch { /* not JSON */ }
+  }
+  return Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
+}
+const db = createClient(Deno.env.get('SUPABASE_URL')!, serverKey(), { auth: { persistSession: false, autoRefreshToken: false } })
 webpush.setVapidDetails(SITE, Deno.env.get('VAPID_PUBLIC_KEY')!, Deno.env.get('VAPID_PRIVATE_KEY')!)
 
 // programme calendar (src/content/program.json) and the weeks with an in-app mock test (src/lib/mock.ts)
@@ -66,9 +74,10 @@ async function deliver(userId: string, p: Push): Promise<boolean> {
 
 /** Send to every device of the user; report what happened (for the test button). */
 async function deliverDetailed(userId: string, p: Push): Promise<{ devices: number; sent: number; errors: string[] }> {
-  const { data: subs } = await db.from('push_subscriptions').select('endpoint, p256dh, auth').eq('user_id', userId)
+  const { data: subs, error: qe } = await db.from('push_subscriptions').select('endpoint, p256dh, auth').eq('user_id', userId)
   let sent = 0
   const errors: string[] = []
+  if (qe) errors.push(`db: ${qe.message}`)
   for (const s of subs ?? []) {
     try {
       await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify(p), { TTL: 60 * 60 * 6 })
@@ -100,7 +109,8 @@ Deno.serve(async (req) => {
   }
 
   // otherwise only the hourly schedule may call
-  const { data: allowed } = await db.rpc('push_cron_ok', { token: req.headers.get('x-cron-secret') ?? '' })
+  const { data: allowed, error: ce } = await db.rpc('push_cron_ok', { token: req.headers.get('x-cron-secret') ?? '' })
+  if (ce) return json({ ok: false, reason: `db: ${ce.message}` }, 500)
   if (!allowed) return new Response('forbidden', { status: 403 })
 
   const { day: today, hour, wd } = kyiv()
