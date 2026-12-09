@@ -95,6 +95,16 @@ export async function viewTheory(sid: string, topic: string) {
   })
 }
 
+/** Active time on a theory page (seconds), added after each visit. */
+export async function addTheoryTime(sid: string, topic: string, secs: number) {
+  if (secs < 10) return
+  await db.transaction('rw', 'theory_marks', 'outbox', async () => {
+    const m = (await db.theory_marks.get([sid, topic])) ?? blankMark(sid, topic)
+    const ts = nowTs()
+    await write('theory_marks', { ...m, seconds: (m.seconds ?? 0) + Math.round(secs), first_seen: m.first_seen ?? ts, last_seen: ts, views: Math.max(1, m.views), updated_at: ts })
+  })
+}
+
 export async function markTheory(sid: string, topic: string, status: TheoryStatus | null) {
   await db.transaction('rw', 'theory_marks', 'outbox', async () => {
     const m = (await db.theory_marks.get([sid, topic])) ?? blankMark(sid, topic)

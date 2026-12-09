@@ -1,3 +1,4 @@
+import { useActiveTime } from './useActiveTime'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useSession } from '../app/session'
@@ -50,6 +51,7 @@ export function SelfMark({ topic, onMarked, track = true }: { topic: string; onM
   const marks = useTheoryMarks(sid)
   const cur = marks.get(topic)?.status ?? null
   useEffect(() => { if (track) void viewTheory(sid, topic) }, [sid, topic, track])
+  useActiveTime(sid, topic, track)
   return (
     <div className="rounded-3xl border border-line p-4">
       <div className="text-sm font-bold">How is this topic for you? <span className="font-semibold text-muted" lang="uk">· Як тобі ця тема? Викладач бачить твою відмітку.</span></div>

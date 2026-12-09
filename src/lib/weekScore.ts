@@ -79,7 +79,9 @@ export function weekScore(inp: ProgressInput, logs: ScoreLog[], games: ScoreGame
   const tasks = wkAttempts.reduce((m, a) => m + Math.min((a.time_ms || 60_000) / 60_000, answerCap(statKey(a.item_id))), 0)
   const cards = [...new Set(wkLogs.map((l) => l.day))].reduce((m, d) => m + cardMinutes(wkLogs.filter((l) => l.day === d)), 0)
   const gameMin = games.filter((g) => inWeek(g.day)).reduce((m, g) => m + Math.min(10, (g.duration_s || 180) / 60), 0)
-  const theory = [...inp.marks.values()].filter((m) => m.last_seen && inWeek(m.last_seen.slice(0, 10))).length * 5
+  // theory: measured active time (SQL 007), at most 1.5 × the norm per topic; older marks without it count 5 min
+  const theory = Math.round([...inp.marks.values()].filter((m) => m.last_seen && inWeek(m.last_seen.slice(0, 10)))
+    .reduce((t, m) => t + (m.seconds ? Math.min(m.seconds / 60, NORM.theory * 1.5) : 5), 0))
   const minutes = tasks + cards + gameMin + theory
   const time = Math.min(1, minutes / WEEK_MINUTES)
 

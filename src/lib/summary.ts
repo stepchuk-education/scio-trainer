@@ -125,6 +125,14 @@ export function weekSummary(input: ProgressInput, extra: SummaryExtra | undefine
     else G('Ігри', `${wk.length} за тиждень у ${gameDays} ${gameDays === 1 ? 'день' : 'дні'}, ≈ ${gm} хв${kinds > 1 ? `, ${kinds} різні ігри` : ''}.`)
   }
 
+  // time on theory (measured since SQL 007): is there enough of it to understand a topic?
+  const opened = [...input.marks.values()].filter((m) => m.last_seen && m.last_seen.slice(0, 10) >= weekAgo && (m.seconds ?? 0) > 0)
+  if (opened.length) {
+    const avg = Math.round(opened.reduce((t, m) => t + (m.seconds ?? 0), 0) / opened.length / 60)
+    if (avg >= 8) G('Теорія', `${opened.length} ${opened.length === 1 ? 'тема' : 'теми'}, в середньому ≈ ${avg} хв на тему.`)
+    else W('Теорія', T(`${opened.length} ${opened.length === 1 ? 'тема' : 'теми'}, але в середньому ≈ ${avg} хв на тему — замало, щоб розібратися. Рекомендуємо ≈ ${NORM.theory} хв: приклади, своє речення, нові слова в словник.`, `${opened.length} тем, ≈ ${avg} хв на тему — проглядає побіжно (норма ≈ ${NORM.theory}).`))
+  }
+
   // theory of the current week
   const theoryLeft = plan.rows.find((r) => r.expected > 0 && r.expected < 1)?.items.find((i) => i.key.endsWith('-theory'))
   if (theoryLeft && theoryLeft.done < theoryLeft.target) W('Теорія тижня', T(`${theoryLeft.done}/${theoryLeft.target} з позначкою «Got it». Почни з неї — так вправи підуть легше.`, `${theoryLeft.done}/${theoryLeft.target} позначено «Got it».`))

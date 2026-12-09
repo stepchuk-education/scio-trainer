@@ -142,5 +142,7 @@ export interface TheoryMark {
   views: number
   first_seen: string | null
   last_seen: string | null
+  /** active seconds on the topic page (SQL 007) */
+  seconds?: number
   updated_at: string
 }
