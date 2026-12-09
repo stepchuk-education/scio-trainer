@@ -78,7 +78,7 @@ export default function Layout({ role, children }: { role: 'student' | 'teacher'
         </div>
       )}
 
-      <main className={`mx-auto w-full min-w-0 max-w-6xl flex-1 px-5 md:px-10 ${focus ? 'pt-4 pb-6 md:py-8' : 'pt-4 pb-28 md:py-10'}`}>
+      <main className={`mx-auto w-full min-w-0 max-w-6xl flex-1 overflow-x-clip px-5 md:px-10 ${focus ? 'pt-4 pb-6 md:py-8' : 'pt-4 pb-28 md:py-10'}`}>
         {role === 'teacher' && !TEACHER_PAGES.test(loc.pathname) && (
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-matcha-100 px-4 py-2 text-sm font-semibold text-ink">
             <span>👁 Перегляд як учень: усе працює, але відповіді не зберігаються.</span>

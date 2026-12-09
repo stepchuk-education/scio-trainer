@@ -80,7 +80,10 @@ export function ReadinessInfo({ p, light = false }: { p: ReturnType<typeof prepa
       <button type="button" onClick={(e) => { e.stopPropagation(); setOpen(!open) }} aria-expanded={open} aria-label="What is readiness?"
         className={`grid h-5 w-5 place-items-center rounded-full border text-[10px] font-black ${light ? 'border-current' : 'border-current opacity-70 hover:opacity-100'}`}>i</button>
       {open && (
-        <span onClick={(e) => e.stopPropagation()} className="absolute left-0 top-full z-30 mt-2 w-72 rounded-2xl bg-bg p-4 text-left text-xs font-semibold text-fg shadow-2xl ring-1 ring-line" lang="uk">
+        <>
+        {/* phone: a centred card over a dim backdrop, so it never runs off the screen; laptop: a popover under the ⓘ */}
+        <span onClick={(e) => { e.stopPropagation(); setOpen(false) }} className="fixed inset-0 z-40 bg-black/40 md:hidden" />
+        <span onClick={(e) => e.stopPropagation()} className="fixed inset-x-4 top-1/2 z-50 -translate-y-1/2 rounded-2xl bg-bg p-4 text-left text-xs font-semibold text-fg shadow-2xl ring-1 ring-line md:absolute md:inset-x-auto md:left-0 md:top-full md:z-30 md:mt-2 md:w-72 md:translate-y-0" lang="uk">
           <span className="flex items-start justify-between gap-2"><span className="block text-sm font-black">Готовність до тесту</span><button onClick={() => setOpen(false)} className="text-muted" aria-label="Close">✕</button></span>
           <span className="mt-1 block text-muted">Орієнтовна оцінка. Росте з усім, що робиться на платформі:</span>
           {p.parts.map((x) => (
@@ -91,6 +94,7 @@ export function ReadinessInfo({ p, light = false }: { p: ReturnType<typeof prepa
             </span>
           ))}
         </span>
+        </>
       )}
     </span>
   )

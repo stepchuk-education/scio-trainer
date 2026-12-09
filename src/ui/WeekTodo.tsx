@@ -76,7 +76,7 @@ export default function WeekTodo({ aside, growth = 0 }: { aside?: ReactNode; gro
   const wd = t.words
 
   return (
-    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
+    <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
       {/* ── to-do list ── */}
       <section id="todo" className="flex scroll-mt-6 flex-col gap-3">
         <div className="flex flex-wrap items-baseline justify-between gap-2">

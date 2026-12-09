@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { autoSpeak, canSpeak, setAutoSpeak, speak, spoken } from '../../lib/speech'
+import { autoSpeak, canSpeak, setAutoSpeak, speakParts, spokenParts } from '../../lib/speech'
+import { sfx } from './games/kit'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useSession } from '../../app/session'
@@ -40,6 +41,9 @@ export default function Study() {
   const [flipped, setFlipped] = useState(false)
   const [tally, setTally] = useState<Record<string, number>>({})
   const [undo, setUndo] = useState<Snap[]>([])
+  const [info, setInfo] = useState(false)
+  const [sound, setSound] = useState(autoSpeak())
+  const toggleSound = () => { const on = !sound; setSound(on); setAutoSpeak(on); if (!on) window.speechSynthesis?.cancel() }
   // “+5 more” opens a fresh deck (same page, new ?r=)
   const again = params.get('r')
   useEffect(() => { if (again) { setDeck(null); setI(0); setTally({}); setUndo([]); setFlipped(false) } }, [again])
@@ -121,12 +125,15 @@ export default function Study() {
 
   return (
     <div className="mx-auto flex min-h-[calc(100dvh-3rem)] max-w-xl flex-col">
-      <div className="flex items-center gap-3">
-        <button onClick={() => nav(-1)} className="grid h-10 w-10 place-items-center rounded-full border border-line text-lg" aria-label="Close">✕</button>
+      <div className="flex items-center gap-2">
+        <button onClick={() => nav(-1)} className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-line text-lg" aria-label="Close">✕</button>
         <div className="h-2 flex-1 overflow-hidden rounded-full bg-grey-200 dark:bg-ink-800">
           <div className="h-full bg-orange transition-all" style={{ width: `${total ? (Math.min(i, total) / total) * 100 : 100}%` }} />
         </div>
-        <span className="w-14 text-right text-sm font-bold tabular-nums">{Math.min(i + 1, total)}/{total}</span>
+        <span className="w-12 text-right text-sm font-bold tabular-nums">{Math.min(i + 1, total)}/{total}</span>
+        <IconBtn label="Undo the last card" disabled={!undo.length} onClick={() => void doUndo()}>↶</IconBtn>
+        {canSpeak() && <IconBtn label={sound ? 'Sound on — tap to mute' : 'Muted — tap for sound'} onClick={toggleSound}>{sound ? '🔊' : '🔇'}</IconBtn>}
+        <IconBtn label="How cards work" onClick={() => setInfo(true)}>i</IconBtn>
       </div>
 
       {finished ? (
@@ -138,95 +145,156 @@ export default function Study() {
             <span className="eyebrow">{current!.kind === 'review' ? 'Review' : current!.kind === 'again' ? 'Once more' : 'New word'}{current!.word.pack === 'mine' ? ' · my word' : ''}</span>
             <ModeSwitch mode={mode} setMode={setMode} />
           </div>
-          <SwipeCard key={`${i}-${current!.word.id}`} flipped={flipped} onFlip={() => setFlipped((f) => !f)}
+          <FlipCard key={`${i}-${current!.word.id}`} flipped={flipped} sound={sound}
+            onFlip={() => setFlipped((f) => !f)}
             onSwipe={(dir) => {
               if (isReview) { if (dir === 'right') void act('review_ok'); if (dir === 'left') void act('review_fail') }
               else { if (dir === 'right') void act('learned'); if (dir === 'left') void act('not_yet'); if (dir === 'up') void act('know') }
             }}
-            pair={isPair(current!.word) ? current!.word : undefined}
-            front={mode === 'en_ua' ? current!.word.en : current!.word.ua}
-            back={mode === 'en_ua' ? current!.word.ua : current!.word.en}
-            frontLang={mode === 'en_ua' ? 'en' : 'uk'}
-            example={current!.word.example}
-            seen={current!.word.seen} />
-          {canSpeak() && <SpeakBar en={current!.word.en} example={current!.word.example} showExample={flipped || mode === 'en_ua'} auto={mode === 'en_ua' ? !flipped : flipped} cardKey={`${i}-${current!.word.id}-${flipped ? 1 : 0}`} />}
+            isReview={isReview}
+            word={current!.word} mode={mode} />
 
-          <div className="safe-bottom mt-auto">
+          <div className="safe-bottom mt-auto pb-2">
             {isReview ? (
               <div className="grid grid-cols-2 gap-3">
-                <button className="btn btn-primary !min-h-14" onClick={() => void act('review_fail')}>← Forgot <span className="kbd hidden border-ink/30 text-ink md:inline">1</span></button>
+                <button className="btn btn-primary !min-h-14" onClick={() => void act('review_fail')}>Forgot <span className="kbd hidden border-ink/30 text-ink md:inline">1</span></button>
                 <button className="btn btn-matcha !min-h-14" onClick={() => void act('review_ok')}>Still know ✓ <span className="kbd hidden border-ink/30 text-ink md:inline">3</span></button>
               </div>
             ) : (
-              <div className="grid grid-cols-3 gap-x-2 gap-y-1.5 md:gap-x-3">
+              <div className="grid grid-cols-3 gap-2 md:gap-3">
                 <button className="btn btn-dark !min-h-14 !px-2" onClick={() => void act('know')}>Know it <span className="kbd hidden border-bg/30 text-bg md:inline">1</span></button>
                 <button className="btn btn-primary !min-h-14 !px-2" onClick={() => void act('not_yet')}>Not yet <span className="kbd hidden border-ink/30 text-ink md:inline">2</span></button>
                 <button className="btn btn-matcha !min-h-14 !px-2" onClick={() => void act('learned')}>Got it now ✓ <span className="kbd hidden border-ink/30 text-ink md:inline">3</span></button>
-                <span className="text-center text-[10px] font-semibold leading-tight text-muted" lang="uk">знала раніше — зникне</span>
-                <span className="text-center text-[10px] font-semibold leading-tight text-muted" lang="uk">повернеться завтра</span>
-                <span className="text-center text-[10px] font-semibold leading-tight text-muted" lang="uk">повтор через 1, 3, 7… днів</span>
               </div>
             )}
-            <div className="mt-3 flex items-center justify-between text-xs font-semibold text-muted">
-              <span className="flex items-center gap-4"><button disabled={!undo.length} onClick={() => void doUndo()} className="font-bold underline disabled:opacity-30">↶ Undo</button><Link to="/words/how" className="font-bold underline">? How words work</Link></span>
-              <span className="hidden md:inline">Space — flip · 1 2 3 — answer · Z — undo</span>
-              <span className="md:hidden" lang="uk">{isReview ? 'Свайп → пам’ятаю · ← забула' : 'Свайп ↑ знаю · ← ще ні · → got it'}</span>
-            </div>
           </div>
         </>
       )}
+      {info && <CardsInfo review={isReview} onClose={() => setInfo(false)} />}
     </div>
   )
 }
 
-function SwipeCard({ front, back, frontLang, example, seen, flipped, onFlip, onSwipe, pair }: {
-  pair?: Word; front: string; back: string; frontLang: 'en' | 'uk'; example?: string; seen?: boolean; flipped: boolean
+/** Small round button for the top bar: undo, sound, info. */
+function IconBtn({ label, onClick, disabled, children }: { label: string; onClick: () => void; disabled?: boolean; children: React.ReactNode }) {
+  return (
+    <button onClick={onClick} disabled={disabled} aria-label={label} title={label}
+      className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-line text-base font-black transition hover:border-fg disabled:opacity-30">
+      {children}
+    </button>
+  )
+}
+
+/** ⓘ: everything the old hints under the card said, in one quiet place. */
+function CardsInfo({ review, onClose }: { review: boolean; onClose: () => void }) {
+  return (
+    <div className="fixed inset-0 z-50 grid place-items-end bg-black/50 p-3 md:place-items-center" onClick={onClose}>
+      <div className="pop w-full max-w-md rounded-3xl bg-bg p-5 text-sm shadow-2xl ring-1 ring-line" onClick={(e) => e.stopPropagation()} lang="uk">
+        <div className="flex items-start justify-between gap-3">
+          <div className="h-title text-xl">How cards work</div>
+          <button onClick={onClose} className="grid h-9 w-9 place-items-center rounded-full border border-line" aria-label="Close">✕</button>
+        </div>
+        <p className="mt-2 text-muted">Тапни картку — вона перевернеться. Потім обери, як ти знаєш слово (або свайпни картку).</p>
+        <ul className="mt-4 space-y-2.5">
+          {review ? (<>
+            <li><b className="rounded-full bg-orange px-2 py-0.5 text-ink">Forgot</b> · свайп ← — слово повернеться скоро</li>
+            <li><b className="rounded-full bg-matcha px-2 py-0.5 text-ink">Still know ✓</b> · свайп → — наступний повтор пізніше</li>
+          </>) : (<>
+            <li><b className="rounded-full bg-fg px-2 py-0.5 text-bg">Know it</b> · свайп ↑ — знала раніше, слово зникне</li>
+            <li><b className="rounded-full bg-orange px-2 py-0.5 text-ink">Not yet</b> · свайп ← — повернеться ще раз сьогодні й завтра</li>
+            <li><b className="rounded-full bg-matcha px-2 py-0.5 text-ink">Got it now ✓</b> · свайп → — вивчила, повтор через 1, 3, 7… днів</li>
+          </>)}
+          <li><b>↶</b> — скасувати останню картку · <b>🔊</b> — звук і автоозвучка</li>
+        </ul>
+        <p className="mt-4 hidden text-xs text-muted md:block">Клавіші: Space — перевернути · 1 2 3 — відповідь · Z — скасувати</p>
+        <p className="mt-3 text-xs text-muted">Голос — той, що є на телефоні. На iPhone природніший голос можна завантажити: Налаштування → Універсальний доступ → Усний контент → Голоси → English → Serena або Daniel (Enhanced).</p>
+        <Link to="/words/how" className="mt-4 inline-block font-bold underline">How words work →</Link>
+      </div>
+    </div>
+  )
+}
+
+/** A real card: tap and it turns over (3D), with a soft flip sound; drag to answer. 🔊 sits on the card. */
+function FlipCard({ word, mode, flipped, sound, isReview, onFlip, onSwipe }: {
+  word: Word; mode: 'en_ua' | 'ua_en'; flipped: boolean; sound: boolean; isReview: boolean
   onFlip: () => void; onSwipe: (d: 'left' | 'right' | 'up') => void
 }) {
   const start = useRef<{ x: number; y: number } | null>(null)
   const [d, setD] = useState({ x: 0, y: 0 })
   const T = 90
+  const pair = isPair(word) ? word : undefined
+  const enFront = mode === 'en_ua'
+  const parts = spokenParts(word.en)
 
+  // read the English side aloud when it shows (if sound is on)
+  useEffect(() => {
+    if (!sound || !canSpeak()) return
+    const showsEn = enFront ? !flipped : flipped
+    if (!showsEn) return
+    const t = setTimeout(() => speakParts(parts), flipped ? 380 : 250)
+    return () => clearTimeout(t)
+  }, [flipped]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const flip = () => { if (sound) sfx('flip'); onFlip() }
   const end = () => {
     if (!start.current) return
     const { x, y } = d
     start.current = null
-    if (Math.abs(x) < 8 && Math.abs(y) < 8) onFlip()
+    if (Math.abs(x) < 8 && Math.abs(y) < 8) flip()
     else if (x > T) onSwipe('right')
     else if (x < -T) onSwipe('left')
-    else if (y < -T) onSwipe('up')
+    else if (y < -T && !isReview) onSwipe('up')
     setD({ x: 0, y: 0 })
   }
-  const hint = d.x > T / 2 ? 'Got it now ✓' : d.x < -T / 2 ? 'Not yet' : d.y < -T / 2 ? 'Know it' : ''
+  const hint = d.x > T / 2 ? (isReview ? 'Still know ✓' : 'Got it now ✓') : d.x < -T / 2 ? (isReview ? 'Forgot' : 'Not yet') : d.y < -T / 2 && !isReview ? 'Know it' : ''
+  const hintCls = d.x > T / 2 ? 'bg-matcha text-ink' : d.x < -T / 2 ? 'bg-orange text-ink' : 'bg-fg text-bg'
+
+  const say = (e: React.SyntheticEvent, what: 'word' | 'example') => {
+    e.stopPropagation()
+    if (what === 'example' && word.example) speakParts([word.example]); else speakParts(parts)
+  }
+  const Speak = ({ what }: { what: 'word' | 'example' }) => canSpeak()
+    ? <button onPointerDown={(e) => e.stopPropagation()} onClick={(e) => say(e, what)} aria-label={what === 'word' ? 'Listen to the word' : 'Listen to the sentence'}
+        className="absolute right-4 top-4 grid h-10 w-10 place-items-center rounded-full border border-line bg-bg/70 text-base hover:border-fg">🔊</button>
+    : null
+
+  const english = pair ? <WordScheme w={pair} big hideUa /> : <div lang="en" className={`h-title break-words ${word.en.length > 22 ? 'text-3xl md:text-4xl' : 'text-4xl md:text-6xl'}`}>{word.en}</div>
+  const ukrainian = pair
+    ? <div lang="uk" className="flex flex-wrap items-baseline justify-center gap-x-3 text-2xl font-bold md:text-3xl"><span className="text-muted">{pair.base!.ua}</span><span className="text-orange">→</span><span className="text-accent">{pair.ua}</span></div>
+    : <div lang="uk" className={`h-title break-words text-accent ${word.ua.length > 26 ? 'text-2xl md:text-3xl' : 'text-3xl md:text-5xl'}`}>{word.ua}</div>
+  const face = 'absolute inset-0 flex flex-col items-center justify-center rounded-[2rem] border border-line bg-card p-7 text-center [backface-visibility:hidden]'
 
   return (
-    <div className="relative my-6 flex flex-1 items-center justify-center" style={{ minHeight: '18rem' }}>
+    <div className="relative my-5 flex flex-1 items-center justify-center [perspective:1400px]">
       <div
-        role="button" tabIndex={-1}
+        role="button" tabIndex={-1} aria-label="Flip the card"
         onPointerDown={(e) => { start.current = { x: e.clientX, y: e.clientY }; (e.target as HTMLElement).setPointerCapture?.(e.pointerId) }}
         onPointerMove={(e) => { if (start.current) setD({ x: e.clientX - start.current.x, y: e.clientY - start.current.y }) }}
         onPointerUp={end}
         onPointerCancel={() => { start.current = null; setD({ x: 0, y: 0 }) }}
-        className="pop relative flex h-full min-h-72 w-full cursor-pointer touch-none select-none flex-col items-center justify-center rounded-[2rem] border border-line bg-card p-8 text-center shadow-[0_1px_0_var(--line)]"
+        className="pop relative h-[min(26rem,52dvh)] w-full cursor-pointer touch-none select-none"
         style={{ transform: `translate(${d.x}px, ${Math.min(0, d.y)}px) rotate(${d.x / 25}deg)`, transition: start.current ? 'none' : 'transform .2s' }}
       >
-        {seen && <span className="absolute top-5 left-5 rounded-full bg-orange-100 px-2.5 py-0.5 text-[11px] font-bold text-orange-700">seen in a real test</span>}
-        {hint && <span className="absolute top-5 right-5 rounded-full bg-fg px-3 py-1 text-xs font-bold text-bg">{hint}</span>}
-        {pair && frontLang === 'en'
-          ? <WordScheme w={pair} big hideUa />
-          : <div lang={frontLang} className={`h-title break-words ${front.length > 22 ? 'text-3xl md:text-4xl' : 'text-4xl md:text-6xl'}`}>{front}</div>}
-        {flipped ? (
-          <div className="pop mt-6 w-full border-t border-line pt-6">
-            {pair
-              ? frontLang === 'en'
-                ? <div lang="uk" className="flex flex-wrap items-baseline justify-center gap-x-3 text-xl font-bold md:text-2xl"><span className="text-muted">{pair.base!.ua}</span><span className="text-orange">→</span><span className="text-accent">{pair.ua}</span></div>
-                : <WordScheme w={pair} big />
-              : <div lang={frontLang === 'en' ? 'uk' : 'en'} className="text-2xl font-bold text-accent md:text-3xl">{back}</div>}
-            {example && <p className="mt-3 text-base italic text-muted">“{example}”</p>}
+        <div className="relative h-full w-full [transform-style:preserve-3d]" style={{ transform: `rotateY(${flipped ? 180 : 0}deg)`, transition: 'transform .55s cubic-bezier(.3,.7,.3,1)' }}>
+          {/* front */}
+          <div className={face}>
+            {word.seen && <span className="absolute left-5 top-5 rounded-full bg-orange-100 px-2.5 py-0.5 text-[11px] font-bold text-orange-700">seen in a real test</span>}
+            {enFront && <Speak what="word" />}
+            {enFront ? english : ukrainian}
+            <span className="absolute bottom-5 text-xs font-semibold text-muted">tap to flip</span>
           </div>
-        ) : (
-          <div className="mt-6 text-sm font-semibold text-muted">tap to flip <span className="hidden md:inline">· space</span></div>
-        )}
+          {/* back */}
+          <div className={`${face} [transform:rotateY(180deg)]`}>
+            <Speak what="word" />
+            {enFront ? ukrainian : english}
+            {!enFront && !pair && <div lang="uk" className="mt-3 text-base font-semibold text-muted">{word.ua}</div>}
+            {enFront && <div className="mt-3 text-base font-semibold text-muted">{word.en}</div>}
+            {word.example && (
+              <button onPointerDown={(e) => e.stopPropagation()} onClick={(e) => say(e, 'example')} className="mt-5 max-w-sm text-base italic text-muted underline decoration-line decoration-dotted underline-offset-4">“{word.example}” 🔊</button>
+            )}
+          </div>
+        </div>
+        {hint && <span className={`absolute left-1/2 top-4 z-10 -translate-x-1/2 rounded-full px-3 py-1 text-xs font-black shadow ${hintCls}`}>{hint}</span>}
       </div>
     </div>
   )
@@ -262,20 +330,6 @@ function Summary({ tally, empty, onUndo, set, more }: { tally: Record<string, nu
         <Link to="/play" className="btn btn-ghost">Play a game</Link>
         {onUndo && <button className="btn" onClick={onUndo}>↶ Undo last</button>}
       </div>
-    </div>
-  )
-}
-
-/** 🔊 under the card: the word (and its example). New cards are read aloud once when the English side is shown. */
-function SpeakBar({ en, example, showExample, auto, cardKey }: { en: string; example?: string; showExample: boolean; auto: boolean; cardKey: string }) {
-  const [on, setOn] = useState(autoSpeak())
-  useEffect(() => { if (on && auto) { const t = setTimeout(() => speak(spoken(en)), 250); return () => clearTimeout(t) } }, [cardKey]) // eslint-disable-line react-hooks/exhaustive-deps
-  return (
-    <div className="mt-3 flex flex-wrap items-center justify-center gap-2 text-sm">
-      <button onClick={() => speak(spoken(en))} className="rounded-full border border-line px-4 py-1.5 font-bold hover:border-fg" aria-label="Listen to the word">🔊 Listen</button>
-      <button onClick={() => speak(spoken(en), 0.6)} className="rounded-full border border-line px-3 py-1.5 font-bold hover:border-fg" aria-label="Listen slowly">🐢 Slow</button>
-      {showExample && example && <button onClick={() => speak(example)} className="rounded-full border border-line px-3 py-1.5 font-bold hover:border-fg">🔊 Sentence</button>}
-      <button onClick={() => { setOn(!on); setAutoSpeak(!on); if (on) window.speechSynthesis.cancel() }} aria-pressed={!on} title={on ? 'Mute: cards will not be read aloud' : 'Sound on'} className={`rounded-full px-3 py-1.5 text-xs font-bold ${on ? 'border border-line text-muted hover:border-fg' : 'bg-fg text-bg'}`}>{on ? '🔇 Mute' : '🔇 Muted · tap to unmute'}</button>
     </div>
   )
 }

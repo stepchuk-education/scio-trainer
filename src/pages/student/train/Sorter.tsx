@@ -124,9 +124,9 @@ function Game({ onAgain }: { onAgain: () => void }) {
     return (
       <GameShell title="Swipe Sort">
         <div className="my-auto py-8 text-center">
-          <div className="relative mx-auto grid h-56 w-56 place-items-center">
+          <div className="relative mx-auto grid h-64 w-full max-w-sm place-items-center">
             {(Object.keys(DIR) as Dir[]).map((d) => <EdgeLabel key={d} dir={d} />)}
-            <div className="h-title rounded-3xl bg-fg px-5 py-4 text-2xl text-bg shadow-lg">word</div>
+            <div className="h-title rounded-3xl bg-fg px-5 py-3 text-xl text-bg shadow-lg">word</div>
           </div>
           <p className="mt-6 text-lg font-semibold">{touch ? 'Swipe each word to its part of speech.' : 'Sort each word with the arrow keys (or drag it).'}</p>
           <p className="text-sm text-muted" lang="uk">Частину мови видно із суфікса — саме це перевіряють у завданнях на словотвір. 60 секунд, серія підряд множить бали.</p>
@@ -145,7 +145,7 @@ function Game({ onAgain }: { onAgain: () => void }) {
       <div className="relative my-auto grid min-h-[60dvh] touch-none select-none place-items-center overflow-hidden py-6">
         {(Object.keys(DIR) as Dir[]).map((d) => <EdgeLabel key={d} dir={d} active={near === d || fly?.dir === d} hint={hint} wrong={fly && !fly.ok && DIR[d] === pos ? true : undefined} />)}
         <div key={i} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}
-          className={`pop h-title cursor-grab rounded-3xl px-8 py-7 text-center text-3xl shadow-xl active:cursor-grabbing md:text-4xl ${fly && !fly.ok ? 'shake bg-orange-100 text-ink' : 'bg-fg text-bg'}`}
+          className={`pop h-title max-w-[calc(100vw-9rem)] cursor-grab break-words rounded-3xl px-5 py-6 text-center shadow-xl active:cursor-grabbing md:max-w-md md:px-8 md:py-7 md:text-4xl ${word.length > 11 ? 'text-xl' : word.length > 8 ? 'text-2xl' : 'text-3xl'} ${fly && !fly.ok ? 'shake bg-orange-100 text-ink' : 'bg-fg text-bg'}`}
           style={{ transform, transition: drag.on && !fly ? 'none' : 'transform .22s ease-out' }}>
           {word}
           {fly && !fly.ok && <div className="mt-2 text-sm font-bold" lang="uk">{POS_LABEL[pos].ua}{signal(word, pos) && <> · <span className="text-accent">{signal(word, pos)}</span></>}</div>}
@@ -159,20 +159,31 @@ function Game({ onAgain }: { onAgain: () => void }) {
   )
 }
 
+/* On a phone the side labels stand vertically along the edges (the arrow stays upright), so the word card never covers them. */
 const POS_CLS: Record<Dir, string> = {
-  left: 'left-0 top-1/2 -translate-y-1/2 items-start text-left',
-  right: 'right-0 top-1/2 -translate-y-1/2 items-end text-right',
-  up: 'top-0 left-1/2 -translate-x-1/2 items-center text-center',
-  down: 'bottom-0 left-1/2 -translate-x-1/2 items-center text-center',
+  left: 'left-0 top-1/2 -translate-y-1/2 items-center max-md:flex-row md:flex-col md:items-start md:text-left',
+  right: 'right-0 top-1/2 -translate-y-1/2 items-center max-md:flex-row-reverse md:flex-col md:items-end md:text-right',
+  up: 'top-0 left-1/2 -translate-x-1/2 flex-col items-center text-center',
+  down: 'bottom-0 left-1/2 -translate-x-1/2 flex-col items-center text-center',
 }
+const SIDE_TEXT: Partial<Record<Dir, string>> = { left: 'max-md:[writing-mode:vertical-rl] max-md:rotate-180', right: 'max-md:[writing-mode:vertical-rl]' }
 
 function EdgeLabel({ dir, active, hint, wrong }: { dir: Dir; active?: boolean | null; hint?: boolean; wrong?: boolean }) {
   const p = DIR[dir]
+  const side = dir === 'left' || dir === 'right'
+  const arrow = <span className={`text-sm font-black md:text-base ${side ? 'max-md:text-lg' : ''}`}>{ARROW[dir]}</span>
   return (
-    <div data-edge={dir} className={`pointer-events-none absolute z-10 flex flex-col rounded-2xl px-3 py-2 transition-all ${POS_CLS[dir]} ${wrong ? 'bg-matcha text-ink' : active ? 'scale-110 bg-orange text-ink' : 'text-muted'}`}>
-      <span className="text-sm font-black md:text-base">{dir === 'left' || dir === 'up' ? `${ARROW[dir]} ` : ''}{POS_LABEL[p].en}{dir === 'right' || dir === 'down' ? ` ${ARROW[dir]}` : ''}</span>
-      <span className="text-[11px]" lang="uk">{POS_LABEL[p].ua}</span>
-      {hint && <span className="pop mt-0.5 rounded-full bg-matcha-100 px-2 text-[10px] font-bold text-ink">{POS_LABEL[p].hint}</span>}
+    <div data-edge={dir} className={`pointer-events-none absolute z-10 flex gap-1 rounded-2xl px-2 py-2 transition-all md:px-3 ${POS_CLS[dir]} ${wrong ? 'bg-matcha text-ink' : active ? 'scale-110 bg-orange text-ink' : 'text-muted'}`}>
+      {side && <span className="md:hidden">{arrow}</span>}
+      <span className={`flex flex-col items-center gap-0.5 md:items-inherit ${SIDE_TEXT[dir] ?? ''}`}>
+        <span className="text-sm font-black md:text-base">
+          <span className={side ? 'hidden md:inline' : ''}>{dir === 'left' || dir === 'up' ? `${ARROW[dir]} ` : ''}</span>
+          {POS_LABEL[p].en}
+          <span className={side ? 'hidden md:inline' : ''}>{dir === 'right' || dir === 'down' ? ` ${ARROW[dir]}` : ''}</span>
+        </span>
+        <span className="text-[11px]" lang="uk">{POS_LABEL[p].ua}</span>
+        {hint && <span className="pop mt-0.5 rounded-full bg-matcha-100 px-2 text-[10px] font-bold text-ink">{POS_LABEL[p].hint}</span>}
+      </span>
     </div>
   )
 }
