@@ -22,7 +22,8 @@ export const spoken = (en: string) => en.replace(/\([^)]*\)/g, '').replace(/\s*�
 
 /** Separate pieces of a card: “threaten → threatening” → [threaten, threatening]; “although / even though” → two. */
 export const spokenParts = (en: string) =>
-  en.replace(/\([^)]*\)/g, '').split(/\s*(?:→|\/|;)\s*/).map((x) => x.replace(/\s+/g, ' ').trim()).filter(Boolean)
+  en.replace(/\([^)]*\)/g, '').replace(/\bsth\b/g, 'something').replace(/\bsb\b/g, 'somebody')
+    .split(/\s*(?:→|\/|;)\s*/).map((x) => x.replace(/\s+/g, ' ').trim()).filter(Boolean)
 
 /** Read the pieces one by one with a short pause, so two words never run together. */
 export function speakParts(parts: string[], rate = 0.9, pauseMs = 450) {
