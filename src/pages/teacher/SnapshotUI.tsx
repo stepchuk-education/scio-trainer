@@ -101,7 +101,7 @@ export function CoursePath({ s, prep }: { s: Snapshot; prep?: ReturnType<typeof 
     <div>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="flex flex-wrap items-baseline gap-2">
-          {prep ? <><span className="h-display text-4xl tabular-nums">{Math.round(prep.total * 100)}%</span><span className="text-sm font-bold opacity-70">готовність до тесту</span><ReadinessInfo p={prep} /><span className="text-sm font-semibold opacity-60">· програма: {done}/{target} завдань</span></>
+          {prep ? <><span className="h-display text-2xl tabular-nums">{Math.round(prep.total * 100)}%</span><span className="text-sm font-bold opacity-70">готовність до тесту (весь курс)</span><ReadinessInfo p={prep} /><span className="text-sm font-semibold opacity-60">· програма: {done}/{target} завдань</span></>
             : <><span className="h-display text-4xl tabular-nums">{pct(course)}%</span><span className="text-sm font-bold opacity-70">курсу пройдено · {done}/{target} завдань</span></>}
         </div>
         <span className="text-xs font-semibold opacity-60">натисніть на тиждень, щоб подивитись</span>

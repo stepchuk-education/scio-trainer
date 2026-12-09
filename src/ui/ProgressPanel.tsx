@@ -1,3 +1,5 @@
+import WeekScoreView from './WeekScore'
+import { weekScore } from '../lib/weekScore'
 import { useState, type ReactNode } from 'react'
 import AddResult from './AddResult'
 import { Link } from 'react-router-dom'
@@ -15,7 +17,7 @@ import { ReadinessInfo, MockScores } from './Readiness'
 type Panel = 'time' | 'plan' | 'ready'
 const pctS = (x: number) => `${Math.round(x * 100)}%`
 
-export default function ProgressPanel({ input, teacher = false, collapsible = false, exam = { attempts: 2, dateKnown: true } }: { input: ProgressInput; teacher?: boolean; collapsible?: boolean; extra?: SummaryExtra; exam?: { attempts: 1 | 2; dateKnown: boolean } }) {
+export default function ProgressPanel({ input, teacher = false, collapsible = false, extra, exam = { attempts: 2, dateKnown: true } }: { input: ProgressInput; teacher?: boolean; collapsible?: boolean; extra?: SummaryExtra; exam?: { attempts: 1 | 2; dateKnown: boolean } }) {
   const [open, setOpen] = useState<Panel | null>(null)
   const [expanded, setExpanded] = useState(!collapsible)
   const [prev, setPrev] = useState(false)
@@ -37,22 +39,19 @@ export default function ProgressPanel({ input, teacher = false, collapsible = fa
   if (collapsible) {
     const status = { notStarted: 'starts soon', ahead: 'ahead of plan ↑', on: 'on track ✓', behind: <>a little behind — <span className="hand ml-1 inline-block -rotate-2 text-2xl leading-none text-orange">that’s ok</span></> }[plan.status]
     const prep = preparation(input)
+    const ws = weekScore(input, extra?.logs ?? [], extra?.games ?? [])
     const nowRow = plan.rows.find((r) => r.expected > 0 && r.expected < 1)
     const missed = plan.missed.filter((i) => !nowRow || i.week !== nowRow.w.n)
     return (
       <section className="flex flex-col gap-3">
         <div className="relative z-20 w-full rounded-3xl bg-fg p-5 text-left text-bg md:p-6">
-          <div className="flex flex-wrap items-end justify-between gap-3">
-            <div>
-              <div className="text-[11px] font-bold uppercase tracking-wider opacity-60">{exam.dateKnown ? `Your path to ${fmtEn(input.attempt1)}` : 'Your path · exam date not set yet'}</div>
-              <div className="mt-1 flex flex-wrap items-baseline gap-2" lang="uk">
-                <span className="h-display text-5xl tabular-nums">{Math.round(prep.total * 100)}%</span>
-                <span className="text-sm font-bold opacity-80">готовність до тесту</span>
-                <ReadinessInfo p={prep} />
-                {nowRow && <span className="text-sm font-bold opacity-80">· this week <span className="text-orange">{nowRow.done}/{nowRow.target}</span> {L('tasks', 'завдань')}</span>}
-              </div>
-            </div>
-            <div className="text-right text-sm font-bold"><span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-orange" />{status}</div>
+          <div className="text-[11px] font-bold uppercase tracking-wider opacity-60">{exam.dateKnown ? `Your path to ${fmtEn(input.attempt1)}` : 'Your path · exam date not set yet'}{ws.week ? ` · week ${ws.week.n}` : ''}</div>
+          {/* the week score is the main number; the test readiness is a smaller, longer-term one */}
+          <div className="mt-2"><WeekScoreView s={ws} tone="dark" teacher={teacher} /></div>
+          <div className="mt-3 flex flex-wrap items-center gap-2 text-sm font-bold opacity-90" lang="uk">
+            <span>готовність до тесту <span className="tabular-nums">{Math.round(prep.total * 100)}%</span></span>
+            <ReadinessInfo p={prep} />
+            <span className="text-xs font-semibold opacity-60">· за весь курс</span>
           </div>
           <div className="mt-4 flex gap-1.5">
             {plan.rows.map((r) => {

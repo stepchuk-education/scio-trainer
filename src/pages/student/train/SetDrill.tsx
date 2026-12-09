@@ -134,7 +134,7 @@ export default function SetDrill({ items, title, context = 'drill', backTo = '/t
 
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-4 pb-28">
-      <div className="flex items-center gap-3">
+      <div className="top-bar flex items-center gap-3">
         <button onClick={back} className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-line text-lg" aria-label="Close">✕</button>
         <div className="min-w-0 flex-1"><div className="truncate text-sm font-bold">{title}</div><div className="text-xs text-muted">{items.length} questions · {gradedN} checked</div></div>
         {headerExtra}

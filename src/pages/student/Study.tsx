@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { autoSpeak, canSpeak, playWord, setAutoSpeak, speakParts } from '../../lib/speech'
 import { sfx } from './games/kit'
+import Rounds from './Rounds'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useSession } from '../../app/session'
@@ -42,11 +43,13 @@ export default function Study() {
   const [tally, setTally] = useState<Record<string, number>>({})
   const [undo, setUndo] = useState<Snap[]>([])
   const [info, setInfo] = useState(false)
+  const [fresh, setFresh] = useState<Word[]>([])
+  const [roundsDone, setRoundsDone] = useState(false)
   const [sound, setSound] = useState(autoSpeak())
   const toggleSound = () => { const on = !sound; setSound(on); setAutoSpeak(on); if (!on) window.speechSynthesis?.cancel() }
   // “+5 more” opens a fresh deck (same page, new ?r=)
   const again = params.get('r')
-  useEffect(() => { if (again) { setDeck(null); setI(0); setTally({}); setUndo([]); setFlipped(false) } }, [again])
+  useEffect(() => { if (again) { setDeck(null); setI(0); setTally({}); setUndo([]); setFlipped(false); setFresh([]); setRoundsDone(false) } }, [again])
   const progress = useRef(new Map<string, WordProgress>())
   const busy = useRef(false)
 
@@ -60,7 +63,10 @@ export default function Study() {
     const portion = dailyPortion(profile!.id, today, logs)
     const packWeek = pack ? PACKS.find((p) => p.pack === pack)?.week ?? 1 : 1
     if (set === 'pack' && !access.isOpen(packWeek)) { setDeck([]); return }
-    setDeck(buildQueue({ set, words, map, today, pack, weekN: week?.n ?? null, newLeftToday: portion.left, isOpen: access.isOpen }))
+    const q = buildQueue({ set, words, map, today, pack, weekN: week?.n ?? null, newLeftToday: portion.left, isOpen: access.isOpen })
+    // yesterday's words (reviews, “not yet”) first; the new ones are learned in three rounds afterwards
+    setDeck(q.filter((x) => x.kind !== 'new'))
+    setFresh(q.filter((x) => x.kind === 'new').map((x) => x.word))
   }, [rows, custom, deck, set, pack, today, settings.attempt2, logs])
 
   // keep progress snapshot fresh (for undo / prev state)
@@ -121,30 +127,37 @@ export default function Study() {
   if (!deck) return null
 
   const total = deck.length
-  const finished = i >= total
+  const finished = i >= total && (roundsDone || fresh.length === 0)
+
+  // after yesterday's words: the new ones, in three rounds
+  if (i >= total && fresh.length > 0 && !roundsDone) {
+    return <Rounds sid={sid} words={fresh} progress={progress.current} sound={sound} toggleSound={toggleSound}
+      onDone={(t) => { setTally((x) => ({ ...x, learned: (x.learned ?? 0) + t.learned, know: (x.know ?? 0) + t.know, not_yet: (x.not_yet ?? 0) + t.not_yet })); setRoundsDone(true) }} />
+  }
 
   return (
     <div className="mx-auto flex min-h-[calc(100dvh-3rem)] max-w-xl flex-col">
-      <div className="flex items-center gap-2">
+      <div className="top-bar flex items-center gap-2">
         <button onClick={() => nav(-1)} className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-line text-lg" aria-label="Close">✕</button>
         <div className="h-2 flex-1 overflow-hidden rounded-full bg-grey-200 dark:bg-ink-800">
           <div className="h-full bg-orange transition-all" style={{ width: `${total ? (Math.min(i, total) / total) * 100 : 100}%` }} />
         </div>
-        <span className="w-12 text-right text-sm font-bold tabular-nums">{Math.min(i + 1, total)}/{total}</span>
+        {total > 0 && <span className="w-12 text-right text-sm font-bold tabular-nums">{Math.min(i + 1, total)}/{total}</span>}
         <IconBtn label="Undo the last card" disabled={!undo.length} onClick={() => void doUndo()}>↶</IconBtn>
         {canSpeak() && <IconBtn label={sound ? 'Sound on — tap to mute' : 'Muted — tap for sound'} onClick={toggleSound}>{sound ? '🔊' : '🔇'}</IconBtn>}
         <IconBtn label="How cards work" onClick={() => setInfo(true)}>i</IconBtn>
       </div>
 
       {finished ? (
-        <Summary tally={tally} empty={total === 0} onUndo={undo.length ? doUndo : undefined} set={set}
+        <Summary tally={tally} empty={total === 0 && fresh.length === 0} onUndo={undo.length ? doUndo : undefined} set={set}
           more={set !== 'mine' && set !== 'review' && dailyPortion(profile!.id, today, logs).left === 0 ? <MoreWords sid={profile!.id} day={today} canAddMore={dailyPortion(profile!.id, today, logs).canAddMore} /> : null} />
       ) : (
         <>
           <div className="mt-4 flex items-center justify-between">
-            <span className="eyebrow">{current!.kind === 'review' ? 'Review' : current!.kind === 'again' ? 'Once more' : 'New word'}{current!.word.pack === 'mine' ? ' · my word' : ''}</span>
+            <span className="eyebrow">{fresh.length ? 'Yesterday’s words' : current!.kind === 'review' ? 'Review' : 'Once more'} · {i + 1}/{total}{current!.word.pack === 'mine' ? ' · my word' : ''}</span>
             <ModeSwitch mode={mode} setMode={setMode} />
           </div>
+          {fresh.length > 0 && i === 0 && <p className="mt-1 text-xs text-muted" lang="uk">Спершу коротко повторимо вчорашні слова — потім {fresh.length} нових.</p>}
           <FlipCard key={`${i}-${current!.word.id}`} flipped={flipped} sound={sound}
             onFlip={() => setFlipped((f) => !f)}
             onSwipe={(dir) => {
@@ -155,6 +168,7 @@ export default function Study() {
             word={current!.word} mode={mode} />
 
           <div className="safe-bottom mt-auto pb-2">
+            {fresh.length > 0 && <div className="mb-2 flex justify-end"><button onClick={() => { setI(total); setFlipped(false) }} className="text-xs font-bold text-muted underline">Skip to new words →</button></div>}
             {isReview ? (
               <div className="grid grid-cols-2 gap-3">
                 <button className="btn btn-primary !min-h-14" onClick={() => void act('review_fail')}>Forgot <span className="kbd hidden border-ink/30 text-ink md:inline">1</span></button>
@@ -176,7 +190,7 @@ export default function Study() {
 }
 
 /** Small round button for the top bar: undo, sound, info. */
-function IconBtn({ label, onClick, disabled, children }: { label: string; onClick: () => void; disabled?: boolean; children: React.ReactNode }) {
+export function IconBtn({ label, onClick, disabled, children }: { label: string; onClick: () => void; disabled?: boolean; children: React.ReactNode }) {
   return (
     <button onClick={onClick} disabled={disabled} aria-label={label} title={label}
       className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-line text-base font-black transition hover:border-fg disabled:opacity-30">
@@ -186,7 +200,7 @@ function IconBtn({ label, onClick, disabled, children }: { label: string; onClic
 }
 
 /** ⓘ: everything the old hints under the card said, in one quiet place. */
-function CardsInfo({ review, onClose }: { review: boolean; onClose: () => void }) {
+export function CardsInfo({ review, onClose }: { review: boolean; onClose: () => void }) {
   return (
     <div className="fixed inset-0 z-50 grid place-items-end bg-black/50 p-3 md:place-items-center" onClick={onClose}>
       <div className="pop w-full max-w-md rounded-3xl bg-bg p-5 text-sm shadow-2xl ring-1 ring-line" onClick={(e) => e.stopPropagation()} lang="uk">
@@ -195,6 +209,7 @@ function CardsInfo({ review, onClose }: { review: boolean; onClose: () => void }
           <button onClick={onClose} className="grid h-9 w-9 place-items-center rounded-full border border-line" aria-label="Close">✕</button>
         </div>
         <p className="mt-2 text-muted">Тапни картку — вона перевернеться. Потім обери, як ти знаєш слово (або свайпни картку).</p>
+        <p className="mt-2 text-muted">Спершу — вчорашні слова (≈ 5 хв, можна пропустити). Потім нові у <b className="text-fg">три кола</b>: знайомство й повтор уголос → згадати переклад → навпаки, з української. Слово вивчене після двох правильних відповідей; ті, що ще не трималися, повертаються. Разом ≈ 20 хв.</p>
         <ul className="mt-4 space-y-2.5">
           {review ? (<>
             <li><b className="rounded-full bg-orange px-2 py-0.5 text-ink">Forgot</b> · свайп ← — слово повернеться скоро</li>
@@ -215,7 +230,7 @@ function CardsInfo({ review, onClose }: { review: boolean; onClose: () => void }
 }
 
 /** A real card: tap and it turns over (3D), with a soft flip sound; drag to answer. 🔊 sits on the card. */
-function FlipCard({ word, mode, flipped, sound, isReview, onFlip, onSwipe }: {
+export function FlipCard({ word, mode, flipped, sound, isReview, onFlip, onSwipe }: {
   word: Word; mode: 'en_ua' | 'ua_en'; flipped: boolean; sound: boolean; isReview: boolean
   onFlip: () => void; onSwipe: (d: 'left' | 'right' | 'up') => void
 }) {

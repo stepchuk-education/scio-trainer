@@ -10,6 +10,8 @@ import { saveSettingsAsTeacher, saveWeekStatus, resetStudentAsTeacher, removeStu
 import { openWeeks, isWeekOpen } from '../../lib/access'
 import { snapshot, type FlagGo } from './snapshot'
 import Activity from './Activity'
+import WeekScoreView from '../../ui/WeekScore'
+import { weekScore } from '../../lib/weekScore'
 import { readInfo, withInfo, MODE_UA, TESTS_UA, type Tests, type WorkMode } from '../../lib/info'
 import { CoursePath, Flags } from './SnapshotUI'
 import WeekSummary from '../../ui/WeekSummary'
@@ -109,7 +111,8 @@ function Overview({ data, today, onTab, onWords }: { data: StudentData; today: s
     <div className="grid gap-4 md:grid-cols-3">
       <Card tone="ink" className="scroll-mt-20 md:col-span-2">
         <div id="plan" className="text-[11px] font-bold uppercase tracking-wider opacity-60">Path to {fmtEn(data.settings.attempt1)}</div>
-        <div className="mt-2"><CoursePath s={snap} prep={preparation(prepInput)} /></div>
+        <div className="mt-3"><WeekScoreView s={weekScore(prepInput, data.logs, data.games)} tone="dark" teacher /></div>
+        <div className="mt-5 border-t border-bg/15 pt-4"><CoursePath s={snap} prep={preparation(prepInput)} /></div>
       </Card>
       <NotesCard data={data} />
       <Card className={`${snap.needsHelp ? 'border-orange' : ''}`}>

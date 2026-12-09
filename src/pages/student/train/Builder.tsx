@@ -86,7 +86,7 @@ function BuilderInner() {
   const ok = pick ? fits(cur.item, pick) : null
   return (
     <div className="mx-auto flex min-h-[calc(100dvh-3rem)] max-w-xl flex-col">
-      <div className="flex items-center gap-3">
+      <div className="top-bar flex items-center gap-3">
         <button onClick={back} className="grid h-10 w-10 place-items-center rounded-full border border-line text-lg" aria-label="Close">✕</button>
         <div className="h-title flex-1 text-xl">Word builder</div>
         <span className="flex items-center gap-2 text-sm font-bold"><ComboBadge streak={combo.streak} />{i + 1}/{set.length} · {score} ✓</span>

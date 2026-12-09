@@ -151,7 +151,7 @@ function Radio({ initial, sid, onAgain }: { initial: Turn[]; sid: string; onAgai
     const k = i + 1
     if (k >= turns.length) {
       setPhase('over')
-      if (!saved.current) { saved.current = true; void saveGame(sid, 'radio', points, Math.max(points, turns.length * 45), 0) }
+      if (!saved.current) { saved.current = true; void saveGame(sid, 'radio', points, Math.max(points, turns.length * 45), startedAt ? (Date.now() - Date.parse(startedAt)) / 1000 : 0) }
       return
     }
     setI(k); setPick(null); setEarly(false); setReplays(0); setGain(0)

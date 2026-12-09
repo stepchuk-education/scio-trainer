@@ -80,7 +80,7 @@ function Snow({ words, sid, onAgain }: { words: Word[]; sid: string; onAgain: ()
       saved.current = true
       const ids = missed.map((m) => m.id)
       rememberEscaped(ids); forgiveEscaped(hits.filter((h) => !ids.includes(h)))
-      void saveGame(sid, 'snow', points, Math.max(points, (caught + missed.length) * 30), 0)
+      void saveGame(sid, 'snow', points, Math.max(points, (caught + missed.length) * 30), startedAt ? (Date.now() - Date.parse(startedAt)) / 1000 : 0)
     }
   }, [over, sid, points, caught, missed, hits])
 

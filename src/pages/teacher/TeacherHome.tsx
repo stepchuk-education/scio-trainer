@@ -7,6 +7,8 @@ import { useToday } from '../../lib/hooks'
 import { useStudentData } from './useStudentData'
 import { snapshot } from './snapshot'
 import { Flags, WeekProgress, examName } from './SnapshotUI'
+import WeekScoreView from '../../ui/WeekScore'
+import { weekScore } from '../../lib/weekScore'
 import { fmtUa } from '../../lib/dates'
 import { readInfo, MODE_UA, type WorkMode } from '../../lib/info'
 import { preparation } from '../../lib/readiness'
@@ -87,7 +89,9 @@ function StudentRow({ row, onStatus, hidden, open, onToggle }: { row: Row; onSta
   const today = useToday()
   const { data, loading } = useStudentData(row.id)
   const s = data ? snapshot(data, today) : null
-  const prep = data ? preparation({ today, attempt1: data.settings.attempt1, attempt2: data.settings.attempt2, attempts: data.attempts, progress: new Map(data.progress.map((p) => [p.word_id, p])), marks: new Map(data.marks.map((m) => [m.topic, m])), results: data.results }).total : 0
+  const pin = data ? { today, attempt1: data.settings.attempt1, attempt2: data.settings.attempt2, attempts: data.attempts, progress: new Map(data.progress.map((p) => [p.word_id, p])), marks: new Map(data.marks.map((m) => [m.topic, m])), results: data.results } : null
+  const prep = pin ? preparation(pin).total : 0
+  const ws = pin && data ? weekScore(pin, data.logs, data.games) : null
   const status: Status | null = s ? (s.needsHelp ? 'help' : 'ok') : null
   const mode = data ? readInfo(data.settings)?.mode : undefined
   useEffect(() => { if (status) onStatus(row.id, { status, mode }) }, [status, mode, row.id, onStatus])
@@ -101,12 +105,13 @@ function StudentRow({ row, onStatus, hidden, open, onToggle }: { row: Row; onSta
           <span className="block truncate text-xs font-semibold text-muted">{s?.week ? `Week ${s.week.n} · ` : ''}{s?.last ? `активність ${new Date(s.last).toLocaleDateString('uk-UA', { day: 'numeric', month: 'short' })}` : loading ? 'завантаження…' : 'ще не займалася'}</span>
         </span>
         {mode && <span className="hidden shrink-0 rounded-full border border-line px-3 py-1 text-xs font-bold md:inline">{MODE_UA[mode]}</span>}
-        {data && <span className="hidden shrink-0 text-xs font-bold text-muted sm:inline">готовність до тесту {Math.round(prep * 100)}%</span>}
+        {ws && <span className="shrink-0 text-right text-xs font-bold text-muted"><span className="text-base font-black text-fg tabular-nums">{ws.total}</span>/100<span className="hidden sm:inline"> · бали тижня</span></span>}
         {status && <span className={`hidden shrink-0 rounded-full px-3 py-1 text-xs font-black sm:inline ${status === 'help' ? 'bg-orange text-ink' : 'bg-matcha text-ink'}`}>{status === 'help' ? 'Потрібна увага' : 'Все добре'}</span>}
         <span className="shrink-0 text-muted">{open ? '▴' : '▾'}</span>
       </button>
       {open && s && (
         <div className="flex flex-col gap-4 border-t border-line px-5 py-4">
+          {ws && <WeekScoreView s={ws} tone="light" teacher big={false} />}
           <WeekProgress s={s} />
           <div>
             <div className="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-muted">З чим допомогти</div>

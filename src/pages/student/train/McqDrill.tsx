@@ -116,7 +116,7 @@ export default function McqDrill({ items, title, context, strategy = true, backT
 
   return (
     <div className="mx-auto flex min-h-[calc(100dvh-3rem)] max-w-5xl flex-col">
-      <div className="flex items-center gap-3">
+      <div className="top-bar flex items-center gap-3">
         <button onClick={() => back()} className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-line text-lg" aria-label="Close">✕</button>
         <div className="min-w-0 flex-1">
           <div className="truncate text-sm font-bold">{title}</div>

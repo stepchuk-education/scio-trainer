@@ -100,7 +100,7 @@ function PdfTestInner({ t }: { t: OfficialTest }) {
   if (s.step === 'test') {
     return (
       <div className="mx-auto max-w-4xl py-2">
-        <div className="sticky top-0 z-10 -mx-5 flex items-center gap-3 border-b border-line bg-bg/95 px-5 py-3 backdrop-blur md:mx-0 md:px-0">
+        <div className="top-bar sticky top-0 z-10 -mx-5 flex items-center gap-3 border-b border-line bg-bg/95 px-5 py-3 backdrop-blur md:mx-0 md:px-0">
           <button onClick={() => nav('/train')} className="grid h-10 w-10 place-items-center rounded-full border border-line" title="Pause (the timer keeps running)">✕</button>
           <div className="min-w-0 flex-1"><div className="truncate text-sm font-bold">{t.title} · answer sheet</div><div className="text-xs text-muted">{nums.filter(answered).length}/{nums.length} answered</div></div>
           <a href={t.url} target="_blank" rel="noreferrer" className="hidden text-sm font-bold underline sm:inline">PDF ↗</a>

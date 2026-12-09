@@ -6,7 +6,7 @@ export function GameShell({ title, right, children }: { title: string; right?: R
   const nav = useNavigate()
   return (
     <div className="mx-auto flex min-h-[calc(100dvh-3rem)] max-w-2xl flex-col">
-      <div className="flex items-center gap-3">
+      <div className="top-bar flex items-center gap-3">
         <button onClick={() => nav('/play')} className="grid h-10 w-10 place-items-center rounded-full border border-line text-lg" aria-label="Close">✕</button>
         <div className="h-title flex-1 text-xl">{title}</div>
         <div className="text-sm font-bold tabular-nums">{right}</div>

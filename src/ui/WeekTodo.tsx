@@ -8,6 +8,7 @@ import MoreWords from './MoreWords'
 import { useSession } from '../app/session'
 import { useAttempts, useGames, useLocalResults, useSettings } from '../lib/hooks'
 import { daysSinceGame } from '../lib/summary'
+import { NORM } from '../lib/norms'
 import { readNotes, writeNotes, type Note } from '../lib/notes'
 
 const Ring = ({ st, r = 0 }: { st: RowState; r?: number }) => {
@@ -98,7 +99,7 @@ export default function WeekTodo({ aside, growth = 0 }: { aside?: ReactNode; gro
                 <div className="truncate text-xs font-semibold text-muted">сьогодні {wd.portion.done} з {wd.portion.allowance} · вивчені слова повертаються самі</div>
               </div>
               {!wd.done && <TodayPill />}
-              {!wd.done && <span className="shrink-0 text-[11px] font-semibold text-muted">≈ 8 min</span>}
+              {!wd.done && <span className="shrink-0 text-[11px] font-semibold text-muted">≈ {NORM.wordsDaily} min</span>}
               <span className="text-muted">→</span>
             </Link>
             {wd.done && <div className="px-4 pb-3 pl-12"><MoreWords sid={t.sid} day={t.today} canAddMore={wd.portion.canAddMore} /></div>}
@@ -111,20 +112,20 @@ export default function WeekTodo({ aside, growth = 0 }: { aside?: ReactNode; gro
                   <div className="text-sm font-bold">Growth points · {growth} to fix</div>
                   <div className="truncate text-xs font-semibold text-muted" lang="uk">завдання, де була помилка або пропуск — правильна відповідь прибирає їх зі списку</div>
                 </div>
-                <span className="shrink-0 text-[11px] font-semibold text-muted">≈ {Math.max(3, Math.min(15, Math.round(growth * 1)))} min</span>
+                <span className="shrink-0 text-[11px] font-semibold text-muted">≈ {Math.max(5, Math.min(30, Math.round(growth * 1.5)))} min</span>
                 <span className="text-muted">→</span>
               </Link>
             </li>
           )}
-          {noGames >= 2 && (
-            <li className="attn rounded-2xl border border-orange bg-card">
+          {(t.gamesLeft > 0 || noGames >= 2) && (
+            <li className={`rounded-2xl border bg-card ${noGames >= 2 ? 'attn border-orange' : 'border-line'}`}>
               <Link to="/play" className="flex items-center gap-3 px-4 py-3">
                 <span className="grid h-6 w-6 shrink-0 place-items-center text-lg">▶</span>
                 <div className="min-w-0 flex-1">
-                  <div className="text-sm font-bold">Play a game · {noGames === Infinity ? 'no games yet' : `${noGames} days without games`}</div>
-                  <div className="truncate text-xs font-semibold text-muted" lang="uk">3 хвилини гри — і слова та правила запам’ятовуються легше</div>
+                  <div className="text-sm font-bold">Games · {NORM.gamesDaily} min a day{noGames >= 2 ? ` · ${noGames === Infinity ? 'no games yet' : `${noGames} days without games`}` : ''}</div>
+                  <div className="truncate text-xs font-semibold text-muted" lang="uk">{t.gamesLeft < NORM.gamesDaily ? `сьогодні лишилось ≈ ${t.gamesLeft} хв · ` : ''}кожна гра — ще одне коло тих самих слів</div>
                 </div>
-                <span className="shrink-0 text-[11px] font-semibold text-muted">≈ 3 min</span>
+                <span className="shrink-0 text-[11px] font-semibold text-muted">≈ {t.gamesLeft || NORM.gamesDaily} min</span>
                 <span className="text-muted">→</span>
               </Link>
             </li>

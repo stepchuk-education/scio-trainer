@@ -1,6 +1,8 @@
 import { statKey } from './items'
 import { typeById } from './taskTypes'
 import type { planStatus, ProgressInput } from './progress'
+import { NORM, answerCap } from './norms'
+import { cardMinutes } from './weekScore'
 
 /* “Your week in short”: one line for every area of the work in the last 7 days —
    regularity, cards, own words, listening, reading, gap texts, grammar, word formation, GAP, mistakes, games.
@@ -8,8 +10,8 @@ import type { planStatus, ProgressInput } from './progress'
    and for the teacher (as a report). */
 
 export interface SummaryExtra {
-  logs: Array<{ day: string; action: string }>
-  games: Array<{ day: string; game?: string }>
+  logs: Array<{ day: string; action: string; created_at?: string }>
+  games: Array<{ day: string; game?: string; duration_s?: number }>
   customCount: number
   /** the student prepares for GAP too */
   gap?: boolean
@@ -64,7 +66,8 @@ export function weekSummary(input: ProgressInput, extra: SummaryExtra | undefine
     const learned = wk.filter((l) => l.action === 'learned' || l.action === 'know').length
     const notYet = wk.filter((l) => l.action === 'not_yet' || l.action === 'review_fail').length
     const reviews = wk.filter((l) => l.action === 'review_ok' || l.action === 'review_fail').length
-    const detail = `${wk.length} карток: нових вивчено ${learned}, «Not yet» ${notYet}, повторень ${reviews}`
+    const cm = Math.round([...new Set(wk.map((l) => l.day))].reduce((m, d) => m + cardMinutes(wk.filter((l) => l.day === d)), 0))
+    const detail = `${wk.length} карток за ≈ ${cm} хв: нових вивчено ${learned}, «Not yet» ${notYet}, повторень ${reviews}`
     if (wk.length >= 25) G('Слова', `${detail}.`)
     else W('Слова', T(`${detail}. 5 нових на день — це ≈ 8 хвилин.`, `${detail} (норма ≈ 35 за тиждень).`))
     if (extra.customCount === 0) W('Свої слова', T('ще немає. Натисни на незнайоме слово в тексті чи поясненні — і воно потрапить у картки.', 'ще не додала жодного свого слова.'))
@@ -72,19 +75,26 @@ export function weekSummary(input: ProgressInput, extra: SummaryExtra | undefine
   }
 
   // each area of the test: how much and how well
-  const byKey = new Map<string, { c: number; w: number }>()
-  for (const a of recent) { if (a.skipped) continue; const k = statKey(a.item_id); const r = byKey.get(k) ?? { c: 0, w: 0 }; if (a.correct) r.c++; else r.w++; byKey.set(k, r) }
+  const byKey = new Map<string, { c: number; w: number; min: number }>()
+  for (const a of recent) {
+    if (a.skipped) continue
+    const k = statKey(a.item_id); const r = byKey.get(k) ?? { c: 0, w: 0, min: 0 }
+    if (a.correct) r.c++; else r.w++
+    r.min += Math.min((a.time_ms || 60_000) / 60_000, answerCap(k)) // active time, one answer capped
+    byKey.set(k, r)
+  }
   for (const ar of AREAS) {
     if (ar.area === 'GAP' && extra && extra.gap === false) continue
     const keys = [...byKey.entries()].filter(([k]) => ar.match(k))
     const c = keys.reduce((n, [, r]) => n + r.c, 0), w = keys.reduce((n, [, r]) => n + r.w, 0)
+    const mins = Math.round(keys.reduce((n, [, r]) => n + r.min, 0))
     const n = c + w
     if (n === 0) { W(ar.area, T(`цього тижня ще не було. ${ar.tip}.`, 'цього тижня не було жодного завдання.')); continue }
     const p = c / n
     // the weakest task type inside the area (for grammar: the topic)
     const weakest = keys.filter(([, r]) => r.c + r.w >= 3).map(([k, r]) => ({ k, p: r.c / (r.c + r.w) })).sort((x, y) => x.p - y.p)[0]
     const wName = weakest && weakest.p < 0.6 && keys.length > 1 ? `; найслабше — ${weakest.k.startsWith('grammar:') ? weakest.k.slice(8).replace(/-/g, ' ') : typeById(weakest.k)?.ua ?? weakest.k} (${pc(weakest.p)})` : ''
-    const line = `${n} завдань, правильно ${pc(p)}${wName}.`
+    const line = `${n} завдань за ≈ ${mins} хв, правильно ${pc(p)}${wName}.`
     if (n < 4) W(ar.area, T(`лише ${n} — замало, щоб побачити рівень. ${ar.tip}.`, `лише ${n} завдань — замало для висновків.`))
     else if (p >= 0.7) G(ar.area, line)
     else W(ar.area, T(`${line} Перечитай пояснення до помилок — вони в Library → Growth points.`, `${line} Варто розібрати на уроці.`))
@@ -107,9 +117,12 @@ export function weekSummary(input: ProgressInput, extra: SummaryExtra | undefine
     const gameDays = new Set(wk.map((g) => g.day)).size
     const since = daysSinceGame(extra.games, input.today)
     const kinds = new Set(wk.map((g) => g.game)).size
-    if (wk.length === 0) W('Ігри', T('цього тижня ще не було. 3 хвилини в Play — і слова запам’ятовуються легше.', since === Infinity ? 'жодної гри ще не було.' : `не грала ${since} дн.`))
-    else if (since >= 3) W('Ігри', T(`${wk.length} за тиждень, але останні ${since} дні без ігор. Зіграй одну — це 3 хвилини.`, `${wk.length} за тиждень, але вже ${since} дн. без ігор.`))
-    else G('Ігри', `${wk.length} за тиждень у ${gameDays} ${gameDays === 1 ? 'день' : 'дні'}${kinds > 1 ? `, ${kinds} різні ігри` : ''}.`)
+    const gm = Math.round(wk.reduce((m, g) => m + Math.min(10, (g.duration_s || 180) / 60), 0))
+    const rec = NORM.gamesDaily * 7
+    if (wk.length === 0) W('Ігри', T(`цього тижня ще не було. Рекомендуємо ${NORM.gamesDaily} хв на день — ігри закріплюють слова й правила.`, since === Infinity ? 'жодної гри ще не було.' : `не грала ${since} дн.`))
+    else if (since >= 3) W('Ігри', T(`${wk.length} за тиждень (≈ ${gm} хв із рекомендованих ${rec}), але останні ${since} дні без ігор.`, `${wk.length} за тиждень, ≈ ${gm} хв із ${rec}; уже ${since} дн. без ігор.`))
+    else if (gm < rec * 0.5) W('Ігри', T(`${wk.length} за тиждень, ≈ ${gm} хв — замало: рекомендуємо ${NORM.gamesDaily} хв на день (${rec} за тиждень).`, `${wk.length} за тиждень, ≈ ${gm} хв із рекомендованих ${rec} — замало.`))
+    else G('Ігри', `${wk.length} за тиждень у ${gameDays} ${gameDays === 1 ? 'день' : 'дні'}, ≈ ${gm} хв${kinds > 1 ? `, ${kinds} різні ігри` : ''}.`)
   }
 
   // theory of the current week

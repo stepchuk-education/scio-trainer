@@ -1,6 +1,7 @@
 import { useSession } from '../app/session'
 import { readInfo, type Tests } from './info'
-import { useAccess, useAllWords, useAttempts, useLogs, useProgressMap, useSettings, useTheoryMarks, useToday } from './hooks'
+import { useAccess, useAllWords, useAttempts, useGames, useLogs, useProgressMap, useSettings, useTheoryMarks, useToday } from './hooks'
+import { NORM } from './norms'
 import { WF_GROUPS, type WfGroup } from '../content/wordFormation'
 import { GRAMMAR } from '../content/grammar'
 import { wfById } from './items'
@@ -53,7 +54,7 @@ export function buildWeekTodo(w: Week, ctx: { attempts: ItemAttempt[]; marks: Ma
     return { key: t.id, title: `${t.kind === 'secret' ? '💡 Secret' : '📘 Theory'} · ${t.title}`, state, to: t.to, cta: state === 'done' ? 'Review' : state === 'doing' ? 'Mark' : 'Read', secret: true }
   }
   const secretsFor = (types: string[]) => SECRETS.filter((x) => x.types.some((ty) => types.includes(ty))).map((x) => topicSub(`secret:${x.id}`)).filter((x): x is SubRow => !!x)
-  const theoryMin = (subs: SubRow[]) => subs.filter((x) => x.secret && x.state !== 'done').length * 2
+  const theoryMin = (subs: SubRow[]) => subs.filter((x) => x.secret && x.state !== 'done').length * NORM.theory
 
   // 2. word formation
   const g = (Object.keys(WF_GROUPS) as WfGroup[]).find((k) => WF_GROUPS[k].week === w.n)
@@ -63,7 +64,7 @@ export function buildWeekTodo(w: Week, ctx: { attempts: ItemAttempt[]; marks: Ma
     // theory first, then the secret, then practice
     const subs = [topicSub(`wf:${g}`), ...secretsFor(['en_word_formation'])].filter((x): x is SubRow => !!x)
     subs.push({ key: 'wf-practice', title: `✍️ Practice · ${n} sentences`, state: rowState({ n, done }), to: `/train/wf?group=${g}`, cta: done >= n ? 'Review' : done ? 'Continue' : 'Start' })
-    rows.push({ key: 'wf', title: `Word formation · ${WF_GROUPS[g].en}`, sub: `${n} sentences`, n, done, to: `/train/wf?group=${g}`, min: 0.6 * (n - done) + theoryMin(subs), subs })
+    rows.push({ key: 'wf', title: `Word formation · ${WF_GROUPS[g].en}`, sub: `${n} sentences`, n, done, to: `/train/wf?group=${g}`, min: NORM.wfSentence * (n - done) + theoryMin(subs), subs })
   }
 
   // 3. grammar topics
@@ -72,7 +73,7 @@ export function buildWeekTodo(w: Week, ctx: { attempts: ItemAttempt[]; marks: Ma
     const done = Math.min(n, distinct(t.items.map((i) => i.id)))
     const rule = topicSub(`gr:${t.id}`)
     const subs = rule ? [rule, { key: `gr-${t.id}-practice`, title: `✍️ Practice · ${n} exercises`, state: rowState({ n, done }), to: `/train/grammar/${t.id}/practice`, cta: done >= n ? 'Review' : done ? 'Continue' : 'Start' }] : undefined
-    rows.push({ key: `gr-${t.id}`, title: `Grammar · ${t.title}`, sub: 'rule + 8 exercises', n, done, to: `/train/grammar/${t.id}`, min: 0.8 * (n - done) + (done ? 0 : 3), subs })
+    rows.push({ key: `gr-${t.id}`, title: `Grammar · ${t.title}`, sub: 'rule + 8 exercises', n, done, to: `/train/grammar/${t.id}`, min: NORM.grammarEx * (n - done) + (rule ? theoryMin([rule]) : done ? 0 : NORM.grammarRule), subs })
   }
 
   // 4. texts and recordings: one row per section, the week's texts inside
@@ -82,7 +83,7 @@ export function buildWeekTodo(w: Week, ctx: { attempts: ItemAttempt[]; marks: Ma
     const state: RowState = st.state === 'done' || answered ? 'done' : st.state === 'doing' ? 'doing' : 'todo'
     return { key: u.key, title: u.title, state, to: u.to, cta: st.state === 'new' ? 'Start' : st.state === 'doing' && !answered ? 'Continue' : 'Review' }
   }
-  const textRow = (id: string, title: string, sub: string, perQ: number) => {
+  const textRow = (id: string, title: string, sub: string, perUnit: number) => {
     const sec = SECTIONS.find((x) => x.id === id)
     if (!sec) return
     const withShelf = sec.shelves.flatMap((sh) => shelfUnits(sh).filter((u) => u.week === w.n).map((u) => ({ u, sh })))
@@ -91,13 +92,13 @@ export function buildWeekTodo(w: Week, ctx: { attempts: ItemAttempt[]; marks: Ma
     const taskSubs = withShelf.map(({ u, sh }) => ({ ...unitSub(u), tag: sec.shelves.length > 1 ? (sh.key === 'long' ? 'long' : 'short') : undefined }))
     const secretSubs = secretsFor(sec.shelves.map((sh) => sh.type))
     const done = taskSubs.filter((x) => x.state === 'done').length
-    const left = units.filter((_, k) => taskSubs[k].state !== 'done').reduce((m, u) => m + u.items.length * perQ, 0)
+    const left = units.filter((_, k) => taskSubs[k].state !== 'done').length * perUnit
     const subs = [...secretSubs, ...taskSubs]
     rows.push({ key: id, title: `${title} · ${units.length} ${units.length === 1 ? sub.replace(/s$/, '') : sub}`, sub: '', n: units.length, done, to: (taskSubs.find((x) => x.state !== 'done') ?? taskSubs[0]).to, min: left + theoryMin(subs), subs })
   }
-  textRow('listening', 'Listening', 'recordings', 1.7)
-  textRow('reading', 'Reading', 'texts', 1.6)
-  textRow('gaptext', 'Gap texts', 'texts', 1)
+  textRow('listening', 'Listening', 'recordings', NORM.listening)
+  textRow('reading', 'Reading', 'texts', NORM.reading)
+  textRow('gaptext', 'Gap texts', 'texts', NORM.gapText)
 
   // 5. sentence gap (single tasks)
   const sg = SECTIONS.find((s) => s.id === 'sentencegap')
@@ -106,7 +107,7 @@ export function buildWeekTodo(w: Week, ctx: { attempts: ItemAttempt[]; marks: Ma
     const done = distinct(sgItems.map((i) => i.id))
     const sec2 = secretsFor(['en_sentence_gap'])
     const subs = sec2.length ? [...sec2, { key: 'sg-practice', title: `✍️ Practice · ${sgItems.length} sentences`, state: rowState({ n: sgItems.length, done }), to: `/train/drill/en_sentence_gap?week=${w.n}`, cta: done >= sgItems.length ? 'Review' : done ? 'Continue' : 'Start' }] : undefined
-    rows.push({ key: 'sentencegap', title: 'Sentence gap', sub: `${sgItems.length} sentences`, n: sgItems.length, done, to: `/train/drill/en_sentence_gap?week=${w.n}`, min: 1 * (sgItems.length - done), subs })
+    rows.push({ key: 'sentencegap', title: 'Sentence gap', sub: `${sgItems.length} sentences`, n: sgItems.length, done, to: `/train/drill/en_sentence_gap?week=${w.n}`, min: NORM.sentenceGap * (sgItems.length - done) + (sec2.length ? theoryMin(sec2) : 0), subs })
   }
 
   // 6. GAP: all task types of the week in one row, at most 8 tasks each
@@ -124,7 +125,7 @@ export function buildWeekTodo(w: Week, ctx: { attempts: ItemAttempt[]; marks: Ma
       subs.push({ key: s.id, title: `${s.title} · ${cap}`, state, to: units[0]?.to ?? `/train/c/gap`, cta: state === 'done' ? 'Review' : state === 'doing' ? 'Continue' : 'Start' })
     }
     const gsec = secretsFor(gapSecs.flatMap((x) => x.shelves.map((sh) => sh.type)))
-    rows.push({ key: 'gap', title: `GAP · ${gapSecs.map((s) => s.title.toLowerCase()).join(' & ')}`, sub: `${n} tasks`, n, done, to: (subs.find((x) => x.state !== 'done') ?? subs[0]).to, min: 1.2 * (n - done) + theoryMin(gsec), subs: [...gsec, ...subs] })
+    rows.push({ key: 'gap', title: `GAP · ${gapSecs.map((s) => s.title.toLowerCase()).join(' & ')}`, sub: `${n} tasks`, n, done, to: (subs.find((x) => x.state !== 'done') ?? subs[0]).to, min: NORM.gapTask * (n - done) + theoryMin(gsec), subs: [...gsec, ...subs] })
   }
 
   // 7. strategy games
@@ -132,7 +133,7 @@ export function buildWeekTodo(w: Week, ctx: { attempts: ItemAttempt[]; marks: Ma
     const done = Math.min(10, attempts.filter((a) => a.context === x.ctx).length)
     const general = topics.filter((t) => t.kind === 'secret' && !used.has(t.id) && SECRETS.find((z) => `secret:${z.id}` === t.id)?.types.length === 0).map((t) => topicSub(t.id)!).filter(Boolean)
     const subs = general.length ? [...general, { key: `${x.key}-play`, title: `🎯 ${x.label} · 10 tasks`, state: rowState({ n: 10, done }), to: x.to, cta: done >= 10 ? 'Review' : done ? 'Continue' : 'Start' }] : undefined
-    rows.push({ key: x.key, title: x.label, sub: '10 tasks · strategy', n: 10, done, to: x.to, min: 1 * (10 - done) + (subs ? theoryMin(subs) : 0), subs })
+    rows.push({ key: x.key, title: x.label, sub: '10 tasks · strategy', n: 10, done, to: x.to, min: NORM.strategyTask * (10 - done) + (subs ? theoryMin(subs) : 0), subs })
   }
   // any topic of the week not attached to a task yet (safety net): a quiet row at the end
   const rest = topics.filter((t) => !used.has(t.id)).map((t) => topicSub(t.id)!).filter(Boolean)
@@ -158,6 +159,7 @@ export function useWeekTodo() {
   const logs = useLogs(sid)
   const words = useAllWords(sid)
   const map = useProgressMap(sid)
+  const games = useGames(sid)
   const access = useAccess(sid, profile!.role === 'teacher')
   const week = currentWeek(today, settings.attempt2) ?? getWeeks(settings.attempt2).find((w) => w.start > today) ?? null
   const tests = readInfo(settings)?.tests ?? 'both'
@@ -171,20 +173,25 @@ export function useWeekTodo() {
 
   // today's suggestion: the rest of the week spread over the days left (what was done today counts)
   const daysLeft = week ? Math.max(1, daysBetween(today > week.start ? today : week.start, week.end) + 1) : 1
-  const doneTodayMin = attempts.filter((a) => a.day === today).length * 1.2 + [...marks.values()].filter((m) => m.last_seen?.slice(0, 10) === today).length * 2
+  const doneTodayMin = attempts.filter((a) => a.day === today).length * 1.5 + [...marks.values()].filter((m) => m.last_seen?.slice(0, 10) === today).length * 5
   const leftMin = rows.reduce((m, r) => m + r.min, 0)
-  const daily = Math.min(35, Math.max(15, (leftMin + doneTodayMin) / daysLeft))
+  // tasks for today: the rest of the week spread over the days left, 20–45 min (plus words and games below)
+  const daily = Math.min(45, Math.max(20, (leftMin + doneTodayMin) / daysLeft))
   let budget = daily - doneTodayMin
   for (const r of rows) {
     if (r.done >= r.n || budget <= 0) continue
     r.today = true
-    budget -= Math.max(5, r.min)
+    budget -= Math.max(10, r.min)
   }
   const todayRows = rows.filter((r) => r.today)
-  const todayMin = todayRows.reduce((m, r) => m + Math.min(r.min, 15), 0) + (wordsDone ? 0 : 8)
+  // games: the recommended 15 minutes a day, minus what was already played today
+  const playedToday = games.filter((g) => g.day === today).reduce((m, g) => m + Math.min(10, (g.duration_s || 180) / 60), 0)
+  const gamesLeft = Math.max(0, Math.round(NORM.gamesDaily - playedToday))
+  // tasks part = today's share of the week (not the whole of the two biggest rows)
+  const todayMin = Math.min(Math.max(0, daily - doneTodayMin), todayRows.reduce((m, r) => m + r.min, 0)) + (wordsDone ? 0 : NORM.wordsDaily) + gamesLeft
   const next = rows.find((r) => r.done < r.n) ?? null
 
   // what is left from weeks that are over: shown as one row in the to-do list
   const missed = week ? planStatus({ today, attempt1: settings.attempt1, attempt2: settings.attempt2, attempts, progress: map, marks, results: [] }).missed.filter((i) => i.week < week.n && (tests === 'both' || (tests === 'en' ? !i.key.includes('-gap-') : i.key.includes('-gap-') || i.key.endsWith('-theory')))) : []
-  return { week, rows, next, missed, todayRows, todayMin: todayRows.length || !wordsDone ? round5(todayMin) : 0, words: { portion, reviews, done: wordsDone, newLeft: queue.filter((q) => q.kind === 'new').length }, sid, today }
+  return { week, rows, next, missed, todayRows, gamesLeft, todayMin: todayRows.length || !wordsDone || gamesLeft ? round5(todayMin) : 0, words: { portion, reviews, done: wordsDone, newLeft: queue.filter((q) => q.kind === 'new').length }, sid, today }
 }

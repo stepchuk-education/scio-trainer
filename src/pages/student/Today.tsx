@@ -63,7 +63,7 @@ export default function Today() {
         <div>
           <div className="eyebrow mb-3">{fmtEn(today)} · {upcoming ? (week ? weekTitle(upcoming, 'en') : `Starts ${fmtEn(upcoming.start)}`) : 'Program'}</div>
           <h1 className="h-display text-5xl md:text-7xl">Hi, {profile!.name}<span className="text-orange">.</span></h1>
-          <p className="mt-3 max-w-xl text-lg font-semibold">{todo.todayMin ? <>Today ≈ {todo.todayMin} min: {todo.words.done ? '' : '5 words'}{!todo.words.done && todo.todayRows.length ? ' + ' : ''}{todo.todayRows.length ? `${todo.todayRows.length} ${todo.todayRows.length === 1 ? 'task' : 'tasks'}` : ''}. Everything else is a bonus.</> : <>Today’s portion is done ✓ Everything else is a bonus.</>}</p>
+          <p className="mt-3 max-w-xl text-lg font-semibold">{todo.todayMin ? <>Today ≈ {todo.todayMin} min: {[todo.words.done ? '' : '5 words', todo.todayRows.length ? `${todo.todayRows.length} ${todo.todayRows.length === 1 ? 'task' : 'tasks'}` : '', todo.gamesLeft ? 'games' : ''].filter(Boolean).join(' + ')}. Everything else is a bonus.</> : <>Today’s portion is done ✓ Everything else is a bonus.</>}</p>
           <p className="hand mt-2 text-2xl leading-tight text-accent" lang="uk">{greeting(streak, goalDone)}{ps.status === 'ahead' ? ' Ти випереджаєш план — так тримати!' : ps.status === 'on' ? ' Все за планом ✓' : ''}</p>
         </div>
         <div className="grid grid-cols-3 gap-3">
@@ -74,7 +74,7 @@ export default function Today() {
         </div>
       </section>
 
-      <ProgressPanel collapsible input={pin} exam={ep} />
+      <ProgressPanel collapsible input={pin} exam={ep} extra={{ logs, games, customCount: 0 }} />
 
       {comment && (
         <div className="rounded-2xl bg-orange-100 p-4 text-ink">
