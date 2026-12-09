@@ -8,7 +8,7 @@ import { PageHead, Card, Ua } from '../ui/kit'
 import { readInfo, withInfo, examPlan, TESTS_UA } from '../lib/info'
 import { addDays } from '../lib/dates'
 import { playWord, setWordVoice, wordVoice, type WordVoice } from '../lib/speech'
-import { generateVapid, isSubscribed, pushSupport, saveVapidPublic, sendTest, subscribe, unsubscribe, vapidPublic } from '../lib/push'
+import { generateVapid, getRemindHour, isSubscribed, pushSupport, saveVapidPublic, sendTest, setRemindHour, subscribe, unsubscribe, vapidPublic } from '../lib/push'
 
 export default function Settings() {
   const { profile, cloud, signOut, updateName, setLocalRole } = useSession()
@@ -160,14 +160,16 @@ function Reminders({ teacher, userId }: { teacher: boolean; userId: string }) {
   const [on, setOn] = useState<boolean | null>(null)
   const [msg, setMsg] = useState('')
   const [busy, setBusy] = useState(false)
+  const [hour, setHour] = useState(19)
   useEffect(() => { void isSubscribed().then(setOn) }, [])
+  useEffect(() => { if (on && !teacher) void getRemindHour(userId).then(setHour) }, [on, teacher, userId])
   const L = (en: string, ua: string) => (teacher ? ua : en)
   const toggle = async () => {
     setBusy(true); setMsg('')
     if (on) { await unsubscribe(); setOn(false) }
     else {
       const r = await subscribe(userId)
-      if (r === 'ok') { setOn(true); setMsg('✓') }
+      if (r === 'ok') { setOn(true); setMsg('✓'); if (hour !== 19) void setRemindHour(userId, hour) }
       else setMsg({ denied: 'Сповіщення заборонені в налаштуваннях телефона/браузера — дозволь їх для цього сайту й спробуй ще раз.', 'no-key': 'Сповіщення ще не налаштовані викладачем.', error: 'Не вдалося увімкнути. Спробуй ще раз пізніше.' }[r])
     }
     setBusy(false)
@@ -197,8 +199,16 @@ function Reminders({ teacher, userId }: { teacher: boolean; userId: string }) {
         <p className="text-xs text-muted" lang="uk">
           {teacher
             ? 'Новий учень чекає підтвердження · учень позначив нотатку 🚩 · хтось 3 дні не займався · недільний підсумок тижня о 19:00.'
-            : 'Не більше одного нагадування на день, о 19:00: 5 слів, серія днів, ігри. У понеділок о 9:00 — новий тиждень. І напередодні іспиту — щось приємне ✨'}
+            : `Не більше одного нагадування на день, о ${hour}:00: 5 слів, серія днів, ігри. У понеділок о 9:00 — новий тиждень. І напередодні іспиту — щось приємне ✨`}
         </p>
+      )}
+      {support === 'ok' && on && !teacher && (
+        <label className="flex items-center justify-between gap-3 text-sm">
+          <span>Daily reminder at <span className="text-xs text-muted" lang="uk">· за київським часом</span></span>
+          <select className="field !w-auto" value={hour} onChange={async (e) => { const h = Number(e.target.value); setHour(h); setMsg((await setRemindHour(userId, h)) ? `✓ Нагадування приходитимуть о ${h}:00` : 'Не вдалося зберегти — спробуй ще раз.') }}>
+            {Array.from({ length: 18 }, (_, k) => k + 6).map((h) => <option key={h} value={h}>{String(h).padStart(2, '0')}:00</option>)}
+          </select>
+        </label>
       )}
       {on && <button className="btn btn-ghost self-start !min-h-10" onClick={async () => setMsg((await sendTest()) ? 'Тестове сповіщення надіслано ✓' : 'Не вдалося надіслати тест — перевір налаштування сервера.')}>{L('Send a test', 'Надіслати тест')}</button>}
       {msg && <p className="text-xs font-semibold" lang="uk">{msg}</p>}

@@ -87,3 +87,15 @@ export async function saveVapidPublic(k: string): Promise<boolean> {
   const { error } = await supabase.rpc('set_vapid_public', { k })
   return !error
 }
+
+/** The hour (Kyiv time) for the daily reminder, kept on this user's subscriptions. */
+export async function getRemindHour(userId: string): Promise<number> {
+  if (!supabase) return 19
+  const { data } = await supabase.from('push_subscriptions').select('remind_hour').eq('user_id', userId).order('created_at', { ascending: false }).limit(1).maybeSingle()
+  return (data?.remind_hour as number | undefined) ?? 19
+}
+export async function setRemindHour(userId: string, h: number): Promise<boolean> {
+  if (!supabase) return false
+  const { error } = await supabase.from('push_subscriptions').update({ remind_hour: h }).eq('user_id', userId)
+  return !error
+}

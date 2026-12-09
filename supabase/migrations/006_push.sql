@@ -6,7 +6,8 @@
 --  1. push_subscriptions — телефони й браузери, які дозволили сповіщення (кожен бачить лише свої);
 --  2. push_log — що й кому вже надіслано сьогодні (щоб не дублювати; бачить лише сервер);
 --  3. app_config — публічний ключ сповіщень (його зберігає викладач у Settings);
---  4. щогодинний запуск функції push-reminders (вона сама вирішує, кому що надіслати о 19:00 / 9:00 за Києвом).
+--  4. щогодинний запуск функції push-reminders (вона сама вирішує, кому що надіслати: щоденне нагадування — у годину,
+--     яку учень обрав у Settings (19:00 за замовчуванням), понеділок 9:00 — новий тиждень).
 -- Секретний ключ сповіщень сюди НЕ потрапляє: він живе лише в Edge Function secrets.
 -- ============================================================
 
@@ -18,6 +19,10 @@ create table if not exists public.push_subscriptions (
   auth text not null,
   created_at timestamptz not null default now()
 );
+-- о котрій годині (за Києвом) учень хоче щоденне нагадування; 19 — за замовчуванням
+alter table public.push_subscriptions add column if not exists remind_hour int not null default 19;
+alter table public.push_subscriptions drop constraint if exists push_subscriptions_hour_check;
+alter table public.push_subscriptions add constraint push_subscriptions_hour_check check (remind_hour between 6 and 23);
 alter table public.push_subscriptions enable row level security;
 drop policy if exists "own push subscriptions" on public.push_subscriptions;
 create policy "own push subscriptions" on public.push_subscriptions

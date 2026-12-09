@@ -20,8 +20,8 @@ export default function ReminderNudge({ userId }: { userId: string }) {
     <div className="pop relative mb-6 flex flex-wrap items-center gap-3 rounded-3xl border border-dashed border-orange p-4 pr-12" lang="uk">
       <span className="text-2xl">🔔</span>
       <div className="min-w-0 flex-1 text-sm">
-        <div className="font-bold">Нагадування о 19:00?</div>
-        <div className="text-muted">{support === 'ios-install' ? 'На iPhone вони працюють, коли SCIO додано на головний екран: Safari → «Поділитися» → «На початковий екран».' : 'Одне коротке нагадування на день — про слова, серію днів чи гру. Вимкнути можна в Settings.'}</div>
+        <div className="font-bold">Щоденне нагадування?</div>
+        <div className="text-muted">{support === 'ios-install' ? 'На iPhone вони працюють, коли SCIO додано на головний екран: Safari → «Поділитися» → «На початковий екран».' : 'Одне коротке нагадування на день — про слова, серію днів чи гру. Годину можна обрати в Settings (за замовчуванням 19:00).'}</div>
         {msg && <div className="mt-1 text-xs font-semibold">{msg}</div>}
       </div>
       {support === 'ok'

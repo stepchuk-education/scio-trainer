@@ -1,7 +1,8 @@
 // SCIO Trainer · push-reminders (Supabase Edge Function)
 //
 // Runs every hour (pg_cron, see supabase/migrations/006_push.sql) and decides by Kyiv time what to send:
-//   students — 19:00: at most ONE reminder a day (exam tomorrow → 7 days to exam → streak → 5 words → games);
+//   students — at the hour they chose in Settings (19:00 by default): at most ONE reminder a day
+//              (exam tomorrow → 7 days to exam → streak → 5 words → games);
 //              Monday 09:00: the new week is open (+ the mock test of that week); exam day 08:00: good luck.
 //   teacher  — every hour: new student waiting for approval, a note flagged 🚩 by a student;
 //              19:00: students 3 days without practice; Sunday 19:00: the week in short.
@@ -86,8 +87,11 @@ Deno.serve(async (req) => {
   const sent: string[] = []
 
   // who is subscribed at all (nobody → nothing to do)
-  const { data: subRows } = await db.from('push_subscriptions').select('user_id')
+  const { data: subRows } = await db.from('push_subscriptions').select('user_id, remind_hour, created_at').order('created_at')
   const subscribed = new Set((subRows ?? []).map((r) => r.user_id as string))
+  // the reminder hour a student chose (the latest device wins; 19:00 by default)
+  const remindHour = new Map<string, number>()
+  for (const r of subRows ?? []) remindHour.set(r.user_id as string, (r.remind_hour as number | null) ?? 19)
   if (!subscribed.size) return Response.json({ today, hour, sent })
 
   const { data: profiles } = await db.from('profiles').select('id, name, role, status, created_at')
@@ -136,8 +140,8 @@ Deno.serve(async (req) => {
       }
     }
 
-    // 19:00: one reminder a day, the most important first
-    if (hour === 19) {
+    // at her chosen hour: one reminder a day, the most important first
+    if (hour === (remindHour.get(sid) ?? 19)) {
       const days = activeDays(sid)
       const doneToday = (logs ?? []).filter((l) => l.student_id === sid && l.day === today).length >= 5
       let streak = 0
