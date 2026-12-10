@@ -28,6 +28,26 @@ export default function TeacherHome() {
   // at most two students open at once: opening a third closes the one opened first
   const [openIds, setOpenIds] = useState<string[]>([])
   const toggleOpen = (id: string) => setOpenIds((xs) => (xs.includes(id) ? xs.filter((x) => x !== id) : [...xs, id].slice(-2)))
+  // the teacher's own order: pinned students first, then her manual order (kept on this device)
+  const okey = `scio.teacherOrder.${profile!.id}`
+  const [ord, setOrd] = useState<{ pinned: string[]; order: string[] }>(() => { try { return JSON.parse(localStorage.getItem(okey) ?? '') } catch { return { pinned: [], order: [] } } })
+  const saveOrd = (o: { pinned: string[]; order: string[] }) => { setOrd(o); localStorage.setItem(okey, JSON.stringify(o)) }
+  const sorted = (rows ?? []).slice().sort((a, b) => {
+    const pa = ord.pinned.indexOf(a.id), pb = ord.pinned.indexOf(b.id)
+    if ((pa >= 0) !== (pb >= 0)) return pa >= 0 ? -1 : 1
+    if (pa >= 0) return pa - pb
+    const oa = ord.order.indexOf(a.id), ob = ord.order.indexOf(b.id)
+    return (oa < 0 ? 1e6 : oa) - (ob < 0 ? 1e6 : ob) || (a.name || '').localeCompare(b.name || '')
+  })
+  const togglePin = (id: string) => saveOrd({ ...ord, pinned: ord.pinned.includes(id) ? ord.pinned.filter((x) => x !== id) : [...ord.pinned, id] })
+  const move = (id: string, dir: -1 | 1) => {
+    const pinned = ord.pinned.includes(id)
+    const group = sorted.filter((r) => ord.pinned.includes(r.id) === pinned).map((r) => r.id)
+    const i = group.indexOf(id), j = i + dir
+    if (j < 0 || j >= group.length) return
+    ;[group[i], group[j]] = [group[j], group[i]]
+    saveOrd(pinned ? { ...ord, pinned: group } : { ...ord, order: group })
+  }
   const shown = (id: string) => (filter === 'all' || statuses[id]?.status === filter) && (modeF === 'all' || statuses[id]?.mode === modeF)
 
   const load = useCallback(async () => {
@@ -59,7 +79,8 @@ export default function TeacherHome() {
       )}
       <ul className="flex max-w-3xl flex-col gap-2">
         {rows?.length === 0 && <Empty>Поки немає учнів. Додайте учня за email нижче — після того, як він(вона) хоча б раз увійде в застосунок.</Empty>}
-        {rows?.map((r) => <StudentRow key={r.id} row={r} onStatus={onStatus} hidden={!shown(r.id)} open={openIds.includes(r.id)} onToggle={() => toggleOpen(r.id)} />)}
+        {sorted.map((r) => <StudentRow key={r.id} row={r} onStatus={onStatus} hidden={!shown(r.id)} open={openIds.includes(r.id)} onToggle={() => toggleOpen(r.id)}
+          pinned={ord.pinned.includes(r.id)} onPin={() => togglePin(r.id)} onMove={(d) => move(r.id, d)} />)}
       </ul>
 
       {supabase && (
@@ -85,21 +106,24 @@ export default function TeacherHome() {
 type Status = 'help' | 'ok'
 interface RowState { status: Status; mode?: WorkMode }
 
-function StudentRow({ row, onStatus, hidden, open, onToggle }: { row: Row; onStatus: (id: string, s: RowState) => void; hidden: boolean; open: boolean; onToggle: () => void }) {
+function StudentRow({ row, onStatus, hidden, open, onToggle, pinned, onPin, onMove }: { row: Row; onStatus: (id: string, s: RowState) => void; hidden: boolean; open: boolean; onToggle: () => void; pinned: boolean; onPin: () => void; onMove: (d: -1 | 1) => void }) {
   const today = useToday()
   const { data, loading } = useStudentData(row.id)
   const s = data ? snapshot(data, today) : null
   const pin = data ? { today, attempt1: data.settings.attempt1, attempt2: data.settings.attempt2, attempts: data.attempts, progress: new Map(data.progress.map((p) => [p.word_id, p])), marks: new Map(data.marks.map((m) => [m.topic, m])), results: data.results } : null
   const prep = pin ? preparation(pin).total : 0
   const ws = pin && data ? weekScore(pin, data.logs, data.games) : null
-  const status: Status | null = s ? (s.needsHelp ? 'help' : 'ok') : null
+  // one status everywhere: needs attention if the help flags say so OR the week score is behind the plan
+  const behind = ws ? ws.total < ws.expected - 5 : false
+  const status: Status | null = s ? (s.needsHelp || behind ? 'help' : 'ok') : null
   const mode = data ? readInfo(data.settings)?.mode : undefined
   useEffect(() => { if (status) onStatus(row.id, { status, mode }) }, [status, mode, row.id, onStatus])
   if (hidden) return null
   return (
-    <li onMouseEnter={() => tick(status === 'help' ? 740 : 980)} className={`overflow-hidden rounded-3xl border bg-card transition duration-150 hover:-translate-y-0.5 hover:shadow-lg ${open ? 'ring-2 ring-orange/70' : ''} ${status === 'help' ? 'border-orange' : 'border-line hover:border-fg/40'}`}>
+    <li onMouseEnter={() => tick(status === 'help' ? 740 : 980)} className={`overflow-hidden rounded-3xl border bg-card transition duration-150 hover:-translate-y-0.5 hover:shadow-lg ${open ? (status === 'help' ? 'ring-2 ring-orange/70' : 'ring-2 ring-matcha') : ''} ${status === 'help' ? 'border-orange' : status === 'ok' && open ? 'border-matcha' : 'border-line hover:border-fg/40'}`}>
       <button onClick={() => { tick(1200); onToggle() }} className="flex w-full items-center gap-3 px-5 py-4 text-left transition-colors hover:bg-grey-200/40 dark:hover:bg-ink-800/60" aria-expanded={open}>
         <span className={`h-3 w-3 shrink-0 rounded-full ${status === 'help' ? 'bg-orange' : status === 'ok' ? 'bg-matcha' : 'bg-grey-300'}`} />
+        {pinned && <span className="-ml-1 text-sm" title="Закріплено зверху">📌</span>}
         <span className="min-w-0 flex-1">
           <span className="block truncate text-lg font-black">{row.name || row.email}</span>
           <span className="block truncate text-xs font-semibold text-muted">{s?.week ? `Week ${s.week.n} · ` : ''}{s?.last ? `активність ${new Date(s.last).toLocaleDateString('uk-UA', { day: 'numeric', month: 'short' })}` : loading ? 'завантаження…' : 'ще не займалася'}</span>
@@ -122,7 +146,13 @@ function StudentRow({ row, onStatus, hidden, open, onToggle }: { row: Row; onSta
             <Mini v={`${s.activeDays}/7`} l="активних днів" />
             <Mini v={`${Math.round(prep * 100)}%`} l="готовність до тесту" />
           </div>
-          <Link to={`/s/${row.id}`} className="btn btn-dark self-start">Відкрити прогрес →</Link>
+          <div className="flex flex-wrap items-center gap-2">
+            <Link to={`/s/${row.id}`} className="btn btn-dark">Відкрити прогрес →</Link>
+            <span className="flex-1" />
+            <button onClick={onPin} className={`rounded-full border px-3 py-1.5 text-xs font-bold ${pinned ? 'border-orange text-accent' : 'border-line'}`}>{pinned ? '📌 Відкріпити' : '📌 Закріпити зверху'}</button>
+            <button onClick={() => onMove(-1)} className="grid h-8 w-8 place-items-center rounded-full border border-line text-sm" aria-label="Вище">↑</button>
+            <button onClick={() => onMove(1)} className="grid h-8 w-8 place-items-center rounded-full border border-line text-sm" aria-label="Нижче">↓</button>
+          </div>
         </div>
       )}
     </li>

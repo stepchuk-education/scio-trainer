@@ -24,8 +24,10 @@ const ROUND: Record<Round, { en: string; ua: string; mode: 'en_ua' | 'ua_en' }> 
   4: { en: 'Once more', ua: 'Слова, які ще не трималися двічі. Ще одна спроба.', mode: 'ua_en' },
 }
 
-export default function Rounds({ sid, words, progress, sound, toggleSound, onDone }: {
+export default function Rounds({ sid, words, progress, sound, toggleSound, onDone, label }: {
   sid: string; words: Word[]; progress: Map<string, WordProgress>; sound: boolean; toggleSound: () => void; onDone: (t: RoundsTally) => void
+  /** heading above the round title, e.g. “Finish pack 1” */
+  label?: string
 }) {
   const nav = useNavigate()
   const [queue, setQueue] = useState<Step[]>(() => words.map((w) => ({ word: w, round: 1 as Round })))
@@ -122,9 +124,10 @@ export default function Rounds({ sid, words, progress, sound, toggleSound, onDon
 
       {intro ? (
         <div className="pop my-auto py-10 text-center">
-          <div className="eyebrow">New words · {words.length - known.size}</div>
+          <div className="eyebrow">{label ?? 'New words'} · {words.length - known.size}</div>
           <div className="h-display mt-3 text-4xl md:text-5xl">{ROUND[intro].en}<span className="text-orange">.</span></div>
           <p className="mx-auto mt-3 max-w-sm text-muted" lang="uk">{ROUND[intro].ua}</p>
+          {intro === 1 && label && <p className="mx-auto mt-2 max-w-sm text-sm font-semibold" lang="uk">Слова, з якими ще невпевнено. Пройдемо їх у три кола — і вони зарахуються.</p>}
           {intro === 1 && <p className="mx-auto mt-2 max-w-sm text-xs text-muted" lang="uk">Три короткі кола: знайомство, згадати переклад, і навпаки. Слово вважається вивченим після двох правильних відповідей.</p>}
           <button className="btn btn-primary mt-8 !min-h-14 !px-10" onClick={() => setIntro(null)} autoFocus>{intro === 1 ? 'Start' : 'Go'}</button>
         </div>

@@ -2,7 +2,7 @@ import type { Word, WordProgress } from './types'
 import { PACKS } from './words'
 import { isDueReview } from './srs'
 
-export type QueueSet = 'today' | 'pack' | 'review' | 'mine'
+export type QueueSet = 'today' | 'pack' | 'review' | 'mine' | 'weak'
 
 export interface QueueItem { word: Word; kind: 'new' | 'again' | 'review' }
 
@@ -40,6 +40,13 @@ export function buildQueue(opts: {
     // a pack gives only today's portion of new words; her own words are not limited
     const fresh = items.filter((i) => i.kind === 'new')
     return [...items.filter((i) => i.kind === 'review'), ...items.filter((i) => i.kind === 'again'), ...(set === 'mine' ? fresh : fresh.slice(0, Math.max(0, opts.newLeftToday)))]
+  }
+  if (set === 'weak') {
+    // finish a pack: the words still “not yet” (and any not opened), learned now in three rounds — no daily limit
+    return words
+      .filter((w) => w.pack === opts.pack && ['not_yet', 'new'].includes(map.get(w.id)?.status ?? 'new'))
+      .sort((a, b) => (map.get(a.id)?.status === 'not_yet' ? -1 : 0) - (map.get(b.id)?.status === 'not_yet' ? -1 : 0))
+      .map((w) => ({ word: w, kind: 'new' as const }))
   }
   if (set === 'review') {
     // practise everything already learned in the chosen pack (or all), regardless of due date
