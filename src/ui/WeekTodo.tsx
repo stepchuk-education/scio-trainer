@@ -35,7 +35,7 @@ function Row({ r, attn }: { r: TodoRow; attn: boolean }) {
   const sub = base + (secrets.length ? ` · 💡 ${secrets.filter((x) => x.state === 'done').length}/${secrets.length}` : '')
   return (
     <li className={`rounded-2xl border bg-card transition ${st === 'done' ? 'border-line opacity-70' : attn ? 'attn border-orange' : st === 'doing' ? 'border-orange/60' : 'border-line'}`}>
-      <button onClick={() => (expandable ? setOpen(!open) : nav(r.to))} className="flex w-full items-center gap-3 px-4 py-3 text-left">
+      <button onClick={() => (expandable ? setOpen(!open) : r.to && nav(r.to))} disabled={!expandable && !r.to} className="flex w-full items-center gap-3 px-4 py-3 text-left">
         <Ring st={st} r={r.n ? r.done / r.n : 0} />
         <div className="min-w-0 flex-1">
           <div className={`text-sm font-bold ${st === 'done' ? 'line-through decoration-2' : ''}`}>{r.title}</div>
@@ -138,7 +138,13 @@ export default function WeekTodo({ aside, growth = 0 }: { aside?: ReactNode; gro
             <Row attn={false} r={{
               key: 'missed', title: `Unfinished from past weeks · ${t.missed.length}`, sub: 'надолуж, коли буде час — без стресу', n: t.missed.reduce((m, i) => m + i.target, 0), done: t.missed.reduce((m, i) => m + i.done, 0),
               to: t.missed[0].to, min: Math.round(t.missed.reduce((m, i) => m + (i.target - i.done), 0) * 1),
-              subs: t.missed.map((i) => ({ key: i.key, title: `W${i.week} · ${i.en} · ${i.done}/${i.target}`, state: i.done > 0 ? 'doing' : 'todo', to: i.to, cta: i.done > 0 ? 'Continue' : 'Start' })),
+              subs: t.missed.map((i) => {
+                // say plainly what is not done: words not learned yet → the workout fixes them
+                const words = i.key.endsWith('-words'), wo = i.key.endsWith('-workout')
+                const title = words ? `W${i.week} · ${i.target - i.done} ${i.target - i.done === 1 ? 'word' : 'words'} not learned yet (pack ${i.en.replace(/\D/g, '')})`
+                  : wo ? `W${i.week} · Words workout · ${i.done}/${i.target}` : `W${i.week} · ${i.en} · ${i.done}/${i.target}`
+                return { key: i.key, title, state: i.done > 0 ? 'doing' : 'todo', to: i.to, cta: words ? 'Fix 💪' : i.done > 0 ? 'Continue' : 'Start' }
+              }),
             }} />
           </ul>
         </>)}

@@ -16,6 +16,7 @@ export const NORM = {
   wordsDaily: 20, // yesterday's words + 3 rounds of the new ones, saying them aloud
   gamesDaily: 15, // 4–5 games: every game is one more round of the same words
   mock: 80, // 60 min test + 20 min going through the mistakes
+  workoutWord: 1.5, // one word in the word workout (five short exercises)
 } as const
 
 /** Recommended practice per week: about an hour a day (words 20 + games 15 + tasks ≈ 25–45). */

@@ -110,7 +110,7 @@ export interface Word {
   base?: { pos: 'noun' | 'adj' | 'verb' | 'adv'; ua: string }
 }
 
-export type AttemptContext = 'wf' | 'grammar' | 'drill' | 'review' | 'race' | 'mock' | 'builder' | 'sorter' | 'bet' | 'clock' | 'mix'
+export type AttemptContext = 'wf' | 'grammar' | 'drill' | 'review' | 'race' | 'mock' | 'builder' | 'sorter' | 'bet' | 'clock' | 'mix' | 'workout'
 
 /** One answer to one practice item. */
 export interface ItemAttempt {

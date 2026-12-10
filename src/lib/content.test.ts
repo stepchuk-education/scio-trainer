@@ -209,3 +209,16 @@ describe('preparation', () => {
     expect(Math.round(row.pct * 100)).toBe(58)
   })
 })
+
+import { WORKOUT } from '../content/workout'
+import { BASE_WORDS } from './words'
+describe('word workout content', () => {
+  it('every programme word has a workout entry with a gap', () => {
+    for (const w of BASE_WORDS) {
+      const e = WORKOUT[w.id]
+      expect(e, w.id).toBeTruthy()
+      expect(e.gap.split('___').length, w.id).toBe(2)
+      expect(e.ans.length, w.id).toBeGreaterThan(0)
+    }
+  })
+})

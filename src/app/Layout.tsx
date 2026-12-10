@@ -37,7 +37,7 @@ export default function Layout({ role, children }: { role: 'student' | 'teacher'
   if (role === 'student' && profile?.role === 'student' && (profile.status === 'pending' || profile.status === 'blocked')) {
     return <><OnboardingGate /><Pending /></>
   }
-  const focus = loc.pathname === '/study' || loc.pathname.startsWith('/play/') || /^\/train\/(wf-exam|wf|bet|clock|mix|mock|pdf|builder|sorter|drill|item|top10|review\/go|grammar\/[^/]+\/practice)/.test(loc.pathname)
+  const focus = loc.pathname === '/study' || loc.pathname === '/workout' || loc.pathname.startsWith('/play/') || /^\/train\/(wf-exam|wf|bet|clock|mix|mock|pdf|builder|sorter|drill|item|top10|review\/go|grammar\/[^/]+\/practice)/.test(loc.pathname)
 
   return (
     <div className="min-h-screen md:flex">

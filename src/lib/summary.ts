@@ -43,7 +43,8 @@ export function daysSinceGame(games: Array<{ day: string }>, today: string): num
 export function weekSummary(input: ProgressInput, extra: SummaryExtra | undefined, plan: ReturnType<typeof planStatus>, who: Who) {
   const T = (s: string, t: string) => (who === 'student' ? s : t)
   const weekAgo = minus(input.today, 6)
-  const recent = input.attempts.filter((a) => a.day >= weekAgo)
+  // the word workout is reported with the words, not as a task type
+  const recent = input.attempts.filter((a) => a.day >= weekAgo && !a.item_id.startsWith('ww:'))
   const good: Line[] = [], work: Line[] = []
   const G = (area: string, text: string) => good.push({ area, text })
   const W = (area: string, text: string) => work.push({ area, text })

@@ -25,6 +25,7 @@ import Sorter from './pages/student/train/Sorter'
 import WordSnow from './pages/student/games/WordSnow'
 import SuffixShuffle from './pages/student/games/SuffixShuffle'
 import RadioStatic from './pages/student/games/RadioStatic'
+import Workout from './pages/student/Workout'
 import { WfRoute, GrammarPracticeRoute, DrillRoute, ReviewRoute, ItemRoute, Top10Route, WfExamRoute, BetRoute, ClockRoute, MixRoute } from './pages/student/train/routes'
 import ContentEditor from './pages/teacher/ContentEditor'
 import MockTest from './pages/student/train/MockTest'
@@ -84,6 +85,7 @@ const studentRoutes = (
     <Route path="/play/snow" element={<WordSnow />} />
     <Route path="/play/shuffle" element={<SuffixShuffle />} />
     <Route path="/play/radio" element={<RadioStatic />} />
+    <Route path="/workout" element={<Workout />} />
     <Route path="/add" element={<AddWord />} />
     <Route path="/rules" element={<Rules />} />
     <Route path="/train" element={<Train />} />

@@ -55,8 +55,11 @@ function weekPlan(w: Week, inp: ProgressInput, seen: Set<string>): PlanItem[] {
     const pack = PACKS.find((p) => p.pack === hw.pack)
     if (pack) {
       const done = pack.words.filter((x) => { const s = inp.progress.get(x.id)?.status; return s === 'known' || s === 'learned' }).length
-      // the row opens a session that finishes the pack: “not yet” words in three rounds
-      P('words', `Words · pack ${pack.pack}`, `слова: ${pack.title}`, done, pack.words.length, `/study?set=weak&pack=${pack.pack}`)
+      // the row opens the workout on the words that are not learned yet
+      P('words', `Words · pack ${pack.pack}`, `слова: ${pack.title}`, done, pack.words.length, `/workout?pack=${pack.pack}&scope=weak`)
+      // part of the programme: on the last day of the week, a workout on all the week's words
+      const passed = new Set(inp.attempts.filter((a) => a.item_id.startsWith('ww:') && a.correct).map((a) => a.item_id.slice(3)))
+      P('workout', 'Words workout · all words', 'воркаут по всіх словах тижня', pack.words.filter((x) => passed.has(x.id)).length, pack.words.length, `/workout?pack=${pack.pack}&scope=all`)
     }
   }
   const g = (Object.keys(WF_GROUPS) as WfGroup[]).find((k) => WF_GROUPS[k].week === w.n)

@@ -14,6 +14,8 @@ import { SECRETS } from '../content/secrets'
 import { SECTIONS, sectionItems, shelfUnits, unitState, type Unit } from './sections'
 import { dailyPortion } from './dailyWords'
 import { buildQueue } from './queue'
+import { PACKS } from './words'
+import { fmtEn } from './dates'
 import type { ItemAttempt, TheoryMark } from './types'
 
 /* The week as a to-do list: every task of the week once, in the recommended order
@@ -34,7 +36,7 @@ const STRATEGY = [
 export const rowState = (r: { n: number; done: number }): RowState => (r.done >= r.n ? 'done' : r.done > 0 ? 'doing' : 'todo')
 const round5 = (x: number) => Math.max(5, Math.round(x / 5) * 5)
 
-export function buildWeekTodo(w: Week, ctx: { attempts: ItemAttempt[]; marks: Map<string, TheoryMark> }): TodoRow[] {
+export function buildWeekTodo(w: Week, ctx: { attempts: ItemAttempt[]; marks: Map<string, TheoryMark>; today?: string }): TodoRow[] {
   const { attempts, marks } = ctx
   const last = latestByItem(attempts)
   const seen = new Set(attempts.map((a) => a.item_id))
@@ -135,6 +137,14 @@ export function buildWeekTodo(w: Week, ctx: { attempts: ItemAttempt[]; marks: Ma
     const subs = general.length ? [...general, { key: `${x.key}-play`, title: `🎯 ${x.label} · 10 tasks`, state: rowState({ n: 10, done }), to: x.to, cta: done >= 10 ? 'Review' : done ? 'Continue' : 'Start' }] : undefined
     rows.push({ key: x.key, title: x.label, sub: '10 tasks · strategy', n: 10, done, to: x.to, min: NORM.strategyTask * (10 - done) + (subs ? theoryMin(subs) : 0), subs })
   }
+  // 8. the week's words workout: part of the programme, opens on the last day of the week
+  const wpack = PACKS.find((p) => p.pack === hw.pack)
+  if (wpack) {
+    const passed = new Set(attempts.filter((a) => a.item_id.startsWith('ww:') && a.correct).map((a) => a.item_id.slice(3)))
+    const n = wpack.words.length, done = wpack.words.filter((x) => passed.has(x.id)).length
+    const open = !ctx.today || ctx.today >= w.end
+    rows.push({ key: 'workout', title: `Words workout · ${n} words`, sub: open ? '5 вправ на кожне слово тижня' : `відкриється ${fmtEn(w.end)} — в останній день тижня`, n, done, to: open ? `/workout?pack=${wpack.pack}&scope=all` : '', min: done >= n ? 0 : NORM.workoutWord * (n - done) })
+  }
   // any topic of the week not attached to a task yet (safety net): a quiet row at the end
   const rest = topics.filter((t) => !used.has(t.id)).map((t) => topicSub(t.id)!).filter(Boolean)
   if (rest.length) {
@@ -146,7 +156,7 @@ export function buildWeekTodo(w: Week, ctx: { attempts: ItemAttempt[]; marks: Ma
 
 /** Everything Today needs: the rows, the daily words, and today's suggestion. */
 /** A student who prepares only for one test does not see the other test's rows. */
-const EN_ROW = (k: string) => k === 'wf' || k.startsWith('gr-') || ['listening', 'reading', 'gaptext', 'sentencegap'].includes(k)
+const EN_ROW = (k: string) => k === 'wf' || k === 'workout' || k.startsWith('gr-') || ['listening', 'reading', 'gaptext', 'sentencegap'].includes(k)
 export const rowFitsTests = (key: string, tests: Tests) => tests === 'both' || (tests === 'en' ? key !== 'gap' : !EN_ROW(key))
 
 export function useWeekTodo() {
@@ -163,7 +173,7 @@ export function useWeekTodo() {
   const access = useAccess(sid, profile!.role === 'teacher')
   const week = currentWeek(today, settings.attempt2) ?? getWeeks(settings.attempt2).find((w) => w.start > today) ?? null
   const tests = readInfo(settings)?.tests ?? 'both'
-  const rows = (week ? buildWeekTodo(week, { attempts, marks }) : []).filter((r) => rowFitsTests(r.key, tests))
+  const rows = (week ? buildWeekTodo(week, { attempts, marks, today }) : []).filter((r) => rowFitsTests(r.key, tests))
 
   // daily words
   const portion = dailyPortion(sid, today, logs)
@@ -179,7 +189,7 @@ export function useWeekTodo() {
   const daily = Math.min(45, Math.max(20, (leftMin + doneTodayMin) / daysLeft))
   let budget = daily - doneTodayMin
   for (const r of rows) {
-    if (r.done >= r.n || budget <= 0) continue
+    if (r.done >= r.n || budget <= 0 || !r.to) continue // locked rows (e.g. the workout before the last day) are not suggested
     r.today = true
     budget -= Math.max(10, r.min)
   }
