@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useSession } from '../../app/session'
 import { supabase } from '../../lib/supabase'
@@ -40,13 +40,20 @@ export default function TeacherHome() {
     return (oa < 0 ? 1e6 : oa) - (ob < 0 ? 1e6 : ob) || (a.name || '').localeCompare(b.name || '')
   })
   const togglePin = (id: string) => saveOrd({ ...ord, pinned: ord.pinned.includes(id) ? ord.pinned.filter((x) => x !== id) : [...ord.pinned, id] })
-  const move = (id: string, dir: -1 | 1) => {
-    const pinned = ord.pinned.includes(id)
-    const group = sorted.filter((r) => ord.pinned.includes(r.id) === pinned).map((r) => r.id)
-    const i = group.indexOf(id), j = i + dir
-    if (j < 0 || j >= group.length) return
-    ;[group[i], group[j]] = [group[j], group[i]]
-    saveOrd(pinned ? { ...ord, pinned: group } : { ...ord, order: group })
+  // drag a student card to reorder: while dragging, the list follows the pointer; dropping saves the order
+  const [dragId, setDragId] = useState<string | null>(null)
+  const [live, setLive] = useState<string[] | null>(null)
+  const list = live ? live.map((id) => sorted.find((r) => r.id === id)!).filter(Boolean) : sorted
+  const startDrag = (id: string) => { setDragId(id); setLive(sorted.map((r) => r.id)) }
+  const dragOver = (overId: string) => {
+    if (!dragId || !live || overId === dragId) return
+    const next = live.filter((x) => x !== dragId)
+    next.splice(next.indexOf(overId) + (live.indexOf(overId) > live.indexOf(dragId) ? 1 : 0), 0, dragId)
+    setLive(next)
+  }
+  const endDrag = () => {
+    if (live) saveOrd({ pinned: live.filter((x) => ord.pinned.includes(x)), order: live.filter((x) => !ord.pinned.includes(x)) })
+    setDragId(null); setLive(null)
   }
   const shown = (id: string) => (filter === 'all' || statuses[id]?.status === filter) && (modeF === 'all' || statuses[id]?.mode === modeF)
 
@@ -79,8 +86,9 @@ export default function TeacherHome() {
       )}
       <ul className="flex max-w-3xl flex-col gap-2">
         {rows?.length === 0 && <Empty>Поки немає учнів. Додайте учня за email нижче — після того, як він(вона) хоча б раз увійде в застосунок.</Empty>}
-        {sorted.map((r) => <StudentRow key={r.id} row={r} onStatus={onStatus} hidden={!shown(r.id)} open={openIds.includes(r.id)} onToggle={() => toggleOpen(r.id)}
-          pinned={ord.pinned.includes(r.id)} onPin={() => togglePin(r.id)} onMove={(d) => move(r.id, d)} />)}
+        {list.map((r) => <StudentRow key={r.id} row={r} onStatus={onStatus} hidden={!shown(r.id)} open={openIds.includes(r.id)} onToggle={() => toggleOpen(r.id)}
+          pinned={ord.pinned.includes(r.id)} onPin={() => togglePin(r.id)} dragging={dragId === r.id}
+          onDragStart={() => startDrag(r.id)} onDragOver={dragOver} onDragEnd={endDrag} />)}
       </ul>
 
       {supabase && (
@@ -106,7 +114,31 @@ export default function TeacherHome() {
 type Status = 'help' | 'ok'
 interface RowState { status: Status; mode?: WorkMode }
 
-function StudentRow({ row, onStatus, hidden, open, onToggle, pinned, onPin, onMove }: { row: Row; onStatus: (id: string, s: RowState) => void; hidden: boolean; open: boolean; onToggle: () => void; pinned: boolean; onPin: () => void; onMove: (d: -1 | 1) => void }) {
+function StudentRow({ row, onStatus, hidden, open, onToggle, pinned, onPin, dragging, onDragStart, onDragOver, onDragEnd }: {
+  row: Row; onStatus: (id: string, s: RowState) => void; hidden: boolean; open: boolean; onToggle: () => void; pinned: boolean; onPin: () => void
+  dragging: boolean; onDragStart: () => void; onDragOver: (overId: string) => void; onDragEnd: () => void
+}) {
+  // mouse: press and move to drag the card; a click without moving still opens it.
+  // (on a phone a finger drag scrolls the page, so there the order is set with 📌 and on the laptop)
+  const press = useRef<{ x: number; y: number; dragging: boolean } | null>(null)
+  const onDown = (e: React.PointerEvent) => {
+    if (e.pointerType !== 'mouse' || e.button !== 0) return
+    press.current = { x: e.clientX, y: e.clientY, dragging: false }
+    const move = (ev: PointerEvent) => {
+      const p = press.current; if (!p) return
+      if (!p.dragging && Math.hypot(ev.clientX - p.x, ev.clientY - p.y) > 8) { p.dragging = true; onDragStart() }
+      if (p.dragging) {
+        ev.preventDefault()
+        const over = (document.elementFromPoint(ev.clientX, ev.clientY) as HTMLElement | null)?.closest('[data-sid]') as HTMLElement | null
+        if (over?.dataset.sid) onDragOver(over.dataset.sid)
+      }
+    }
+    const up = () => {
+      window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up)
+      if (press.current?.dragging) { onDragEnd(); setTimeout(() => { press.current = null }, 0) } else press.current = null
+    }
+    window.addEventListener('pointermove', move, { passive: false }); window.addEventListener('pointerup', up)
+  }
   const today = useToday()
   const { data, loading } = useStudentData(row.id)
   const s = data ? snapshot(data, today) : null
@@ -120,8 +152,10 @@ function StudentRow({ row, onStatus, hidden, open, onToggle, pinned, onPin, onMo
   useEffect(() => { if (status) onStatus(row.id, { status, mode }) }, [status, mode, row.id, onStatus])
   if (hidden) return null
   return (
-    <li onMouseEnter={() => tick(status === 'help' ? 740 : 980)} className={`overflow-hidden rounded-3xl border bg-card transition duration-150 hover:-translate-y-0.5 hover:shadow-lg ${open ? (status === 'help' ? 'ring-2 ring-orange/70' : 'ring-2 ring-matcha') : ''} ${status === 'help' ? 'border-orange' : status === 'ok' && open ? 'border-matcha' : 'border-line hover:border-fg/40'}`}>
-      <button onClick={() => { tick(1200); onToggle() }} className="flex w-full items-center gap-3 px-5 py-4 text-left transition-colors hover:bg-grey-200/40 dark:hover:bg-ink-800/60" aria-expanded={open}>
+    <li data-sid={row.id} onMouseEnter={() => tick(status === 'help' ? 740 : 980)} className={`overflow-hidden rounded-3xl border bg-card transition duration-150 ${dragging ? 'z-10 scale-[1.02] opacity-90 shadow-2xl' : ''} hover:-translate-y-0.5 hover:shadow-lg ${open ? (status === 'help' ? 'ring-2 ring-orange/70' : 'ring-2 ring-matcha') : ''} ${status === 'help' ? 'border-orange' : status === 'ok' && open ? 'border-matcha' : 'border-line hover:border-fg/40'}`}>
+      <button onPointerDown={onDown} onClick={() => { if (press.current?.dragging) return; tick(1200); onToggle() }} title="Натисніть, щоб відкрити · потягніть, щоб пересунути"
+        className={`flex w-full select-none items-center gap-3 px-5 py-4 text-left transition-colors hover:bg-grey-200/40 dark:hover:bg-ink-800/60 ${dragging ? 'md:cursor-grabbing' : 'md:cursor-grab'}`} aria-expanded={open}>
+        <span className="-ml-2 hidden shrink-0 text-muted opacity-40 md:inline" aria-hidden>⋮⋮</span>
         <span className={`h-3 w-3 shrink-0 rounded-full ${status === 'help' ? 'bg-orange' : status === 'ok' ? 'bg-matcha' : 'bg-grey-300'}`} />
         {pinned && <span className="-ml-1 text-sm" title="Закріплено зверху">📌</span>}
         <span className="min-w-0 flex-1">
@@ -150,8 +184,6 @@ function StudentRow({ row, onStatus, hidden, open, onToggle, pinned, onPin, onMo
             <Link to={`/s/${row.id}`} className="btn btn-dark">Відкрити прогрес →</Link>
             <span className="flex-1" />
             <button onClick={onPin} className={`rounded-full border px-3 py-1.5 text-xs font-bold ${pinned ? 'border-orange text-accent' : 'border-line'}`}>{pinned ? '📌 Відкріпити' : '📌 Закріпити зверху'}</button>
-            <button onClick={() => onMove(-1)} className="grid h-8 w-8 place-items-center rounded-full border border-line text-sm" aria-label="Вище">↑</button>
-            <button onClick={() => onMove(1)} className="grid h-8 w-8 place-items-center rounded-full border border-line text-sm" aria-label="Нижче">↓</button>
           </div>
         </div>
       )}
