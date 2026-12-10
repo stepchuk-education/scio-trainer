@@ -222,3 +222,22 @@ describe('word workout content', () => {
     }
   })
 })
+
+import { studentStatus } from './status'
+describe('student status', () => {
+  const ws = (total: number, expectedYesterday: number) => ({ total, expectedYesterday } as unknown as import('./weekScore').WeekScore)
+  const T = '2026-12-10'
+  it('a morning before practice is not behind when yesterday was on plan', () => {
+    expect(studentStatus({ ws: ws(30, 35), lastActive: '2026-12-09T20:00:00Z', today: T, missed: 0 }).key).toBe('ok')
+  })
+  it('grey for a little behind, orange for far behind or 3 quiet days', () => {
+    expect(studentStatus({ ws: ws(20, 40), lastActive: '2026-12-09', today: T, missed: 0 }).key).toBe('slight')
+    expect(studentStatus({ ws: ws(5, 40), lastActive: '2026-12-09', today: T, missed: 0 }).key).toBe('help')
+    expect(studentStatus({ ws: ws(40, 40), lastActive: '2026-12-07', today: T, missed: 0 }).key).toBe('help')
+    expect(studentStatus({ ws: ws(40, 40), lastActive: '2026-12-08', today: T, missed: 0 }).key).toBe('slight')
+  })
+  it('not started and paused are grey', () => {
+    expect(studentStatus({ ws: null, lastActive: null, today: T, missed: 0 }).key).toBe('new')
+    expect(studentStatus({ ws: ws(0, 40), lastActive: '2026-12-01', today: T, missed: 0 }).key).toBe('pause')
+  })
+})

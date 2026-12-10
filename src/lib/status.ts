@@ -1,0 +1,37 @@
+import type { WeekScore } from './weekScore'
+
+/* One status for a student, the same in the teacher's list, on the student's page and on the student's Today.
+   Compared with the plan at the END OF YESTERDAY, so a morning before practice is never “behind”.
+     ok      — Все добре: practises regularly, close to the plan
+     slight  — Трохи відстає (grey text): 15–30 points behind, or 2 days without practice, or 1–2 unfinished items from past weeks
+     help    — Потрібна увага (orange): more than 30 points behind, or 3+ days without practice, or 3+ unfinished items
+     new     — Ще не почав (grey): no activity yet
+     pause   — Пауза (grey): 7+ days without practice */
+
+export type StatusKey = 'ok' | 'slight' | 'help' | 'new' | 'pause'
+export interface Status { key: StatusKey; ua: string; en: string; reason?: string }
+
+const DAY = 86_400_000
+
+export function studentStatus(o: { ws: WeekScore | null; lastActive: string | null; today: string; missed: number }): Status {
+  const { ws, lastActive, today, missed } = o
+  if (!lastActive) return { key: 'new', ua: 'Ще не почав(ла)', en: 'Not started yet' }
+  const idle = Math.max(0, Math.round((Date.parse(today) - Date.parse(lastActive.slice(0, 10))) / DAY))
+  if (idle >= 7) return { key: 'pause', ua: `Пауза · ${idle} дн. без занять`, en: `Paused · ${idle} days` }
+  const behind = ws ? Math.max(0, ws.expectedYesterday - ws.total) : 0
+  if (behind > 30) return { key: 'help', ua: 'Сильно відстає — треба надолужити', en: 'Far behind', reason: `${behind} балів тижня позаду плану` }
+  if (idle >= 3) return { key: 'help', ua: `Не займається ${idle} дні`, en: `${idle} days without practice` }
+  if (missed >= 3) return { key: 'help', ua: 'Багато незавершеного з минулих тижнів', en: 'A lot left from past weeks', reason: `${missed} пунктів` }
+  if (behind >= 15) return { key: 'slight', ua: 'Трохи відстає', en: 'A bit behind', reason: `${behind} балів позаду` }
+  if (idle === 2) return { key: 'slight', ua: '2 дні без занять', en: '2 days without practice' }
+  if (missed > 0) return { key: 'slight', ua: 'Є незавершене з минулих тижнів', en: 'Something left from past weeks', reason: `${missed}` }
+  return { key: 'ok', ua: 'Все добре', en: 'On track ✓' }
+}
+
+/** How a status looks: dot colour and the label style (only “help” and “ok” get a filled pill). */
+export const STATUS_DOT: Record<StatusKey, string> = { ok: 'bg-matcha', slight: 'bg-grey-300', help: 'bg-orange', new: 'bg-grey-300', pause: 'bg-grey-300' }
+export const STATUS_LABEL: Record<StatusKey, string> = {
+  ok: 'rounded-full bg-matcha px-3 py-1 text-xs font-black text-ink',
+  help: 'rounded-full bg-orange px-3 py-1 text-xs font-black text-ink',
+  slight: 'text-xs font-bold text-muted', new: 'text-xs font-bold text-muted', pause: 'text-xs font-bold text-muted',
+}

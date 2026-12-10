@@ -20,6 +20,8 @@ export interface WeekScore {
   total: number
   /** points the plan expects by today (the week goes 0 → 100 from Monday to Sunday) */
   expected: number
+  /** …and by the end of yesterday: a morning without practice yet is not “behind” */
+  expectedYesterday: number
   parts: Array<{ key: 'material' | 'quality' | 'time' | 'days'; en: string; ua: string; points: number; max: number; detail: string }>
   minutes: { tasks: number; cards: number; games: number; theory: number; total: number }
 }
@@ -50,7 +52,7 @@ export function cardMinutes(logs: ScoreLog[]): number {
 
 export function weekScore(inp: ProgressInput, logs: ScoreLog[], games: ScoreGame[]): WeekScore {
   const week = currentWeek(inp.today, inp.attempt2) ?? getWeeks(inp.attempt2).find((w) => w.start > inp.today) ?? null
-  const empty: WeekScore = { week, total: 0, expected: 0, parts: [], minutes: { tasks: 0, cards: 0, games: 0, theory: 0, total: 0 } }
+  const empty: WeekScore = { week, total: 0, expected: 0, expectedYesterday: 0, parts: [], minutes: { tasks: 0, cards: 0, games: 0, theory: 0, total: 0 } }
   if (!week) return empty
   const from = week.start, to = inp.today < week.end ? inp.today : week.end
   const inWeek = (d: string) => d >= from && d <= to
@@ -99,6 +101,9 @@ export function weekScore(inp: ProgressInput, logs: ScoreLog[], games: ScoreGame
   ]
   const total = parts.reduce((s, p) => s + p.points, 0)
   // by today the plan expects: material, time and days in proportion to the week passed, quality at a good level
-  const expected = Math.round(passed * (40 + 20 + 15) + 25 * 0.8 * Math.min(1, passed * 2))
-  return { week, total, expected, parts, minutes: { tasks, cards, games: gameMin, theory, total: minutes } }
+  const exp = (f: number) => Math.round(f * (40 + 20 + 15) + 25 * 0.8 * Math.min(1, f * 2))
+  const expected = exp(passed)
+  const daysInWeek = daysBetween(week.start, week.end) + 1
+  const passedY = inp.today <= week.start ? 0 : Math.min(1, daysBetween(week.start, inp.today) / daysInWeek)
+  return { week, total, expected, expectedYesterday: exp(passedY), parts, minutes: { tasks, cards, games: gameMin, theory, total: minutes } }
 }

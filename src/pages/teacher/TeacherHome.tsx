@@ -8,6 +8,8 @@ import { useStudentData } from './useStudentData'
 import { snapshot } from './snapshot'
 import { Flags, WeekProgress, examName } from './SnapshotUI'
 import WeekScoreView from '../../ui/WeekScore'
+import { studentStatus, STATUS_DOT, STATUS_LABEL } from '../../lib/status'
+import { FLAGS, useTeacherPrefs, type FlagKey } from '../../lib/teacherPrefs'
 import { weekScore } from '../../lib/weekScore'
 import { fmtUa } from '../../lib/dates'
 import { readInfo, MODE_UA, type WorkMode } from '../../lib/info'
@@ -28,10 +30,11 @@ export default function TeacherHome() {
   // at most two students open at once: opening a third closes the one opened first
   const [openIds, setOpenIds] = useState<string[]>([])
   const toggleOpen = (id: string) => setOpenIds((xs) => (xs.includes(id) ? xs.filter((x) => x !== id) : [...xs, id].slice(-2)))
-  // the teacher's own order: pinned students first, then her manual order (kept on this device)
-  const okey = `scio.teacherOrder.${profile!.id}`
-  const [ord, setOrd] = useState<{ pinned: string[]; order: string[] }>(() => { try { return JSON.parse(localStorage.getItem(okey) ?? '') } catch { return { pinned: [], order: [] } } })
-  const saveOrd = (o: { pinned: string[]; order: string[] }) => { setOrd(o); localStorage.setItem(okey, JSON.stringify(o)) }
+  // the teacher's own order, pinned students and flags — the same on every device (teacher_prefs, SQL 009)
+  const tp = useTeacherPrefs(profile!.id)
+  const ord = tp.prefs
+  const saveOrd = (o: { pinned: string[]; order: string[] }) => tp.save({ ...tp.prefs, ...o })
+  const [flagF, setFlagF] = useState<FlagKey | null>(null)
   const sorted = (rows ?? []).slice().sort((a, b) => {
     const pa = ord.pinned.indexOf(a.id), pb = ord.pinned.indexOf(b.id)
     if ((pa >= 0) !== (pb >= 0)) return pa >= 0 ? -1 : 1
@@ -55,7 +58,7 @@ export default function TeacherHome() {
     if (live) saveOrd({ pinned: live.filter((x) => ord.pinned.includes(x)), order: live.filter((x) => !ord.pinned.includes(x)) })
     setDragId(null); setLive(null)
   }
-  const shown = (id: string) => (filter === 'all' || statuses[id]?.status === filter) && (modeF === 'all' || statuses[id]?.mode === modeF)
+  const shown = (id: string) => (filter === 'all' || statuses[id]?.status === filter) && (modeF === 'all' || statuses[id]?.mode === modeF) && (!flagF || !!ord.flags[id]?.[flagF])
 
   const load = useCallback(async () => {
     if (!supabase) { setRows([{ id: 'local', name: localName() || 'Учениця (локально)' }]); return }
@@ -67,15 +70,20 @@ export default function TeacherHome() {
 
   return (
     <div>
-      <PageHead eyebrow="Кабінет викладача" title={<>Привіт, {profile!.name}<span className="text-orange">.</span></>} ua="Помаранчевий — потрібна увага, матча — все добре. Натисніть на учня, щоб побачити, з чим допомогти." />
+      <PageHead eyebrow="Кабінет викладача" title={<>Привіт, {profile!.name}<span className="text-orange">.</span></>} ua="Матча — все добре, сірий — трохи відстає, помаранчевий — потрібна увага. Натисніть на учня, щоб побачити, з чим допомогти." />
       <Requests onChange={load} />
       {rows && rows.length > 0 && (
         <div className="mb-4 flex flex-wrap gap-2">
-          {([['all', 'Усі'], ['help', 'Потрібна увага'], ['ok', 'Все добре']] as const).map(([k, l]) => (
+          {([['all', 'Усі'], ['help', 'Потрібна увага'], ['slight', 'Трохи відстає'], ['ok', 'Все добре']] as const).map(([k, l]) => (
             <button key={k} onClick={() => setFilter(k)} className={`rounded-full px-4 py-1.5 text-sm font-bold ${filter === k ? 'bg-fg text-bg' : 'border border-line'}`}>
-              {k !== 'all' && <span className={`mr-1.5 inline-block h-2 w-2 rounded-full ${k === 'help' ? 'bg-orange' : 'bg-matcha'}`} />}{l} · {k === 'all' ? rows.length : Object.values(statuses).filter((x) => x.status === k).length}
+              {k !== 'all' && <span className={`mr-1.5 inline-block h-2 w-2 rounded-full ${k === 'help' ? 'bg-orange' : k === 'slight' ? 'bg-grey-300' : 'bg-matcha'}`} />}{l} · {k === 'all' ? rows.length : Object.values(statuses).filter((x) => x.status === k).length}
             </button>
           ))}
+          <span className="mx-1 self-center text-muted">·</span>
+          {FLAGS.map((f) => { const n = rows.filter((r) => ord.flags[r.id]?.[f.k]).length; return (
+            <button key={f.k} onClick={() => setFlagF(flagF === f.k ? null : f.k)} aria-pressed={flagF === f.k} title={f.ua}
+              className={`rounded-full px-3 py-1.5 text-sm font-bold ${flagF === f.k ? 'bg-fg text-bg' : 'border border-line'} ${n ? '' : 'opacity-40'}`}>{f.icon} {n}</button>
+          ) })}
           <span className="mx-1 self-center text-muted">·</span>
           <SoundToggle />
           <span className="mx-1 self-center text-muted">·</span>
@@ -88,6 +96,7 @@ export default function TeacherHome() {
         {rows?.length === 0 && <Empty>Поки немає учнів. Додайте учня за email нижче — після того, як він(вона) хоча б раз увійде в застосунок.</Empty>}
         {list.map((r) => <StudentRow key={r.id} row={r} onStatus={onStatus} hidden={!shown(r.id)} open={openIds.includes(r.id)} onToggle={() => toggleOpen(r.id)}
           pinned={ord.pinned.includes(r.id)} onPin={() => togglePin(r.id)} dragging={dragId === r.id}
+          flags={ord.flags[r.id] ?? {}} onFlag={(f) => tp.toggleFlag(r.id, f)}
           onDragStart={() => startDrag(r.id)} onDragOver={dragOver} onDragEnd={endDrag} />)}
       </ul>
 
@@ -111,11 +120,12 @@ export default function TeacherHome() {
   )
 }
 
-type Status = 'help' | 'ok'
+type Status = 'help' | 'slight' | 'ok'
 interface RowState { status: Status; mode?: WorkMode }
 
-function StudentRow({ row, onStatus, hidden, open, onToggle, pinned, onPin, dragging, onDragStart, onDragOver, onDragEnd }: {
+function StudentRow({ row, onStatus, hidden, open, onToggle, pinned, onPin, dragging, onDragStart, onDragOver, onDragEnd, flags, onFlag }: {
   row: Row; onStatus: (id: string, s: RowState) => void; hidden: boolean; open: boolean; onToggle: () => void; pinned: boolean; onPin: () => void
+  flags: Partial<Record<FlagKey, string>>; onFlag: (f: FlagKey) => void
   dragging: boolean; onDragStart: () => void; onDragOver: (overId: string) => void; onDragEnd: () => void
 }) {
   // mouse: press and move to drag the card; a click without moving still opens it.
@@ -145,30 +155,31 @@ function StudentRow({ row, onStatus, hidden, open, onToggle, pinned, onPin, drag
   const pin = data ? { today, attempt1: data.settings.attempt1, attempt2: data.settings.attempt2, attempts: data.attempts, progress: new Map(data.progress.map((p) => [p.word_id, p])), marks: new Map(data.marks.map((m) => [m.topic, m])), results: data.results } : null
   const prep = pin ? preparation(pin).total : 0
   const ws = pin && data ? weekScore(pin, data.logs, data.games) : null
-  // one status everywhere: needs attention if the help flags say so OR the week score is behind the plan
-  const behind = ws ? ws.total < ws.expected - 5 : false
-  const status: Status | null = s ? (s.needsHelp || behind ? 'help' : 'ok') : null
+  // one status everywhere (lib/status): compared with the plan at the end of yesterday
+  const st = s ? studentStatus({ ws, lastActive: s.last, today, missed: s.missed.length }) : null
+  const status: Status | null = st ? (st.key === 'help' ? 'help' : st.key === 'ok' ? 'ok' : 'slight') : null
   const mode = data ? readInfo(data.settings)?.mode : undefined
   useEffect(() => { if (status) onStatus(row.id, { status, mode }) }, [status, mode, row.id, onStatus])
   if (hidden) return null
   return (
-    <li data-sid={row.id} onMouseEnter={() => tick(status === 'help' ? 740 : 980)} className={`overflow-hidden rounded-3xl border bg-card transition duration-150 ${dragging ? 'z-10 scale-[1.02] opacity-90 shadow-2xl' : ''} hover:-translate-y-0.5 hover:shadow-lg ${open ? (status === 'help' ? 'ring-2 ring-orange/70' : 'ring-2 ring-matcha') : ''} ${status === 'help' ? 'border-orange' : status === 'ok' && open ? 'border-matcha' : 'border-line hover:border-fg/40'}`}>
+    <li data-sid={row.id} onMouseEnter={() => tick(status === 'help' ? 740 : 980)} className={`overflow-hidden rounded-3xl border bg-card transition duration-150 ${dragging ? 'z-10 scale-[1.02] opacity-90 shadow-2xl' : ''} hover:-translate-y-0.5 hover:shadow-lg ${open ? (status === 'help' ? 'ring-2 ring-orange/70' : status === 'ok' ? 'ring-2 ring-matcha' : 'ring-2 ring-grey-300') : ''} ${status === 'help' ? 'border-orange' : status === 'ok' && open ? 'border-matcha' : 'border-line hover:border-fg/40'}`}>
       <button onPointerDown={onDown} onClick={() => { if (press.current?.dragging) return; tick(1200); onToggle() }} title="Натисніть, щоб відкрити · потягніть, щоб пересунути"
         className={`flex w-full select-none items-center gap-3 px-5 py-4 text-left transition-colors hover:bg-grey-200/40 dark:hover:bg-ink-800/60 ${dragging ? 'md:cursor-grabbing' : 'md:cursor-grab'}`} aria-expanded={open}>
         <span className="-ml-2 hidden shrink-0 text-muted opacity-40 md:inline" aria-hidden>⋮⋮</span>
-        <span className={`h-3 w-3 shrink-0 rounded-full ${status === 'help' ? 'bg-orange' : status === 'ok' ? 'bg-matcha' : 'bg-grey-300'}`} />
+        <span className={`h-3 w-3 shrink-0 rounded-full ${st ? STATUS_DOT[st.key] : 'bg-grey-300'}`} />
         {pinned && <span className="-ml-1 text-sm" title="Закріплено зверху">📌</span>}
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-lg font-black">{row.name || row.email}</span>
+          <span className="flex items-center gap-1.5 truncate text-lg font-black">{row.name || row.email}{FLAGS.filter((f) => flags[f.k]).map((f) => <span key={f.k} className="text-sm" title={`${f.ua} · ${flags[f.k]}`}>{f.icon}</span>)}</span>
           <span className="block truncate text-xs font-semibold text-muted">{s?.week ? `Week ${s.week.n} · ` : ''}{s?.last ? `активність ${new Date(s.last).toLocaleDateString('uk-UA', { day: 'numeric', month: 'short' })}` : loading ? 'завантаження…' : 'ще не займалася'}</span>
         </span>
         {mode && <span className="hidden shrink-0 rounded-full border border-line px-3 py-1 text-xs font-bold md:inline">{MODE_UA[mode]}</span>}
         {ws && <span className="shrink-0 text-right text-xs font-bold text-muted"><span className="text-base font-black text-fg tabular-nums">{ws.total}</span>/100<span className="hidden sm:inline"> · бали тижня</span></span>}
-        {status && <span className={`hidden shrink-0 rounded-full px-3 py-1 text-xs font-black sm:inline ${status === 'help' ? 'bg-orange text-ink' : 'bg-matcha text-ink'}`}>{status === 'help' ? 'Потрібна увага' : 'Все добре'}</span>}
+        {st && <span className={`hidden shrink-0 sm:inline ${STATUS_LABEL[st.key]}`} title={st.reason}>{st.key === 'help' ? st.ua : st.key === 'ok' ? 'Все добре' : st.ua}</span>}
         <span className="shrink-0 text-muted">{open ? '▴' : '▾'}</span>
       </button>
       {open && s && (
         <div className="flex flex-col gap-4 border-t border-line px-5 py-4">
+          {st && st.key !== 'ok' && <div className={`text-sm font-bold ${st.key === 'help' ? 'text-accent' : 'text-muted'}`}>{st.ua}{st.reason ? ` · ${st.reason}` : ''}</div>}
           {ws && <WeekScoreView s={ws} tone="light" teacher big={false} />}
           <WeekProgress s={s} />
           <div>
@@ -183,6 +194,10 @@ function StudentRow({ row, onStatus, hidden, open, onToggle, pinned, onPin, drag
           <div className="flex flex-wrap items-center gap-2">
             <Link to={`/s/${row.id}`} className="btn btn-dark">Відкрити прогрес →</Link>
             <span className="flex-1" />
+            {FLAGS.map((f) => (
+              <button key={f.k} onClick={() => onFlag(f.k)} title={flags[f.k] ? `${f.ua} · з ${flags[f.k]}` : f.ua} aria-pressed={!!flags[f.k]}
+                className={`rounded-full border px-2.5 py-1.5 text-xs font-bold ${flags[f.k] ? 'border-fg bg-fg text-bg' : 'border-line opacity-70 hover:opacity-100'}`}>{f.icon}<span className="hidden lg:inline"> {f.ua}</span></button>
+            ))}
             <button onClick={onPin} className={`rounded-full border px-3 py-1.5 text-xs font-bold ${pinned ? 'border-orange text-accent' : 'border-line'}`}>{pinned ? '📌 Відкріпити' : '📌 Закріпити зверху'}</button>
           </div>
         </div>

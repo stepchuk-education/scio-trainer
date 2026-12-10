@@ -5,7 +5,9 @@ import type { WeekScore } from '../lib/weekScore'
 export default function WeekScoreView({ s, tone = 'dark', teacher = false, big = true }: { s: WeekScore; tone?: 'dark' | 'light'; teacher?: boolean; big?: boolean }) {
   const [open, setOpen] = useState(false)
   const L = (en: string, ua: string) => (teacher ? ua : en)
-  const onTrack = s.total >= s.expected - 5
+  // compared with the plan at the end of yesterday (a morning before practice is not “behind”)
+  const behind = Math.max(0, s.expectedYesterday - s.total)
+  const onTrack = behind < 15
   const track = tone === 'dark' ? 'bg-bg/15' : 'bg-grey-200 dark:bg-ink-800'
   const marker = tone === 'dark' ? 'bg-bg' : 'bg-fg'
   return (
@@ -14,12 +16,14 @@ export default function WeekScoreView({ s, tone = 'dark', teacher = false, big =
         <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
           <span className={`h-display tabular-nums ${big ? 'text-5xl' : 'text-3xl'}`}>{s.total}</span>
           <span className="text-sm font-bold opacity-70">/100 · {L('week score', 'бали тижня')}</span>
-          <span className={`ml-auto rounded-full px-2.5 py-0.5 text-xs font-black ${onTrack ? 'bg-matcha text-ink' : 'bg-orange text-ink'}`}>
-            {onTrack ? L('on track ✓', 'за планом ✓') : L('a bit behind', 'трохи відстає')}
-          </span>
+          {onTrack
+            ? <span className="ml-auto rounded-full bg-matcha px-2.5 py-0.5 text-xs font-black text-ink">{L('on track ✓', 'за планом ✓')}</span>
+            : behind <= 30
+              ? <span className="ml-auto text-xs font-bold opacity-60">{L('a bit behind', 'трохи відстає')}</span>
+              : <span className="ml-auto rounded-full bg-orange px-2.5 py-0.5 text-xs font-black text-ink">{L('far behind — catch up', 'сильно відстає')}</span>}
         </div>
         <div className={`relative mt-3 h-3 rounded-full ${track}`}>
-          <div className={`h-full rounded-full ${onTrack ? 'bg-matcha' : 'bg-orange'}`} style={{ width: `${Math.max(s.total ? 3 : 0, s.total)}%` }} />
+          <div className={`h-full rounded-full ${onTrack ? 'bg-matcha' : behind <= 30 ? 'bg-grey-300' : 'bg-orange'}`} style={{ width: `${Math.max(s.total ? 3 : 0, s.total)}%` }} />
           {s.expected > 0 && s.expected < 100 && <div className={`absolute -top-1 h-5 w-1 rounded ${marker}`} style={{ left: `calc(${s.expected}% - 2px)` }} />}
         </div>
         <div className="mt-1 flex justify-between text-[11px] font-semibold opacity-70" lang="uk">
