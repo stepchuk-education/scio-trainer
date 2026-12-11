@@ -350,3 +350,28 @@ describe('SCIO dictionary', () => {
     expect(dictFor('gap').every((d) => d.tests.gap)).toBe(true)
   })
 })
+
+describe('word plans', () => {
+  it('v1 stays for existing students, v2 for new ones; v2 packs are themed pools', async () => {
+    const { wordPlan, packsFor, packProgress, PACK_GOAL } = await import('./wordPlan')
+    const { withInfo } = await import('./info')
+    const { defaultSettings } = await import('./repo')
+    const base = defaultSettings('x')
+    expect(wordPlan(base)).toBe('v1')
+    expect(wordPlan(withInfo(base, { done: true, at: '2026-12-01' }))).toBe('v1')
+    expect(wordPlan(withInfo(base, { done: true, at: '2027-01-05' }))).toBe('v2')
+    expect(wordPlan(withInfo(base, { done: true, at: '2027-01-05', wordPlan: 'v1' }))).toBe('v1')
+    for (const t of ['both', 'en', 'gap'] as const) {
+      const ps = packsFor('v2', t)
+      expect(ps.length).toBe(8)
+      expect(ps[0].title).toBe('Test language')
+      expect(ps.every((p) => p.words.length >= PACK_GOAL)).toBe(true)
+      const ids = ps.flatMap((p) => p.words.map((w) => w.id))
+      expect(new Set(ids).size).toBe(ids.length)
+      expect(ps[0].words.some((w) => w.en.includes('→'))).toBe(false) // no word formation pairs
+    }
+    const p = packsFor('v2')[0]
+    const known = new Map(p.words.slice(0, 10).map((w) => [w.id, { status: 'known' } as never]))
+    expect(packProgress(p, known).done).toBe(0) // words she already knew do not count as learned
+  })
+})

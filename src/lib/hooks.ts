@@ -4,7 +4,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from './db'
 import { getSync, onSync } from './sync'
 import { defaultSettings } from './repo'
-import { allWords } from './words'
+import { planOf, wordsOf } from './wordPlan'
 import { isoDay } from './dates'
 import { openWeeks, isWeekOpen } from './access'
 import type { WordProgress, CustomWord, StudentSettings, ReviewLog, GameSession, TestResult, WeekStatus, ItemAttempt, TheoryMark } from './types'
@@ -18,9 +18,17 @@ export function useCustomWords(sid: string): CustomWord[] {
   return useLiveQuery(() => db.custom_words.where('student_id').equals(sid).toArray(), [sid]) ?? []
 }
 
+/** All words of the student: the packs of her word plan (v1 / v2) + her own words. */
 export function useAllWords(sid: string) {
   const custom = useCustomWords(sid)
-  return useMemo(() => allWords(custom), [custom])
+  const packs = usePacks(sid)
+  return useMemo(() => wordsOf(packs, custom), [custom, packs])
+}
+
+/** The word packs of the student's plan. */
+export function usePacks(sid: string) {
+  const settings = useSettings(sid)
+  return useMemo(() => planOf(settings).packs, [settings])
 }
 
 export function useSettings(sid: string): StudentSettings {

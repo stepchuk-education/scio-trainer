@@ -17,6 +17,8 @@ import { typeById } from './taskTypes'
 import { GRAMMAR } from '../content/grammar'
 import { SECRETS } from '../content/secrets'
 import { allWords } from './words'
+import { packsFor } from './wordPlan'
+import { DICT, dictWord } from './dictionary'
 import { posOf } from './gapSignal'
 import { TRAP_SECTIONS, cardIn, trapSectionOf, type TrapSection } from '../content/trapCatalog'
 
@@ -119,7 +121,8 @@ export function insights(inp: InsightInput, from?: string): Insight[] {
   const answered = at.filter((a) => !a.skipped)
   const byKey = new Map<string, ItemAttempt[]>()
   for (const a of at) { const k = statKey(a.item_id); byKey.set(k, [...(byKey.get(k) ?? []), a]) }
-  const words = new Map(allWords(inp.custom).map((w) => [w.id, w]))
+  // any word she may have met: both word plans, the base and her own words
+  const words = new Map([...DICT.map(dictWord), ...packsFor('v2').flatMap((p) => p.words), ...allWords(inp.custom)].map((w) => [w.id, w]))
   const marks0 = new Map(inp.marks.map((m) => [m.topic, m]))
   const wname = (id: string) => words.get(id)?.en ?? id
 

@@ -1,7 +1,7 @@
 import packsRaw from '../content/words.json'
 import type { Word, CustomWord } from './types'
 
-export interface Pack { pack: number; title: string; why: string; weekLabel: string; week: number; words: Word[] }
+export interface Pack { pack: number; title: string; why: string; weekLabel: string; week: number; words: Word[]; /** v2 packs: how many new words to learn out of the pool */ goal?: number }
 
 export const PACKS: Pack[] = (packsRaw as Array<Omit<Pack, 'words'> & { words: Array<Omit<Word, 'pack'>> }>).map((p) => ({
   ...p,

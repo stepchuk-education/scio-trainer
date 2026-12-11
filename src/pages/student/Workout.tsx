@@ -1,13 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { useSession } from '../../app/session'
-import { useAllWords, useProgressMap } from '../../lib/hooks'
+import { useAllWords, usePacks, useProgressMap } from '../../lib/hooks'
+import { workoutWords } from '../../lib/wordPlan'
 import { reviewWord, saveAttempt } from '../../lib/repo'
 import { WW_PROGRESS } from '../../lib/weekScore'
-import { checkTyped, PACKS, shuffle, wordRanges } from '../../lib/words'
+import { checkTyped, shuffle, wordRanges } from '../../lib/words'
 import { playWord } from '../../lib/speech'
 import type { Word } from '../../lib/types'
-import { WORKOUT, family, POS_UA, type WPos } from '../../content/workout'
+import { family, POS_UA, type WPos } from '../../content/workout'
+import { WORKOUT_ALL as WORKOUT } from '../../lib/workoutAll'
 import { affixNote, PREFIX_POOL, SUFFIX_POOL } from '../../content/affixNotes'
 import { target } from './games/gamePool'
 import { FlipCard } from './Study'
@@ -101,8 +103,10 @@ function Workout() {
   const withCards = params.get('cards') === '1'
   const all = useAllWords(sid)
   const map = useProgressMap(sid)
+  const PACKS = usePacks(sid)
   const info = PACKS.find((p) => p.pack === pack)
-  const packWords = useMemo(() => all.filter((w) => w.pack === pack), [all, pack])
+  // v2 packs are pools: the workout trains the words she met, not the whole reserve
+  const packWords = useMemo(() => (info?.goal ? workoutWords(info, map) : all.filter((w) => w.pack === pack)), [all, pack, info, map])
   const weak = packWords.filter((w) => ['not_yet', 'new'].includes(map.get(w.id)?.status ?? 'new'))
   const key = `scio.workout.${sid}.${pack}.${scope}`
   const saved: Saved | null = useMemo(() => { try { return JSON.parse(localStorage.getItem(key) ?? 'null') } catch { return null } }, [key])
@@ -271,7 +275,7 @@ function Run({ sid, words, pool, storeKey, resume, scope, pack }: { sid: string;
           )}
           {allDone && (
             <div className="pop mx-auto mt-6 max-w-sm rounded-3xl bg-matcha p-5 text-ink" lang="uk">
-              <div className="text-lg font-black">Week {PACKS.find((p) => p.pack === pack)?.week} words ✓ 100%</div>
+              <div className="text-lg font-black">Week {pack} words ✓ 100%</div>
               <p className="mt-1 text-sm">Хочеш закріпити? Такий самий workout по всіх {pool.length} словах тижня — можна частинами.</p>
               <button className="btn btn-dark mt-3" onClick={() => nav(`/workout?pack=${pack}&scope=all`, { replace: true })}>Workout all {pool.length} words</button>
             </div>

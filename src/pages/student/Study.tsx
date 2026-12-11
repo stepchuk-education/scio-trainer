@@ -7,7 +7,6 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useSession } from '../../app/session'
 import { db } from '../../lib/db'
 import { useAccess, useLogs, useSettings, useToday } from '../../lib/hooks'
-import { allWords, PACKS } from '../../lib/words'
 import { buildQueue, type QueueItem, type QueueSet } from '../../lib/queue'
 import { currentWeek } from '../../lib/program'
 import { wordStats, paceInfo, newWordsOn } from '../../lib/stats'
@@ -21,7 +20,8 @@ import { dailyPortion } from '../../lib/dailyWords'
 import { Ua } from '../../ui/kit'
 import { LevelChip } from '../../ui/LevelChip'
 import DictSort from './DictSort'
-import { dictFor, dictQueue, weekFocus, withDict, type DictEntry } from '../../lib/dictionary'
+import { dictFor, dictQueue, dictWord, weekFocus, withDict } from '../../lib/dictionary'
+import { planOf, wordsOf } from '../../lib/wordPlan'
 import { readInfo } from '../../lib/info'
 
 interface Snap { token: UndoToken; deck: QueueItem[]; i: number; tally: Record<string, number> }
@@ -49,7 +49,7 @@ export default function Study() {
   const [info, setInfo] = useState(false)
   const [fresh, setFresh] = useState<Word[]>([])
   const [roundsDone, setRoundsDone] = useState(false)
-  const [dict, setDict] = useState<DictEntry[] | null>(null)
+  const [dict, setDict] = useState<Word[] | null>(null)
   const [dictGoal, setDictGoal] = useState(0)
   const [sorted, setSorted] = useState(false)
   const [sound, setSound] = useState(autoSpeak())
@@ -65,23 +65,30 @@ export default function Study() {
     if (deck || !rows || !custom) return
     const map = new Map(rows.map((r) => [r.word_id, r]))
     progress.current = map
-    const words = withDict(allWords(custom), map)
+    const { plan, tests, packs } = planOf(settings)
+    const words = withDict(wordsOf(packs, custom), map)
     const week = currentWeek(today, settings.attempt2)
     const portion = dailyPortion(profile!.id, today, logs)
-    const packWeek = pack ? PACKS.find((p) => p.pack === pack)?.week ?? 1 : 1
+    const packWeek = pack ? packs.find((p) => p.pack === pack)?.week ?? 1 : 1
     if ((set === 'pack' || set === 'weak') && !access.isOpen(packWeek)) { setDeck([]); return }
-    const q = buildQueue({ set, words, map, today, pack, weekN: week?.n ?? null, newLeftToday: portion.left, isOpen: access.isOpen })
+    // words of the base not in her packs, on the week's theme: when the pack has no new words left
+    const have = new Set(words.map((w) => w.id))
+    const reserve = () => dictQueue(dictFor(profile!.role === 'teacher' ? 'both' : tests), map, weekFocus(week?.n)).filter((d) => !have.has(d.id)).map(dictWord)
+    const sortFirst = plan === 'v2' && (set === 'today' || set === 'pack')
+    // v2: every new word goes through “know it?” first, so the portion counts words she really did not know
+    const q = buildQueue({ set, words, map, today, pack, weekN: week?.n ?? null, newLeftToday: sortFirst ? 1000 : portion.left, isOpen: access.isOpen })
     // yesterday's words (reviews, “not yet”) first; the new ones are learned in three rounds afterwards
     setDeck(q.filter((x) => x.kind !== 'new'))
     const freshQ = q.filter((x) => x.kind === 'new').map((x) => x.word)
+    if (sortFirst) {
+      if (portion.left > 0) { setDictGoal(portion.left); setDict([...freshQ, ...reserve()].slice(0, portion.left * 10)) }
+      return
+    }
     setFresh(freshQ)
     // the week's pack has fewer new words than today's portion (she knew many, or the pack is done):
     // the rest comes from the word base, on the week's theme — sorted first (“I know it” is checked), then learned with the others
     const need = set === 'today' ? portion.left - freshQ.length : 0
-    if (need > 0) {
-      setDictGoal(need)
-      setDict(dictQueue(dictFor(profile!.role === 'teacher' ? 'both' : readInfo(settings)?.tests), map, weekFocus(week?.n)).slice(0, need * 8))
-    }
+    if (need > 0) { setDictGoal(need); setDict(reserve().slice(0, need * 8)) }
   }, [rows, custom, deck, set, pack, today, settings.attempt2, logs])
 
   // keep progress snapshot fresh (for undo / prev state)

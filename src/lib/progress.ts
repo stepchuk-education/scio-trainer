@@ -5,7 +5,8 @@ import { GRAMMAR } from '../content/grammar'
 import { mcqByType } from './items'
 import { getWeeks, type Week } from './program'
 import { daysBetween } from './dates'
-import { PACKS } from './words'
+import { PACKS, type Pack } from './words'
+import { packProgress, workoutWords } from './wordPlan'
 import { theoryTopics } from './theory'
 import { TASK_TYPES, EXAM_META, type Exam } from './taskTypes'
 import { PENALTY } from './scoring'
@@ -19,6 +20,8 @@ export interface ProgressInput {
   progress: Map<string, WordProgress>
   marks: Map<string, TheoryMark>
   results: TestResult[]
+  /** the student's word packs (v1 by default) */
+  packs?: Pack[]
 }
 
 /* ─────────────── Calendar ─────────────── */
@@ -53,14 +56,14 @@ function weekPlan(w: Week, inp: ProgressInput, seen: Set<string>): PlanItem[] {
   P('theory', 'Theory & secrets · got it', 'теорія і секретики з позначкою «Got it»', th.filter((t) => inp.marks.get(t.id)?.status === 'got').length, th.length, '/train/c/theory')
 
   if (hw.pack) {
-    const pack = PACKS.find((p) => p.pack === hw.pack)
+    const pack = (inp.packs ?? PACKS).find((p) => p.pack === hw.pack)
     if (pack) {
-      const done = pack.words.filter((x) => { const s = inp.progress.get(x.id)?.status; return s === 'known' || s === 'learned' }).length
+      const pp = packProgress(pack, inp.progress)
       // the row opens the workout on the words that are not learned yet
-      P('words', `Words · pack ${pack.pack}`, `слова: ${pack.title}`, done, pack.words.length, `/workout?pack=${pack.pack}&scope=weak`)
+      P('words', `Words · pack ${pack.pack}`, `слова: ${pack.title}`, pp.done, pp.target, `/workout?pack=${pack.pack}&scope=weak`)
       // part of the programme: on the last day of the week, a workout on all the week's words
       const passed = new Set(inp.attempts.filter((a) => a.item_id.startsWith('ww:') && a.correct).map((a) => a.item_id.slice(3)))
-      P('workout', 'Words workout · all words', 'воркаут по всіх словах тижня', pack.words.filter((x) => passed.has(x.id)).length, pack.words.length, `/workout?pack=${pack.pack}&scope=all`)
+      P('workout', 'Words workout · all words', 'воркаут по всіх словах тижня', workoutWords(pack, inp.progress).filter((x) => passed.has(x.id)).length, pack.goal ?? pack.words.length, `/workout?pack=${pack.pack}&scope=all`)
     }
   }
   const g = (Object.keys(WF_GROUPS) as WfGroup[]).find((k) => WF_GROUPS[k].week === w.n)

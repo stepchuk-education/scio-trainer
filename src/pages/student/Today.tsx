@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { planOf } from '../../lib/wordPlan'
 import { withDict } from '../../lib/dictionary'
 import { examPlan } from '../../lib/info'
 import WeekSummary from '../../ui/WeekSummary'
@@ -36,10 +37,10 @@ export default function Today() {
   const access = useAccess(sid, profile!.role === 'teacher')
   const marks = useTheoryMarks(sid)
   const results = useLocalResults(sid)
-  const pin = { today, attempt1: settings.attempt1, attempt2: settings.attempt2, attempts, progress: map, marks, results }
+  const pin = { today, attempt1: settings.attempt1, attempt2: settings.attempt2, packs: planOf(settings).packs, attempts, progress: map, marks, results }
   const acc = useAccess(sid, profile!.role === 'teacher')
   const gp = growthPoints(reviewWf().filter((i) => acc.isOpen(i.week)), attempts).length + growthPoints(reviewMcq().filter((i) => acc.isOpen(i.week)), attempts).length
-  const ps = planStatus({ today, attempt1: settings.attempt1, attempt2: settings.attempt2, attempts, progress: map, marks, results })
+  const ps = planStatus({ today, attempt1: settings.attempt1, attempt2: settings.attempt2, packs: planOf(settings).packs, attempts, progress: map, marks, results })
   const sec = secretsTotal(marks)
   const todo = useWeekTodo()
 

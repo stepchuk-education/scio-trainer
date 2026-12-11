@@ -21,6 +21,8 @@ export interface StudentInfo {
   /** the teacher's own note about the student (not shown to the student) */
   teacherNote?: string
   at?: string
+  /** word plan: v1 = the original fixed packs, v2 = themed packs from the word base (missing = by date) */
+  wordPlan?: 'v1' | 'v2'
 }
 
 const PREFIX = 'info:'

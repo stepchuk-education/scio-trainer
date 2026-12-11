@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useSession } from '../../app/session'
-import { useAccess, useAllWords, useCustomWords, useLogs, useProgressMap, useSettings, useToday } from '../../lib/hooks'
+import { useAccess, useAllWords, useCustomWords, useLogs, usePacks, useProgressMap, useSettings, useToday } from '../../lib/hooks'
+import { packProgress } from '../../lib/wordPlan'
 import { dailyPortion } from '../../lib/dailyWords'
-import { BASE_COUNT, PACKS } from '../../lib/words'
 import { currentWeek, getWeeks } from '../../lib/program'
 import { fmtEn } from '../../lib/dates'
 import { wordStats } from '../../lib/stats'
@@ -20,6 +20,9 @@ export default function Words() {
   const today = useToday()
   const settings = useSettings(sid)
   const words = useAllWords(sid)
+  const PACKS = usePacks(sid)
+  const total = PACKS.reduce((m, p) => m + (p.goal ?? p.words.length), 0)
+  const v2 = PACKS.some((p) => p.goal)
   const custom = useCustomWords(sid)
   const map = useProgressMap(sid)
   const [mode, setMode] = useCardMode()
@@ -35,16 +38,16 @@ export default function Words() {
 
   return (
     <div>
-      <PageHead eyebrow={`${BASE_COUNT} words · ${PACKS.length} packs`} title={<>Words<span className="text-orange">.</span></>}
+      <PageHead eyebrow={`${total} words · ${PACKS.length} packs`} title={<>Words<span className="text-orange">.</span></>}
         right={<div className="hidden items-center gap-3 md:flex"><Link to="/add" className="btn btn-primary">+ Add a word</Link><ModeSwitch mode={mode} setMode={setMode} /></div>} />
 
       <div className="mb-6 flex items-center justify-between gap-3 md:hidden"><ModeSwitch mode={mode} setMode={setMode} /><Link to="/add" className="btn btn-primary !min-h-10">+ Add</Link></div>
 
-      {(() => { const st = wordStats(words.filter((w) => w.pack !== 'mine'), map, today); return (
+      {(() => { const st = wordStats(words.filter((w) => w.pack !== 'mine'), map, today); if (v2) { st.total = total; st.fresh = Math.max(0, total - st.learned - st.notYet) } return (
         <div className="mb-6 grid gap-4 md:grid-cols-2">
           <Card className="flex flex-wrap items-center gap-6">
-            <Donut total={st.total} center={`${st.known + st.learned}`} sub={`of ${st.total} done`} parts={[
-              { value: st.known, color: 'var(--fg)', label: 'Knew it' },
+            <Donut total={st.total} center={`${v2 ? st.learned : st.known + st.learned}`} sub={`of ${st.total} ${v2 ? 'learned' : 'done'}`} parts={[
+              ...(v2 ? [] : [{ value: st.known, color: 'var(--fg)', label: 'Knew it' }]),
               { value: st.learned, color: 'var(--color-matcha)', label: 'Got it' },
               { value: st.notYet, color: 'var(--color-orange)', label: 'Not yet' },
             ]} />
@@ -73,8 +76,11 @@ export default function Words() {
       ) })()}
       <div className="grid gap-4 md:grid-cols-2">
         {PACKS.map((p) => {
-          const ws = words.filter((w) => w.pack === p.pack)
-          const s = wordStats(ws, map, today)
+          const all = words.filter((w) => w.pack === p.pack)
+          // v2 packs are pools: the list shows the words she met and the ones coming next, not the whole reserve
+          const ws = p.goal ? all.filter((w) => (map.get(w.id)?.status ?? 'new') !== 'new' || upcoming.has(w.id)) : all
+          const s = wordStats(all, map, today)
+          const pp = packProgress(p, map)
           const wk = weeks.find((w) => w.n === p.week)
           const isNow = week?.n === p.week
           const locked = !access.isOpen(p.week)
@@ -89,13 +95,22 @@ export default function Words() {
                 </div>
                 {isNow ? <Pill tone="line">this week</Pill> : studentLocked && wk ? <Pill>{access.teacher ? `у учня з ${wk.start.slice(8)}.${wk.start.slice(5, 7)}` : `🔒 ${fmtEn(wk.start)}`}</Pill> : null}
               </div>
-              <Bar parts={[
-                { value: s.known, color: isNow ? 'var(--color-ink)' : 'var(--fg)' },
-                { value: s.learned, color: 'var(--color-matcha)' },
-                { value: s.notYet, color: isNow ? 'var(--color-orange-700)' : 'var(--color-orange)' },
-                { value: s.fresh, color: 'transparent' },
-              ]} />
-              <div className="text-sm font-semibold">{s.known + s.learned}/{s.total} done · {s.notYet} not yet · {s.due} to review</div>
+              {p.goal ? <>
+                <Bar parts={[
+                  { value: pp.done, color: 'var(--color-matcha)' },
+                  { value: Math.min(s.notYet, pp.target - pp.done), color: isNow ? 'var(--color-orange-700)' : 'var(--color-orange)' },
+                  { value: Math.max(0, pp.target - pp.done - s.notYet), color: 'transparent' },
+                ]} />
+                <div className="text-sm font-semibold">{pp.done}/{pp.target} new words learned · {s.notYet} not yet · {s.due} to review{s.known ? <span lang="uk"> · вже знаєш {s.known}</span> : null}</div>
+              </> : <>
+                <Bar parts={[
+                  { value: s.known, color: isNow ? 'var(--color-ink)' : 'var(--fg)' },
+                  { value: s.learned, color: 'var(--color-matcha)' },
+                  { value: s.notYet, color: isNow ? 'var(--color-orange-700)' : 'var(--color-orange)' },
+                  { value: s.fresh, color: 'transparent' },
+                ]} />
+                <div className="text-sm font-semibold">{s.known + s.learned}/{s.total} done · {s.notYet} not yet · {s.due} to review</div>
+              </>}
               {!locked && <div className="flex flex-wrap gap-2">
                 {s.remaining + s.due > 0 && <Link className={`btn ${isNow ? 'btn-dark' : 'btn-primary'}`} to={`/study?set=pack&pack=${p.pack}`}>{s.known + s.learned === 0 ? 'Start' : 'Continue'}</Link>}
                 {s.learned > 0 && <Link className="btn btn-ghost" to={`/study?set=review&pack=${p.pack}`}>Review learned</Link>}

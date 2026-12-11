@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
+import { planOf, wordPlan, wordsOf, type WordPlan } from '../../lib/wordPlan'
 import { BackLink } from '../../ui/Back'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useToday } from '../../lib/hooks'
 import { addDays, fmtEn, fmtUa, daysBetween } from '../../lib/dates'
 import { currentWeek, getWeeks, nextExam, weekTitle } from '../../lib/program'
-import { allWords, PACKS } from '../../lib/words'
 import { wordStats, streakOf } from '../../lib/stats'
 import { saveSettingsAsTeacher, saveWeekStatus, resetStudentAsTeacher, removeStudentAsTeacher } from '../../lib/repo'
 import { openWeeks, isWeekOpen } from '../../lib/access'
@@ -92,7 +92,7 @@ export default function StudentDetail() {
 }
 
 function Header({ data, today }: { data: StudentData; today: string }) {
-  const words = allWords(data.custom)
+  const words = wordsOf(planOf(data.settings).packs, data.custom)
   const map = new Map(data.progress.map((p) => [p.word_id, p]))
   const s = wordStats(words, map, today)
   const streak = streakOf(data.logs, data.games, today, data.attempts)
@@ -108,7 +108,7 @@ function Header({ data, today }: { data: StudentData; today: string }) {
         {(() => {
           // the same status as in the list of students
           const sn = snapshot(data, today)
-          const pin = { today, attempt1: data.settings.attempt1, attempt2: data.settings.attempt2, attempts: data.attempts, progress: new Map(data.progress.map((p) => [p.word_id, p])), marks: new Map(data.marks.map((m) => [m.topic, m])), results: data.results }
+          const pin = { today, attempt1: data.settings.attempt1, attempt2: data.settings.attempt2, packs: planOf(data.settings).packs, attempts: data.attempts, progress: new Map(data.progress.map((p) => [p.word_id, p])), marks: new Map(data.marks.map((m) => [m.topic, m])), results: data.results }
           const st = studentStatus({ ws: weekScore(pin, data.logs, data.games, data.workout), lastActive: sn.last, today, missed: sn.missed.length })
           return <div className="mt-2 flex items-center gap-2"><span className={`h-2.5 w-2.5 rounded-full ${STATUS_DOT[st.key]}`} /><span className={STATUS_LABEL[st.key]}>{st.ua}</span>{st.reason && <span className="text-xs text-muted">· {st.reason}</span>}</div>
         })()}
@@ -135,7 +135,7 @@ const HeadStat = ({ value, label }: { value: React.ReactNode; label: string }) =
 
 function Overview({ data, today, onTab }: { data: StudentData; today: string; onTab: (t: Tab) => void }) {
   const snap = snapshot(data, today)
-  const prepInput = { today, attempt1: data.settings.attempt1, attempt2: data.settings.attempt2, attempts: data.attempts, progress: new Map(data.progress.map((p) => [p.word_id, p])), marks: new Map(data.marks.map((m) => [m.topic, m])), results: data.results }
+  const prepInput = { today, attempt1: data.settings.attempt1, attempt2: data.settings.attempt2, packs: planOf(data.settings).packs, attempts: data.attempts, progress: new Map(data.progress.map((p) => [p.word_id, p])), marks: new Map(data.marks.map((m) => [m.topic, m])), results: data.results }
   const go = (g: FlagGo) => {
     const el = document.getElementById(g)
     if (!el) return
@@ -260,7 +260,7 @@ const WF_UI: Record<WordFilter, { l: string; cls: string }> = {
 function WordList({ data, today, filter, setFilter, pack, setPack }: { data: StudentData; today: string; filter: WordFilter; setFilter: (f: WordFilter) => void; pack: string; setPack: (p: string) => void }) {
   const [copied, setCopied] = useState(false)
   const map = new Map(data.progress.map((p) => [p.word_id, p]))
-  const words = allWords(data.custom)
+  const words = wordsOf(planOf(data.settings).packs, data.custom)
   const fails = new Map<string, number>()
   for (const l of data.logs) if (l.action === 'not_yet' || l.action === 'review_fail') fails.set(l.word_id, (fails.get(l.word_id) ?? 0) + 1)
   const inPack = words.filter((w) => pack === 'all' || String(w.pack) === pack)
@@ -276,7 +276,7 @@ function WordList({ data, today, filter, setFilter, pack, setPack }: { data: Stu
         <div className="flex flex-wrap items-center gap-2">
           <select className="field !min-h-9 !w-auto !py-1 text-sm" value={pack} onChange={(e) => setPack(e.target.value)}>
             <option value="all">Усі набори</option>
-            {PACKS.map((p) => <option key={p.pack} value={String(p.pack)}>Набір {p.pack} · {p.title}</option>)}
+            {planOf(data.settings).packs.map((p) => <option key={p.pack} value={String(p.pack)}>Набір {p.pack} · {p.title}</option>)}
             <option value="mine">Власні слова</option>
           </select>
           {rows.length > 0 && <button className="btn btn-dark !min-h-9 !py-1 text-sm" onClick={() => void copy()}>{copied ? 'Скопійовано ✓' : 'Копіювати'}</button>}
@@ -305,7 +305,7 @@ function WordsTab({ data, today, filter, setFilter, snap }: { data: StudentData;
   const [pack, setPack] = useState('all')
   const pick = (p: string) => { setPack(p); setTimeout(() => document.getElementById('wordlist')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50) }
   const map = useMemo(() => new Map(data.progress.map((p) => [p.word_id, p])), [data.progress])
-  const words = withDict(allWords(data.custom), map)
+  const words = withDict(wordsOf(planOf(data.settings).packs, data.custom), map)
   const tricky = useMemo(() => {
     const cnt = new Map<string, number>()
     for (const l of data.logs) if (l.action === 'not_yet' || l.action === 'review_fail') cnt.set(l.word_id, (cnt.get(l.word_id) ?? 0) + 1)
@@ -328,7 +328,7 @@ function WordsTab({ data, today, filter, setFilter, snap }: { data: StudentData;
           </div>
         </div>
         <ul className="mt-3 divide-y divide-line">
-          {[...PACKS.map((p) => ({ key: String(p.pack), title: `${p.pack}. ${p.title}`, words: p.words })), { key: 'mine', title: 'Власні слова', words: words.filter((w) => w.pack === 'mine') }].map((row) => {
+          {[...planOf(data.settings).packs.map((p) => ({ key: String(p.pack), title: `${p.pack}. ${p.title}`, words: p.goal ? p.words.filter((w) => map.has(w.id)) : p.words })), { key: 'mine', title: 'Власні слова', words: words.filter((w) => w.pack === 'mine') }].map((row) => {
             const s = wordStats(row.words, map, today)
             if (row.key === 'mine' && !s.total) return null
             const touched = s.known + s.learned + s.notYet > 0
@@ -378,11 +378,12 @@ function InfoCard({ data, onSaved }: { data: StudentData; onSaved: () => void })
   const [address, setAddress] = useState<'she' | 'he'>(info?.address ?? 'she')
   const [note, setNote] = useState(info?.teacherNote ?? '')
   const [att, setAtt] = useState<'1' | '2'>(String(info?.attempts ?? 2) as '1' | '2')
+  const [wp, setWp] = useState<WordPlan>(wordPlan(data.settings))
   const [busy, setBusy] = useState(false)
-  const changed = mode !== (info?.mode ?? '') || tests !== (info?.tests ?? 'both') || address !== (info?.address ?? 'she') || note !== (info?.teacherNote ?? '') || att !== String(info?.attempts ?? 2)
+  const changed = mode !== (info?.mode ?? '') || tests !== (info?.tests ?? 'both') || address !== (info?.address ?? 'she') || note !== (info?.teacherNote ?? '') || att !== String(info?.attempts ?? 2) || wp !== wordPlan(data.settings)
   const save = async () => {
     setBusy(true)
-    try { await saveSettingsAsTeacher(withInfo(data.settings, { ...(info ?? {}), done: true, mode: mode || undefined, tests, address, attempts: att === '1' ? 1 : 2, teacherNote: note.trim() || undefined })); onSaved() } finally { setBusy(false) }
+    try { await saveSettingsAsTeacher(withInfo(data.settings, { ...(info ?? {}), done: true, mode: mode || undefined, tests, address, attempts: att === '1' ? 1 : 2, wordPlan: wp, teacherNote: note.trim() || undefined })); onSaved() } finally { setBusy(false) }
   }
   const Seg = <T extends string>({ v, set, opts }: { v: T; set: (x: T) => void; opts: Array<[T, string]> }) => (
     <div className="flex flex-wrap gap-1.5">{opts.map(([k, l]) => <button key={k} onClick={() => set(k)} className={`rounded-full px-3 py-1 text-xs font-bold ${v === k ? 'bg-fg text-bg' : 'border border-line'}`}>{l}</button>)}</div>
@@ -398,6 +399,11 @@ function InfoCard({ data, onSaved }: { data: StudentData; onSaved: () => void })
         <div><div className="mb-1 text-[11px] font-bold uppercase tracking-wider text-muted">Тест</div><Seg v={tests} set={setTests} opts={[['en', 'English'], ['gap', 'GAP'], ['both', 'Обидва']]} /></div>
         <div><div className="mb-1 text-[11px] font-bold uppercase tracking-wider text-muted">Звертання</div><Seg v={address} set={setAddress} opts={[['she', 'вона'], ['he', 'він']]} /></div>
         <div><div className="mb-1 text-[11px] font-bold uppercase tracking-wider text-muted">Спроб</div><Seg v={att} set={setAtt} opts={[['1', 'одна'], ['2', 'дві']]} /></div>
+      </div>
+      <div className="text-sm">
+        <div className="mb-1 text-[11px] font-bold uppercase tracking-wider text-muted">Набори слів</div>
+        <Seg v={wp} set={setWp} opts={[['v1', 'Перші набори (Word formation у W1)'], ['v2', 'З бази слів: W1 — мова тесту, далі теми']]} />
+        <p className="mt-1 text-xs text-muted">Нові учні отримують «з бази» самі. Перемикати варто лише на початку: вивчені слова лишаються, але набори тижнів стануть іншими.</p>
       </div>
       {info && (
         <ul className="text-sm text-muted">
@@ -445,7 +451,7 @@ function WeekRow({ w, sid, today, status, data, onSaved }: { w: ReturnType<typeo
   const past = today > w.end
   const daysActive = new Set([...data.logs, ...data.games, ...data.attempts].map((x) => x.day).filter((d) => d >= w.start && d <= w.end)).size
   const len = daysBetween(w.start, w.end) + 1
-  const pack = w.homework.pack ? PACKS.find((p) => p.pack === w.homework.pack) : null
+  const pack = w.homework.pack ? planOf(data.settings).packs.find((p) => p.pack === w.homework.pack) : null
   const map = new Map(data.progress.map((p) => [p.word_id, p]))
   const packDone = pack ? pack.words.filter((x) => ['known', 'learned'].includes(map.get(x.id)?.status ?? '')).length : 0
 

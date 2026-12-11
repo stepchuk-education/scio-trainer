@@ -1,4 +1,5 @@
 import { addDays, daysBetween } from '../../lib/dates'
+import { planOf, wordsOf, workoutWords } from '../../lib/wordPlan'
 import { currentWeek } from '../../lib/program'
 import { planStatus } from '../../lib/progress'
 import { streakOf, newWordsOn, wordStats } from '../../lib/stats'
@@ -7,7 +8,6 @@ import { latestByItem, growthPoints } from '../../lib/practice'
 import { statKey, reviewMcq, reviewWf } from '../../lib/items'
 import { typeById } from '../../lib/taskTypes'
 import { GRAMMAR } from '../../content/grammar'
-import { allWords, PACKS } from '../../lib/words'
 import { readNotes } from '../../lib/notes'
 import { openWeeks, isWeekOpen } from '../../lib/access'
 import { theorySummary } from '../../lib/theory'
@@ -32,8 +32,9 @@ export const typeLabel = (key: string) => {
 export function snapshot(data: StudentData, today: string) {
   const week = currentWeek(today, data.settings.attempt2)
   const map = new Map(data.progress.map((p) => [p.word_id, p]))
+  const packs = planOf(data.settings).packs
   const plan = planStatus({
-    today, attempt1: data.settings.attempt1, attempt2: data.settings.attempt2, attempts: data.attempts,
+    today, attempt1: data.settings.attempt1, attempt2: data.settings.attempt2, packs: planOf(data.settings).packs, attempts: data.attempts,
     progress: map, marks: new Map(data.marks.map((m) => [m.topic, m])), results: data.results,
   })
   const nowRow = plan.rows.find((r) => r.expected > 0 && r.expected < 1) ?? plan.rows.find((r) => r.w.n === week?.n)
@@ -44,7 +45,7 @@ export function snapshot(data: StudentData, today: string) {
   const streak = streakOf(data.logs, data.games, today, [...data.attempts, ...data.workout])
   const week7 = Array.from({ length: 7 }, (_, k) => addDays(today, k - 6))
   const activeDays = week7.filter((d) => days.includes(d)).length
-  const words = wordStats(allWords(data.custom), map, today)
+  const words = wordStats(wordsOf(packs, data.custom), map, today)
   const newToday = newWordsOn(data.logs, today)
 
   // mistakes of the current week that she has not fixed later
@@ -80,9 +81,9 @@ export function snapshot(data: StudentData, today: string) {
   const workoutOf = (to: string): WorkoutState => {
     const pk = Number(/pack=(\d+)/.exec(to)?.[1])
     const marks = data.workout.filter((m) => m.item_id === `${WW_PROGRESS}${pk}:all`).sort((a, b) => a.created_at.localeCompare(b.created_at))
-    const pack = PACKS.find((p) => p.pack === pk)
+    const pack = packs.find((p) => p.pack === pk)
     const tried = new Set(data.attempts.filter((a) => a.item_id.startsWith('ww:')).map((a) => a.item_id.slice(3)))
-    const words = pack?.words ?? []
+    const words = pack ? workoutWords(pack, map) : []
     const last = marks[marks.length - 1]
     const [at, total] = (last?.answer ?? '0/0').split('/').map(Number)
     const finished = (!!last && at >= total && total > 0) || (words.length > 0 && words.every((w) => tried.has(w.id)))
@@ -95,10 +96,11 @@ export function snapshot(data: StudentData, today: string) {
   const missedWords: Record<string, string[]> = {}
   for (const i of missed) {
     const pk = Number(/pack=(\d+)/.exec(i.to)?.[1])
-    const pack = PACKS.find((p) => p.pack === pk)
+    const pack = packs.find((p) => p.pack === pk)
     if (!pack) continue
     if (i.key.endsWith('-workout')) continue
-    const open = pack.words.filter((w) => { const st = map.get(w.id)?.status; return st !== 'known' && st !== 'learned' })
+    // v2 packs are pools: only the words she met and has not learned yet
+    const open = pack.words.filter((w) => { const st = map.get(w.id)?.status; return pack.goal ? st === 'not_yet' : st !== 'known' && st !== 'learned' })
     missedWords[i.key] = open.map((w) => w.en)
   }
   const flags: Flag[] = []

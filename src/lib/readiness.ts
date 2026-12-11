@@ -2,6 +2,7 @@ import { planStatus, type ProgressInput } from './progress'
 import { secretsTotal } from './theory'
 import { latestByItem } from './practice'
 import { PACKS } from './words'
+import { packProgress } from './wordPlan'
 import type { TestResult } from './types'
 
 /* “Preparation”: how much of what earns points has been done — one honest number from five parts.
@@ -17,8 +18,9 @@ export function preparation(inp: ProgressInput): { total: number; parts: PrepPar
   const pTarget = plan.rows.reduce((m, r) => m + r.target, 0)
   const pDone = plan.rows.reduce((m, r) => m + r.done, 0)
 
-  const words = PACKS.flatMap((p) => p.words)
-  const wDone = words.filter((w) => { const s = inp.progress.get(w.id)?.status; return s === 'known' || s === 'learned' }).length
+  const wp = (inp.packs ?? PACKS).map((p) => packProgress(p, inp.progress))
+  const words = { length: wp.reduce((m, x) => m + x.target, 0) }
+  const wDone = wp.reduce((m, x) => m + x.done, 0)
 
   const sec = secretsTotal(inp.marks)
   const strat = inp.attempts.filter((a) => a.context === 'bet' || a.context === 'clock' || a.context === 'mix').length

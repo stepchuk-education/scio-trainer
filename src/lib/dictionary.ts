@@ -101,7 +101,8 @@ export const dictWord = (d: DictEntry): Word => ({ id: d.id, en: d.en, ua: d.ua,
 
 /** The weekly words plus the dictionary words she has already started, so their reviews come with the rest. */
 export function withDict(words: Word[], map: Map<string, WordProgress>): Word[] {
-  const started = DICT.filter((d) => map.has(d.id)).map(dictWord)
+  const ids = new Set(words.map((w) => w.id))
+  const started = DICT.filter((d) => map.has(d.id) && !ids.has(d.id)).map(dictWord)
   return started.length ? [...words, ...started] : words
 }
 

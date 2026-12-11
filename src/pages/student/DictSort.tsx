@@ -1,16 +1,31 @@
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { reviewWord } from '../../lib/repo'
-import { dictWord, meaningOptions, TOPIC_UA, type DictEntry } from '../../lib/dictionary'
+import { dictById, meaningOptions, TOPIC_UA } from '../../lib/dictionary'
+import { BASE_WORDS } from '../../lib/words'
 import { canSpeak, playWord } from '../../lib/speech'
 import type { Word } from '../../lib/types'
 import { LevelChip } from '../../ui/LevelChip'
+
+const POS_FULL: Record<string, string> = { n: 'noun', v: 'verb', adj: 'adjective', adv: 'adverb', phr: 'phrase', conj: 'linker', prep: 'preposition' }
+
+/** Four meanings for a word: base words get three of the same part of speech; pack words three other pack meanings. */
+function optionsFor(w: Word): { options: string[]; answer: number } {
+  const d = dictById.get(w.id)
+  if (d) return meaningOptions(d)
+  const pool = [...new Set(BASE_WORDS.map((x) => x.ua))].filter((u) => u !== w.ua)
+  const picked: string[] = []
+  while (picked.length < 3 && pool.length) picked.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0])
+  const answer = Math.floor(Math.random() * (picked.length + 1))
+  picked.splice(answer, 0, w.ua)
+  return { options: picked, answer }
+}
 
 /* Before the three rounds: sort the dictionary words she already knows from the new ones.
    “Знаю” is checked at once (pick the meaning out of four), so the goal counts words she really did not know.
    A word she knows goes out (status “known”); a missed check or “Не знаю” becomes a new word for the rounds. */
 export default function DictSort({ sid, candidates, goal, onDone }: {
-  sid: string; candidates: DictEntry[]; goal: number; onDone: (fresh: Word[], known: number) => void
+  sid: string; candidates: Word[]; goal: number; onDone: (fresh: Word[], known: number) => void
 }) {
   const nav = useNavigate()
   const [i, setI] = useState(0)
@@ -19,7 +34,8 @@ export default function DictSort({ sid, candidates, goal, onDone }: {
   const [phase, setPhase] = useState<'ask' | 'check' | 'right' | 'wrong'>('ask')
   const [picked, setPicked] = useState<number | null>(null)
   const d = candidates[i]
-  const check = useMemo(() => (d ? meaningOptions(d) : null), [d])
+  const meta = d ? dictById.get(d.id) : undefined
+  const check = useMemo(() => (d ? optionsFor(d) : null), [d])
 
   const next = (f: Word[], k: number) => {
     if (f.length >= goal || i + 1 >= candidates.length) { onDone(f, k); return }
@@ -27,7 +43,7 @@ export default function DictSort({ sid, candidates, goal, onDone }: {
   }
   if (!d) return null
 
-  const dontKnow = () => { const f = [...fresh, dictWord(d)]; setFresh(f); next(f, known) }
+  const dontKnow = () => { const f = [...fresh, d]; setFresh(f); next(f, known) }
   const pick = async (k: number) => {
     if (phase !== 'check' || !check) return
     setPicked(k)
@@ -49,10 +65,10 @@ export default function DictSort({ sid, candidates, goal, onDone }: {
       <div className="pop my-5 flex flex-1 flex-col items-center justify-center rounded-[2rem] border border-line bg-card p-6 text-center" key={d.id}>
         <div className="flex flex-wrap items-center justify-center gap-2">
           <LevelChip level={d.level} />
-          <span className="rounded-full border border-line px-2.5 py-0.5 text-[11px] font-bold text-muted">{TOPIC_UA[d.topic]}</span>
+          {meta && <span className="rounded-full border border-line px-2.5 py-0.5 text-[11px] font-bold text-muted">{TOPIC_UA[meta.topic]}</span>}
         </div>
-        <button onClick={() => canSpeak() && playWord(dictWord(d))} lang="en" className={`h-title mt-5 break-words ${d.en.length > 18 ? 'text-3xl' : 'text-5xl'}`}>{d.en}</button>
-        <div className="mt-1 text-sm font-semibold text-muted">{d.pos}</div>
+        <button onClick={() => canSpeak() && playWord(d)} lang="en" className={`h-title mt-5 break-words ${d.en.length > 18 ? 'text-3xl' : 'text-5xl'}`}>{d.en}</button>
+        {meta && <div className="mt-1 text-sm font-semibold text-muted">{meta.pos.split('/').map((x) => POS_FULL[x] ?? x).join(' / ')}</div>}
         {d.example && <p lang="en" className="mt-4 max-w-sm text-base italic text-muted">“{d.example}”</p>}
 
         {phase !== 'ask' && check && (
@@ -78,7 +94,7 @@ export default function DictSort({ sid, candidates, goal, onDone }: {
         )}
         {(phase === 'right' || phase === 'wrong') && (
           <button className="btn btn-dark !min-h-14 w-full" onClick={() => {
-            if (phase === 'wrong') { const f = [...fresh, dictWord(d)]; setFresh(f); next(f, known) } else next(fresh, known)
+            if (phase === 'wrong') { const f = [...fresh, d]; setFresh(f); next(f, known) } else next(fresh, known)
           }}>Далі →</button>
         )}
       </div>
