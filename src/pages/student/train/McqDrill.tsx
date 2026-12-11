@@ -10,6 +10,7 @@ import { Ua } from '../../../ui/kit'
 import AudioPanel from './AudioPanel'
 import { NextUp } from '../../../ui/WeekTodo'
 import { Explain, FeedbackModal } from '../../../ui/Explain'
+import TrapNote from '../../../ui/TrapNote'
 import { ChartView, GridScratch } from './GapVisuals'
 
 interface Result { item: McqItem; choice: number | null; choice2?: number | null; eliminated: number; correct: boolean }
@@ -235,6 +236,7 @@ export default function McqDrill({ items, title, context, strategy = true, backT
                   </div>
                   {!r.correct && r.choice != null && <div className="mt-1 text-sm font-semibold text-muted">Your answer: <s className="decoration-orange-700 decoration-2">{LETTERS[r.choice]} {item.passage?.parts ? '' : item.options[r.choice]}</s></div>}
                 </div>
+                <TrapNote item={item} chosen={r.choice} />
                 <Explain text={item.explain} />
                 {strategy && <div className="rounded-2xl bg-matcha-100 p-3 text-ink"><StrategyFeedback r={r} /></div>}
               </div>

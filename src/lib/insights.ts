@@ -18,6 +18,7 @@ import { GRAMMAR } from '../content/grammar'
 import { SECRETS } from '../content/secrets'
 import { allWords } from './words'
 import { posOf } from './gapSignal'
+import { TRAP_UI, type TrapCode } from '../content/traps'
 
 export type Area = 'words' | 'wf' | 'listening' | 'reading' | 'gap' | 'grammar' | 'strategy' | 'theory'
 export interface Insight {
@@ -98,6 +99,34 @@ export function wordTrap(m: McqItem, chosen: number): boolean {
   return c >= 2 && c > r
 }
 
+/* ---------- traps: how often each one was in front of her, and how often she chose it ---------- */
+
+const FINE_UA: Record<string, string> = { 'ex:may': '«може» → «точно»', 'wd:num': 'числа й час', 'nm:advice': 'дослідження → порада', 'nm:scope': 'ширше, ніж у тексті', 'ws:old': 'стара думка' }
+export interface TrapStat { code: TrapCode; met: number; fell: number; rate: number; listening: number; fine: string | null; examples: ItemAttempt[] }
+
+export function trapStats(answered: ItemAttempt[]): TrapStat[] {
+  const m = new Map<TrapCode, TrapStat & { fines: Map<string, number> }>()
+  const get = (c: TrapCode) => m.get(c) ?? (m.set(c, { code: c, met: 0, fell: 0, rate: 0, listening: 0, fine: null, examples: [], fines: new Map() }), m.get(c)!)
+  for (const a of answered) {
+    const it = mcqById(a.item_id)
+    if (!it?.traps || a.skipped) continue
+    const seen = new Set(it.traps.filter(Boolean).map((t) => t!.split(':')[0] as TrapCode))
+    for (const c of seen) get(c).met++
+    const chosen = Number(a.answer.split('|')[0])
+    const tag = !a.correct ? it.traps[chosen] : null
+    if (tag) {
+      const s = get(tag.split(':')[0] as TrapCode)
+      s.fell++; s.examples.push(a)
+      if (it.audio) s.listening++
+      if (tag.includes(':')) s.fines.set(tag, (s.fines.get(tag) ?? 0) + 1)
+    }
+  }
+  return [...m.values()].map((s) => {
+    const f = [...s.fines.entries()].sort((a, b) => b[1] - a[1])[0]
+    return { code: s.code, met: s.met, fell: s.fell, rate: s.met ? s.fell / s.met : 0, listening: s.listening, fine: f && f[1] >= 2 ? FINE_UA[f[0]] ?? null : null, examples: s.examples.reverse() }
+  }).sort((a, b) => b.fell - a.fell)
+}
+
 /* ---------- the analysis ---------- */
 
 export function insights(inp: InsightInput, from?: string): Insight[] {
@@ -107,6 +136,7 @@ export function insights(inp: InsightInput, from?: string): Insight[] {
   const byKey = new Map<string, ItemAttempt[]>()
   for (const a of at) { const k = statKey(a.item_id); byKey.set(k, [...(byKey.get(k) ?? []), a]) }
   const words = new Map(allWords(inp.custom).map((w) => [w.id, w]))
+  const marks0 = new Map(inp.marks.map((m) => [m.topic, m]))
   const wname = (id: string) => words.get(id)?.en ?? id
 
   // ── words: “Knew it” and then failed
@@ -182,15 +212,17 @@ export function insights(inp: InsightInput, from?: string): Insight[] {
     attempts: rushed.slice(0, 6),
   })
 
-  // ── reading & listening: word-for-word traps
-  const rl = answered.filter((a) => { const k = statKey(a.item_id); return (k === 'en_listening' || READING.has(k)) && !a.correct })
-  const traps = rl.filter((a) => { const m = mcqById(a.item_id); return m && wordTrap(m, Number(a.answer.split('|')[0])) })
-  if (rl.length >= 4 && traps.length / rl.length >= 0.4) out.push({
-    id: 'paraphrase', area: traps.filter((a) => statKey(a.item_id) === 'en_listening').length > traps.length / 2 ? 'listening' : 'reading', level: traps.length >= 4 ? 3 : 2,
-    title: `Не бачить перефразування: ${traps.length} з ${rl.length} помилок — варіант «тими ж словами, що в тексті»`,
-    hint: 'Обирає варіант, де повторюються слова з тексту, а правильний сказаний іншими словами. Секретик «Catch the paraphrase»: шукати той самий зміст, а не ті самі слова. (Оцінка автоматична, за збігом слів.)',
-    attempts: traps.slice(0, 6),
-  })
+  // ── reading & listening: the traps she falls into (options tagged in content/traps.ts)
+  const tr = trapStats(answered)
+  const trapsMark = marks0.get('traps')
+  for (const x of tr.filter((x) => x.fell >= 2 && x.rate >= 0.25)) {
+    out.push({
+      id: `trap-${x.code}`, area: x.listening > x.fell / 2 ? 'listening' : 'reading', level: x.fell >= 4 && x.rate >= 0.4 ? 3 : 2,
+      title: `Пастка «${TRAP_UI[x.code].en}»: попалась ${x.fell} з ${x.met} разів`,
+      hint: `${TRAP_UI[x.code].tip}${x.fine ? ` Найчастіше: ${x.fine}.` : ''} ${trapsMark?.views ? `Сторінку «Traps» відкривала ${trapsMark.views}× ${trapsMark.seconds ? `(${Math.round(trapsMark.seconds / 60)} хв)` : ''}.` : 'Сторінку «Traps» ще не відкривала.'}`,
+      attempts: x.examples.slice(0, 6),
+    })
+  }
   // listening vs reading
   const L = acc(byKey.get('en_listening') ?? []), R = acc([...(byKey.get('en_long_text') ?? []), ...(byKey.get('en_short_texts') ?? [])])
   const nL = (byKey.get('en_listening') ?? []).filter((a) => !a.skipped).length
@@ -208,7 +240,7 @@ export function insights(inp: InsightInput, from?: string): Insight[] {
   })
 
   // ── secrets: read or not, for what she practises
-  const marks = new Map(inp.marks.map((m) => [m.topic, m]))
+  const marks = marks0
   for (const s of SECRETS.filter((x) => x.types.length)) {
     const xs = s.types.flatMap((t) => byKey.get(t) ?? []).filter((a) => !a.skipped)
     if (xs.length < 6) continue

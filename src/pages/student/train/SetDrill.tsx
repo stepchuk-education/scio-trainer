@@ -5,6 +5,7 @@ import { saveAttempt } from '../../../lib/repo'
 import { latestByItem } from '../../../lib/practice'
 import { LETTERS, type McqItem } from '../../../lib/items'
 import { sectionScore, round2 } from '../../../lib/scoring'
+import TrapNote from '../../../ui/TrapNote'
 import { Explain, FeedbackModal } from '../../../ui/Explain'
 import { Marker } from '../../../ui/Ink'
 import { useBack } from '../../../ui/Back'
@@ -262,8 +263,8 @@ function FullExplanation({ item, chosen, crossed, onClose }: { item: McqItem; ch
             {ctx.map((x, k) => <span key={k}>{x === ev!.quote ? <Marker>{x}</Marker> : x} </span>)}
           </div>
         )}
+        <TrapNote item={item} chosen={chosen} />
         <Explain text={item.explain} />
-        {item.audio && <p className="text-sm" lang="uk">Ключ: правильна відповідь означає те саме, що в записі, але іншими словами. Варіант з тими самими словами — часто пастка.</p>}
         <p className="text-sm" lang="uk">{chosen == null
           ? (crossed >= 2 ? `Ти викреслила ${crossed}, але пропустила. З двох чи одного варіанта вже можна було сміливо обирати.` : crossed === 1 ? 'Викреслила одну й пропустила — нормальне рішення, якщо жодна з трьох не здавалась правильнішою.' : 'Пропуск без жодного викресленого — за правилом нормально (0 балів, а не −⅓).')
           : (crossed === 0 ? 'Відповідь без викреслювання — це вгадування. Наступного разу спершу ✕.' : `Викреслено ${crossed} — рішення за стратегією, просто цього разу не пощастило.`)}</p>

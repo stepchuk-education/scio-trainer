@@ -267,3 +267,19 @@ describe('insights', () => {
     expect(wfError('table', ['diversity'])).toBe('unknown')
   })
 })
+
+describe('traps', () => {
+  it('every tagged item marks only its right answer with “-” and uses known codes', async () => {
+    const { TRAPS } = await import('../content/traps')
+    const { mcqById } = await import('./items')
+    const codes = new Set(['nm', 'op', 'wd', 'ex', 'ht', 'ec', 'na', 'ce', 'ws'])
+    for (const [id, e] of Object.entries(TRAPS)) {
+      const m = mcqById(id)
+      expect(m, id).toBeTruthy()
+      const t = e.t.split(' ')
+      expect(t.length, id).toBe(4)
+      t.forEach((x, j) => (j === m!.answer ? expect(x, id).toBe('-') : expect(codes.has(x.split(':')[0]), `${id} ${x}`).toBe(true)))
+      expect(m!.traps?.length, id).toBe(4)
+    }
+  })
+})

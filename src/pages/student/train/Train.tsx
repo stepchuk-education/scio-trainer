@@ -59,6 +59,8 @@ function useUnits() {
   const marks = useTheoryMarks(sid)
   const units: Record<Cat, Unit[]> = { theory: [], wf: [], grammar: [], en: [], gap: [], strategy: [], official: [] }
 
+  // the traps: one page for all of them, open from the first day
+  units.theory.push({ key: 'traps', week: 1, eyebrow: '🪤 Reading & Listening', title: 'Traps', ua: '9 схем, за якими будуються хибні варіанти в тесті, — і як їх ловити', meta: 'Read before you start · come back any time', links: [{ to: '/train/traps', label: 'Open' }], tone: 'orange' })
   for (const t of theoryTopics()) {
     const m = marks.get(t.id)
     const st = m?.status ? STATUS_UI[m.status] : null

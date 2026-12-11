@@ -16,6 +16,7 @@ import Rules from './pages/student/Rules'
 import Train, { TrainCategory } from './pages/student/train/Train'
 import WfTheory from './pages/student/train/WfTheory'
 import SecretPage from './pages/student/train/SecretPage'
+import TrapsPage from './pages/student/train/TrapsPage'
 import GuidePage from './pages/student/GuidePage'
 import HowWords from './pages/student/HowWords'
 import GrammarTopic from './pages/student/train/GrammarTopic'
@@ -92,6 +93,7 @@ const studentRoutes = (
     <Route path="/train/c/:cat" element={<TrainCategory />} />
     <Route path="/train/theory/:group" element={<WfTheory />} />
     <Route path="/train/secret/:id" element={<SecretPage />} />
+    <Route path="/train/traps" element={<TrapsPage />} />
     <Route path="/guide" element={<GuidePage />} />
     <Route path="/train/wf" element={<WfRoute />} />
     <Route path="/train/builder" element={<Builder />} />

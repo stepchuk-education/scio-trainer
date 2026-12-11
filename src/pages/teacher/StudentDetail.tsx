@@ -25,6 +25,7 @@ import { Bar, Card, Pill, Stat } from '../../ui/kit'
 import { useStudentData, type StudentData } from './useStudentData'
 import Results from './Results'
 import HelpCard from './HelpCard'
+import TrapGrid from './TrapGrid'
 import GamesTab from './GamesTab'
 import PlanCard from './PlanCard'
 import Accuracy from './Accuracy'
@@ -209,6 +210,7 @@ function AreaTab({ data, s, today, area }: { data: StudentData; s: Snapshot; tod
     <div className="flex flex-col gap-4">
       <div className="text-sm font-semibold text-muted">За 7 днів: <b className="text-fg">{minutes}</b> · усього відповідей: {at.length}</div>
       <Card><HelpCard data={data} s={s} today={today} areas={area === 'gap' ? ['gap', 'strategy'] : area === 'grammar' ? ['grammar'] : area === 'wf' ? ['wf'] : [area, 'strategy']} plan={false} /></Card>
+      {(area === 'listening' || area === 'reading') && <Card><TrapGrid attempts={at} all={data.attempts} /></Card>}
       <Card><Accuracy data={data} only={only} title="Точність і помилки · весь курс" /></Card>
       {sets.length > 0 && (
         <Card>

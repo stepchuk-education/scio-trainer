@@ -7,6 +7,7 @@ import { LISTENING_ITEMS } from '../content/listening'
 import { GAP_ITEMS_2, type Chart, type Grid } from '../content/gap2'
 import { SEALED_GAP_MOCK } from '../content/gapMock'
 import { SEALED_EN_MOCK, SEALED_EN_MOCK_WF } from '../content/enMock1'
+import { TRAPS } from '../content/traps'
 import { SEALED_EN_MOCK_2, SEALED_EN_MOCK_2_WF } from '../content/enMock2'
 import { SEALED_GAP_MOCK_2 } from '../content/gapMock2'
 import { GAP_ITEMS_3 } from '../content/gap3'
@@ -38,12 +39,24 @@ export interface McqItem {
   grid?: Grid
   /** reserved for the in-app mock test: never shown in drills */
   sealed?: boolean
+  /** Reading & Listening: the trap each option carries (content/traps.ts); null for the right answer */
+  traps?: (string | null)[]
 }
 
 export { SEALED_GAP_MOCK, SEALED_GAP_MOCK_2, SEALED_EN_MOCK, SEALED_EN_MOCK_WF, SEALED_EN_MOCK_2, SEALED_EN_MOCK_2_WF }
 
 /** Non-grammar MCQ content (all task types). */
 const TYPE_ITEMS: McqItem[] = [...LISTENING_ITEMS, ...GAP_ITEMS, ...GAP_ITEMS_2, ...GAP_ITEMS_3, ...ENGLISH_GAP_ITEMS, ...ENGLISH_READING_ITEMS]
+
+/* Traps (content/traps.ts): tag every option and replace the too-easy ones.
+   The tags were written against the options as the student sees them, i.e. AFTER the shuffle below. */
+function applyTraps(item: McqItem) {
+  const e = TRAPS[item.id]
+  if (!e) return
+  const t = e.t.split(' ')
+  for (const [L, txt] of Object.entries(e.o ?? {})) { const j = 'ABCD'.indexOf(L); if (j >= 0 && j !== item.answer && txt) item.options[j] = txt }
+  item.traps = t.map((x) => (x === '-' ? null : x))
+}
 
 /* Options are written with the key mostly in one place; shuffle them once, deterministically by id,
    so the correct letter is spread evenly (same order on every device). Fixed-order types are skipped. */
@@ -70,6 +83,9 @@ export function shuffleOptions(item: McqItem): McqItem {
 }
 for (const g of GRAMMAR) g.items.forEach(shuffleOptions)
 TYPE_ITEMS.forEach(shuffleOptions)
+TYPE_ITEMS.forEach(applyTraps)
+SEALED_EN_MOCK.forEach(applyTraps)
+SEALED_EN_MOCK_2.forEach(applyTraps)
 
 /** Task types that open later than their first items, to follow the program (skill of the week). */
 export const TYPE_OPEN: Record<string, number> = {}
