@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { useSession } from '../../app/session'
 import { useProgressMap, useSettings } from '../../lib/hooks'
 import { readInfo, type Tests } from '../../lib/info'
-import { dictFor, inTestsOf, TOPIC_UA, type DictEntry, type Level, type Topic } from '../../lib/dictionary'
+import { dictFor, TOPIC_UA, type DictEntry, type Level, type Topic } from '../../lib/dictionary'
 import { Card, PageHead } from '../../ui/kit'
 import { LevelChip } from '../../ui/LevelChip'
 import type { WordProgress } from '../../lib/types'
@@ -80,10 +80,9 @@ export default function ScioDict() {
 /** Everything about one word. English shows collocations and look-alikes; GAP shows synonyms and antonyms. */
 export function DictDetails({ d, tests }: { d: DictEntry; tests: Tests }) {
   const en = tests !== 'gap', gap = tests !== 'en'
-  const n = inTestsOf(d.id)
   return (
     <div className="pop mx-4 mb-3 rounded-2xl bg-grey-100 px-4 py-3 text-sm dark:bg-ink-800" lang="uk">
-      <div className="text-xs font-bold text-muted">{d.pos} · {TOPIC_UA[d.topic]}{n >= 2 ? ` · у ${n} тестах SCIO` : ''} · {d.tests.en && d.tests.gap ? 'English + GAP' : d.tests.en ? 'English' : 'GAP'}</div>
+      <div className="text-xs font-bold text-muted">{d.pos} · {TOPIC_UA[d.topic]} · {d.tests.en && d.tests.gap ? 'English + GAP' : d.tests.en ? 'English' : 'GAP'}</div>
       {d.example && <p lang="en" className="mt-1 italic">“{d.example}”</p>}
       {en && d.coll.length > 0 && <p className="mt-2"><b>Разом з:</b> <span lang="en">{d.coll.join(' · ')}</span></p>}
       {en && d.confuse && <p className="mt-1"><b>Не плутай:</b> {d.confuse}</p>}

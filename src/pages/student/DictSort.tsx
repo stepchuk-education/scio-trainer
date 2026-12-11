@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { reviewWord } from '../../lib/repo'
-import { dictWord, inTestsOf, meaningOptions, TOPIC_UA, type DictEntry } from '../../lib/dictionary'
+import { dictWord, meaningOptions, TOPIC_UA, type DictEntry } from '../../lib/dictionary'
 import { canSpeak, playWord } from '../../lib/speech'
 import type { Word } from '../../lib/types'
 import { LevelChip } from '../../ui/LevelChip'
@@ -50,7 +50,6 @@ export default function DictSort({ sid, candidates, goal, onDone }: {
         <div className="flex flex-wrap items-center justify-center gap-2">
           <LevelChip level={d.level} />
           <span className="rounded-full border border-line px-2.5 py-0.5 text-[11px] font-bold text-muted">{TOPIC_UA[d.topic]}</span>
-          {inTestsOf(d.id) >= 2 && <span className="rounded-full bg-orange-100 px-2.5 py-0.5 text-[11px] font-bold text-orange-700">у {inTestsOf(d.id)} тестах SCIO</span>}
         </div>
         <button onClick={() => canSpeak() && playWord(dictWord(d))} lang="en" className={`h-title mt-5 break-words ${d.en.length > 18 ? 'text-3xl' : 'text-5xl'}`}>{d.en}</button>
         <div className="mt-1 text-sm font-semibold text-muted">{d.pos}</div>
