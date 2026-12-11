@@ -29,14 +29,17 @@ interface Unit { key: string; week: number; eyebrow: string; title: string; ua: 
   done?: boolean
   /** filter group inside a category (e.g. 'listening') */
   group?: string; groupLabel?: string }
-type Cat = 'theory' | 'strategy' | 'wf' | 'grammar' | 'en' | 'gap' | 'official'
+type Cat = 'theory' | 'listening' | 'reading' | 'uoe' | 'gapv' | 'gapa' | 'strategy' | 'official'
+/** old category links (before the sections of the real test) */
+const ALIAS: Record<string, [Cat, string?]> = { wf: ['uoe', 'wf'], grammar: ['uoe', 'grammar'], en: ['listening'], gap: ['gapv'] }
 
 export const CATS: Array<{ id: Cat; title: string; ua: string; tone: Tone }> = [
   { id: 'theory', title: 'Theory & secrets', ua: 'Секретики проходження тесту, схеми словотвору, правила. Повертайся будь-коли', tone: 'ink' },
-  { id: 'wf', title: 'Word formation', ua: 'Словотвір · Q53–60 · без штрафу — 8 «безкоштовних» балів', tone: 'orange' },
-  { id: 'grammar', title: 'Grammar', ua: 'Правило-схема + вправи у форматі SCIO', tone: 'card' },
-  { id: 'en', title: 'English · task types', ua: 'Аудіювання, читання, тексти з пропусками', tone: 'card' },
-  { id: 'gap', title: 'GAP · task types', ua: 'Усі 12 типів завдань з викреслюванням', tone: 'card' },
+  { id: 'listening', title: 'English · Listening', ua: 'Q1–12 · довгі й короткі записи', tone: 'card' },
+  { id: 'reading', title: 'English · Reading', ua: 'Q13–27 · довгий текст і короткі тексти', tone: 'card' },
+  { id: 'uoe', title: 'English · Use of English', ua: 'Q28–60 · граматика й лексика в текстах, пропуски в реченнях, словотвір (53–60 без штрафу)', tone: 'orange' },
+  { id: 'gapv', title: 'GAP · Verbal', ua: 'Q1–26 · пропуски, аналогії, синонім + антонім, зайва частина, тексти', tone: 'card' },
+  { id: 'gapa', title: 'GAP · Analytical', ua: 'Q27–54 · графіки, порівняння величин, достатність даних, математика, логіка', tone: 'card' },
   { id: 'strategy', title: 'Strategy & tests', ua: 'Стратегія штрафів і пробні тести, як на справжньому іспиті', tone: 'ink' },
   { id: 'official', title: 'Official SCIO tests', ua: 'Справжні тести з архіву SCIO (PDF)', tone: 'matcha' },
 ]
@@ -44,6 +47,12 @@ export const CATS: Array<{ id: Cat; title: string; ua: string; tone: Tone }> = [
 function mockMeta(exam: 'en' | 'gap') {
   const keys = Object.keys(localStorage).filter((k) => k.startsWith('scio.mock.') && k.endsWith('.' + exam))
   return keys.length ? 'In progress — continue' : undefined
+}
+
+/** The section of the real test a task section belongs to. */
+function catOf(sec: { id: string; exam: 'en' | 'gap'; range: string }): Cat {
+  if (sec.exam === 'gap') return Number(/–(\d+)/.exec(sec.range)?.[1] ?? 0) <= 26 ? 'gapv' : 'gapa'
+  return sec.id === 'listening' ? 'listening' : sec.id === 'reading' ? 'reading' : 'uoe'
 }
 
 function useUnits() {
@@ -58,16 +67,16 @@ function useUnits() {
   const topicDone = (ids: string[]) => correctOf(ids) >= Math.min(8, ids.length)
 
   const marks = useTheoryMarks(sid)
-  const units: Record<Cat, Unit[]> = { theory: [], wf: [], grammar: [], en: [], gap: [], strategy: [], official: [] }
+  const units: Record<Cat, Unit[]> = { theory: [], listening: [], reading: [], uoe: [], gapv: [], gapa: [], strategy: [], official: [] }
 
   // the traps: one page for all of them, open from the first day
-  units.theory.push({ key: 'traps', week: 1, eyebrow: '🪤 Reading & Listening', title: 'Traps', ua: 'Як у тесті будуються хибні варіанти — і як їх ловити. Розділи за твоїм тестом', meta: 'Read before you start · come back any time', links: [{ to: '/train/traps', label: 'Open' }], tone: 'orange' })
+  units.theory.push({ key: 'traps', week: 1, eyebrow: '🪤 All sections of the test', title: 'Traps', ua: 'Як у тесті будуються хибні варіанти — і як їх ловити. Розділи за твоїм тестом', meta: 'Read before you start · come back any time', links: [{ to: '/train/traps', label: 'Open' }], tone: 'orange' })
   for (const t of theoryTopics()) {
     const m = marks.get(t.id)
     const st = m?.status ? STATUS_UI[m.status] : null
     units.theory.push({
       key: `th-${t.id}`, week: t.week,
-      eyebrow: `${t.kind === 'secret' ? '💡 Secret' : t.kind === 'wf' ? 'Word formation' : 'Grammar'} · week ${t.week}`,
+      eyebrow: `${t.kind === 'secret' ? '💡 Secret' : t.kind === 'wf' ? 'Use of English · Word formation' : 'Use of English · Grammar'} · week ${t.week}`,
       title: t.title, ua: t.ua,
       meta: st ? `${st.icon} ${st.en}` : m?.views ? 'Read · not marked yet' : 'Not read yet',
       links: [{ to: t.to, label: m?.views ? 'Read again' : 'Read' }],
@@ -78,20 +87,20 @@ function useUnits() {
   for (const g of Object.keys(WF_GROUPS) as WfGroup[]) {
     const meta = WF_GROUPS[g]
     const ids = WF_ITEMS.filter((w) => w.group === g).map((w) => w.id)
-    units.wf.push({
-      key: `wf-${g}`, week: meta.week, eyebrow: 'Word formation', title: meta.en, ua: meta.ua, meta: mastered(ids), done: topicDone(ids),
+    units.uoe.push({
+      key: `wf-${g}`, week: meta.week, eyebrow: 'Use of English · Word formation · Q53–60', group: 'wf', groupLabel: 'Word formation · Q53–60', title: meta.en, ua: meta.ua, meta: mastered(ids), done: topicDone(ids),
       links: [
         { to: `/train/theory/${g}`, label: 'Theory' },
         { to: `/train/wf?group=${g}`, label: '8 gaps' },
       ],
     })
   }
-  units.wf.push({ key: 'wf-exam', week: 8, eyebrow: 'Word formation · exam mode', title: '8 gaps in 5 minutes', ua: 'Повний набір 53–60 з таймером, слова з усіх тижнів', links: [{ to: '/train/wf-exam', label: 'Start' }], tone: 'ink' })
+  units.uoe.push({ key: 'wf-exam', week: 8, group: 'wf', groupLabel: 'Word formation · Q53–60', eyebrow: 'Use of English · Word formation · exam mode', title: '8 gaps in 5 minutes', ua: 'Повний набір 53–60 з таймером, слова з усіх тижнів', links: [{ to: '/train/wf-exam', label: 'Start' }], tone: 'ink' })
 
   for (const t of GRAMMAR) {
-    units.grammar.push({ key: `g-${t.id}`, week: t.week, eyebrow: 'Grammar', title: t.title, ua: t.ua, meta: mastered(t.items.map((i) => i.id)), done: topicDone(t.items.map((i) => i.id)), links: [{ to: `/train/grammar/${t.id}`, label: 'Rule + practice' }] })
+    units.uoe.push({ key: `g-${t.id}`, week: t.week, group: 'grammar', groupLabel: 'Grammar', eyebrow: 'Use of English · Grammar', title: t.title, ua: t.ua, meta: mastered(t.items.map((i) => i.id)), done: topicDone(t.items.map((i) => i.id)), links: [{ to: `/train/grammar/${t.id}`, label: 'Rule + practice' }] })
   }
-  units.grammar.push({ key: 'g-top10', week: 8, eyebrow: 'Grammar · top-10', title: 'My top-10 growth points', ua: '10 граматичних завдань, де ти помилялася найчастіше', links: [{ to: '/train/top10', label: 'Start' }], tone: 'orange' })
+  units.uoe.push({ key: 'g-top10', week: 8, group: 'grammar', groupLabel: 'Grammar', eyebrow: 'Use of English · Grammar · top-10', title: 'My top-10 growth points', ua: '10 граматичних завдань, де ти помилялася найчастіше', links: [{ to: '/train/top10', label: 'Start' }], tone: 'orange' })
 
   // English & GAP: one card per text / recording (or per week's set of single tasks), numbered “Listening 1 of 24”
   for (const sec of SECTIONS) {
@@ -107,9 +116,11 @@ function useUnits() {
       n += k
       const st = unitState(u, last)
       const nq = u.items.length
-      units[sec.exam].push({
-        key: u.key, week: u.week, weight: k, done: st.state === 'done', group: sec.id, groupLabel: sec.title,
-        eyebrow: `${sec.exam === 'gap' ? 'GAP · ' : ''}${sec.title}`,
+      const c = catOf(sec)
+      const grp = c === 'listening' || c === 'reading' ? { group: `${sec.id}-${sh.key}`, groupLabel: sh.label } : { group: sec.id, groupLabel: `${sec.title} · ${sec.range}` }
+      units[c].push({
+        key: u.key, week: u.week, weight: k, done: st.state === 'done', ...grp,
+        eyebrow: c === 'listening' || c === 'reading' ? `${sec.title} · ${sh.label} · ${sec.range}` : c === 'uoe' ? `Use of English · ${sec.title} · ${sec.range}` : `GAP · ${c === 'gapv' ? 'Verbal' : 'Analytical'} · ${sec.title}`,
         title: sh.sets ? u.title : sh.key === 'all' ? sec.title : sh.label,
         ua: '',
         meta: `${st.state === 'done' ? '✓ ' : ''}${st.correct}/${nq} correct`,
@@ -214,7 +225,7 @@ export default function Train() {
 
       <h2 className="h-title mb-3 text-2xl">By topic</h2>
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-        {CATS.filter((c) => tests === 'both' || (tests === 'en' ? c.id !== 'gap' : !['en', 'wf', 'grammar'].includes(c.id))).map((c) => {
+        {CATS.filter((c) => tests === 'both' || (tests === 'en' ? !['gapv', 'gapa'].includes(c.id) : !['listening', 'reading', 'uoe'].includes(c.id))).map((c) => {
           const list = units[c.id]
           const w = (u: Unit) => u.weight ?? 1
           const open = list.filter((u) => acc.isOpen(u.week)).reduce((x, u) => x + w(u), 0)
@@ -336,8 +347,9 @@ function TheoryCategory() {
 
 /** One category: all its units across the weeks (open first, locked blurred with a date). */
 export function TrainCategory() {
-  const { cat = 'wf' } = useParams() as { cat: Cat }
+  const { cat: raw = 'uoe' } = useParams() as { cat: string }
   const [params, setParams] = useSearchParams()
+  const [cat, aliasF] = ALIAS[raw] ?? [raw as Cat]
   const { profile } = useSession()
   const today = useToday()
   const settings = useSettings(profile!.id)
@@ -347,7 +359,9 @@ export function TrainCategory() {
   if (cat === 'theory') return <TheoryCategory />
   const all = [...units[cat]].sort((a, b) => Number(!acc.isOpen(a.week)) - Number(!acc.isOpen(b.week)) || a.week - b.week)
   const groups = [...new Map(all.filter((u) => u.group).map((u) => [u.group!, u.groupLabel ?? u.group!])).entries()]
-  const f = params.get('f')
+    // in the order of the real test (Q numbers); groups without a number (Grammar) first
+    .sort((x, y) => Number(/Q(\d+)/.exec(x[1])?.[1] ?? 0) - Number(/Q(\d+)/.exec(y[1])?.[1] ?? 0))
+  const f = params.get('f') ?? aliasF ?? null
   const list = f ? all.filter((u) => u.group === f) : all
   // pulse the two oldest open tasks from past weeks that are still not done
   const attention = new Set(all.filter((u) => acc.isOpen(u.week) && u.done === false && u.week < wnow).sort((a, b) => a.week - b.week).slice(0, 2).map((u) => u.key))

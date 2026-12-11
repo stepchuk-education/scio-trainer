@@ -5,6 +5,7 @@ import { rowState, type RowState, type SubRow, type TodoRow, useWeekTodo } from 
 import { getWeeks, type Week } from '../lib/program'
 import { daysBetween, fmtEn } from '../lib/dates'
 import MoreWords from './MoreWords'
+import { usePacks } from '../lib/hooks'
 import { useSession } from '../app/session'
 import { useAttempts, useGames, useLocalResults, useSettings } from '../lib/hooks'
 import { daysSinceGame } from '../lib/summary'
@@ -174,6 +175,7 @@ export default function WeekTodo({ aside, growth = 0 }: { aside?: ReactNode; gro
 function ProgramCard({ current }: { current: Week }) {
   const { profile } = useSession()
   const settings = useSettings(profile!.id)
+  const packs = usePacks(profile!.id)
   const weeks = getWeeks(settings.attempt2).filter((x) => x.phase === 1 && x.n >= 1 && x.n <= 9)
   const [n, setN] = useState(current.n)
   const [open, setOpen] = useState(false)
@@ -196,8 +198,9 @@ function ProgramCard({ current }: { current: Week }) {
       </div>
       {open ? (
         <dl className="mt-4 flex flex-col gap-3 text-sm">
-          <div><dt className="text-[11px] font-bold uppercase tracking-wider opacity-60">Grammar</dt><dd className="font-semibold">{w.grammar.ua}</dd></div>
-          <div><dt className="text-[11px] font-bold uppercase tracking-wider opacity-60">Word formation</dt><dd className="font-semibold">{w.wordBuilding.ua}</dd></div>
+          {(() => { const pk = packs.find((p) => p.pack === w.homework.pack); return pk ? <div><dt className="text-[11px] font-bold uppercase tracking-wider opacity-60">Words</dt><dd className="font-semibold">{pk.title}</dd></div> : null })()}
+          <div><dt className="text-[11px] font-bold uppercase tracking-wider opacity-60">Use of English · Grammar</dt><dd className="font-semibold">{w.grammar.ua}</dd></div>
+          <div><dt className="text-[11px] font-bold uppercase tracking-wider opacity-60">Use of English · Word formation</dt><dd className="font-semibold">{w.wordBuilding.ua}</dd></div>
           <div><dt className="text-[11px] font-bold uppercase tracking-wider opacity-60">English skill</dt><dd className="font-semibold">{w.engSkill.ua}</dd></div>
           <div><dt className="text-[11px] font-bold uppercase tracking-wider opacity-60">GAP skill</dt><dd className="font-semibold">{w.gapSkill.ua}</dd></div>
           {(w.checkpoint.link || w.n > 1) && <div><dt className="text-[11px] font-bold uppercase tracking-wider opacity-60">Test of the week</dt><dd className="font-semibold">{w.checkpoint.ua}</dd></div>}

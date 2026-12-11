@@ -13,7 +13,7 @@ import type { CustomWord, StudentSettings, Word, WordProgress } from './types'
 export type WordPlan = 'v1' | 'v2'
 
 /** Students who filled in the questionnaire before the v2 plan existed keep v1; the teacher can switch it. */
-const V2_FROM = '2026-12-12'
+const V2_FROM = '2026-12-11'
 export function wordPlan(s: StudentSettings | null | undefined): WordPlan {
   const i = s ? readInfo(s) : null
   if (i?.wordPlan) return i.wordPlan

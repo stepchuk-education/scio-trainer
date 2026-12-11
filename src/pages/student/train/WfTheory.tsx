@@ -15,11 +15,11 @@ export default function WfTheory() {
   const { group = 'noun' } = useParams() as { group: WfGroup }
   const t = theoryOf(group)
   const meta = WF_GROUPS[group]
-  if (!t || !meta) return <p>Not found. <Link to="/train/c/wf" className="underline">Back</Link></p>
+  if (!t || !meta) return <p>Not found. <Link to="/train/c/uoe?f=wf" className="underline">Back</Link></p>
   return (
     <Gate week={meta.week}>
       <div className="mx-auto max-w-4xl">
-        <BackLink fallback="/train/c/wf" />
+        <BackLink fallback="/train/c/uoe?f=wf" />
         <div className="eyebrow mt-6">Theory · week {meta.week}</div>
         <h1 className="h-display mt-2 text-5xl md:text-6xl">{t.title}<span className="text-orange">.</span></h1>
 

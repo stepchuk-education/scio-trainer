@@ -132,7 +132,7 @@ export function buildWeekTodo(w: Week, ctx: { attempts: ItemAttempt[]; marks: Ma
       n += cap; done += d
       const units = s.shelves.flatMap((sh) => shelfUnits(sh)).filter((u) => u.week === w.n)
       const state = rowState({ n: cap, done: d })
-      subs.push({ key: s.id, title: `${s.title} · ${cap}`, state, to: units[0]?.to ?? `/train/c/gap`, cta: state === 'done' ? 'Review' : state === 'doing' ? 'Continue' : 'Start' })
+      subs.push({ key: s.id, title: `${s.title} · ${cap}`, state, to: units[0]?.to ?? `/train/c/gapv`, cta: state === 'done' ? 'Review' : state === 'doing' ? 'Continue' : 'Start' })
     }
     const gsec = secretsFor(gapSecs.flatMap((x) => x.shelves.map((sh) => sh.type)))
     rows.push({ key: 'gap', title: `GAP · ${gapSecs.map((s) => s.title.toLowerCase()).join(' & ')}`, sub: `${n} tasks`, n, done, to: (subs.find((x) => x.state !== 'done') ?? subs[0]).to, min: NORM.gapTask * (n - done) + theoryMin(gsec), subs: [...gsec, ...subs] })

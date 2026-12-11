@@ -12,7 +12,7 @@ export default function GrammarTopic() {
   return (
     <Gate week={topic.week}>
     <div className="mx-auto max-w-3xl">
-      <BackLink fallback="/train/c/grammar" />
+      <BackLink fallback="/train/c/uoe?f=grammar" />
       <PageHead eyebrow={`Grammar · week ${topic.week}`} title={<>{topic.title}<span className="text-orange">.</span></>} ua={topic.ua} />
       <div className="flex flex-col gap-3">
         {topic.rule.map((r) => (
