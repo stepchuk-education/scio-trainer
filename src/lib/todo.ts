@@ -6,6 +6,7 @@ import { WF_GROUPS, type WfGroup } from '../content/wordFormation'
 import { GRAMMAR } from '../content/grammar'
 import { wfById } from './items'
 import { attemptedBetween, latestByItem } from './practice'
+import { withRetiredCredit } from './retired'
 import { currentWeek, getWeeks, type Week } from './program'
 import { daysBetween } from './dates'
 import { theoryTopics } from './theory'
@@ -38,8 +39,10 @@ const round5 = (x: number) => Math.max(5, Math.round(x / 5) * 5)
 
 export function buildWeekTodo(w: Week, ctx: { attempts: ItemAttempt[]; marks: Map<string, TheoryMark>; today?: string }): TodoRow[] {
   const { attempts, marks } = ctx
-  const last = latestByItem(attempts)
-  const seen = new Set(attempts.map((a) => a.item_id))
+  // replaced content keeps the work already done (lib/retired)
+  const credited = withRetiredCredit(attempts)
+  const last = latestByItem(credited)
+  const seen = new Set(credited.map((a) => a.item_id))
   const distinct = (ids: string[]) => ids.filter((id) => seen.has(id)).length
   const hw = w.homework
   const rows: TodoRow[] = []

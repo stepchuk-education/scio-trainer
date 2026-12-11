@@ -1,3 +1,4 @@
+import { withRetiredCredit } from './retired'
 import baseline from '../content/baseline-results.json'
 import { WF_GROUPS, WF_ITEMS, type WfGroup } from '../content/wordFormation'
 import { GRAMMAR } from '../content/grammar'
@@ -90,7 +91,7 @@ function weekPlan(w: Week, inp: ProgressInput, seen: Set<string>): PlanItem[] {
 export type PlanStatus = 'notStarted' | 'ahead' | 'on' | 'behind'
 
 export function planStatus(inp: ProgressInput) {
-  const seen = new Set(inp.attempts.map((a) => a.item_id))
+  const seen = new Set(withRetiredCredit(inp.attempts).map((a) => a.item_id)) // replaced content keeps the work already done
   const weeks = getWeeks(inp.attempt2).filter((w) => w.phase === 1 && w.n >= 1 && w.n <= 8)
   const rows = weeks.map((w) => {
     const items = weekPlan(w, inp, seen)

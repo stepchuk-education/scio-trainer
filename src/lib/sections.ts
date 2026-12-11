@@ -1,3 +1,4 @@
+import { withRetiredCredit } from './retired'
 import { mcqByType, type McqItem } from './items'
 import { TASK_TYPES, type Exam } from './taskTypes'
 import { latestByItem } from './practice'
@@ -79,7 +80,7 @@ export function sectionCounts(s: Section, isOpen: (w: number) => boolean) {
 export type UnitState = 'new' | 'doing' | 'done'
 /** new = not started · doing = started or has mistakes · done = every question answered correctly */
 export function unitState(u: Unit, attempts: ItemAttempt[] | Map<string, ItemAttempt>): { state: UnitState; correct: number } {
-  const last = attempts instanceof Map ? attempts : latestByItem(attempts)
+  const last = attempts instanceof Map ? attempts : latestByItem(withRetiredCredit(attempts))
   const seen = u.items.filter((i) => last.has(i.id))
   const correct = seen.filter((i) => last.get(i.id)!.correct).length
   return { state: !seen.length ? 'new' : correct === u.items.length ? 'done' : 'doing', correct }
@@ -87,7 +88,7 @@ export function unitState(u: Unit, attempts: ItemAttempt[] | Map<string, ItemAtt
 
 /** The unit to start next: the first open one not finished, current week first. */
 export function nextUnit(s: Section, attempts: ItemAttempt[], isOpen: (w: number) => boolean): Unit | null {
-  const last = latestByItem(attempts)
+  const last = latestByItem(withRetiredCredit(attempts))
   const units = s.shelves.flatMap((sh) => shelfUnits(sh)).filter((u) => isOpen(u.week))
   return units.find((u) => unitState(u, last).state === 'new') ?? units.find((u) => unitState(u, last).state === 'doing') ?? units[0] ?? null
 }

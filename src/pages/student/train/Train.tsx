@@ -1,3 +1,4 @@
+import { withRetiredCredit } from '../../../lib/retired'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { readInfo } from '../../../lib/info'
 import { BackLink } from '../../../ui/Back'
@@ -50,7 +51,7 @@ function useUnits() {
   const sid = profile!.id
   const attempts = useAttempts(sid) ?? []
   const acc = useAccess(sid, profile!.role === 'teacher')
-  const last = latestByItem(attempts)
+  const last = latestByItem(withRetiredCredit(attempts)) // replaced content keeps the work already done
   const correctOf = (ids: string[]) => ids.filter((id) => last.get(id)?.correct).length
   const mastered = (ids: string[]) => `${correctOf(ids)}/${ids.length} mastered`
   /** a practice topic counts as done when the week's target (8, or all if fewer) is answered correctly */
