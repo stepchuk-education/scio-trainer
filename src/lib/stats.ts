@@ -35,7 +35,8 @@ export function streakOf(logs: ReviewLog[], games: GameSession[], today: string,
 
 /** New words (first-time decisions) made on a given day. */
 export function newWordsOn(logs: ReviewLog[], day: string): number {
-  return logs.filter((l) => l.day === day && (l.action === 'know' || l.action === 'learned')).length
+  // dictionary words (d-…) are extra and do not use up the day's portion of pack words
+  return logs.filter((l) => l.day === day && (l.action === 'know' || l.action === 'learned') && !l.word_id.startsWith('d-')).length
 }
 
 export function reviewsOn(logs: ReviewLog[], day: string): number {

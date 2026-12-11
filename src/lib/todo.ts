@@ -1,4 +1,5 @@
 import { useSession } from '../app/session'
+import { withDict } from './dictionary'
 import { readInfo, type Tests } from './info'
 import { useAccess, useAllWords, useAttempts, useGames, useLogs, useProgressMap, useSettings, useTheoryMarks, useToday } from './hooks'
 import { NORM } from './norms'
@@ -180,7 +181,7 @@ export function useWeekTodo() {
 
   // daily words
   const portion = dailyPortion(sid, today, logs)
-  const queue = buildQueue({ set: 'today', words, map, today, weekN: week?.n ?? null, newLeftToday: portion.left, isOpen: access.isOpen })
+  const queue = buildQueue({ set: 'today', words: withDict(words, map), map, today, weekN: week?.n ?? null, newLeftToday: portion.left, isOpen: access.isOpen })
   const reviews = queue.filter((q) => q.kind !== 'new').length
   const wordsDone = portion.left === 0 && reviews === 0
 

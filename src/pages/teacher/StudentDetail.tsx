@@ -26,6 +26,8 @@ import { useStudentData, type StudentData } from './useStudentData'
 import Results from './Results'
 import HelpCard from './HelpCard'
 import TrapGrid from './TrapGrid'
+import DictCard from './DictCard'
+import { withDict } from '../../lib/dictionary'
 import GamesTab from './GamesTab'
 import PlanCard from './PlanCard'
 import Accuracy from './Accuracy'
@@ -303,7 +305,7 @@ function WordsTab({ data, today, filter, setFilter, snap }: { data: StudentData;
   const [pack, setPack] = useState('all')
   const pick = (p: string) => { setPack(p); setTimeout(() => document.getElementById('wordlist')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50) }
   const map = useMemo(() => new Map(data.progress.map((p) => [p.word_id, p])), [data.progress])
-  const words = allWords(data.custom)
+  const words = withDict(allWords(data.custom), map)
   const tricky = useMemo(() => {
     const cnt = new Map<string, number>()
     for (const l of data.logs) if (l.action === 'not_yet' || l.action === 'review_fail') cnt.set(l.word_id, (cnt.get(l.word_id) ?? 0) + 1)
@@ -314,6 +316,7 @@ function WordsTab({ data, today, filter, setFilter, snap }: { data: StudentData;
   return (
     <div className="grid gap-4 md:grid-cols-2">
       <WordList data={data} today={today} filter={filter} setFilter={setFilter} pack={pack} setPack={setPack} />
+      <DictCard data={data} />
       <Card className="md:col-span-2">
         <div className="flex flex-wrap items-baseline justify-between gap-3">
           <div className="h-title text-xl">Слова за наборами</div>

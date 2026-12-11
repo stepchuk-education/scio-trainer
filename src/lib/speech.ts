@@ -70,7 +70,7 @@ export const setWordVoice = (v: WordVoice) => localStorage.setItem(VKEY, v)
 
 let current: HTMLAudioElement | null = null
 /** Programme words play their recorded file in the chosen voice; the student's own words use the device voice. */
-export function playWord(w: { id: string; en: string; pack?: number | 'mine' }) {
+export function playWord(w: { id: string; en: string; pack?: number | 'mine' | 'scio' }) {
   if (canSpeak()) window.speechSynthesis.cancel()
   current?.pause()
   const recorded = w.pack !== 'mine' && /^p\d+-\d+$/.test(w.id)

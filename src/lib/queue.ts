@@ -2,7 +2,7 @@ import type { Word, WordProgress } from './types'
 import { PACKS } from './words'
 import { isDueReview } from './srs'
 
-export type QueueSet = 'today' | 'pack' | 'review' | 'mine' | 'weak'
+export type QueueSet = 'today' | 'pack' | 'review' | 'mine' | 'weak' | 'scio'
 
 export interface QueueItem { word: Word; kind: 'new' | 'again' | 'review' }
 
@@ -58,7 +58,7 @@ export function buildQueue(opts: {
   const reviews: QueueItem[] = []
   const again: QueueItem[] = []
   const fresh: QueueItem[] = []
-  const open = new Set<number | 'mine'>([...unlockedPacks(opts.weekN, opts.isOpen), 'mine'])
+  const open = new Set<number | 'mine' | 'scio'>([...unlockedPacks(opts.weekN, opts.isOpen), 'mine'])
   for (const w of words) {
     const p = map.get(w.id)
     const k = kindOf(p, today)

@@ -329,3 +329,24 @@ describe('auto trap tags (Use of English, GAP)', () => {
     }
   })
 })
+
+describe('SCIO dictionary', () => {
+  it('entries are complete and unique, and the know-check holds the right meaning', async () => {
+    const { DICT, meaningOptions, dictQueue, dictFor } = await import('./dictionary')
+    const ids = new Set<string>()
+    for (const d of DICT) {
+      expect(ids.has(d.id), d.id).toBe(false); ids.add(d.id)
+      expect(['A2', 'B1', 'B2', 'C1', 'C2']).toContain(d.level)
+      expect(d.tests.en || d.tests.gap, d.en).toBe(true)
+      expect(d.ua && d.example, d.en).toBeTruthy()
+      const m = meaningOptions(d)
+      expect(m.options.length).toBe(4)
+      expect(m.options[m.answer]).toBe(d.ua)
+    }
+    expect(DICT.length).toBeGreaterThan(450)
+    const q = dictQueue(dictFor('both'), new Map())
+    expect(q[0].layer).toBe(0)
+    expect(dictFor('en').every((d) => d.tests.en)).toBe(true)
+    expect(dictFor('gap').every((d) => d.tests.gap)).toBe(true)
+  })
+})

@@ -19,6 +19,10 @@ import { ModeSwitch } from './Words'
 import MoreWords from '../../ui/MoreWords'
 import { dailyPortion } from '../../lib/dailyWords'
 import { Ua } from '../../ui/kit'
+import { LevelChip } from '../../ui/LevelChip'
+import DictSort from './DictSort'
+import { dictFor, dictQueue, withDict, type DictEntry } from '../../lib/dictionary'
+import { readInfo } from '../../lib/info'
 
 interface Snap { token: UndoToken; deck: QueueItem[]; i: number; tally: Record<string, number> }
 
@@ -45,11 +49,14 @@ export default function Study() {
   const [info, setInfo] = useState(false)
   const [fresh, setFresh] = useState<Word[]>([])
   const [roundsDone, setRoundsDone] = useState(false)
+  const [dict, setDict] = useState<DictEntry[] | null>(null)
+  const [sorted, setSorted] = useState(false)
+  const [knewDict, setKnewDict] = useState(0)
   const [sound, setSound] = useState(autoSpeak())
   const toggleSound = () => { const on = !sound; setSound(on); setAutoSpeak(on); if (!on) window.speechSynthesis?.cancel() }
   // “+5 more” opens a fresh deck (same page, new ?r=)
   const again = params.get('r')
-  useEffect(() => { if (again) { setDeck(null); setI(0); setTally({}); setUndo([]); setFlipped(false); setFresh([]); setRoundsDone(false) } }, [again])
+  useEffect(() => { if (again) { setDeck(null); setI(0); setTally({}); setUndo([]); setFlipped(false); setFresh([]); setRoundsDone(false); setDict(null); setSorted(false); setKnewDict(0) } }, [again])
   const progress = useRef(new Map<string, WordProgress>())
   const busy = useRef(false)
 
@@ -58,7 +65,13 @@ export default function Study() {
     if (deck || !rows || !custom) return
     const map = new Map(rows.map((r) => [r.word_id, r]))
     progress.current = map
-    const words = allWords(custom)
+    const words = withDict(allWords(custom), map)
+    if (set === 'scio') {
+      // the SCIO dictionary: sort first (know / don't know), then the new ones in three rounds
+      setDict(dictQueue(dictFor(profile!.role === 'teacher' ? 'both' : readInfo(settings)?.tests), map).slice(0, 60))
+      setDeck([])
+      return
+    }
     const week = currentWeek(today, settings.attempt2)
     const portion = dailyPortion(profile!.id, today, logs)
     const packWeek = pack ? PACKS.find((p) => p.pack === pack)?.week ?? 1 : 1
@@ -127,11 +140,14 @@ export default function Study() {
   if (!deck) return null
 
   const total = deck.length
+  if (set === 'scio' && dict && dict.length > 0 && !sorted) {
+    return <DictSort sid={sid} candidates={dict} goal={5} onDone={(f, k) => { setFresh(f); setKnewDict(k); setTally((x) => ({ ...x, know: (x.know ?? 0) + k })); setSorted(true) }} />
+  }
   const finished = i >= total && (roundsDone || fresh.length === 0)
 
   // after yesterday's words: the new ones, in three rounds
   if (i >= total && fresh.length > 0 && !roundsDone) {
-    return <Rounds sid={sid} words={fresh} progress={progress.current} sound={sound} toggleSound={toggleSound} label={set === 'weak' ? `Finish pack ${pack}` : undefined}
+    return <Rounds sid={sid} words={fresh} progress={progress.current} sound={sound} toggleSound={toggleSound} label={set === 'weak' ? `Finish pack ${pack}` : set === 'scio' ? 'SCIO dictionary' : undefined}
       onDone={(t) => { setTally((x) => ({ ...x, learned: (x.learned ?? 0) + t.learned, know: (x.know ?? 0) + t.know, not_yet: (x.not_yet ?? 0) + t.not_yet })); setRoundsDone(true) }} />
   }
 
@@ -150,7 +166,7 @@ export default function Study() {
 
       {finished ? (
         <Summary tally={tally} empty={total === 0 && fresh.length === 0} onUndo={undo.length ? doUndo : undefined} set={set}
-          more={set !== 'mine' && set !== 'review' && set !== 'weak' && dailyPortion(profile!.id, today, logs).left === 0 ? <MoreWords sid={profile!.id} day={today} canAddMore={dailyPortion(profile!.id, today, logs).canAddMore} /> : null} />
+          more={set === 'scio' ? <ScioMore left={dict ? dict.length - fresh.length - knewDict : 0} /> : set !== 'mine' && set !== 'review' && set !== 'weak' && dailyPortion(profile!.id, today, logs).left === 0 ? <MoreWords sid={profile!.id} day={today} canAddMore={dailyPortion(profile!.id, today, logs).canAddMore} /> : null} />
       ) : (
         <>
           <div className="mt-4 flex items-center justify-between">
@@ -293,6 +309,7 @@ export function FlipCard({ word, mode, flipped, sound, isReview, onFlip, onSwipe
           {/* front */}
           <div className={face}>
             {word.seen && <span className="absolute left-5 top-5 rounded-full bg-orange-100 px-2.5 py-0.5 text-[11px] font-bold text-orange-700">seen in a real test</span>}
+            {word.level && <LevelChip level={word.level} className="absolute left-5 top-5" />}
             {enFront && <Speak what="word" />}
             {enFront ? english : ukrainian}
             <span className="absolute bottom-5 text-xs font-semibold text-muted">tap to flip</span>
@@ -344,6 +361,17 @@ function Summary({ tally, empty, onUndo, set, more }: { tally: Record<string, nu
         <Link to="/play" className="btn btn-ghost">Play a game</Link>
         {onUndo && <button className="btn" onClick={onUndo}>↶ Undo last</button>}
       </div>
+    </div>
+  )
+}
+
+/** After a dictionary session: five more, or stop here. */
+function ScioMore({ left }: { left: number }) {
+  if (left <= 0) return <p className="text-sm" lang="uk">Слова цього рівня закінчились — далі будуть нові шари словника.</p>
+  return (
+    <div lang="uk">
+      <p className="text-sm font-semibold">Хочеш ще? Ще 5 слів зі словника SCIO.</p>
+      <Link to={`/study?set=scio&r=${Date.now()}`} className="btn btn-primary mt-3">Ще 5 слів →</Link>
     </div>
   )
 }

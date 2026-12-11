@@ -103,11 +103,13 @@ export interface Word {
   ua: string
   example?: string
   seen?: boolean
-  pack: number | 'mine'
+  pack: number | 'mine' | 'scio'
   /** word-formation pairs (“threaten → threatening”): part of speech of the new word */
   pos?: 'noun' | 'adj' | 'verb' | 'adv'
   /** …and the base word’s part of speech + translation */
   base?: { pos: 'noun' | 'adj' | 'verb' | 'adv'; ua: string }
+  /** SCIO dictionary words: CEFR level shown on the card */
+  level?: string
 }
 
 export type AttemptContext = 'wf' | 'grammar' | 'drill' | 'review' | 'race' | 'mock' | 'builder' | 'sorter' | 'bet' | 'clock' | 'mix' | 'workout'

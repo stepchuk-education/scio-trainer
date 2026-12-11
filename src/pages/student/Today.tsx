@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { withDict } from '../../lib/dictionary'
 import { examPlan } from '../../lib/info'
 import WeekSummary from '../../ui/WeekSummary'
 import { weekSummary } from '../../lib/summary'
@@ -51,7 +52,7 @@ export default function Today() {
   const portion = dailyPortion(sid, today, logs)
   const goal = portion.allowance
   const newToday = newWordsOn(logs, today)
-  const queue = buildQueue({ set: 'today', words, map, today, weekN: week?.n ?? null, newLeftToday: goal - newToday, isOpen: access.isOpen })
+  const queue = buildQueue({ set: 'today', words: withDict(words, map), map, today, weekN: week?.n ?? null, newLeftToday: goal - newToday, isOpen: access.isOpen })
   const reviewsDue = queue.filter((q) => q.kind !== 'new').length
   const streak = streakOf(logs, games, today, attempts)
   const goalDone = portion.left === 0 && reviewsDue === 0
