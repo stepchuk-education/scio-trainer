@@ -2,6 +2,7 @@ import { LAYER0 } from '../content/dictionary/layer0'
 import { CORE1 } from '../content/dictionary/core1'
 import { CORE2 } from '../content/dictionary/core2'
 import { CORE3 } from '../content/dictionary/core3'
+import { PHRASAL } from '../content/dictionary/phrasal'
 import inTests from '../content/dictionary/inTests.json'
 import type { Word, WordProgress } from './types'
 import type { Tests } from './info'
@@ -48,7 +49,7 @@ function parse(src: string, layer: Layer): DictEntry[] {
   })
 }
 
-export const DICT: DictEntry[] = [...parse(LAYER0, 0), ...parse(CORE1, 1), ...parse(CORE2, 1), ...parse(CORE3, 1)]
+export const DICT: DictEntry[] = [...parse(LAYER0, 0), ...parse(CORE1, 1), ...parse(CORE2, 1), ...parse(CORE3, 1), ...parse(PHRASAL, 1)]
 export const dictById = new Map(DICT.map((d) => [d.id, d]))
 
 /* Words that are also in the weekly packs: one word, one progress. The pack teaches it; the dictionary shows the pack's status. */
