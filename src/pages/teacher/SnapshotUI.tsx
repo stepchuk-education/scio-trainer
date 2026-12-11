@@ -123,7 +123,7 @@ export function MockList({ results, max }: { results: TestResult[]; max?: number
 }
 
 /** The whole course for the teacher: % done overall, one segment per week (click to look inside), and the chosen week's topics. */
-export function CoursePath({ s, prep }: { s: Snapshot; prep?: ReturnType<typeof preparation> }) {
+export function CoursePath({ s, prep, missed = true }: { s: Snapshot; prep?: ReturnType<typeof preparation>; missed?: boolean }) {
   const rows = s.plan.rows
   const nowN = s.nowRow?.w.n ?? rows.find((r) => r.expected > 0 && r.expected < 1)?.w.n ?? rows[0]?.w.n
   const [sel, setSel] = useState<number>(nowN)
@@ -172,7 +172,7 @@ export function CoursePath({ s, prep }: { s: Snapshot; prep?: ReturnType<typeof 
         <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[11px] font-semibold opacity-60">
           <span>✓ матча — зроблено</span><span>помаранчевий — тиждень минув, не зроблено</span><span>рамка — почато / ще попереду</span>
         </div>
-        {s.missed.length > 0 && <div className="mt-4"><MissedList s={s} dark /></div>}
+        {missed && s.missed.length > 0 && <div className="mt-4"><MissedList s={s} dark /></div>}
       </div>
     </div>
   )

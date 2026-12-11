@@ -255,3 +255,15 @@ describe('gap signal', () => {
     expect(n / WF_ITEMS.length).toBeGreaterThan(0.85)
   })
 })
+
+describe('insights', () => {
+  it('sorts word-formation mistakes by kind', async () => {
+    const { wfError } = await import('./insights')
+    expect(wfError('distinctoin', ['distinction'])).toBe('spelling')
+    expect(wfError('distinctive', ['distinction'])).toBe('pos')
+    expect(wfError('improvment', ['improvement'])).toBe('spelling')
+    expect(wfError('requirement', ['requirements'])).toBe('form')
+    expect(wfError('diverseness', ['diversity'])).toBe('suffix')
+    expect(wfError('table', ['diversity'])).toBe('unknown')
+  })
+})

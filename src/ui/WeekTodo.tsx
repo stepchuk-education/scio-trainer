@@ -24,7 +24,7 @@ const Ring = ({ st, r = 0 }: { st: RowState; r?: number }) => {
 const TodayPill = () => <span className="shrink-0 rounded-full bg-orange px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-ink">today</span>
 const minLabel = (m: number) => `≈ ${Math.max(2, Math.round(m))} min`
 
-function Row({ r, attn }: { r: TodoRow; attn: boolean }) {
+export function Row({ r, attn }: { r: TodoRow; attn: boolean }) {
   const st = rowState(r)
   const [open, setOpen] = useState(false)
   const nav = useNavigate()

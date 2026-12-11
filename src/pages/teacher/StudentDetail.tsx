@@ -5,7 +5,7 @@ import { useToday } from '../../lib/hooks'
 import { addDays, fmtEn, fmtUa, daysBetween } from '../../lib/dates'
 import { currentWeek, getWeeks, nextExam, weekTitle } from '../../lib/program'
 import { allWords, PACKS } from '../../lib/words'
-import { wordStats, paceInfo, streakOf, newWordsOn } from '../../lib/stats'
+import { wordStats, streakOf } from '../../lib/stats'
 import { saveSettingsAsTeacher, saveWeekStatus, resetStudentAsTeacher, removeStudentAsTeacher } from '../../lib/repo'
 import { openWeeks, isWeekOpen } from '../../lib/access'
 import { snapshot, type FlagGo } from './snapshot'
@@ -14,7 +14,7 @@ import WeekScoreView from '../../ui/WeekScore'
 import { studentStatus, STATUS_DOT, STATUS_LABEL } from '../../lib/status'
 import { weekScore } from '../../lib/weekScore'
 import { readInfo, withInfo, MODE_UA, TESTS_UA, type Tests, type WorkMode } from '../../lib/info'
-import { CoursePath, HelpFlags } from './SnapshotUI'
+import { CoursePath } from './SnapshotUI'
 import WeekSummary from '../../ui/WeekSummary'
 import { weekSummary } from '../../lib/summary'
 import { preparation, mockAverages } from '../../lib/readiness'
@@ -24,22 +24,35 @@ import { theorySummary, theoryTopics, STATUS_UI, type TheoryTopic } from '../../
 import { Bar, Card, Pill, Stat } from '../../ui/kit'
 import { useStudentData, type StudentData } from './useStudentData'
 import Results from './Results'
-import Practice from './Practice'
+import HelpCard from './HelpCard'
+import GamesTab from './GamesTab'
+import PlanCard from './PlanCard'
+import Accuracy from './Accuracy'
+import { timeSplit } from '../../lib/timeSplit'
+import { fmtMin } from './Activity'
+import { mcqById, statKey, type McqItem } from '../../lib/items'
+import type { Snapshot } from './snapshot'
 import type { WordProgress } from '../../lib/types'
 
-const TABS = ['Огляд', 'Вправи', 'Слова', 'Програма', 'Анкета', 'Результати'] as const
-type Tab = (typeof TABS)[number]
+/* Areas, so the teacher opens the one she works on; Overview is the student's Today plus what to help with.
+   The programme lives in the Overview (the student's to-do); settings, questionnaire and results are in ⋯. */
+const TABS = ['Огляд', 'Слова', 'Ігри', 'Аудіювання', 'Читання', 'GAP', 'Граматика', 'Теорія і секретики'] as const
+const MORE = ['Результати тестів', 'Анкета', 'Налаштування програми'] as const
+type Tab = (typeof TABS)[number] | (typeof MORE)[number]
 
 export default function StudentDetail() {
   const { id = '' } = useParams()
   const { data, loading, error, reload } = useStudentData(id)
-  const [tab, setTab] = useState<Tab>(() => (new URLSearchParams(window.location.search).get('tab') === 'mistakes' ? 'Вправи' : 'Огляд'))
+  const [tab, setTab] = useState<Tab>(() => (new URLSearchParams(window.location.search).get('tab') === 'mistakes' ? 'Огляд' : 'Огляд'))
+  const [more, setMore] = useState(false)
   const [wordFilter, setWordFilter] = useState<WordFilter>('not_yet')
-  const openTab = (t: Tab) => { setTab(t); window.scrollTo({ top: 0, behavior: 'smooth' }) }
+  const openTab = (t: Tab) => { setTab(t); setMore(false); window.scrollTo({ top: 0, behavior: 'smooth' }) }
   const today = useToday()
 
   if (error) return <Card tone="line">Помилка завантаження: {error} <button className="btn btn-ghost ml-3" onClick={() => void reload()}>Ще раз</button></Card>
   if (!data) return <div className="text-muted">{loading ? 'Завантаження…' : ''}</div>
+  const gap = readInfo(data.settings)?.tests !== 'en'
+  const snap = snapshot(data, today)
 
   return (
     <div>
@@ -48,17 +61,28 @@ export default function StudentDetail() {
         <button className="btn btn-ghost !min-h-9 text-sm" onClick={() => void reload()} disabled={loading}>{loading ? 'Оновлюю…' : '↻ Оновити'}</button>
       </div>
       <Header data={data} today={today} />
-      <div className="-mx-5 mb-6 flex gap-2 overflow-x-auto px-5 pb-1 md:mx-0 md:px-0">
-        {TABS.map((t) => (
-          <button key={t} onClick={() => setTab(t)} className={`shrink-0 rounded-full px-4 py-2 text-sm font-bold ${tab === t ? 'bg-fg text-bg' : 'border border-line'}`}>{t}</button>
+      <div className="relative -mx-5 mb-6 flex gap-1.5 overflow-x-auto px-5 pb-1 md:mx-0 md:flex-wrap md:px-0">
+        {TABS.filter((t) => t !== 'GAP' || gap).map((t) => (
+          <button key={t} onClick={() => openTab(t)} className={`shrink-0 rounded-full px-3.5 py-1.5 text-sm font-bold ${tab === t ? 'bg-fg text-bg' : 'border border-line'}`}>{t}</button>
         ))}
+        <button onClick={() => setMore(!more)} aria-expanded={more} className={`shrink-0 rounded-full px-3.5 py-1.5 text-sm font-bold ${(MORE as readonly string[]).includes(tab) ? 'bg-fg text-bg' : 'border border-line'}`}>⋯</button>
       </div>
-      {tab === 'Огляд' && <Overview data={data} today={today} onTab={openTab} onWords={(f) => { setWordFilter(f); openTab('Слова') }} />}
-      {tab === 'Вправи' && <Practice data={data} today={today} />}
-      {tab === 'Слова' && <WordsTab data={data} today={today} filter={wordFilter} setFilter={setWordFilter} />}
-      {tab === 'Програма' && <><ProgramTab data={data} sid={id} today={today} onSaved={reload} /><ManageStudent sid={id} name={data.name} onReset={reload} /></>}
+      {more && (
+        <div className="pop -mt-4 mb-6 flex flex-wrap gap-1.5">
+          {MORE.map((t) => <button key={t} onClick={() => openTab(t)} className={`rounded-full px-3.5 py-1.5 text-sm font-bold ${tab === t ? 'bg-fg text-bg' : 'border border-dashed border-line'}`}>{t}</button>)}
+        </div>
+      )}
+      {tab === 'Огляд' && <Overview data={data} today={today} onTab={openTab} />}
+      {tab === 'Слова' && <WordsTab data={data} today={today} filter={wordFilter} setFilter={setWordFilter} snap={snap} />}
+      {tab === 'Ігри' && <GamesTab data={data} />}
+      {tab === 'Аудіювання' && <AreaTab data={data} s={snap} today={today} area="listening" />}
+      {tab === 'Читання' && <AreaTab data={data} s={snap} today={today} area="reading" />}
+      {tab === 'GAP' && <AreaTab data={data} s={snap} today={today} area="gap" />}
+      {tab === 'Граматика' && <AreaTab data={data} s={snap} today={today} area="grammar" />}
+      {tab === 'Теорія і секретики' && <div className="flex flex-col gap-4"><Card><HelpCard data={data} s={snap} today={today} areas={['theory', 'strategy']} plan={false} /></Card><div className="grid gap-4 md:grid-cols-3"><TheoryCard data={data} today={today} /></div></div>}
+      {tab === 'Налаштування програми' && <><ProgramTab data={data} sid={id} today={today} onSaved={reload} /><ManageStudent sid={id} name={data.name} onReset={reload} /></>}
       {tab === 'Анкета' && <InfoCard data={data} onSaved={reload} />}
-      {tab === 'Результати' && <Results data={data} sid={id} onSaved={reload} />}
+      {tab === 'Результати тестів' && <Results data={data} sid={id} onSaved={reload} />}
     </div>
   )
 }
@@ -103,67 +127,81 @@ const HeadStat = ({ value, label }: { value: React.ReactNode; label: string }) =
   </div>
 )
 
-function Overview({ data, today, onTab, onWords }: { data: StudentData; today: string; onTab: (t: Tab) => void; onWords: (f: WordFilter) => void }) {
-  const words = allWords(data.custom)
-  const map = new Map(data.progress.map((p) => [p.word_id, p]))
-  const s = wordStats(words, map, today)
-  const { pace, goal } = paceInfo(s, today)
+function Overview({ data, today, onTab }: { data: StudentData; today: string; onTab: (t: Tab) => void }) {
   const snap = snapshot(data, today)
   const prepInput = { today, attempt1: data.settings.attempt1, attempt2: data.settings.attempt2, attempts: data.attempts, progress: new Map(data.progress.map((p) => [p.word_id, p])), marks: new Map(data.marks.map((m) => [m.topic, m])), results: data.results }
   const go = (g: FlagGo) => {
-    if (g === 'mistakes') { onTab('Вправи'); return }
     const el = document.getElementById(g)
     if (!el) return
     el.scrollIntoView({ behavior: 'smooth', block: 'start' })
-    // show where she landed: a short orange glow around the block
     el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash')
   }
-  // from the teacher's list: /s/<id>#missed (or #theory, #notes…) opens right at that block
+  // from the teacher's list: /s/<id>#missed (or #notes…) opens right at that block
   useEffect(() => {
     const g = window.location.hash.slice(1) as FlagGo
     if (g) setTimeout(() => go(g), 300)
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <div className="grid gap-4 md:grid-cols-3">
-      <Card tone="ink" className="scroll-mt-20 md:col-span-2">
-        <div id="plan" className="text-[11px] font-bold uppercase tracking-wider opacity-60">Path to {fmtEn(data.settings.attempt1)}</div>
-        <div className="mt-3"><WeekScoreView s={weekScore(prepInput, data.logs, data.games, data.workout)} tone="dark" teacher /></div>
-        <div className="mt-5 border-t border-bg/15 pt-4"><CoursePath s={snap} prep={preparation(prepInput)} /></div>
-      </Card>
-      <NotesCard data={data} />
-      <Card className={`${snap.needsHelp ? 'border-orange' : ''}`}>
-        <div className="text-[11px] font-bold uppercase tracking-wider text-muted">З чим допомогти</div>
-        <div className="mt-3"><HelpFlags s={snap} links /></div>
-        <p className="mt-3 text-xs text-muted">Натисніть на пункт — відкриється, що саме; кожен рядок веде до конкретного завдання чи теми.</p>
-      </Card>
-      <div className="flex flex-col gap-3 md:col-span-2">
-        <MockScores m={mockAverages(data.results)} who="teacher" />
-        <button onClick={() => onTab('Результати')} className="self-end text-xs font-bold underline">Внести результат або змінити — вкладка «Результати» →</button>
+    <div className="flex flex-col gap-4">
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
+        <div className="flex min-w-0 flex-col gap-4">
+          {/* the same path as on her Today */}
+          <Card tone="ink" className="scroll-mt-20">
+            <div id="plan" className="text-[11px] font-bold uppercase tracking-wider opacity-60">Path to {fmtEn(data.settings.attempt1)}</div>
+            <div className="mt-3"><WeekScoreView s={weekScore(prepInput, data.logs, data.games, data.workout)} tone="dark" teacher /></div>
+            <div className="mt-5 border-t border-bg/15 pt-4"><CoursePath s={snap} prep={preparation(prepInput)} missed={false} /></div>
+          </Card>
+          <Card className={snap.needsHelp ? 'border-orange' : ''}><HelpCard data={data} s={snap} today={today} /></Card>
+          <PlanCard data={data} today={today} />
+        </div>
+        {/* right strip: her week in short, her notes */}
+        <div className="flex min-w-0 flex-col gap-4">
+          <WeekSummary stack title="Your week in short" s={weekSummary(prepInput, { logs: data.logs, games: data.games, customCount: data.custom.length, gap: readInfo(data.settings)?.tests !== 'en' }, snap.plan, 'teacher')} />
+          <NotesCard data={data} />
+        </div>
       </div>
-      <div className="md:col-span-3"><WeekSummary title="Your week in short" s={weekSummary({ today, attempt1: data.settings.attempt1, attempt2: data.settings.attempt2, attempts: data.attempts, progress: new Map(data.progress.map((p) => [p.word_id, p])), marks: new Map(data.marks.map((m) => [m.topic, m])), results: data.results }, { logs: data.logs, games: data.games, customCount: data.custom.length, gap: readInfo(data.settings)?.tests !== 'en' }, snap.plan, 'teacher')} /></div>
       <Activity data={data} today={today} />
-      <Card className="flex flex-col gap-3">
-        <div className="h-title text-xl">Слова</div>
-        <Bar parts={[
-          { value: s.known, color: 'var(--fg)' }, { value: s.learned, color: 'var(--color-matcha)' },
-          { value: s.notYet, color: 'var(--color-orange)' }, { value: s.fresh, color: 'transparent' },
-        ]} />
-        <ul className="space-y-0.5 text-sm font-semibold">
-          {([['known', 'Knew it', s.known], ['learned', 'Got it', s.learned], ['not_yet', 'Not yet', s.notYet], ['new', 'New', s.fresh]] as const).map(([f, l, n]) => (
-            <li key={f}><button onClick={() => onWords(f)} className="-mx-2 flex w-[calc(100%+1rem)] justify-between rounded-lg px-2 py-0.5 hover:bg-grey-200/50 dark:hover:bg-ink-800"><span className="underline decoration-line underline-offset-4">{l}</span><b>{n} →</b></button></li>
-          ))}
-          <li className="flex justify-between py-0.5"><span>На повторення сьогодні</span><b>{s.due}</b></li>
-        </ul>
-        <div className="rule pt-3 text-sm">Темп: <b>≈ {pace ? pace.toFixed(1) : '—'} слів/день</b> до 29.01 (мета {goal}/день)</div>
-        <div className="text-sm">Нових сьогодні: <b>{newWordsOn(data.logs, today)}</b> · ігор сьогодні: <b>{data.games.filter((g) => g.day === today).length}</b></div>
-      </Card>
-      <TheoryCard data={data} today={today} />
-      <NewWords data={data} limit={8} span="md:col-span-3" />
-      <Card tone="line" className="md:col-span-3">
-        <div className="h-title text-lg">Вправи</div>
-        <p className="mt-1 text-sm">Відповідей усього: <b>{data.attempts.length}</b> · сьогодні: <b>{data.attempts.filter((a) => a.day === today).length}</b>. Точність за типами й журнал помилок — у вкладці «Вправи».</p>
-      </Card>
+      <div className="flex flex-col gap-2">
+        <MockScores m={mockAverages(data.results)} who="teacher" />
+        <button onClick={() => onTab('Результати тестів')} className="self-end text-xs font-bold underline">Внести результат або змінити →</button>
+      </div>
+    </div>
+  )
+}
+
+/* One area (listening, reading, GAP, grammar): what to help with here, time, accuracy with the mistakes, texts done. */
+const AREA_KEYS: Record<'listening' | 'reading' | 'gap' | 'grammar', (k: string) => boolean> = {
+  listening: (k) => k === 'en_listening',
+  reading: (k) => k === 'en_long_text' || k === 'en_short_texts',
+  gap: (k) => k.startsWith('gap_'),
+  grammar: (k) => k.startsWith('grammar:') || k === 'en_gap_text' || k === 'en_sentence_gap',
+}
+function AreaTab({ data, s, today, area }: { data: StudentData; s: Snapshot; today: string; area: 'listening' | 'reading' | 'gap' | 'grammar' }) {
+  const only = AREA_KEYS[area]
+  const t = timeSplit(data, addDays(today, -6), today)
+  const at = data.attempts.filter((a) => only(statKey(a.item_id)))
+  // texts and recordings she worked on: one line each, with the score; a tap opens it
+  const sets = [...at.reduce((m, a) => { const it = mcqById(a.item_id); if (!it?.set) return m; const r = m.get(it.set) ?? { it, day: a.day, ok: 0, n: 0, ids: new Set<string>() }; if (!r.ids.has(a.item_id)) { r.ids.add(a.item_id); r.n++; if (a.correct) r.ok++ } if (a.day > r.day) r.day = a.day; m.set(it.set, r); return m }, new Map<string, { it: McqItem; day: string; ok: number; n: number; ids: Set<string> }>()).values()].sort((a, b) => b.day.localeCompare(a.day))
+  const minutes = area === 'reading' ? `${fmtMin(t.long.min + t.short.min)} · ${t.long.texts + t.short.texts} текстів` : `${at.filter((a) => a.day >= addDays(today, -6)).length} відповідей`
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="text-sm font-semibold text-muted">За 7 днів: <b className="text-fg">{minutes}</b> · усього відповідей: {at.length}</div>
+      <Card><HelpCard data={data} s={s} today={today} areas={area === 'gap' ? ['gap', 'strategy'] : area === 'grammar' ? ['grammar'] : [area, 'strategy']} plan={false} /></Card>
+      <Card><Accuracy data={data} only={only} title="Точність і помилки · весь курс" /></Card>
+      {sets.length > 0 && (
+        <Card>
+          <div className="h-title text-lg">{area === 'listening' ? 'Записи' : 'Тексти'}, які робила · {sets.length}</div>
+          <ul className="mt-2 divide-y divide-line text-sm">
+            {sets.map((r) => (
+              <li key={r.it.set}><Link to={`/train/drill/${r.it.type}?set=${encodeURIComponent(r.it.set!)}`} className="flex items-baseline justify-between gap-3 py-2 hover:underline">
+                <span className="min-w-0 truncate"><b>{r.it.audio?.title || r.it.passage?.title || r.it.set}</b> <span className="text-xs text-muted">· W{r.it.week} · {fmtUa(r.day)}</span></span>
+                <span className={`shrink-0 text-xs font-black ${r.ok / r.n < 0.6 ? 'text-accent' : ''}`}>{r.ok}/{r.n} →</span>
+              </Link></li>
+            ))}
+          </ul>
+        </Card>
+      )}
     </div>
   )
 }
@@ -236,7 +274,7 @@ function WordList({ data, today, filter, setFilter, pack, setPack }: { data: Stu
   )
 }
 
-function WordsTab({ data, today, filter, setFilter }: { data: StudentData; today: string; filter: WordFilter; setFilter: (f: WordFilter) => void }) {
+function WordsTab({ data, today, filter, setFilter, snap }: { data: StudentData; today: string; filter: WordFilter; setFilter: (f: WordFilter) => void; snap: Snapshot }) {
   const [pack, setPack] = useState('all')
   const pick = (p: string) => { setPack(p); setTimeout(() => document.getElementById('wordlist')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50) }
   const map = useMemo(() => new Map(data.progress.map((p) => [p.word_id, p])), [data.progress])
@@ -279,19 +317,22 @@ function WordsTab({ data, today, filter, setFilter }: { data: StudentData; today
           })}
         </ul>
       </Card>
-      <Card>
-        <div className="h-title text-lg">Точки росту</div>
-        <p className="text-xs text-muted">Слова, на яких найчастіше «Not yet» / «Forgot»</p>
-        {tricky.length === 0 ? <p className="mt-3 text-sm text-muted">Поки немає.</p> : (
-          <ul className="mt-3 divide-y divide-line text-sm">
-            {tricky.map(({ w, n, p }) => (
-              <li key={w!.id} className="flex items-center justify-between gap-2 py-2"><span><b>{w!.en}</b> — {w!.ua}</span><span className="flex shrink-0 gap-2"><StatusPill p={p} /><Pill>×{n}</Pill></span></li>
-            ))}
-          </ul>
-        )}
+      <Card className="md:col-span-2"><HelpCard data={data} s={snap} today={today} areas={['words', 'wf']} plan={false} /></Card>
+      <Card className="md:col-span-2"><Accuracy data={data} only={(k) => k === 'en_word_formation'} title="Словотвір: точність і помилки" /></Card>
+      <Card className="md:col-span-2">
+        <details>
+          <summary className="cursor-pointer"><span className="h-title text-lg">Growth points · слова · {tricky.length}</span> <span className="text-xs text-muted">▾ розгорнути</span></summary>
+          <p className="mt-1 text-xs text-muted">Слова, які найчастіше поверталися: ×N — скільки разів слово отримало «Not yet» (на картках) або «Forgot» (при повторенні).</p>
+          {tricky.length === 0 ? <p className="mt-3 text-sm text-muted">Поки немає.</p> : (
+            <ul className="mt-3 divide-y divide-line text-sm">
+              {tricky.map(({ w, n, p }) => (
+                <li key={w!.id} className="flex items-center justify-between gap-2 py-2"><span><b>{w!.en}</b> — {w!.ua}</span><span className="flex shrink-0 gap-2"><StatusPill p={p} /><Pill>×{n}</Pill></span></li>
+              ))}
+            </ul>
+          )}
+        </details>
       </Card>
       <NewWords data={data} span="md:col-span-2" />
-      <KnownWords data={data} words={words} />
     </div>
   )
 }
@@ -537,52 +578,6 @@ function TheoryCard({ data, today }: { data: StudentData; today: string }) {
 }
 
 /** Words she marked “Know it”: they leave the rotation, so check them in a lesson (passive vs active vocabulary). */
-function KnownWords({ data, words }: { data: StudentData; words: ReturnType<typeof allWords> }) {
-  const [copied, setCopied] = useState(false)
-  const [pack, setPack] = useState<string>('all')
-  const byId = new Map(words.map((w) => [w.id, w]))
-  const knowDay = new Map<string, string>()
-  for (const l of data.logs) if (l.action === 'know') knowDay.set(l.word_id, l.day)
-  const rows = data.progress.filter((p) => p.status === 'known' && byId.has(p.word_id))
-    .map((p) => ({ w: byId.get(p.word_id)!, day: knowDay.get(p.word_id) ?? p.updated_at.slice(0, 10) }))
-    .filter((r) => pack === 'all' || String(r.w.pack) === pack)
-    .sort((a, b) => b.day.localeCompare(a.day))
-  const packs = [...new Set(data.progress.filter((p) => p.status === 'known').map((p) => byId.get(p.word_id)?.pack).filter((x) => x != null).map(String))]
-  const copy = async () => {
-    try { await navigator.clipboard.writeText(rows.map((r) => `${r.w.en} — ${r.w.ua}`).join('\n')); setCopied(true); setTimeout(() => setCopied(false), 1500) } catch { /* ignore */ }
-  }
-  return (
-    <Card className="md:col-span-2">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <div className="h-title text-xl">Позначила «Знаю» · {rows.length}</div>
-          <p className="text-xs text-muted">Ці слова більше не показуються в картках. Перевірте на уроці, чи вона справді їх знає активно, а не лише впізнає.</p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {packs.length > 1 && (
-            <select className="field !min-h-9 !py-1 text-sm" value={pack} onChange={(e) => setPack(e.target.value)}>
-              <option value="all">Усі набори</option>
-              {packs.map((p) => <option key={p} value={p}>{p === 'mine' ? 'Власні' : `Набір ${p}`}</option>)}
-            </select>
-          )}
-          {rows.length > 0 && <button className="btn btn-dark !min-h-9 !py-1 text-sm" onClick={() => void copy()}>{copied ? 'Скопійовано ✓' : 'Копіювати для перевірки'}</button>}
-        </div>
-      </div>
-      {rows.length === 0 ? <p className="mt-3 text-sm text-muted">Поки немає.</p> : (
-        <div className="mt-3 max-h-96 overflow-y-auto">
-          <table className="w-full text-sm">
-            <thead className="sticky top-0 bg-card"><tr className="text-left text-xs uppercase tracking-wider text-muted"><th className="py-2">Слово</th><th>Переклад</th><th>Набір</th><th>Коли</th></tr></thead>
-            <tbody className="divide-y divide-line">
-              {rows.map(({ w, day }) => (
-                <tr key={w.id}><td className="py-2 font-bold">{w.en}</td><td>{w.ua}</td><td className="text-xs">{w.pack === 'mine' ? 'власне' : w.pack}</td><td className="text-xs">{fmtUa(day)}</td></tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-    </Card>
-  )
-}
 
 /* ───────── Reset results / remove the student — always asked twice ───────── */
 
