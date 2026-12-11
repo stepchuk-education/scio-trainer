@@ -13,7 +13,6 @@ import { useCardMode } from './useCardMode'
 import Donut from '../../ui/Donut'
 import { WordScheme, isPair } from '../../ui/WordScheme'
 import type { Word, WordProgress } from '../../lib/types'
-import { dictCounts, useScioDict } from './ScioDict'
 
 export default function Words() {
   const { profile } = useSession()
@@ -29,7 +28,6 @@ export default function Words() {
   const weeks = getWeeks(settings.attempt2)
   const mine = words.filter((w) => w.pack === 'mine')
   const access = useAccess(sid, profile!.role === 'teacher')
-  const dict = useScioDict()
   const logs = useLogs(sid)
   const portion = dailyPortion(sid, today, logs)
   // new words she can open today (the same order the cards use); the rest wait for the next days
@@ -108,21 +106,6 @@ export default function Words() {
             </Card>
           )
         })}
-
-        {(() => { const c = dictCounts(dict.entries, map); return (
-          <Card tone="ink" className="flex flex-col gap-4 md:col-span-2">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div>
-                <div className="text-xs font-bold uppercase tracking-wider opacity-70">Extra · any day</div>
-                <div className="h-title mt-1 text-2xl">SCIO dictionary · {c.total}</div>
-                <div className="text-sm font-semibold opacity-80" lang="uk">Слова з відкритих тестів SCIO і мова самих питань, з рівнем B1–C2. Зробив(ла) норму на сьогодні — бери ще 5. «Знаю» одразу перевіряємо, тож рахуються лише справді нові.</div>
-              </div>
-            </div>
-            <Bar parts={[{ value: c.known, color: 'var(--color-grey-300)' }, { value: c.learned, color: 'var(--color-matcha)' }, { value: c.notYet, color: 'var(--color-orange)' }, { value: c.total - c.known - c.learned - c.notYet, color: 'transparent' }]} />
-            <div className="text-sm font-semibold" lang="uk">знаю {c.known} · вивчено {c.learned} · вчу {c.notYet}</div>
-            <div className="flex flex-wrap gap-2"><Link className="btn btn-primary" to="/study?set=scio">Ще 5 слів</Link><Link className="btn btn-ghost !border-bg/40 !text-bg" to="/words/scio">Відкрити словник</Link></div>
-          </Card>
-        ) })()}
 
         <Card tone="matcha" className="flex flex-col gap-4 md:col-span-2">
           <div className="flex items-start justify-between">

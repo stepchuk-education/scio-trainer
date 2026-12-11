@@ -2,7 +2,7 @@ import type { Word, WordProgress } from './types'
 import { PACKS } from './words'
 import { isDueReview } from './srs'
 
-export type QueueSet = 'today' | 'pack' | 'review' | 'mine' | 'weak' | 'scio'
+export type QueueSet = 'today' | 'pack' | 'review' | 'mine' | 'weak'
 
 export interface QueueItem { word: Word; kind: 'new' | 'again' | 'review' }
 

@@ -44,7 +44,7 @@ export default function DictSort({ sid, candidates, goal, onDone }: {
         </div>
         <span className="text-sm font-bold tabular-nums">{fresh.length}/{goal}</span>
       </div>
-      <p className="mt-3 text-xs text-muted">Словник SCIO · нових: {fresh.length} з {goal}{known ? ` · вже знаєш: ${known}` : ''}</p>
+      <p className="mt-3 text-xs text-muted">Нові слова на сьогодні: {fresh.length} з {goal}{known ? ` · вже знаєш: ${known} — йдемо далі` : ''}</p>
 
       <div className="pop my-5 flex flex-1 flex-col items-center justify-center rounded-[2rem] border border-line bg-card p-6 text-center" key={d.id}>
         <div className="flex flex-wrap items-center justify-center gap-2">

@@ -20,7 +20,7 @@ export default function DictCard({ data }: { data: StudentData }) {
   return (
     <Card className="md:col-span-2">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <div className="h-title text-xl">Словник SCIO · {entries.length}</div>
+        <div className="h-title text-xl">Слова за рівнями · база {entries.length}</div>
         <div className="text-xs font-semibold text-muted">«знає» — пройдено перевірку значення · {started ? `відкрито ${started}` : 'ще не відкривали'}</div>
       </div>
       <ul className="mt-3 flex flex-col gap-2 text-sm">
