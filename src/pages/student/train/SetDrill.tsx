@@ -68,11 +68,14 @@ export default function SetDrill({ items, title, context = 'drill', backTo = '/t
 }) {
   const { profile } = useSession()
   const sid = profile!.id
-  const set = items[0].set ?? items[0].id
+  // Growth points: a fresh go at the questions — old answers are not shown as already checked
+  const fresh = context === 'review'
+  const set = (fresh ? 'review.' : '') + (items[0].set ?? items[0].id)
+  const [since] = useState(() => new Date().toISOString())
   const back = useBack(backTo)
   const attempts = useAttempts(sid)
-  const last = useMemo(() => latestByItem(attempts ?? []), [attempts])
-  const [draft, setDraft] = useState<Draft>(() => loadDraft(sid, set))
+  const last = useMemo(() => latestByItem((attempts ?? []).filter((a) => !fresh || a.created_at >= since)), [attempts, fresh, since])
+  const [draft, setDraft] = useState<Draft>(() => (fresh ? emptyDraft() : loadDraft(sid, set)))
   const [skipShows, setSkipShows] = useState(() => { try { return localStorage.getItem(SKIP_KEY) === '1' } catch { return false } })
   const [focus, setFocus] = useState(items[0].id)
   const [explainId, setExplainId] = useState<string | null>(null)

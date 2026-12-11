@@ -11,12 +11,15 @@ export default function Review() {
   const { profile } = useSession()
   const attempts = useAttempts(profile!.id) ?? []
   const wf = growthPoints(reviewWf(), attempts)
-  const mcq = growthPoints(reviewMcq(), attempts)
+  const all = growthPoints(reviewMcq(), attempts)
+  const mcq = all.filter((i) => !i.set)
+  // texts and recordings: one entry per text, all its questions open at once
+  const sets = [...all.filter((i) => i.set).reduce((m, i) => m.set(i.set!, [...(m.get(i.set!) ?? []), i]), new Map<string, typeof all>()).entries()]
   return (
     <div className="mx-auto max-w-3xl">
       <BackLink fallback="/train" />
       <PageHead eyebrow="Spaced review" title={<>Growth points<span className="text-orange">.</span></>} ua="Тут збираються завдання, де була помилка або пропуск. Правильна відповідь прибирає завдання зі списку." />
-      {wf.length + mcq.length === 0 ? <Empty>Зараз немає помилок для повторення. Чудово!</Empty> : (
+      {wf.length + all.length === 0 ? <Empty>Зараз немає помилок для повторення. Чудово!</Empty> : (
         <div className="grid gap-4 md:grid-cols-2">
           {wf.length > 0 && (
             <Card tone="orange" className="flex flex-col gap-3">
@@ -32,6 +35,17 @@ export default function Review() {
               <Link to="/train/review/go?kind=mcq" className="btn btn-dark self-start">Review {Math.min(10, mcq.length)}</Link>
             </Card>
           )}
+          {sets.map(([key, items]) => {
+            const it = items[0]
+            const listen = !!it.audio
+            return (
+              <Card key={key} tone="orange" className="flex flex-col gap-3">
+                <div className="h-title text-2xl">{listen ? '🎧 Listening' : '📖 Reading'} · {items.length}</div>
+                <div className="text-sm font-semibold">{it.audio?.title || it.passage?.title || ''}</div>
+                <Link to={`/train/review/go?kind=set&set=${encodeURIComponent(key)}`} className="btn btn-dark self-start">{items.length === 1 ? 'Fix 1 question' : `Fix ${items.length} questions`}</Link>
+              </Card>
+            )
+          })}
         </div>
       )}
     </div>

@@ -3,8 +3,8 @@ import { currentWeek } from '../../lib/program'
 import { planStatus } from '../../lib/progress'
 import { streakOf, newWordsOn, wordStats } from '../../lib/stats'
 import { DAILY_NEW } from '../../lib/dailyWords'
-import { latestByItem } from '../../lib/practice'
-import { statKey } from '../../lib/items'
+import { latestByItem, growthPoints } from '../../lib/practice'
+import { statKey, reviewMcq, reviewWf } from '../../lib/items'
 import { typeById } from '../../lib/taskTypes'
 import { GRAMMAR } from '../../content/grammar'
 import { allWords, PACKS } from '../../lib/words'
@@ -18,7 +18,8 @@ import type { StudentData } from './useStudentData'
 
 /** go: where a click on the flag leads on the student page */
 export type FlagGo = 'mistakes' | 'theory' | 'notes' | 'plan' | 'activity' | 'missed'
-export interface Flag { text: string; tone: 'alert' | 'warn' | 'ok'; go?: FlagGo }
+/** id: which inline detail a click opens (the teacher sees it in place, without leaving the card) */
+export interface Flag { id: string; text: string; tone: 'alert' | 'warn' | 'ok'; go?: FlagGo }
 
 export const typeLabel = (key: string) => {
   if (key.startsWith('grammar:')) return GRAMMAR.find((x) => x.id === key.slice(8))?.title ?? key
@@ -49,6 +50,11 @@ export function snapshot(data: StudentData, today: string) {
   const open = new Map<string, typeof inWeek[number]>()
   for (const a of inWeek) if (!a.correct && !latest.get(a.item_id)?.correct) open.set(a.item_id, a)
   const openMistakes = [...open.values()]
+  // Growth points: exactly the student's list in Library → Growth points (latest answer wrong or skipped)
+  const growth = growthPoints<{ id: string; week: number }>([...reviewWf(), ...reviewMcq()], data.attempts)
+  const growthWeek = growth.filter((g) => open.has(g.id)).length
+  const growthBy = [...growth.reduce((m, g) => { const k = statKey(g.id); return m.set(k, (m.get(k) ?? 0) + 1) }, new Map<string, number>()).entries()]
+    .sort((a, b) => b[1] - a[1]).map(([k, n]) => ({ key: k, label: typeLabel(k), n }))
 
   // weakest task type this week (at least 4 answers, accuracy under 50%)
   const byType = new Map<string, { c: number; w: number }>()
@@ -78,20 +84,20 @@ export function snapshot(data: StudentData, today: string) {
     missedWords[i.key] = open.map((w) => w.en)
   }
   const flags: Flag[] = []
-  if (idle == null) flags.push({ text: 'Ще не займалася', tone: 'alert', go: 'activity' })
-  else if (idle >= 2) flags.push({ text: `Не займалася ${idle} дн.`, tone: 'alert', go: 'activity' })
-  if (plan.status === 'behind') flags.push({ text: `Відстає від плану · ${plan.behindBy} завд.`, tone: 'alert', go: 'plan' })
-  if (missed.length) flags.push({ text: `${missed.length} незавершених з минулих тижнів`, tone: 'warn', go: 'missed' })
-  if (flagged.length) flags.push({ text: `🚩 ${flagged.length} ${flagged.length === 1 ? 'важливе питання' : 'важливих питань'} у нотатках`, tone: 'alert', go: 'notes' })
-  if (theory.lost.length) flags.push({ text: `Не розуміє теорію: ${theory.lost.map((t) => t.title).join(', ')}`, tone: 'alert', go: 'theory' })
-  if (theory.review.length) flags.push({ text: `Повторити теорію: ${theory.review.length}`, tone: 'warn', go: 'theory' })
-  for (const w of weak.slice(0, 2)) flags.push({ text: `Слабко: ${w.label} · ${Math.round(w.acc * 100)}%`, tone: 'warn', go: 'mistakes' })
-  if (openMistakes.length >= 5) flags.push({ text: `${openMistakes.length} невиправлених помилок цього тижня`, tone: 'warn', go: 'mistakes' })
-  if (!flags.length) flags.push({ text: plan.status === 'ahead' ? 'Випереджає план' : 'Все за планом', tone: 'ok' })
+  if (idle == null) flags.push({ id: 'idle', text: 'Ще не займалася', tone: 'alert', go: 'activity' })
+  else if (idle >= 2) flags.push({ id: 'idle', text: `Не займалася ${idle} дн.`, tone: 'alert', go: 'activity' })
+  if (plan.status === 'behind') flags.push({ id: 'behind', text: `Відстає від плану · ${plan.behindBy} завд.`, tone: 'alert', go: 'plan' })
+  if (missed.length) flags.push({ id: 'missed', text: `${missed.length} незавершених з минулих тижнів`, tone: 'warn', go: 'missed' })
+  if (flagged.length) flags.push({ id: 'notes', text: `🚩 ${flagged.length} ${flagged.length === 1 ? 'важливе питання' : 'важливих питань'} у нотатках`, tone: 'alert', go: 'notes' })
+  if (theory.lost.length) flags.push({ id: 'lost', text: `Не розуміє теорію: ${theory.lost.map((t) => t.title).join(', ')}`, tone: 'alert', go: 'theory' })
+  if (theory.review.length) flags.push({ id: 'review', text: `Повторити теорію: ${theory.review.length}`, tone: 'warn', go: 'theory' })
+  for (const w of weak.slice(0, 2)) flags.push({ id: `weak:${w.key}`, text: `Слабко: ${w.label} · ${Math.round(w.acc * 100)}%`, tone: 'warn', go: 'mistakes' })
+  if (growth.length >= 5) flags.push({ id: 'growth', text: `Growth points · ${growth.length}${growthWeek ? ` (${growthWeek} цього тижня)` : ''}`, tone: 'warn', go: 'mistakes' })
+  if (!flags.length) flags.push({ id: 'ok', text: plan.status === 'ahead' ? 'Випереджає план' : 'Все за планом', tone: 'ok' })
 
   return {
-    week, plan, nowRow, missed, missedWords, last, idle, streak, activeDays, words, newToday, wordsGoalMet: newToday >= DAILY_NEW,
-    openMistakes, weak, theory, notes, openNotes, flagged, mocks, flags,
+    today, week, plan, nowRow, missed, missedWords, last, idle, streak, activeDays, words, newToday, wordsGoalMet: newToday >= DAILY_NEW,
+    openMistakes, growth, growthWeek, growthBy, weak, theory, notes, openNotes, flagged, mocks, flags,
     needsHelp: flags.some((f) => f.tone === 'alert'),
   }
 }

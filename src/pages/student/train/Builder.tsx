@@ -6,9 +6,8 @@ import { saveGame } from '../../../lib/repo'
 import { useBack } from '../../../ui/Back'
 import { shuffle } from '../../../lib/words'
 import { Ua } from '../../../ui/kit'
-import { Explain, WordDiff } from '../../../ui/Explain'
-import { HandUnderline } from '../../../ui/Ink'
-import { theoryOf, POS_UI, type AffixCard, type Pos } from '../../../content/wfTheory'
+import WfFeedback, { cardFor } from '../../../ui/WfFeedback'
+import { POS_UI, type AffixCard } from '../../../content/wfTheory'
 import { Gate } from '../../../ui/Gate'
 import { ComboBadge, Result, useCombo } from '../games/kit'
 
@@ -122,28 +121,6 @@ function Slot({ affix, ok }: { affix: string | null; ok: boolean | null }) {
   )
 }
 
-/** The theory card of an affix (cards may cover several spellings: “-tion / -sion / -ation”). */
-function cardFor(item: WfItem, affix: string): AffixCard | undefined {
-  return theoryOf(item.group)?.cards.find((c) => c.affix.split(' / ').map((x) => x.trim()).includes(affix))
-}
-
-/** The dictionary form of the answer: the game builds “responsibility”, the sentence may need “responsibilities”. */
-function dictForm(item: WfItem): { word: string; plural: boolean } {
-  const a = item.answers[0]
-  if (item.group === 'noun' && /ies$/.test(a)) return { word: a.replace(/ies$/, 'y'), plural: true }
-  if (item.group === 'noun' && /[^s]s$/.test(a) && !/ness$/.test(a)) return { word: a.slice(0, -1), plural: true }
-  return { word: a, plural: false }
-}
-
-const TEST_TIP: Partial<Record<Pos, string>> = {
-  noun: 'Іменник часто стоїть після a / an / the / my / this, перед of або після прикметника. Але обережно: якщо одразу після пропуску вже є іменник (a ___ decision), то потрібен прикметник, а не іменник.',
-  adj: 'Прикметник стоїть перед іменником (a ___ decision) або після be / seem / become / very / so.',
-  verb: 'Дієслово — після to, після will / can / must або одразу після підмета. Не забудь про час: -s, -ed, -ing.',
-  any: 'Префікс не змінює частину мови — він змінює значення. Перевір, чи речення справді вимагає протилежного змісту.',
-}
-
-/** The item's own note without its first “base → word.” part (the word is already shown above). */
-const testNote = (item: WfItem) => item.explain.replace(new RegExp('^\\s*' + item.base.toLowerCase() + '\\s*→\\s*[^.]*\\.\\s*', 'i'), '').trim()
 
 const kindOfWords = (o?: string) => (o === 'Germanic' ? 'коротких «рідних» англійських слів (tired, dark, kind)' : o ? 'довших латинських / французьких слів (possible, active, require)' : '')
 /** Why the chosen affix is not right here: a different part of speech, or the same one but a different kind of word. */
@@ -153,49 +130,13 @@ function whyNot(pick: string, chosen: AffixCard, right: string, card: AffixCard)
   return <><b>{pick}</b> теж робить {POS_UI[chosen.to].ua}, але це слово «звикло» до {right}: такі пари краще запам’ятовувати сім’ями.</>
 }
 
-const PosChip = ({ p }: { p: Pos }) => <span className={`rounded-full px-2 py-0.5 text-xs font-black ${POS_UI[p].cls}`}>{POS_UI[p].ua}</span>
-
 function Feedback({ item, pick, ok }: { item: WfItem; pick: string; ok: boolean }) {
-  const card = cardFor(item, item.affix!)
+  const card = cardFor(item)
   const chosen = ok ? null : cardFor(item, pick)
-  const { word, plural } = dictForm(item)
-  const like = (card?.examples ?? []).filter(([b]) => b.toLowerCase() !== item.base.toLowerCase()).slice(0, 2)
-  const to = card?.to ?? 'any'
   return (
     <div className="pop mt-6 flex flex-col gap-3 text-left">
       <div className={`text-center text-lg font-black ${ok ? 'text-[#5d6b16] dark:text-matcha' : 'text-orange-700'}`}>{ok ? 'Correct ✓' : <>Not “{glue(item, pick)}”</>}</div>
-
-      {/* 1. the word */}
-      <div className="rounded-2xl bg-card p-4 text-center text-fg"><WordDiff base={item.base} target={word} size="md" /></div>
-
-      {/* 2. the rule: what the affix means */}
-      {card && (
-        <div className="rounded-2xl border border-line p-4 text-sm" lang="uk">
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 text-base">
-            <span className="font-black">{item.base.toLowerCase()}</span>{card.from.length === 1 ? <PosChip p={card.from[0]} /> : <span className="text-xs text-muted">({card.from.map((f) => POS_UI[f].ua).join(' / ')})</span>}
-            <span className="font-black text-muted">+</span>
-            <span className="rounded-md border-2 border-dashed border-orange px-2 font-black text-accent">{item.affix}</span>
-            <span className="font-black text-orange">→</span>
-            <span className="font-black">{word}</span><PosChip p={to} />
-          </div>
-          <p className="mt-2"><b>Значення:</b> <HandUnderline>{card.meaning}</HandUnderline>.</p>
-          {card.analogy && <p className="mt-1 text-muted">{card.analogy}</p>}
-          {like.length > 0 && <p className="mt-2"><b>Так само:</b> {like.map(([b, d]) => `${b} → ${d}`).join(' · ')}</p>}
-          {card.note && <p className="mt-1 text-xs text-muted">✎ {card.note}</p>}
-          {chosen && <p className="mt-2 border-t border-line pt-2 text-xs">{whyNot(pick, chosen, item.affix!, card)}</p>}
-        </div>
-      )}
-
-      {/* 3. the example */}
-      <p className="px-1 text-center text-sm italic">{item.sentence.replace('___', item.answers[0])}</p>
-
-      {/* 4. on the test */}
-      <div className="rounded-2xl border-2 border-dashed border-orange/60 bg-orange-100/40 p-4 text-sm text-fg dark:bg-orange/10" lang="uk">
-        <div className="mb-1 text-[11px] font-black uppercase tracking-wider text-accent">💡 Зверни увагу на тесті</div>
-        {plural && <p className="mb-1">У реченні слово стоїть у множині: <b>{item.answers[0]}</b>. На тесті завжди перевір, чи потрібна множина.</p>}
-        {testNote(item) && <Explain text={testNote(item)} />}
-        {TEST_TIP[to] && <p className="mt-2 text-xs text-muted">{TEST_TIP[to]}</p>}
-      </div>
+      <WfFeedback item={item} extra={chosen && card ? <p className="mt-2 border-t border-line pt-2 text-xs">{whyNot(pick, chosen, item.affix!, card)}</p> : null} />
     </div>
   )
 }

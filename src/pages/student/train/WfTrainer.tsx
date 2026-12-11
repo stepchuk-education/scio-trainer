@@ -7,7 +7,8 @@ import { saveAttempt } from '../../../lib/repo'
 import { normalize } from '../../../lib/words'
 import type { WfItem } from '../../../content/wordFormation'
 import { Ua } from '../../../ui/kit'
-import { Explain, FeedbackModal, WordDiff } from '../../../ui/Explain'
+import { FeedbackModal } from '../../../ui/Explain'
+import WfFeedback from '../../../ui/WfFeedback'
 import { WF_GROUPS } from '../../../content/wordFormation'
 
 export function checkWf(input: string, item: WfItem): boolean {
@@ -124,11 +125,10 @@ export default function WfTrainer({ items, title, backTo = '/train', context = '
         <FeedbackModal tone={state === 'ok' ? 'ok' : val.trim() ? 'no' : 'skip'} onNext={next} onClose={() => setModal(false)}
           title={state === 'ok' ? 'Correct ✓' : val.trim() ? 'Growth point' : 'Skipped — here is the answer'}>
           <div className="flex flex-col gap-5">
-            <div className="rounded-2xl bg-card p-4 text-fg"><WordDiff base={item.base} target={item.answers[0]} /></div>
-            {state === 'no' && val.trim() && <p className="text-center text-sm font-semibold">You wrote: <s className="decoration-orange-700 decoration-2">{val.trim()}</s></p>}
-            {item.answers.length > 1 && <p className="text-center text-sm font-semibold">Also accepted: <b>{item.answers.slice(1).join(', ')}</b></p>}
-            <Explain text={item.explain} />
-            <p className="rounded-2xl border border-line p-3 text-base italic">{item.sentence.replace('___', item.answers[0])}</p>
+            <WfFeedback item={item} top={<>
+              {state === 'no' && val.trim() && <p className="text-center text-sm font-semibold">You wrote: <s className="decoration-orange-700 decoration-2">{val.trim()}</s></p>}
+              {item.answers.length > 1 && <p className="text-center text-sm font-semibold">Also accepted: <b>{item.answers.slice(1).join(', ')}</b></p>}
+            </>} />
             <Link to={`/train/theory/${item.group}`} className="self-start rounded-full border border-line px-4 py-2 text-sm font-bold">📘 Theory: {WF_GROUPS[item.group].en} →</Link>
           </div>
         </FeedbackModal>

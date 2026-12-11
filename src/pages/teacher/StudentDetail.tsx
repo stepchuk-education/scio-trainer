@@ -14,7 +14,7 @@ import WeekScoreView from '../../ui/WeekScore'
 import { studentStatus, STATUS_DOT, STATUS_LABEL } from '../../lib/status'
 import { weekScore } from '../../lib/weekScore'
 import { readInfo, withInfo, MODE_UA, TESTS_UA, type Tests, type WorkMode } from '../../lib/info'
-import { CoursePath, Flags } from './SnapshotUI'
+import { CoursePath, HelpFlags } from './SnapshotUI'
 import WeekSummary from '../../ui/WeekSummary'
 import { weekSummary } from '../../lib/summary'
 import { preparation, mockAverages } from '../../lib/readiness'
@@ -134,8 +134,8 @@ function Overview({ data, today, onTab, onWords }: { data: StudentData; today: s
       <NotesCard data={data} />
       <Card className={`${snap.needsHelp ? 'border-orange' : ''}`}>
         <div className="text-[11px] font-bold uppercase tracking-wider text-muted">З чим допомогти</div>
-        <div className="mt-3"><Flags flags={snap.flags} onGo={go} /></div>
-        {snap.openMistakes.length > 0 && <p className="mt-3 text-xs text-muted"><b>Невиправлені помилки</b> — завдання цього тижня з помилкою чи пропуском, на які вона ще жодного разу не відповіла правильно. Вони чекають у неї в Library → <i>Growth points</i>: коли відповість правильно, помилка зникне зі списку.</p>}
+        <div className="mt-3"><HelpFlags s={snap} links /></div>
+        <p className="mt-3 text-xs text-muted">Натисніть на пункт — відкриється, що саме; кожен рядок веде до конкретного завдання чи теми.</p>
       </Card>
       <div className="flex flex-col gap-3 md:col-span-2">
         <MockScores m={mockAverages(data.results)} who="teacher" />

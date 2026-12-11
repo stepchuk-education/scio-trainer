@@ -1,3 +1,4 @@
+import { gapSignal } from './gapSignal'
 import { describe, it, expect } from 'vitest'
 import { WF_ITEMS, WF_GROUPS, SORTER_WORDS } from '../content/wordFormation'
 import { GRAMMAR } from '../content/grammar'
@@ -239,5 +240,18 @@ describe('student status', () => {
   it('not started and paused are grey', () => {
     expect(studentStatus({ ws: null, lastActive: null, today: T, missed: 0 }).key).toBe('new')
     expect(studentStatus({ ws: ws(0, 40), lastActive: '2026-12-01', today: T, missed: 0 }).key).toBe('pause')
+  })
+})
+
+describe('gap signal', () => {
+  it('explains “a clear ___ between” through the adjective', () => {
+    const s = gapSignal('There is a clear ___ between being alone and feeling lonely.', 'distinction')!
+    expect(s.snippet).toBe('a clear ___ between')
+    expect(s.lines[0]).toContain('clear — ознака')
+    expect(s.lines[1]).toContain('between')
+  })
+  it('has a signal for most word-formation items', () => {
+    const n = WF_ITEMS.filter((i) => gapSignal(i.sentence, i.answers[0])).length
+    expect(n / WF_ITEMS.length).toBeGreaterThan(0.85)
   })
 })

@@ -1,13 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { useSession } from '../../app/session'
 import { supabase } from '../../lib/supabase'
 import { Card, Empty, PageHead, Ua } from '../../ui/kit'
 import { useToday } from '../../lib/hooks'
 import { useStudentData } from './useStudentData'
 import { snapshot } from './snapshot'
-import { Flags, MissedList, WeekProgress, examName } from './SnapshotUI'
-import WeekScoreView from '../../ui/WeekScore'
+import { HelpFlags, PlanBars, lastSeen } from './SnapshotUI'
 import { studentStatus, STATUS_DOT, STATUS_LABEL } from '../../lib/status'
 import { FLAGS, useTeacherPrefs, type FlagKey } from '../../lib/teacherPrefs'
 import { weekScore } from '../../lib/weekScore'
@@ -155,7 +154,6 @@ function StudentRow({ row, onStatus, hidden, open, onToggle, pinned, onPin, drag
     window.addEventListener('pointermove', move, { passive: false }); window.addEventListener('pointerup', up)
   }
   const today = useToday()
-  const nav = useNavigate()
   const { data, loading } = useStudentData(row.id)
   const s = data ? snapshot(data, today) : null
   const pin = data ? { today, attempt1: data.settings.attempt1, attempt2: data.settings.attempt2, attempts: data.attempts, progress: new Map(data.progress.map((p) => [p.word_id, p])), marks: new Map(data.marks.map((m) => [m.topic, m])), results: data.results } : null
@@ -176,7 +174,7 @@ function StudentRow({ row, onStatus, hidden, open, onToggle, pinned, onPin, drag
         <span className={`h-3 w-3 shrink-0 rounded-full ${st ? STATUS_DOT[st.key] : 'bg-grey-300'}`} />
         <span className="min-w-0 flex-1">
           <span className="flex items-center gap-1.5 truncate text-lg font-black">{row.name || row.email}{FLAGS.filter((f) => flags[f.k]).map((f) => <span key={f.k} className="text-sm" title={`${f.ua} · ${flags[f.k]}`}>{f.icon}</span>)}</span>
-          <span className="block truncate text-xs font-semibold text-muted">{s?.week ? `Week ${s.week.n} · ` : ''}{s?.last ? `активність ${new Date(s.last).toLocaleDateString('uk-UA', { day: 'numeric', month: 'short' })}` : loading ? 'завантаження…' : 'ще не займалася'}</span>
+          <span className="block truncate text-xs font-semibold text-muted">{s?.week ? `Week ${s.week.n} · ` : ''}{s ? <>востаннє: <b className={s.idle != null && s.idle >= 2 ? 'text-accent' : 'text-fg'}>{lastSeen(s.last, today)}</b></> : loading ? 'завантаження…' : ''}</span>
         </span>
         {mode && <span className="hidden shrink-0 rounded-full border border-line px-3 py-1 text-xs font-bold md:inline">{MODE_UA[mode]}</span>}
         {ws && <span className="shrink-0 text-right text-xs font-bold text-muted"><span className="text-base font-black text-fg tabular-nums">{ws.total}</span>/100<span className="hidden sm:inline"> · бали тижня</span></span>}
@@ -188,26 +186,23 @@ function StudentRow({ row, onStatus, hidden, open, onToggle, pinned, onPin, drag
         className={`shrink-0 border-l border-line px-3 text-base transition ${pinned ? '' : 'opacity-25 grayscale hover:opacity-100 hover:grayscale-0'}`}>📌</button>
       </div>
       {open && s && (
-        <div className="flex flex-col gap-4 border-t border-line px-5 py-4">
-          {st && st.key !== 'ok' && <div className={`text-sm font-bold ${st.key === 'help' ? 'text-accent' : 'text-muted'}`}>{st.ua}{st.reason ? ` · ${st.reason}` : ''}</div>}
-          {ws && <WeekScoreView s={ws} tone="light" teacher big={false} />}
-          <WeekProgress s={s} />
+        <div className="flex flex-col gap-3.5 border-t border-line px-4 py-3.5 md:px-5">
+          <PlanBars s={s} ws={ws} />
           <div>
             <div className="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-muted">З чим допомогти</div>
-            <Flags flags={s.flags} onGo={(g) => (g === 'missed' ? document.getElementById(`missed-${row.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }) : nav(`/s/${row.id}${g === 'mistakes' ? '?tab=mistakes' : `#${g}`}`))} />
+            <HelpFlags s={s} />
           </div>
-          {s.missed.length > 0 && <div id={`missed-${row.id}`} className="scroll-mt-24"><MissedList s={s} /></div>}
           <div className="grid grid-cols-3 gap-2 text-center">
             <Mini v={s.streak} l="днів поспіль" />
             <Mini v={`${s.activeDays}/7`} l="активних днів" />
-            <Mini v={`${Math.round(prep * 100)}%`} l="готовність до тесту" />
+            <Mini v={`${Math.round(prep * 100)}%`} l="готовність" />
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <Link to={`/s/${row.id}`} className="btn btn-dark">Відкрити прогрес →</Link>
+          <div className="flex items-center gap-1.5">
+            <Link to={`/s/${row.id}`} className="btn btn-dark !min-h-10 shrink-0 !px-4 text-sm">Відкрити прогрес →</Link>
             <span className="flex-1" />
             {FLAGS.map((f) => (
-              <button key={f.k} onClick={() => onFlag(f.k)} title={flags[f.k] ? `${f.ua} · з ${flags[f.k]}` : f.ua} aria-pressed={!!flags[f.k]}
-                className={`rounded-full border px-2.5 py-1.5 text-xs font-bold ${flags[f.k] ? 'border-fg bg-fg text-bg' : 'border-line opacity-70 hover:opacity-100'}`}>{f.icon}<span className="hidden lg:inline"> {f.ua}</span></button>
+              <button key={f.k} onClick={() => onFlag(f.k)} title={flags[f.k] ? `${f.ua} · з ${flags[f.k]}` : f.ua} aria-label={f.ua} aria-pressed={!!flags[f.k]}
+                className={`grid h-9 w-9 shrink-0 place-items-center rounded-full border text-sm ${flags[f.k] ? 'border-fg bg-fg' : 'border-line opacity-60 grayscale hover:opacity-100 hover:grayscale-0'}`}>{f.icon}</button>
             ))}
           </div>
         </div>

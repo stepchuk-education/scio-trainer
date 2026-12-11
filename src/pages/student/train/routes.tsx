@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useParams, useSearchParams } from 'react-router-dom'
+import { Navigate, useParams, useSearchParams } from 'react-router-dom'
 import { useSession } from '../../../app/session'
 import { useAttempts } from '../../../lib/hooks'
 import { WF_ITEMS, WF_GROUPS, type WfGroup } from '../../../content/wordFormation'
@@ -88,9 +88,20 @@ export function ReviewRoute() {
   const kind = p.get('kind') ?? 'mcq'
   const { profile } = useSession()
   const acc = useAccess(profile!.id, profile!.role === 'teacher')
-  const set = useFrozen((a) => (kind === 'wf' ? growthPoints(reviewWf().filter((i) => acc.isOpen(i.week)), a).slice(0, 10) : growthPoints(reviewMcq().filter((i) => acc.isOpen(i.week)), a).slice(0, 10)))
+  const setKey = p.get('set')
+  const set = useFrozen((a) => (kind === 'wf' ? growthPoints(reviewWf().filter((i) => acc.isOpen(i.week)), a).slice(0, 10)
+    // one text / recording: its growth points all on one page, as on the test (questions visible from the start)
+    : kind === 'set' ? growthPoints(reviewMcq().filter((i) => acc.isOpen(i.week) && i.set === setKey), a)
+    : growthPoints(reviewMcq().filter((i) => acc.isOpen(i.week) && !i.set), a).slice(0, 10)))
   if (!set) return null
   if (kind === 'wf') return <WfTrainer items={set as typeof WF_ITEMS} title="Growth points · word formation" backTo="/train/review" context="review" />
+  if (kind === 'set') {
+    const items = set as typeof MCQ_ITEMS
+    if (!items.length) return <Navigate to="/train/review" replace />
+    const label = items[0].passage?.title || items[0].audio?.title
+    return <SetDrill key={setKey} items={items} title={`Growth points${label ? ` · ${label}` : ''}`} context="review" backTo="/train/review" />
+  }
+  if (!set.length) return <Navigate to="/train/review" replace />
   return <McqDrill items={set as typeof MCQ_ITEMS} title="Growth points" context="review" backTo="/train/review" />
 }
 

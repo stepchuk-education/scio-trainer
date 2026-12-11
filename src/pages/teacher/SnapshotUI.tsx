@@ -1,7 +1,9 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
+import { Link } from 'react-router-dom'
+import type { WeekScore } from '../../lib/weekScore'
 import { ReadinessInfo } from '../../ui/Readiness'
 import type { preparation } from '../../lib/readiness'
-import { fmtUa } from '../../lib/dates'
+import { daysBetween, fmtUa, isoDay, TZ } from '../../lib/dates'
 import { weekTitle } from '../../lib/program'
 import type { Flag, FlagGo, Snapshot } from './snapshot'
 import type { TestResult } from '../../lib/types'
@@ -161,4 +163,126 @@ export function CoursePath({ s, prep }: { s: Snapshot; prep?: ReturnType<typeof 
       </div>
     </div>
   )
+}
+
+/* ─────────── quick look (teacher's list + top of the student page) ─────────── */
+
+/** “сьогодні о 14:32” · “вчора о 19:05” · “3 дн. тому (8 груд.)” — Bratislava time. */
+export function lastSeen(iso: string | null, today: string): string {
+  if (!iso) return 'ще не займалася'
+  const d = new Date(iso)
+  const day = isoDay(d)
+  const time = new Intl.DateTimeFormat('uk-UA', { timeZone: TZ, hour: '2-digit', minute: '2-digit' }).format(d)
+  const n = daysBetween(day, today)
+  if (n <= 0) return `сьогодні о ${time}`
+  if (n === 1) return `вчора о ${time}`
+  return `${n} дн. тому · ${fmtUa(day)}`
+}
+
+/** Two thin bars: week points and tasks — each with “should be by today”. */
+export function PlanBars({ s, ws }: { s: Snapshot; ws: WeekScore | null }) {
+  const r = s.nowRow
+  const rows: Array<{ l: string; v: number; e: number; max: number }> = []
+  if (ws) rows.push({ l: 'бали тижня', v: ws.total, e: ws.expected, max: 100 })
+  if (r) rows.push({ l: 'завдань тижня', v: r.done, e: Math.round(r.expected * r.target), max: r.target })
+  if (!rows.length) return null
+  return (
+    <div className="flex flex-col gap-2.5">
+      {rows.map((x) => {
+        const behind = x.e - x.v
+        const tone = behind <= x.max * 0.1 ? 'bg-matcha' : behind <= x.max * 0.25 ? 'bg-grey-300' : 'bg-orange'
+        return (
+          <div key={x.l}>
+            <div className="flex items-baseline justify-between gap-2 text-xs font-bold">
+              <span><span className="text-base font-black tabular-nums">{x.v}</span> <span className="text-muted">/ {x.max} {x.l}</span></span>
+              <span className="text-muted">мало б бути ≈ <b className="text-fg tabular-nums">{x.e}</b></span>
+            </div>
+            <div className="relative mt-1 h-2 rounded-full bg-grey-200 dark:bg-ink-800">
+              <div className={`h-full rounded-full ${tone}`} style={{ width: `${x.v > 0 ? Math.max(3, (x.v / x.max) * 100) : 0}%` }} />
+              {x.e > 0 && x.e < x.max && <div className="absolute -top-1 h-4 w-1 rounded bg-fg" style={{ left: `calc(${(x.e / x.max) * 100}% - 2px)` }} />}
+            </div>
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
+const wordsShort = (n: number) => (n === 1 ? 'слово' : n < 5 ? 'слова' : 'слів')
+const typeLink = (key: string) => (key.startsWith('grammar:') ? `/train/grammar/${key.slice(8)}` : key === 'en_word_formation' ? '/train/wf' : `/train/drill/${key}`)
+
+/** “З чим допомогти”: chips; a tap opens the detail right under them (one at a time).
+    links — on the student page, every line leads to the exact task / topic. */
+export function HelpFlags({ s, links = false }: { s: Snapshot; links?: boolean }) {
+  const [open, setOpen] = useState<string | null>(null)
+  const f = s.flags.find((x) => x.id === open)
+  return (
+    <div>
+      <div className="flex flex-wrap gap-1.5">
+        {s.flags.map((x) => {
+          const can = x.id !== 'ok'
+          const on = open === x.id
+          return can
+            ? <button key={x.id} onClick={() => setOpen(on ? null : x.id)} aria-expanded={on} className={`rounded-full px-2.5 py-1 text-left text-xs font-bold transition ${FLAG_CLS[x.tone]} ${on ? 'ring-2 ring-fg ring-offset-1 ring-offset-bg' : ''}`}>{x.text} {on ? '▴' : '▾'}</button>
+            : <span key={x.id} className={`rounded-full px-2.5 py-1 text-xs font-bold ${FLAG_CLS[x.tone]}`}>{x.text}</span>
+        })}
+      </div>
+      {f && <div className="pop mt-2 rounded-2xl border border-line p-3 text-sm"><FlagDetail id={f.id} s={s} links={links} /></div>}
+    </div>
+  )
+}
+
+function Go({ to, links, children }: { to: string; links: boolean; children: ReactNode }) {
+  return links ? <Link to={to} className="font-bold underline decoration-orange decoration-2 underline-offset-2">{children}</Link> : <span className="font-bold">{children}</span>
+}
+
+function FlagDetail({ id, s, links }: { id: string; s: Snapshot; links: boolean }) {
+  if (id === 'idle') return <p>Остання активність: <b>{lastSeen(s.last, s.today)}</b>. Активних днів за 7 днів: <b>{s.activeDays}</b>.</p>
+  if (id === 'behind') {
+    const left = (s.nowRow?.items ?? []).filter((i) => i.done < i.target)
+    return (
+      <div>
+        <p className="mb-1.5 text-xs text-muted">Цього тижня ще не зроблено:</p>
+        <ul className="flex flex-col gap-1">{left.map((i) => <li key={i.key} className="flex justify-between gap-3"><Go to={i.to} links={links}>{i.en}</Go><span className="shrink-0 tabular-nums text-muted">{i.done}/{i.target}</span></li>)}</ul>
+      </div>
+    )
+  }
+  if (id === 'missed') return (
+    <ul className="flex flex-col gap-1.5">
+      {s.missed.map((i) => {
+        const words = s.missedWords[i.key]
+        const what = i.key.endsWith('-workout') ? (i.done ? `пройдено ${i.done}/${i.target}` : 'не зроблено') : words?.length ? `${words.length} ${wordsShort(words.length)} не вивчено` : `${i.done}/${i.target}`
+        return (
+          <li key={i.key}>
+            <div className="flex justify-between gap-3"><span><span className="text-muted">W{i.week} · </span><Go to={i.to} links={links}>{i.en}</Go></span><span className="shrink-0 text-xs font-bold text-accent">{what}</span></div>
+            {words?.length && !i.key.endsWith('-workout') ? (
+              <details className="text-xs"><summary className="cursor-pointer text-muted">які слова</summary><div className="mt-1">{words.join(' · ')}</div></details>
+            ) : null}
+          </li>
+        )
+      })}
+    </ul>
+  )
+  if (id === 'notes') return <ul className="flex flex-col gap-1">{s.flagged.map((n) => <li key={n.id}>🚩 {n.t}</li>)}</ul>
+  if (id === 'lost' || id === 'review') {
+    const list = id === 'lost' ? s.theory.lost : s.theory.review
+    return (
+      <div>
+        <p className="mb-1.5 text-xs text-muted">{id === 'lost' ? 'Позначила «не розумію»:' : 'Позначила «треба повторити»:'}</p>
+        <ul className="flex flex-col gap-1">{list.map((t) => <li key={t.id}><span className="text-muted">W{t.week} · </span><Go to={t.to} links={links}>{t.title}</Go></li>)}</ul>
+      </div>
+    )
+  }
+  if (id.startsWith('weak:')) {
+    const w = s.weak.find((x) => `weak:${x.key}` === id)
+    if (!w) return null
+    return <p>Найслабше цього тижня: <Go to={typeLink(w.key)} links={links}>{w.label}</Go> — правильно лише <b>{Math.round(w.acc * 100)}%</b> відповідей.</p>
+  }
+  if (id === 'growth') return (
+    <div>
+      <p className="mb-1.5 text-xs text-muted">Growth points — завдання, де остання відповідь була з помилкою або пропуском. Учень бачить їх у Library → Growth points; правильна відповідь прибирає завдання зі списку.</p>
+      <ul className="flex flex-col gap-1">{s.growthBy.slice(0, 6).map((g) => <li key={g.key} className="flex justify-between gap-3"><Go to={typeLink(g.key)} links={links}>{g.label}</Go><span className="tabular-nums text-muted">{g.n}</span></li>)}</ul>
+    </div>
+  )
+  return null
 }
