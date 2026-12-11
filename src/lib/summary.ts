@@ -13,6 +13,8 @@ export interface SummaryExtra {
   logs: Array<{ day: string; action: string; created_at?: string }>
   games: Array<{ day: string; game?: string; duration_s?: number }>
   customCount: number
+  /** word-workout progress marks: only their time counts */
+  workout?: Array<{ item_id: string; day: string; time_ms: number }>
   /** the student prepares for GAP too */
   gap?: boolean
 }

@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-do
 import { useSession } from '../../app/session'
 import { useAllWords, useProgressMap } from '../../lib/hooks'
 import { reviewWord, saveAttempt } from '../../lib/repo'
+import { WW_PROGRESS } from '../../lib/weekScore'
 import { checkTyped, PACKS, shuffle, wordRanges } from '../../lib/words'
 import { playWord } from '../../lib/speech'
 import type { Word } from '../../lib/types'
@@ -203,6 +204,27 @@ function Run({ sid, words, pool, storeKey, resume, scope, pack }: { sid: string;
     localStorage.setItem(storeKey, JSON.stringify({ ids: words.map((w) => w.id), steps, i, score, done } satisfies Saved))
   }, [i, score, done, finished]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  // where she is, for the teacher: “started · step 70/120 · yesterday 19:10” (and the active time).
+  // Saved at the start, every 10 steps, on pause and at the end — not on every tap.
+  const lastSave = useRef(Date.now())
+  const lastAct = useRef(Date.now())
+  const active = useRef(0)
+  useEffect(() => {
+    const t = setInterval(() => { const now = Date.now(); if (now - lastAct.current < 120_000) active.current += now - lastSave.current; lastSave.current = now }, 15_000)
+    const bump = () => { lastAct.current = Date.now() }
+    window.addEventListener('pointerdown', bump); window.addEventListener('keydown', bump)
+    return () => { clearInterval(t); window.removeEventListener('pointerdown', bump); window.removeEventListener('keydown', bump) }
+  }, [])
+  const saveProgress = (at: number) => {
+    const now = Date.now()
+    if (now - lastAct.current < 120_000) active.current += now - lastSave.current
+    lastSave.current = now
+    const ms = Math.round(active.current); active.current = 0
+    void saveAttempt(sid, { item_id: `${WW_PROGRESS}${pack}:${scope}`, answer: `${at}/${steps.length}`, correct: false, time_ms: ms, context: 'workout' })
+  }
+  useEffect(() => { saveProgress(i) }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (i > 0 && i % 10 === 0) saveProgress(i) }, [i]) // eslint-disable-line react-hooks/exhaustive-deps
+
   /** Record one word's first-try result in this step. */
   const mark = (id: string, ok: boolean) => setScore((s) => { const r = s[id] ?? { ok: 0, n: 0 }; return { ...s, [id]: { ok: r.ok + (ok ? 1 : 0), n: r.n + 1 } } })
 
@@ -223,7 +245,7 @@ function Run({ sid, words, pool, storeKey, resume, scope, pack }: { sid: string;
     const finishedIds = stepIds(step).filter((id) => lastIndex.get(id) === i && !done.includes(id))
     if (finishedIds.length) { void saveWords(finishedIds, score); setDone((d) => [...d, ...finishedIds]) }
     setStepDone(false)
-    if (i + 1 >= steps.length) { sfx('combo'); setFinished(true); return }
+    if (i + 1 >= steps.length) { sfx('combo'); saveProgress(steps.length); setFinished(true); return }
     setI(i + 1)
   }
 
@@ -292,7 +314,7 @@ function Run({ sid, words, pool, storeKey, resume, scope, pack }: { sid: string;
             <div className="h-title mt-2 text-xl">Пауза — прогрес збережено</div>
             <p className="mt-2 text-sm text-muted">Наступного разу продовжиш з кроку {i + 1} з {steps.length}. Слова, які ти вже пройшла повністю ({done.length}), уже зараховані.</p>
             <div className="mt-5 flex flex-col gap-2">
-              <button className="btn btn-dark" onClick={() => nav('/')}>Leave for now</button>
+              <button className="btn btn-dark" onClick={() => { saveProgress(i); nav('/') }}>Leave for now</button>
               <button className="btn btn-ghost" onClick={() => setLeaving(false)}>Keep going</button>
             </div>
           </div>

@@ -1,3 +1,4 @@
+import { isWorkoutProgress } from '../../lib/weekScore'
 import { useCallback, useEffect, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../../lib/db'
@@ -15,6 +16,8 @@ export interface StudentData {
   results: TestResult[]
   weeks: WeekStatus[]
   attempts: ItemAttempt[]
+  /** word-workout progress marks (where she paused + time); not answers */
+  workout: ItemAttempt[]
   marks: TheoryMark[]
   /** false if the theory_marks table is not created on the server yet (SQL 003 not run) */
   marksReady: boolean
@@ -58,7 +61,7 @@ export function useStudentData(sid: string) {
       ])
       const mk = await marksP
       setCloudData({
-        attempts: att.a.filter((x) => !x.deleted), attemptsReady: att.ok, marks: mk.a, marksReady: mk.ok,
+        attempts: att.a.filter((x) => !x.deleted && !isWorkoutProgress(x.item_id)), workout: att.a.filter((x) => !x.deleted && isWorkoutProgress(x.item_id)), attemptsReady: att.ok, marks: mk.a, marksReady: mk.ok,
         name: (prof.data?.name as string) || '',
         progress, logs: logs.filter((l) => !l.deleted), games: games.filter((g) => !g.deleted),
         custom: custom.filter((c) => !c.deleted), settings: settings[0] ?? defaultSettings(sid),
@@ -87,7 +90,7 @@ export function useStudentData(sid: string) {
     let name = ''
     try { name = JSON.parse(localStorage.getItem('scio.localProfile') ?? '{}').name ?? '' } catch { /* empty */ }
     return {
-      name, attempts: attempts.filter((x) => !x.deleted), attemptsReady: true, marks, marksReady: true,
+      name, attempts: attempts.filter((x) => !x.deleted && !isWorkoutProgress(x.item_id)), workout: attempts.filter((x) => !x.deleted && isWorkoutProgress(x.item_id)), attemptsReady: true, marks, marksReady: true,
       progress, logs: logs.filter((l) => !l.deleted), games: games.filter((g) => !g.deleted),
       custom: custom.filter((c) => !c.deleted), settings: settings ?? defaultSettings(sid),
       results: results.filter((r) => !r.deleted), weeks,

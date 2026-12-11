@@ -39,7 +39,7 @@ export default function ProgressPanel({ input, teacher = false, collapsible = fa
   if (collapsible) {
     const status = { notStarted: 'starts soon', ahead: 'ahead of plan ↑', on: 'on track ✓', behind: <>a little behind — <span className="hand ml-1 inline-block -rotate-2 text-2xl leading-none text-orange">that’s ok</span></> }[plan.status]
     const prep = preparation(input)
-    const ws = weekScore(input, extra?.logs ?? [], extra?.games ?? [])
+    const ws = weekScore(input, extra?.logs ?? [], extra?.games ?? [], extra?.workout ?? [])
     const nowRow = plan.rows.find((r) => r.expected > 0 && r.expected < 1)
     const missed = plan.missed.filter((i) => !nowRow || i.week !== nowRow.w.n)
     return (

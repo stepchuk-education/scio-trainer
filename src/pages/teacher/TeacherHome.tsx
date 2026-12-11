@@ -10,7 +10,10 @@ import { HelpFlags, PlanBars, lastSeen } from './SnapshotUI'
 import { studentStatus, STATUS_DOT, STATUS_LABEL } from '../../lib/status'
 import { FLAGS, useTeacherPrefs, type FlagKey } from '../../lib/teacherPrefs'
 import { weekScore } from '../../lib/weekScore'
-import { fmtUa } from '../../lib/dates'
+import { addDays, fmtUa } from '../../lib/dates'
+import { fmtMin } from './Activity'
+import { practiceMinutes } from '../../lib/weekScore'
+import type { StudentData } from './useStudentData'
 import { readInfo, MODE_UA, type WorkMode } from '../../lib/info'
 import { preparation } from '../../lib/readiness'
 import { tick } from '../../ui/tick'
@@ -158,7 +161,7 @@ function StudentRow({ row, onStatus, hidden, open, onToggle, pinned, onPin, drag
   const s = data ? snapshot(data, today) : null
   const pin = data ? { today, attempt1: data.settings.attempt1, attempt2: data.settings.attempt2, attempts: data.attempts, progress: new Map(data.progress.map((p) => [p.word_id, p])), marks: new Map(data.marks.map((m) => [m.topic, m])), results: data.results } : null
   const prep = pin ? preparation(pin).total : 0
-  const ws = pin && data ? weekScore(pin, data.logs, data.games) : null
+  const ws = pin && data ? weekScore(pin, data.logs, data.games, data.workout) : null
   // one status everywhere (lib/status): compared with the plan at the end of yesterday
   const st = s ? studentStatus({ ws, lastActive: s.last, today, missed: s.missed.length }) : null
   const status: Status | null = st ? (st.key === 'help' ? 'help' : st.key === 'ok' ? 'ok' : 'slight') : null
@@ -172,13 +175,13 @@ function StudentRow({ row, onStatus, hidden, open, onToggle, pinned, onPin, drag
         className={`flex w-full select-none items-center gap-3 px-5 py-4 text-left transition-colors hover:bg-grey-200/40 dark:hover:bg-ink-800/60 ${dragging ? 'md:cursor-grabbing' : 'md:cursor-grab'}`} aria-expanded={open}>
         <span className="-ml-2 hidden shrink-0 text-muted opacity-40 md:inline" aria-hidden>⋮⋮</span>
         <span className={`h-3 w-3 shrink-0 rounded-full ${st ? STATUS_DOT[st.key] : 'bg-grey-300'}`} />
-        <span className="min-w-0 flex-1">
+        <span className="min-w-[11rem] flex-1">
           <span className="flex items-center gap-1.5 truncate text-lg font-black">{row.name || row.email}{FLAGS.filter((f) => flags[f.k]).map((f) => <span key={f.k} className="text-sm" title={`${f.ua} · ${flags[f.k]}`}>{f.icon}</span>)}</span>
-          <span className="block truncate text-xs font-semibold text-muted">{s?.week ? `Week ${s.week.n} · ` : ''}{s ? <>востаннє: <b className={s.idle != null && s.idle >= 2 ? 'text-accent' : 'text-fg'}>{lastSeen(s.last, today)}</b></> : loading ? 'завантаження…' : ''}</span>
+          <span className="block text-xs font-semibold text-muted">{s?.week ? `Week ${s.week.n} · ` : ''}{s ? <span className="whitespace-nowrap">востаннє: <b className={s.idle != null && s.idle >= 2 ? 'text-accent' : 'text-fg'}>{lastSeen(s.last, today)}</b></span> : loading ? 'завантаження…' : ''}</span>
         </span>
-        {mode && <span className="hidden shrink-0 rounded-full border border-line px-3 py-1 text-xs font-bold md:inline">{MODE_UA[mode]}</span>}
+        {mode && <span className="hidden shrink-0 rounded-full border border-line px-3 py-1 text-xs font-bold xl:inline">{MODE_UA[mode]}</span>}
         {ws && <span className="shrink-0 text-right text-xs font-bold text-muted"><span className="text-base font-black text-fg tabular-nums">{ws.total}</span>/100<span className="hidden sm:inline"> · бали тижня</span></span>}
-        {st && <span className={`hidden shrink-0 sm:inline ${STATUS_LABEL[st.key]}`} title={st.reason}>{st.key === 'help' ? st.ua : st.key === 'ok' ? 'Все добре' : st.ua}</span>}
+        {st && <span className={`hidden min-w-0 max-w-[16rem] truncate sm:inline ${STATUS_LABEL[st.key]}`} title={st.reason}>{st.key === 'help' ? st.ua : st.key === 'ok' ? 'Все добре' : st.ua}</span>}
         <span className="shrink-0 text-muted">{open ? '▴' : '▾'}</span>
       </button>
       {/* pin: list order, not an action for the student — so it lives here, apart from the flags */}
@@ -192,6 +195,7 @@ function StudentRow({ row, onStatus, hidden, open, onToggle, pinned, onPin, drag
             <div className="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-muted">З чим допомогти</div>
             <HelpFlags s={s} />
           </div>
+          {data && <TimeWeek data={data} today={today} />}
           <div className="grid grid-cols-3 gap-2 text-center">
             <Mini v={s.streak} l="днів поспіль" />
             <Mini v={`${s.activeDays}/7`} l="активних днів" />
@@ -208,6 +212,29 @@ function StudentRow({ row, onStatus, hidden, open, onToggle, pinned, onPin, drag
         </div>
       )}
     </li>
+  )
+}
+
+/** Active minutes on each of the last 7 days (same rules as the week score). */
+function TimeWeek({ data, today }: { data: StudentData; today: string }) {
+  const days = Array.from({ length: 7 }, (_, k) => addDays(today, k - 6))
+  const mins = days.map((d) => Math.round(practiceMinutes([...data.attempts, ...data.workout], data.logs, data.games, data.marks, d, d).total))
+  const top = Math.max(30, ...mins)
+  return (
+    <div>
+      <div className="mb-1 flex items-baseline justify-between text-[11px] font-bold uppercase tracking-wider text-muted">
+        <span>Час на платформі</span><span className="normal-case tracking-normal">за 7 днів: <b className="text-fg">{fmtMin(mins.reduce((a, b) => a + b, 0))}</b></span>
+      </div>
+      <div className="flex items-end gap-1">
+        {days.map((d, k) => (
+          <div key={d} className="flex min-w-0 flex-1 flex-col items-center" title={`${fmtUa(d)} · ${fmtMin(mins[k])}`}>
+            <span className={`text-[10px] font-black tabular-nums ${mins[k] ? '' : 'opacity-30'}`}>{mins[k] || '·'}</span>
+            <div className="flex h-8 w-full items-end"><div className={`w-full rounded-t ${mins[k] ? 'bg-matcha' : 'bg-grey-200 dark:bg-ink-800'}`} style={{ height: mins[k] ? `${Math.max(12, (mins[k] / top) * 100)}%` : '2px' }} /></div>
+            <span className={`text-[10px] font-bold ${d === today ? 'text-accent' : 'text-muted'}`}>{['нд', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'][new Date(d + 'T12:00:00').getDay()]}</span>
+          </div>
+        ))}
+      </div>
+    </div>
   )
 }
 

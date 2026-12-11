@@ -1,3 +1,4 @@
+import { isWorkoutProgress } from './weekScore'
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from './db'
@@ -69,8 +70,13 @@ export function useMediaQuery(q: string) {
   return m
 }
 
+/** Answers. Workout progress marks are kept apart (useWorkoutMarks): they are not answers. */
 export function useAttempts(sid: string): ItemAttempt[] | undefined {
-  return useLiveQuery(() => db.item_attempts.where('student_id').equals(sid).toArray(), [sid])?.filter((a) => !a.deleted)
+  return useLiveQuery(() => db.item_attempts.where('student_id').equals(sid).toArray(), [sid])?.filter((a) => !a.deleted && !isWorkoutProgress(a.item_id))
+}
+/** Where she paused in word workouts (and the time spent there). */
+export function useWorkoutMarks(sid: string): ItemAttempt[] | undefined {
+  return useLiveQuery(() => db.item_attempts.where('student_id').equals(sid).toArray(), [sid])?.filter((a) => !a.deleted && isWorkoutProgress(a.item_id))
 }
 
 /** Access to program weeks for the signed-in user (teacher: everything open). */

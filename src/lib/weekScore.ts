@@ -41,6 +41,29 @@ function unitMinutes(key: string): number {
   return 1
 }
 
+/** Workout progress marks (where she paused): not answers — they only carry the time spent. */
+export const WW_PROGRESS = 'ww:~p:'
+export const isWorkoutProgress = (id: string) => id.startsWith(WW_PROGRESS)
+
+/** Active practice minutes between two days (inclusive), by kind — the same rules for the week score and for each day. */
+export function practiceMinutes(
+  attempts: Array<{ item_id: string; day: string; time_ms: number; skipped?: boolean }>, logs: ScoreLog[], games: ScoreGame[],
+  marks: Array<{ last_seen?: string | null; seconds?: number | null }>, from: string, to: string,
+) {
+  const inR = (d: string) => d >= from && d <= to
+  const at = attempts.filter((a) => inR(a.day) && !a.skipped)
+  const tasks = at.reduce((m, a) => m + (isWorkoutProgress(a.item_id)
+    ? Math.min((a.time_ms || 0) / 60_000, 20) // the workout: real time between its saves
+    : Math.min((a.time_ms || 60_000) / 60_000, answerCap(statKey(a.item_id)))), 0)
+  const lg = logs.filter((l) => inR(l.day))
+  const cards = [...new Set(lg.map((l) => l.day))].reduce((m, d) => m + cardMinutes(lg.filter((l) => l.day === d)), 0)
+  const gm = games.filter((g) => inR(g.day)).reduce((m, g) => m + Math.min(10, (g.duration_s || 180) / 60), 0)
+  // theory: measured active time (SQL 007), at most 1.5 × the norm per topic; older marks without it count 5 min
+  const theory = Math.round(marks.filter((m) => m.last_seen && inR(m.last_seen.slice(0, 10)))
+    .reduce((t, m) => t + (m.seconds ? Math.min(m.seconds / 60, NORM.theory * 1.5) : 5), 0))
+  return { tasks, cards, games: gm, theory, total: tasks + cards + gm + theory }
+}
+
 /** Card time: the gaps between swipes in one sitting (≤ 2 min each), plus a few seconds for the first card. */
 export function cardMinutes(logs: ScoreLog[]): number {
   const ts = logs.map((l) => (l.created_at ? Date.parse(l.created_at) : NaN)).filter((x) => !Number.isNaN(x)).sort((a, b) => a - b)
@@ -50,7 +73,7 @@ export function cardMinutes(logs: ScoreLog[]): number {
   return ms / 60_000
 }
 
-export function weekScore(inp: ProgressInput, logs: ScoreLog[], games: ScoreGame[]): WeekScore {
+export function weekScore(inp: ProgressInput, logs: ScoreLog[], games: ScoreGame[], workout: Array<{ item_id: string; day: string; time_ms: number }> = []): WeekScore {
   const week = currentWeek(inp.today, inp.attempt2) ?? getWeeks(inp.attempt2).find((w) => w.start > inp.today) ?? null
   const empty: WeekScore = { week, total: 0, expected: 0, expectedYesterday: 0, parts: [], minutes: { tasks: 0, cards: 0, games: 0, theory: 0, total: 0 } }
   if (!week) return empty
@@ -65,7 +88,7 @@ export function weekScore(inp: ProgressInput, logs: ScoreLog[], games: ScoreGame
   const material = need ? got / need : 0
 
   // 2. quality: first try on each item answered this week + words remembered at review
-  const wkAttempts = inp.attempts.filter((a) => inWeek(a.day) && !a.skipped)
+  const wkAttempts = inp.attempts.filter((a) => inWeek(a.day) && !a.skipped && !isWorkoutProgress(a.item_id))
   const first = new Map<string, boolean>()
   for (const a of [...wkAttempts].sort((x, y) => (x.created_at ?? '').localeCompare(y.created_at ?? ''))) if (!first.has(a.item_id)) first.set(a.item_id, a.correct)
   const n = first.size
@@ -79,17 +102,13 @@ export function weekScore(inp: ProgressInput, logs: ScoreLog[], games: ScoreGame
   const quality = scaled * evidence
 
   // 3. practice time (active, capped)
-  const tasks = wkAttempts.reduce((m, a) => m + Math.min((a.time_ms || 60_000) / 60_000, answerCap(statKey(a.item_id))), 0)
-  const cards = [...new Set(wkLogs.map((l) => l.day))].reduce((m, d) => m + cardMinutes(wkLogs.filter((l) => l.day === d)), 0)
-  const gameMin = games.filter((g) => inWeek(g.day)).reduce((m, g) => m + Math.min(10, (g.duration_s || 180) / 60), 0)
-  // theory: measured active time (SQL 007), at most 1.5 × the norm per topic; older marks without it count 5 min
-  const theory = Math.round([...inp.marks.values()].filter((m) => m.last_seen && inWeek(m.last_seen.slice(0, 10)))
-    .reduce((t, m) => t + (m.seconds ? Math.min(m.seconds / 60, NORM.theory * 1.5) : 5), 0))
-  const minutes = tasks + cards + gameMin + theory
+  const pm = practiceMinutes([...inp.attempts, ...workout], logs, games, [...inp.marks.values()], from, to)
+  const { tasks, cards, games: gameMin, theory } = pm
+  const minutes = pm.total
   const time = Math.min(1, minutes / WEEK_MINUTES)
 
   // 4. regularity
-  const days = new Set([...wkAttempts.map((a) => a.day), ...wkLogs.map((l) => l.day), ...games.filter((g) => inWeek(g.day)).map((g) => g.day)]).size
+  const days = new Set([...[...inp.attempts, ...workout].filter((a) => inWeek(a.day)).map((a) => a.day), ...wkLogs.map((l) => l.day), ...games.filter((g) => inWeek(g.day)).map((g) => g.day)]).size
   const regular = Math.min(1, days / WEEK_DAYS)
 
   const pts = (x: number, max: number) => Math.round(x * max)

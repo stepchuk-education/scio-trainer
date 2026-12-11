@@ -5,7 +5,7 @@ import { weekSummary } from '../../lib/summary'
 import { growthPoints } from '../../lib/practice'
 import { reviewMcq, reviewWf } from '../../lib/items'
 import { useSession } from '../../app/session'
-import { useAccess, useAllWords, useAttempts, useGames, useLocalResults, useLocalWeekStatus, useLogs, useProgressMap, useSettings, useTheoryMarks, useToday } from '../../lib/hooks'
+import { useAccess, useAllWords, useAttempts, useGames, useLocalResults, useLocalWeekStatus, useLogs, useProgressMap, useSettings, useTheoryMarks, useToday, useWorkoutMarks } from '../../lib/hooks'
 import ProgressPanel from '../../ui/ProgressPanel'
 import WeekTodo from '../../ui/WeekTodo'
 import ReminderNudge from '../../ui/ReminderNudge'
@@ -31,6 +31,7 @@ export default function Today() {
   const games = useGames(sid)
   const weekStatus = useLocalWeekStatus(sid)
   const attempts = useAttempts(sid) ?? []
+  const workoutMarks = useWorkoutMarks(sid) ?? []
   const access = useAccess(sid, profile!.role === 'teacher')
   const marks = useTheoryMarks(sid)
   const results = useLocalResults(sid)
@@ -74,7 +75,7 @@ export default function Today() {
         </div>
       </section>
 
-      <ProgressPanel collapsible input={pin} exam={ep} extra={{ logs, games, customCount: 0 }} />
+      <ProgressPanel collapsible input={pin} exam={ep} extra={{ logs, games, customCount: 0, workout: workoutMarks }} />
 
       {comment && (
         <div className="rounded-2xl bg-orange-100 p-4 text-ink">

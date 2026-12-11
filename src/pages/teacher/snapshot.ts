@@ -11,12 +11,15 @@ import { allWords, PACKS } from '../../lib/words'
 import { readNotes } from '../../lib/notes'
 import { openWeeks, isWeekOpen } from '../../lib/access'
 import { theorySummary } from '../../lib/theory'
+import { WW_PROGRESS } from '../../lib/weekScore'
 import type { StudentData } from './useStudentData'
 
 /* One look at a student: where she is in the program and what she needs help with.
    Used on the teacher's home (one card per student) and at the top of the student page. */
 
 /** go: where a click on the flag leads on the student page */
+export interface WorkoutState { state: 'none' | 'started' | 'done'; step: number; steps: number; at: string | null; minutes: number; notLearned: string[] }
+
 export type FlagGo = 'mistakes' | 'theory' | 'notes' | 'plan' | 'activity' | 'missed'
 /** id: which inline detail a click opens (the teacher sees it in place, without leaving the card) */
 export interface Flag { id: string; text: string; tone: 'alert' | 'warn' | 'ok'; go?: FlagGo }
@@ -34,11 +37,11 @@ export function snapshot(data: StudentData, today: string) {
     progress: map, marks: new Map(data.marks.map((m) => [m.topic, m])), results: data.results,
   })
   const nowRow = plan.rows.find((r) => r.expected > 0 && r.expected < 1) ?? plan.rows.find((r) => r.w.n === week?.n)
-  const days = [...data.logs, ...data.games, ...data.attempts].map((x) => x.day)
-  const last = [...data.logs.map((l) => l.created_at), ...data.games.map((g) => g.created_at), ...data.attempts.map((a) => a.created_at)].sort().pop() ?? null
+  const days = [...data.logs, ...data.games, ...data.attempts, ...data.workout].map((x) => x.day)
+  const last = [...data.logs.map((l) => l.created_at), ...data.games.map((g) => g.created_at), ...data.attempts.map((a) => a.created_at), ...data.workout.map((a) => a.created_at)].sort().pop() ?? null
   const lastDay = days.length ? days.reduce((a, b) => (a > b ? a : b)) : null
   const idle = lastDay ? daysBetween(lastDay, today) : null
-  const streak = streakOf(data.logs, data.games, today, data.attempts)
+  const streak = streakOf(data.logs, data.games, today, [...data.attempts, ...data.workout])
   const week7 = Array.from({ length: 7 }, (_, k) => addDays(today, k - 6))
   const activeDays = week7.filter((d) => days.includes(d)).length
   const words = wordStats(allWords(data.custom), map, today)
@@ -73,14 +76,29 @@ export function snapshot(data: StudentData, today: string) {
   const missed = plan.missed.filter((i) => i.week !== week?.n)
   // for the word rows: exactly which words are still open, so the teacher sees what to work on
   const passedWw = new Set(data.attempts.filter((a) => a.item_id.startsWith('ww:') && a.correct).map((a) => a.item_id.slice(3)))
+  // word workout (“all words”, the last day of the week): not started / paused at step N / finished
+  const workoutOf = (to: string): WorkoutState => {
+    const pk = Number(/pack=(\d+)/.exec(to)?.[1])
+    const marks = data.workout.filter((m) => m.item_id === `${WW_PROGRESS}${pk}:all`).sort((a, b) => a.created_at.localeCompare(b.created_at))
+    const pack = PACKS.find((p) => p.pack === pk)
+    const tried = new Set(data.attempts.filter((a) => a.item_id.startsWith('ww:')).map((a) => a.item_id.slice(3)))
+    const words = pack?.words ?? []
+    const last = marks[marks.length - 1]
+    const [at, total] = (last?.answer ?? '0/0').split('/').map(Number)
+    const finished = (!!last && at >= total && total > 0) || (words.length > 0 && words.every((w) => tried.has(w.id)))
+    const minutes = Math.round(marks.reduce((m, x) => m + Math.min((x.time_ms || 0) / 60_000, 20), 0))
+    return {
+      state: finished ? 'done' : last ? 'started' : 'none', step: at, steps: total, at: last?.created_at ?? null, minutes,
+      notLearned: finished ? words.filter((w) => !passedWw.has(w.id)).map((w) => w.en) : [],
+    }
+  }
   const missedWords: Record<string, string[]> = {}
   for (const i of missed) {
     const pk = Number(/pack=(\d+)/.exec(i.to)?.[1])
     const pack = PACKS.find((p) => p.pack === pk)
     if (!pack) continue
-    const open = i.key.endsWith('-workout')
-      ? pack.words.filter((w) => !passedWw.has(w.id))
-      : pack.words.filter((w) => { const st = map.get(w.id)?.status; return st !== 'known' && st !== 'learned' })
+    if (i.key.endsWith('-workout')) continue
+    const open = pack.words.filter((w) => { const st = map.get(w.id)?.status; return st !== 'known' && st !== 'learned' })
     missedWords[i.key] = open.map((w) => w.en)
   }
   const flags: Flag[] = []
@@ -96,7 +114,7 @@ export function snapshot(data: StudentData, today: string) {
   if (!flags.length) flags.push({ id: 'ok', text: plan.status === 'ahead' ? 'Випереджає план' : 'Все за планом', tone: 'ok' })
 
   return {
-    today, week, plan, nowRow, missed, missedWords, last, idle, streak, activeDays, words, newToday, wordsGoalMet: newToday >= DAILY_NEW,
+    today, workoutOf, week, plan, nowRow, missed, missedWords, last, idle, streak, activeDays, words, newToday, wordsGoalMet: newToday >= DAILY_NEW,
     openMistakes, growth, growthWeek, growthBy, weak, theory, notes, openNotes, flagged, mocks, flags,
     needsHelp: flags.some((f) => f.tone === 'alert'),
   }

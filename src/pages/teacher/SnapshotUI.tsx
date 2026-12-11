@@ -47,13 +47,28 @@ export function WeekProgress({ s, chips = false }: { s: Snapshot; chips?: boolea
         <div className="mt-3 flex flex-wrap gap-1.5">
           {r.items.map((i) => {
             const full = i.done >= i.target
-            return <span key={i.key} className={`rounded-full px-2.5 py-1 text-xs font-bold ${full ? 'bg-matcha text-ink' : i.done > 0 ? 'border border-orange' : 'border border-line'}`}>{full ? '✓ ' : ''}{i.en} <span className="tabular-nums opacity-70">{i.done}/{i.target}</span></span>
+            return <span key={i.key} className={`rounded-full px-2.5 py-1 text-xs font-bold ${full ? 'bg-matcha text-ink' : i.done > 0 ? 'border border-orange' : 'border border-line'}`}>{full ? '✓ ' : ''}{i.en} <span className="tabular-nums opacity-70">{isWw(i) && !full ? itemStatus(s, i).short : `${i.done}/${i.target}`}</span></span>
           })}
         </div>
       )}
       {chips && <MissedList s={s} />}
     </div>
   )
+}
+
+type PItem = Snapshot['missed'][number]
+const isWw = (i: PItem) => i.key.endsWith('-workout')
+/** How a plan item reads for the teacher. The word workout: not started / paused at step N / finished (only then numbers). */
+export function itemStatus(s: Snapshot, i: PItem): { short: string; long?: string; words?: string[] } {
+  if (isWw(i)) {
+    const w = s.workoutOf(i.to)
+    if (w.state === 'none') return { short: 'не розпочато' }
+    if (w.state === 'started') return { short: 'розпочато', long: `розпочато · крок ${w.step} з ${w.steps} · ${lastSeen(w.at, s.today)}${w.minutes ? ` · ${w.minutes} хв` : ''}` }
+    return { short: `засвоїла ${i.done}/${i.target}`, long: `завершено · засвоїла ${i.done} з ${i.target}`, words: w.notLearned }
+  }
+  const words = s.missedWords[i.key]
+  if (words?.length) return { short: `${words.length} ${wordsShort(words.length)} не вивчено`, words }
+  return { short: `${i.done}/${i.target}` }
 }
 
 /** Unfinished tasks of past weeks — each with what exactly is left (for words: the words themselves). */
@@ -64,18 +79,16 @@ export function MissedList({ s, dark }: { s: Snapshot; dark?: boolean }) {
       <div className="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-accent">Не завершено з минулих тижнів · {s.missed.length}</div>
       <ul className={`divide-y rounded-2xl border ${dark ? 'divide-bg/15 border-bg/20' : 'divide-line border-line'}`}>
         {s.missed.map((i) => {
-          const words = s.missedWords[i.key]
+          const st = itemStatus(s, i)
           return (
             <li key={i.key} className="px-3 py-2 text-sm">
               <div className="flex items-baseline justify-between gap-3">
                 <span className="font-bold">{i.en} <span className="font-semibold opacity-60">· W{i.week}</span></span>
-                <span className="shrink-0 text-xs font-black tabular-nums">{i.done}/{i.target}</span>
+                <span className="shrink-0 text-xs font-black">{st.long ?? st.short}</span>
               </div>
-              <div className="text-xs opacity-70">
-                {words?.length
-                  ? <>{i.key.endsWith('-workout') ? 'ще не пройшла у воркауті' : 'ще не вивчила'} ({words.length}): <span className="font-semibold">{words.join(', ')}</span></>
-                  : <>{i.ua}: залишилось {i.target - i.done}</>}
-              </div>
+              {st.words?.length ? (
+                <details className="text-xs opacity-80"><summary className="cursor-pointer">{isWw(i) ? 'ще не тримаються' : 'які слова'}</summary><div className="mt-1">{st.words.join(' · ')}</div></details>
+              ) : null}
             </li>
           )
         })}
@@ -153,7 +166,7 @@ export function CoursePath({ s, prep }: { s: Snapshot; prep?: ReturnType<typeof 
           {r.items.map((i) => {
             const full = i.done >= i.target
             const missed = !full && r.expected === 1
-            return <span key={i.key} className={`rounded-full px-2.5 py-1 text-xs font-bold ${full ? 'bg-matcha text-ink' : missed ? 'bg-orange text-ink' : i.done > 0 ? 'border border-orange' : 'border border-bg/25'}`}>{full ? '✓ ' : ''}{i.en} <span className="tabular-nums opacity-70">{i.done}/{i.target}</span></span>
+            return <span key={i.key} className={`rounded-full px-2.5 py-1 text-xs font-bold ${full ? 'bg-matcha text-ink' : missed ? 'bg-orange text-ink' : i.done > 0 ? 'border border-orange' : 'border border-bg/25'}`}>{full ? '✓ ' : ''}{i.en} <span className="tabular-nums opacity-70">{isWw(i) && !full ? itemStatus(s, i).short : `${i.done}/${i.target}`}</span></span>
           })}
         </div>
         <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[11px] font-semibold opacity-60">
@@ -243,20 +256,19 @@ function FlagDetail({ id, s, links }: { id: string; s: Snapshot; links: boolean 
     return (
       <div>
         <p className="mb-1.5 text-xs text-muted">Цього тижня ще не зроблено:</p>
-        <ul className="flex flex-col gap-1">{left.map((i) => <li key={i.key} className="flex justify-between gap-3"><Go to={i.to} links={links}>{i.en}</Go><span className="shrink-0 tabular-nums text-muted">{i.done}/{i.target}</span></li>)}</ul>
+        <ul className="flex flex-col gap-1">{left.map((i) => <li key={i.key} className="flex justify-between gap-3"><Go to={i.to} links={links}>{i.en}</Go><span className="shrink-0 tabular-nums text-muted">{isWw(i) ? (itemStatus(s, i).long ?? itemStatus(s, i).short) : `${i.done}/${i.target}`}</span></li>)}</ul>
       </div>
     )
   }
   if (id === 'missed') return (
     <ul className="flex flex-col gap-1.5">
       {s.missed.map((i) => {
-        const words = s.missedWords[i.key]
-        const what = i.key.endsWith('-workout') ? (i.done ? `пройдено ${i.done}/${i.target}` : 'не зроблено') : words?.length ? `${words.length} ${wordsShort(words.length)} не вивчено` : `${i.done}/${i.target}`
+        const st = itemStatus(s, i)
         return (
           <li key={i.key}>
-            <div className="flex justify-between gap-3"><span><span className="text-muted">W{i.week} · </span><Go to={i.to} links={links}>{i.en}</Go></span><span className="shrink-0 text-xs font-bold text-accent">{what}</span></div>
-            {words?.length && !i.key.endsWith('-workout') ? (
-              <details className="text-xs"><summary className="cursor-pointer text-muted">які слова</summary><div className="mt-1">{words.join(' · ')}</div></details>
+            <div className="flex justify-between gap-3"><span><span className="text-muted">W{i.week} · </span><Go to={i.to} links={links}>{i.en}</Go></span><span className="shrink-0 text-right text-xs font-bold text-accent">{st.long ?? st.short}</span></div>
+            {st.words?.length ? (
+              <details className="text-xs"><summary className="cursor-pointer text-muted">{isWw(i) ? 'ще не тримаються' : 'які слова'}</summary><div className="mt-1">{st.words.join(' · ')}</div></details>
             ) : null}
           </li>
         )

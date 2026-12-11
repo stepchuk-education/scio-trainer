@@ -81,7 +81,7 @@ function Header({ data, today }: { data: StudentData; today: string }) {
           // the same status as in the list of students
           const sn = snapshot(data, today)
           const pin = { today, attempt1: data.settings.attempt1, attempt2: data.settings.attempt2, attempts: data.attempts, progress: new Map(data.progress.map((p) => [p.word_id, p])), marks: new Map(data.marks.map((m) => [m.topic, m])), results: data.results }
-          const st = studentStatus({ ws: weekScore(pin, data.logs, data.games), lastActive: sn.last, today, missed: sn.missed.length })
+          const st = studentStatus({ ws: weekScore(pin, data.logs, data.games, data.workout), lastActive: sn.last, today, missed: sn.missed.length })
           return <div className="mt-2 flex items-center gap-2"><span className={`h-2.5 w-2.5 rounded-full ${STATUS_DOT[st.key]}`} /><span className={STATUS_LABEL[st.key]}>{st.ua}</span>{st.reason && <span className="text-xs text-muted">· {st.reason}</span>}</div>
         })()}
         <p className="mt-2 text-sm text-muted">{last ? `Остання активність: ${new Date(last).toLocaleString('uk-UA', { dateStyle: 'medium', timeStyle: 'short' })}` : 'Ще не займалася'}</p>
@@ -128,7 +128,7 @@ function Overview({ data, today, onTab, onWords }: { data: StudentData; today: s
     <div className="grid gap-4 md:grid-cols-3">
       <Card tone="ink" className="scroll-mt-20 md:col-span-2">
         <div id="plan" className="text-[11px] font-bold uppercase tracking-wider opacity-60">Path to {fmtEn(data.settings.attempt1)}</div>
-        <div className="mt-3"><WeekScoreView s={weekScore(prepInput, data.logs, data.games)} tone="dark" teacher /></div>
+        <div className="mt-3"><WeekScoreView s={weekScore(prepInput, data.logs, data.games, data.workout)} tone="dark" teacher /></div>
         <div className="mt-5 border-t border-bg/15 pt-4"><CoursePath s={snap} prep={preparation(prepInput)} /></div>
       </Card>
       <NotesCard data={data} />
