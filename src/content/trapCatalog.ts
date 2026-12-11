@@ -27,6 +27,7 @@ const UOE: TrapCard[] = [
   { code: 'tm', en: 'Tense marker', ua: 'Форма не підходить до слова-маркера часу.', hunt: 'Знайди маркер: since, for, by the time, ago, in the 90s, yet, already.', text: 'By the time she is 30, she ___ her own company.', trap: 'will start', why: 'by the time + майбутнє → will have started.' },
   { code: 'nr', en: 'Near meaning', ua: 'Синоніми за темою, але не в цьому контексті.', hunt: 'Підстав і перевір, чи речення означає те саме. Близьке ≠ однакове.', text: 'They live in a remote village.', trap: 'foreign', why: 'remote = далекий, віддалений; foreign = іноземний.' },
   { code: 'hp', en: 'Homophone', ua: 'Однаково звучить, по-різному пишеться і означає.', hunt: 'Прочитай слово очима, а не на слух: bear / bare, rise / raise, principal / principle.', text: 'The report laid ___ the problems.', trap: 'bear', why: 'lay bare = оголити, розкрити; bear = нести, терпіти.' },
+  { code: 'gf', en: 'Wrong form', ua: 'Слово правильне, а форма — ні: which / who / that, much / more / most, неправильна форма дієслова.', hunt: 'Подивись на сусідів пропуску: хто це (людина чи річ)? порівнюємо чи підсилюємо? яка форма в цьому часі?', text: 'This is the man ___ car was stolen.', trap: 'who / which', why: 'Чия машина — whose: whose car.' },
 ]
 
 const GAPV: TrapCard[] = [
@@ -47,6 +48,7 @@ const GAPA: TrapCard[] = [
   { code: 'av', en: 'Average trap', ua: 'Нове середнє рахують «на око», а не через суму.', hunt: 'Середнє × кількість = сума. Нова сума − стара сума = скільки додати.', text: '20 учнів, середнє 200. Яким має бути 21-й, щоб середнє стало 300?', trap: '300 або 1 400', why: '21 × 300 − 20 × 200 = 2 300.' },
   { code: 'bd', en: 'Boundary', ua: 'Межа: «щонайменше», «більше ніж», мінімум і максимум.', hunt: 'at least / no more than — межа входить; more than — ні. Для мін / макс перевір крайні випадки.', text: 'Склав, хто набрав щонайменше 25.', trap: 'рівно 25 — не склав', why: '«at least 25» включає 25.' },
   { code: 'wq', en: 'Wrong question', ua: 'Логіка: плутають «мусить бути», «може бути», «суперечить умовам», «хто може».', hunt: 'Підкресли тип питання до того, як шукати відповідь.', text: 'Хто може мати папугу?', trap: 'тільки Віра', why: 'Питають, хто може, — підходять кілька людей.' },
+  { code: 'cs', en: 'Calculation slip', ua: 'Хід думки правильний, але помилка в обчисленні — і саме таку відповідь вже чекає серед варіантів.', hunt: 'Прикинь відповідь на око до підрахунку. Потім підстав свою відповідь назад в умову.', text: 'Квиток 12 €, знижка для групи 15 %. Скільки платять 5 людей?', trap: '42 € (відняли 15 % від одного квитка)', why: '5 × 12 = 60 €; 60 × 0,85 = 51 €.' },
 ]
 
 export const TRAP_SECTIONS: TrapSection[] = [
@@ -55,3 +57,20 @@ export const TRAP_SECTIONS: TrapSection[] = [
   { id: 'gapv', exam: 'gap', title: 'GAP · Verbal', ua: 'Аналогії, синонім + антонім, пропуски, зайва частина. У текстах GAP — ті самі пастки, що в Reading', cards: GAPV },
   { id: 'gapa', exam: 'gap', title: 'GAP · Analytical', ua: 'Порівняння, достатність даних, графіки, задачі, логіка', cards: GAPA },
 ]
+
+/** Which trap section an item type belongs to. */
+export function trapSectionOf(type: string): TrapSection['id'] {
+  if (type === 'grammar' || type === 'en_gap_text' || type === 'en_sentence_gap') return 'uoe'
+  if (/^gap_(analogies|syn_ant|sentence_completion|odd_part)$/.test(type)) return 'gapv'
+  if (/^gap_(compare|sufficiency|graphs|maths|word_problems|logic)$/.test(type)) return 'gapa'
+  return 'rl' // texts and audio — GAP texts use the Reading traps too
+}
+
+/** The card for a trap code in the section of this item type (codes repeat across sections). */
+export function trapCard(code: string, type: string): (TrapCard & { section: TrapSection['id'] }) | null {
+  const sec = trapSectionOf(type)
+  const card = cardIn(sec, code)
+  return card ? { ...card, section: sec } : null
+}
+
+export const cardIn = (sec: TrapSection['id'], code: string) => TRAP_SECTIONS.find((x) => x.id === sec)?.cards.find((x) => x.code === code.split(':')[0]) ?? null

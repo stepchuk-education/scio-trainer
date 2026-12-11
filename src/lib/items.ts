@@ -8,6 +8,7 @@ import { GAP_ITEMS_2, type Chart, type Grid } from '../content/gap2'
 import { SEALED_GAP_MOCK } from '../content/gapMock'
 import { SEALED_EN_MOCK, SEALED_EN_MOCK_WF, MK1_RETIRED_SHORT } from '../content/enMock1'
 import { TRAPS } from '../content/traps'
+import { autoTraps } from './autoTraps'
 import { SEALED_EN_MOCK_2, SEALED_EN_MOCK_2_WF, MK2_RETIRED_SHORT } from '../content/enMock2'
 import { SEALED_GAP_MOCK_2 } from '../content/gapMock2'
 import { GAP_ITEMS_3 } from '../content/gap3'
@@ -90,6 +91,10 @@ const RETIRED: McqItem[] = [...RETIRED_SHORT_ITEMS, ...MK1_RETIRED_SHORT, ...MK2
 TYPE_ITEMS.forEach(applyTraps)
 SEALED_EN_MOCK.forEach(applyTraps)
 SEALED_EN_MOCK_2.forEach(applyTraps)
+// Use of English and GAP: automatic first-pass tags (lib/autoTraps) where no hand-made ones exist
+const autoTag = (i: McqItem) => { if (!i.traps) { const t = autoTraps(i); if (t) i.traps = t } }
+for (const g of GRAMMAR) g.items.forEach(autoTag)
+;[...TYPE_ITEMS, ...SEALED_EN_MOCK, ...SEALED_EN_MOCK_2, ...SEALED_GAP_MOCK, ...SEALED_GAP_MOCK_2].forEach(autoTag)
 
 /** Task types that open later than their first items, to follow the program (skill of the week). */
 export const TYPE_OPEN: Record<string, number> = {}

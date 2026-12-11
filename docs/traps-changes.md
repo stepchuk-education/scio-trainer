@@ -201,3 +201,13 @@
 
 - `mk2-ls-01-3` C: ~~Shops reduced their prices.~~ → **Cafés could put tables out in the street.** · _True, but not the answer_
 - `mk2-ls-01-3` D: ~~The shopping centre on the edge of town closed.~~ → **Older residents stopped worrying about walking.** · _Cause ↔ effect_
+
+## Крок 3 · Use of English і GAP (автоматична розмітка)
+
+- Усі завдання Use of English (граматика, тексти з пропусками, речення) і GAP мають теги пасток. Теги ставляться правилами в `src/lib/autoTraps.ts`, а ручні теги з `content/traps.ts` мають пріоритет. Учень бачить тег лише після помилки (картка «Пастка · …»), вчитель — плитки пасток у вкладках Use of English і GAP.
+- Нові картки пасток: **Wrong form** (Use of English) і **Calculation slip** (GAP Analytical).
+- Виправлено варіанти, що видавали правильну відповідь довжиною (усі з тижня 3 і пізніше, Саша їх ще не відкривала):
+  - gap2: «congestion charge» (W3) і «coffee → live longer» (W3) — подовжено три хибні варіанти;
+  - GAP mock 1 (W7) «cycling → happier» і GAP mock 2 (W8) «breakfast» — так само;
+  - English mock 2 (W7) «thorough» — усі варіанти тепер з двох слів.
+- Тижні 1–2 не змінювались.

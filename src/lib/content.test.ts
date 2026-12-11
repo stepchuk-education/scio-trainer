@@ -312,3 +312,20 @@ describe('replaced content keeps the work already done', () => {
     expect(planStatus(inp).rows.length).toBeGreaterThan(0)
   })
 })
+
+describe('auto trap tags (Use of English, GAP)', () => {
+  it('every Use of English / GAP option has a trap that exists in its section', async () => {
+    const { reviewMcq } = await import('./items')
+    const { trapCard } = await import('../content/trapCatalog')
+    const { autoTaggable } = await import('./autoTraps')
+    const xs = reviewMcq().filter(autoTaggable)
+    expect(xs.length).toBeGreaterThan(500)
+    for (const i of xs) {
+      expect(i.traps, i.id).toBeTruthy()
+      i.traps!.forEach((t, k) => {
+        if (k === i.answer) expect(t, i.id).toBeNull()
+        else expect(trapCard(t!, i.type), `${i.id} ${t}`).toBeTruthy()
+      })
+    }
+  })
+})

@@ -123,7 +123,7 @@ const SG: Array<[string, O, A, string]> = [
   ['Which word is closest in meaning to **reluctance** in “Her reluctance to change was obvious”?', ['eagerness', 'unwillingness', 'ability', 'decision'], 1, 'reluctance = unwillingness (небажання).'],
   ['There is very ___ milk left — we need to buy some.', ['few', 'little', 'a few', 'many'], 1, 'milk — незлічуване → little; very little = майже немає.'],
   ['This flat is ___ bigger than the one we saw yesterday.', ['much', 'more', 'very', 'most'], 0, 'Підсилення порівняльного ступеня → much bigger.'],
-  ['Which word is closest in meaning to **thorough** in “The police carried out a thorough investigation”?', ['quick', 'careful and complete', 'secret', 'expensive'], 1, 'thorough = careful and complete (ретельний).'],
+  ['Which word is closest in meaning to **thorough** in “The police carried out a thorough investigation”?', ['quick and simple', 'careful and complete', 'secret and hidden', 'long and expensive'], 1, 'thorough = careful and complete (ретельний).'],
 ]
 SG.forEach(([stem, options, answer, explain], i) => items.push({
   id: `${P}-sg-${i + 1}`, type: 'en_sentence_gap', week: WEEK, stem, options, answer, explain, sealed: true,

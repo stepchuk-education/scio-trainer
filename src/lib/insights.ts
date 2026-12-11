@@ -18,7 +18,7 @@ import { GRAMMAR } from '../content/grammar'
 import { SECRETS } from '../content/secrets'
 import { allWords } from './words'
 import { posOf } from './gapSignal'
-import { TRAP_UI, type TrapCode } from '../content/traps'
+import { TRAP_SECTIONS, cardIn, trapSectionOf, type TrapSection } from '../content/trapCatalog'
 
 export type Area = 'words' | 'wf' | 'listening' | 'reading' | 'gap' | 'grammar' | 'strategy' | 'theory'
 export interface Insight {
@@ -82,40 +82,24 @@ export function wfError(typed: string, answers: string[]): WfError {
   return 'unknown'
 }
 
-/* ---------- reading / listening: word-for-word trap ---------- */
-
-const STOP = new Set('the a an of to in on at for and or but is are was were be been it its this that these those with as by from he she they we you i his her their our my your not no do does did have has had will would can could should may might there what which who when where how than then so very about into out up more most some any all just also only'.split(' '))
-const content = (s: string) => new Set(s.toLowerCase().replace(/[^a-z' ]/g, ' ').split(/\s+/).filter((w) => w.length > 2 && !STOP.has(w)))
-function sourceText(m: McqItem): string {
-  if (m.audio) return m.audio.transcript.map(([, t]) => t).join(' ')
-  return [m.passage?.text ?? '', ...(m.passage?.parts ?? [])].join(' ')
-}
-/** The chosen wrong option repeats words of the text, the right one does not: she matched words, not meaning. */
-export function wordTrap(m: McqItem, chosen: number): boolean {
-  const src = content(sourceText(m))
-  if (!src.size) return false
-  const hit = (o: string) => [...content(o)].filter((w) => src.has(w)).length
-  const c = hit(m.options[chosen] ?? ''), r = hit(m.options[m.answer])
-  return c >= 2 && c > r
-}
-
 /* ---------- traps: how often each one was in front of her, and how often she chose it ---------- */
 
 const FINE_UA: Record<string, string> = { 'ex:may': '«може» → «точно»', 'wd:num': 'числа й час', 'nm:advice': 'дослідження → порада', 'nm:scope': 'ширше, ніж у тексті', 'ws:old': 'стара думка' }
-export interface TrapStat { code: TrapCode; met: number; fell: number; rate: number; listening: number; fine: string | null; examples: ItemAttempt[] }
+export interface TrapStat { code: string; met: number; fell: number; rate: number; listening: number; fine: string | null; examples: ItemAttempt[] }
 
-export function trapStats(answered: ItemAttempt[]): TrapStat[] {
-  const m = new Map<TrapCode, TrapStat & { fines: Map<string, number> }>()
-  const get = (c: TrapCode) => m.get(c) ?? (m.set(c, { code: c, met: 0, fell: 0, rate: 0, listening: 0, fine: null, examples: [], fines: new Map() }), m.get(c)!)
+/** Trap stats within one section (codes repeat across sections, e.g. 'ec' in Reading vs GAP synonyms). */
+export function trapStats(answered: ItemAttempt[], section: TrapSection['id'] = 'rl'): TrapStat[] {
+  const m = new Map<string, TrapStat & { fines: Map<string, number> }>()
+  const get = (c: string) => m.get(c) ?? (m.set(c, { code: c, met: 0, fell: 0, rate: 0, listening: 0, fine: null, examples: [], fines: new Map() }), m.get(c)!)
   for (const a of answered) {
     const it = mcqById(a.item_id)
-    if (!it?.traps || a.skipped) continue
-    const seen = new Set(it.traps.filter(Boolean).map((t) => t!.split(':')[0] as TrapCode))
+    if (!it?.traps || a.skipped || trapSectionOf(it.type) !== section) continue
+    const seen = new Set(it.traps.filter(Boolean).map((t) => t!.split(':')[0]))
     for (const c of seen) get(c).met++
     const chosen = Number(a.answer.split('|')[0])
     const tag = !a.correct ? it.traps[chosen] : null
     if (tag) {
-      const s = get(tag.split(':')[0] as TrapCode)
+      const s = get(tag.split(':')[0])
       s.fell++; s.examples.push(a)
       if (it.audio) s.listening++
       if (tag.includes(':')) s.fines.set(tag, (s.fines.get(tag) ?? 0) + 1)
@@ -212,16 +196,21 @@ export function insights(inp: InsightInput, from?: string): Insight[] {
     attempts: rushed.slice(0, 6),
   })
 
-  // ── reading & listening: the traps she falls into (options tagged in content/traps.ts)
-  const tr = trapStats(answered)
+  // ── traps she falls into, per section (options tagged in content/traps.ts or lib/autoTraps.ts)
   const trapsMark = marks0.get('traps')
-  for (const x of tr.filter((x) => x.fell >= 2 && x.rate >= 0.25)) {
-    out.push({
-      id: `trap-${x.code}`, area: x.listening > x.fell / 2 ? 'listening' : 'reading', level: x.fell >= 4 && x.rate >= 0.4 ? 3 : 2,
-      title: `Пастка «${TRAP_UI[x.code].en}»: попалась ${x.fell} з ${x.met} разів`,
-      hint: `${TRAP_UI[x.code].tip}${x.fine ? ` Найчастіше: ${x.fine}.` : ''} ${trapsMark?.views ? `Сторінку «Traps» відкривала ${trapsMark.views}× ${trapsMark.seconds ? `(${Math.round(trapsMark.seconds / 60)} хв)` : ''}.` : 'Сторінку «Traps» ще не відкривала.'}`,
-      attempts: x.examples.slice(0, 6),
-    })
+  for (const sec of TRAP_SECTIONS) {
+    for (const x of trapStats(answered, sec.id).filter((x) => x.fell >= 2 && x.rate >= 0.25)) {
+      const card = cardIn(sec.id, x.code)
+      if (!card) continue
+      out.push({
+        id: `trap-${sec.id}-${x.code}`,
+        area: sec.id === 'rl' ? (x.listening > x.fell / 2 ? 'listening' : 'reading') : sec.id === 'uoe' ? 'grammar' : 'gap',
+        level: x.fell >= 4 && x.rate >= 0.4 ? 3 : 2,
+        title: `Пастка «${card.en}»${sec.id === 'rl' ? '' : ` (${sec.title})`}: попалась ${x.fell} з ${x.met} разів`,
+        hint: `${card.ua}${x.fine ? ` Найчастіше: ${x.fine}.` : ''} ${trapsMark?.views ? `Сторінку «Traps» відкривала ${trapsMark.views}× ${trapsMark.seconds ? `(${Math.round(trapsMark.seconds / 60)} хв)` : ''}.` : 'Сторінку «Traps» ще не відкривала.'}`,
+        attempts: x.examples.slice(0, 6),
+      })
+    }
   }
   // listening vs reading
   const L = acc(byKey.get('en_listening') ?? []), R = acc([...(byKey.get('en_long_text') ?? []), ...(byKey.get('en_short_texts') ?? [])])

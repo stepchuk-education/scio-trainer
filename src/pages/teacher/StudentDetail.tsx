@@ -211,6 +211,8 @@ function AreaTab({ data, s, today, area }: { data: StudentData; s: Snapshot; tod
       <div className="text-sm font-semibold text-muted">За 7 днів: <b className="text-fg">{minutes}</b> · усього відповідей: {at.length}</div>
       <Card><HelpCard data={data} s={s} today={today} areas={area === 'gap' ? ['gap', 'strategy'] : area === 'grammar' ? ['grammar'] : area === 'wf' ? ['wf'] : [area, 'strategy']} plan={false} /></Card>
       {(area === 'listening' || area === 'reading') && <Card><TrapGrid attempts={at} all={data.attempts} /></Card>}
+      {area === 'grammar' && <Card><TrapGrid attempts={at} all={data.attempts} section="uoe" /></Card>}
+      {area === 'gap' && <><Card><TrapGrid attempts={at} all={data.attempts} section="gapv" /></Card><Card><TrapGrid attempts={at} all={data.attempts} section="gapa" /></Card><Card><TrapGrid attempts={at} all={data.attempts} /></Card></>}
       <Card><Accuracy data={data} only={only} title="Точність і помилки · весь курс" /></Card>
       {sets.length > 0 && (
         <Card>
