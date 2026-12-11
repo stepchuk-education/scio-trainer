@@ -303,7 +303,7 @@ describe('replaced content keeps the work already done', () => {
   it('an answer on an old short text counts for the new one in the plan', async () => {
     const { withRetiredCredit } = await import('./retired')
     const { planStatus } = await import('./progress')
-    const a = { id: 'x', student_id: 's', item_id: 'st-01', answer: '1', correct: true, skipped: false, eliminated: 0, time_ms: 1000, context: 'drill' as const, day: '2026-12-01', created_at: '2026-12-01T10:00:00Z', updated_at: '2026-12-01T10:00:00Z' }
+    const a = { id: 'x', student_id: 's', item_id: 'st-01', answer: '1', correct: true, skipped: false, eliminated: 0, time_ms: 1000, context: 'drill' as const, day: '2026-12-01', created_at: '2026-12-01T10:00:00Z', updated_at: '2026-12-01T10:00:00Z', deleted: false }
     const credited = withRetiredCredit([a])
     expect(credited.map((x) => x.item_id)).toEqual(['st-01', 'sc-01'])
     // a new student (no old answers) gets nothing extra
