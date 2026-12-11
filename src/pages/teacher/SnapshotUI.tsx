@@ -49,12 +49,35 @@ export function WeekProgress({ s, chips = false }: { s: Snapshot; chips?: boolea
           })}
         </div>
       )}
-      {chips && s.missed.length > 0 && (
-        <div className="mt-3">
-          <div className="mb-1 text-[11px] font-bold uppercase tracking-wider text-accent">Не завершено з минулих тижнів</div>
-          <div className="flex flex-wrap gap-1.5">{s.missed.map((i) => <span key={i.key} className="rounded-full bg-orange px-2.5 py-1 text-xs font-bold text-ink">{i.en} <span className="tabular-nums opacity-70">{i.done}/{i.target} · W{i.week}</span></span>)}</div>
-        </div>
-      )}
+      {chips && <MissedList s={s} />}
+    </div>
+  )
+}
+
+/** Unfinished tasks of past weeks — each with what exactly is left (for words: the words themselves). */
+export function MissedList({ s, dark }: { s: Snapshot; dark?: boolean }) {
+  if (!s.missed.length) return null
+  return (
+    <div id="missed" className="scroll-mt-24 rounded-2xl">
+      <div className="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-accent">Не завершено з минулих тижнів · {s.missed.length}</div>
+      <ul className={`divide-y rounded-2xl border ${dark ? 'divide-bg/15 border-bg/20' : 'divide-line border-line'}`}>
+        {s.missed.map((i) => {
+          const words = s.missedWords[i.key]
+          return (
+            <li key={i.key} className="px-3 py-2 text-sm">
+              <div className="flex items-baseline justify-between gap-3">
+                <span className="font-bold">{i.en} <span className="font-semibold opacity-60">· W{i.week}</span></span>
+                <span className="shrink-0 text-xs font-black tabular-nums">{i.done}/{i.target}</span>
+              </div>
+              <div className="text-xs opacity-70">
+                {words?.length
+                  ? <>{i.key.endsWith('-workout') ? 'ще не пройшла у воркауті' : 'ще не вивчила'} ({words.length}): <span className="font-semibold">{words.join(', ')}</span></>
+                  : <>{i.ua}: залишилось {i.target - i.done}</>}
+              </div>
+            </li>
+          )
+        })}
+      </ul>
     </div>
   )
 }
@@ -134,7 +157,7 @@ export function CoursePath({ s, prep }: { s: Snapshot; prep?: ReturnType<typeof 
         <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[11px] font-semibold opacity-60">
           <span>✓ матча — зроблено</span><span>помаранчевий — тиждень минув, не зроблено</span><span>рамка — почато / ще попереду</span>
         </div>
-        {isNow && s.missed.length > 0 && <div className="mt-2 text-xs font-bold text-accent">Ще {s.missed.length} незавершених з минулих тижнів — оберіть тиждень вище, щоб побачити.</div>}
+        {s.missed.length > 0 && <div className="mt-4"><MissedList s={s} dark /></div>}
       </div>
     </div>
   )

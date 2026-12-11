@@ -50,3 +50,15 @@ export function shuffle<T>(arr: T[]): T[] {
   }
   return a
 }
+
+/** [start, end) of each word in a phrase, so letter slots can be grouped per word. */
+export function wordRanges(text: string): Array<[number, number]> {
+  const out: Array<[number, number]> = []
+  let start = -1
+  for (let k = 0; k <= text.length; k++) {
+    const sp = k === text.length || text[k] === ' '
+    if (!sp && start < 0) start = k
+    if (sp && start >= 0) { out.push([start, k]); start = -1 }
+  }
+  return out
+}

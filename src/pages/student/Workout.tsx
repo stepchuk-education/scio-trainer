@@ -3,7 +3,7 @@ import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-do
 import { useSession } from '../../app/session'
 import { useAllWords, useProgressMap } from '../../lib/hooks'
 import { reviewWord, saveAttempt } from '../../lib/repo'
-import { checkTyped, PACKS, shuffle } from '../../lib/words'
+import { checkTyped, PACKS, shuffle, wordRanges } from '../../lib/words'
 import { playWord } from '../../lib/speech'
 import type { Word } from '../../lib/types'
 import { WORKOUT, family, POS_UA, type WPos } from '../../content/workout'
@@ -194,6 +194,8 @@ function Run({ sid, words, pool, storeKey, resume, scope, pack }: { sid: string;
   const [finished, setFinished] = useState(false)
   const lastIndex = useMemo(() => { const m = new Map<string, number>(); steps.forEach((s, k) => stepIds(s).forEach((id) => m.set(id, k))); return m }, [steps])
   const step = steps[i]
+  // the same array for the whole step: Memory and Sort shuffle once, cards never jump around
+  const stepWords = useMemo(() => (step && (step.t === 'sort' || step.t === 'memory') ? step.ids.map((id) => byId.get(id)!) : []), [step, byId])
 
   // remember where she is after every step
   useEffect(() => {
@@ -274,8 +276,8 @@ function Run({ sid, words, pool, storeKey, resume, scope, pack }: { sid: string;
         <p className="mt-1 text-sm font-semibold" lang="uk">{hint}</p>
       </div>
       <div key={i} className="pop my-auto py-4">
-        {step.t === 'sort' && <SortStep words={step.ids.map((id) => byId.get(id)!)} onMark={mark} onDone={() => setStepDone(true)} />}
-        {step.t === 'memory' && <MemoryStep words={step.ids.map((id) => byId.get(id)!)} onMark={mark} onDone={() => setStepDone(true)} />}
+        {step.t === 'sort' && <SortStep words={stepWords} onMark={mark} onDone={() => setStepDone(true)} />}
+        {step.t === 'memory' && <MemoryStep words={stepWords} onMark={mark} onDone={() => setStepDone(true)} />}
         {step.t === 'gap' && <GapStep word={byId.get(step.id)!} options={step.options} onMark={mark} onDone={() => setStepDone(true)} />}
         {step.t === 'puzzle' && <PuzzleStep word={byId.get(step.id)!} step={step} onMark={mark} onDone={() => setStepDone(true)} />}
         {step.t === 'letters' && <LettersStep word={byId.get(step.id)!} onMark={mark} onDone={() => setStepDone(true)} />}
@@ -375,7 +377,7 @@ function SortStep({ words, onMark, onDone }: { words: Word[]; onMark: (id: strin
 
 /* 2 · Memory: open two cards; a pair (word ↔ meaning) stays open, others close again */
 function MemoryStep({ words, onMark, onDone }: { words: Word[]; onMark: (id: string, ok: boolean) => void; onDone: () => void }) {
-  const cards = useMemo(() => shuffle(words.flatMap((w) => [{ key: `${w.id}:en`, id: w.id, text: target(w), lang: 'en' }, { key: `${w.id}:ua`, id: w.id, text: w.ua, lang: 'uk' }])), [words])
+  const [cards] = useState(() => shuffle(words.flatMap((w) => [{ key: `${w.id}:en`, id: w.id, text: target(w), lang: 'en' }, { key: `${w.id}:ua`, id: w.id, text: w.ua, lang: 'uk' }])))
   const [open, setOpen] = useState<string[]>([])
   const [matched, setMatched] = useState<Set<string>>(new Set())
   const fails = useRef<Record<string, number>>({})
@@ -498,7 +500,7 @@ function PuzzleStep({ word, step, onMark, onDone }: { word: Word; step: Extract<
 function LettersStep({ word, onMark, onDone }: { word: Word; onMark: (id: string, ok: boolean) => void; onDone: () => void }) {
   const answer = target(word).split(/[/,;]/)[0].trim()
   const long = answer.length > 16
-  const tiles = useMemo(() => shuffle([...answer.toLowerCase()].map((ch, k) => ({ k, ch: ch === ' ' ? '␣' : ch }))), [answer])
+  const [tiles] = useState(() => shuffle([...answer.toLowerCase()].map((ch, k) => ({ k, ch: ch === ' ' ? '␣' : ch }))))
   const [picked, setPicked] = useState<number[]>([])
   const [typed, setTyped] = useState('')
   const [res, setRes] = useState<null | boolean>(null)
@@ -532,12 +534,18 @@ function LettersStep({ word, onMark, onDone }: { word: Word; onMark: (id: string
           {res === null && <button className="btn btn-primary mt-3">Check</button>}
         </form>
       ) : (<>
-        <div className="mt-6 flex min-h-14 flex-wrap justify-center gap-1.5">
-          {[...answer].map((_, k) => {
-            const ch = built[k]
-            return <button key={k} onClick={() => res === null && setPicked(picked.slice(0, k))}
-              className={`grid h-12 w-9 place-items-center rounded-xl border-2 text-xl font-black uppercase ${res === null ? (ch ? 'border-fg bg-card' : 'border-line') : res ? 'border-matcha bg-matcha text-ink' : 'border-orange-700 bg-orange-100 text-ink'}`}>{ch === ' ' ? '' : ch ?? ''}</button>
-          })}
+        {/* one group per word: a word never breaks across lines */}
+        <div className="mt-6 flex min-h-14 flex-wrap justify-center gap-x-4 gap-y-2">
+          {wordRanges(answer).map(([from, to]) => (
+            <span key={from} className="flex gap-1.5">
+              {Array.from({ length: to - from }, (_, j) => {
+                const k = from + j
+                const ch = built[k]
+                return <button key={k} onClick={() => res === null && setPicked(picked.slice(0, k))}
+                  className={`grid h-12 w-9 place-items-center rounded-xl border-2 text-xl font-black uppercase ${res === null ? (ch ? 'border-fg bg-card' : 'border-line') : res ? 'border-matcha bg-matcha text-ink' : 'border-orange-700 bg-orange-100 text-ink'}`}>{ch === ' ' ? '' : ch ?? ''}</button>
+              })}
+            </span>
+          ))}
         </div>
         {res === null && (
           <div className="mt-6 flex flex-wrap justify-center gap-2">
@@ -551,3 +559,4 @@ function LettersStep({ word, onMark, onDone }: { word: Word; onMark: (id: string
     </div>
   )
 }
+

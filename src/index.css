@@ -169,3 +169,7 @@ body {
 /* the bar with ✕ / back in games and tasks stays on screen while the page scrolls */
 .top-bar { position: sticky; top: 0; z-index: 30; margin-inline: -1.25rem; padding: calc(env(safe-area-inset-top) + 0.5rem) 1.25rem 0.5rem; background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: blur(8px); }
 @media (min-width: 768px) { .top-bar { margin-inline: 0; padding-inline: 0; } }
+
+/* teacher: the block a flag led to glows for a moment */
+@keyframes flash-ring { 0%, 60% { box-shadow: 0 0 0 3px var(--color-orange, #fa841a); } 100% { box-shadow: 0 0 0 3px transparent; } }
+.flash { animation: flash-ring 1.6s ease-out; }

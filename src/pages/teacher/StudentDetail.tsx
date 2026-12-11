@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { BackLink } from '../../ui/Back'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useToday } from '../../lib/hooks'
@@ -33,7 +33,7 @@ type Tab = (typeof TABS)[number]
 export default function StudentDetail() {
   const { id = '' } = useParams()
   const { data, loading, error, reload } = useStudentData(id)
-  const [tab, setTab] = useState<Tab>('Огляд')
+  const [tab, setTab] = useState<Tab>(() => (new URLSearchParams(window.location.search).get('tab') === 'mistakes' ? 'Вправи' : 'Огляд'))
   const [wordFilter, setWordFilter] = useState<WordFilter>('not_yet')
   const openTab = (t: Tab) => { setTab(t); window.scrollTo({ top: 0, behavior: 'smooth' }) }
   const today = useToday()
@@ -112,8 +112,17 @@ function Overview({ data, today, onTab, onWords }: { data: StudentData; today: s
   const prepInput = { today, attempt1: data.settings.attempt1, attempt2: data.settings.attempt2, attempts: data.attempts, progress: new Map(data.progress.map((p) => [p.word_id, p])), marks: new Map(data.marks.map((m) => [m.topic, m])), results: data.results }
   const go = (g: FlagGo) => {
     if (g === 'mistakes') { onTab('Вправи'); return }
-    document.getElementById(g)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    const el = document.getElementById(g)
+    if (!el) return
+    el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    // show where she landed: a short orange glow around the block
+    el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash')
   }
+  // from the teacher's list: /s/<id>#missed (or #theory, #notes…) opens right at that block
+  useEffect(() => {
+    const g = window.location.hash.slice(1) as FlagGo
+    if (g) setTimeout(() => go(g), 300)
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <div className="grid gap-4 md:grid-cols-3">

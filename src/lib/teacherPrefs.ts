@@ -7,7 +7,7 @@ import { isoDay } from './dates'
 
 export type FlagKey = 'call' | 'check' | 'done' | 'praise'
 export const FLAGS: Array<{ k: FlagKey; icon: string; ua: string }> = [
-  { k: 'call', icon: '📞', ua: 'Зв’язатися' },
+  { k: 'call', icon: '💬', ua: 'Написати' },
   { k: 'check', icon: '🔍', ua: 'Перевірити роботу' },
   { k: 'done', icon: '✅', ua: 'Опрацьовано' },
   { k: 'praise', icon: '⭐', ua: 'Похвалити' },

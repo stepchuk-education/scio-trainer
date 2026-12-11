@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useSession } from '../../../app/session'
 import { useAccess, useSettings } from '../../../lib/hooks'
 import { saveGame } from '../../../lib/repo'
-import { checkTyped, normalize } from '../../../lib/words'
+import { checkTyped, normalize, wordRanges } from '../../../lib/words'
 import type { Word } from '../../../lib/types'
 import { useGamePool, target, cue, pickWords } from './gamePool'
 import { GameShell } from './GameShell'
@@ -129,9 +129,12 @@ function Typer({ words: initial, sid, onAgain }: { words: Word[]; sid: string; o
 
         {/* letter tiles; a real input sits underneath so the phone keyboard opens */}
         <div className="relative">
-          <div ref={tilesRef} key={i} className={`flex max-w-[92vw] flex-wrap justify-center gap-1.5 ${state === 'ok' ? 'tiles-win' : ''}`}>
-            {[...answer].map((ch, k) => {
-              if (ch === ' ') return <span key={k} className="w-3" />
+          <div ref={tilesRef} key={i} className={`flex max-w-[92vw] flex-wrap justify-center gap-x-4 gap-y-2 ${state === 'ok' ? 'tiles-win' : ''}`}>
+            {/* one group per word: “in line with” wraps as whole words, never W / ITH */}
+            {wordRanges(answer).map(([from, to]) => (
+            <span key={from} className="flex gap-1.5">
+            {[...answer.slice(from, to)].map((ch, j) => {
+              const k = from + j
               const t = typed[k] ?? ''
               const good = state === 'ok' || (t && t === ch)
               const flip = reveal ? { animationDelay: `${k * 60}ms` } : undefined
@@ -145,6 +148,8 @@ function Typer({ words: initial, sid, onAgain }: { words: Word[]; sid: string; o
                 </span>
               )
             })}
+            </span>
+            ))}
           </div>
           <input ref={input} autoFocus autoCapitalize="off" autoCorrect="off" spellCheck={false} autoComplete="off" aria-label="Type the English word"
             className="absolute inset-0 h-full w-full cursor-text opacity-0" value={val} onChange={(e) => onType(e.target.value)} />

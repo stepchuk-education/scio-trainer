@@ -8,6 +8,7 @@ import { PageHead, Card, Ua } from '../ui/kit'
 import { readInfo, withInfo, examPlan, TESTS_UA } from '../lib/info'
 import { addDays } from '../lib/dates'
 import { playWord, setWordVoice, wordVoice, type WordVoice } from '../lib/speech'
+import { setUiSound, tick, uiSoundOn } from '../ui/tick'
 import { generateVapid, getRemindHour, isSubscribed, lastPushError, pushSupport, saveVapidPublic, sendTest, setRemindHour, subscribe, syncSubscription, unsubscribe, vapidPublic } from '../lib/push'
 
 export default function Settings() {
@@ -53,6 +54,8 @@ export default function Settings() {
         {!isT && <MyQuestionnaire />}
 
         <VoicePicker teacher={isT} />
+
+        <SoundFx teacher={isT} />
 
         {cloud && <Reminders teacher={isT} userId={profile!.id} />}
         {cloud && isT && <PushKeys />}
@@ -120,6 +123,24 @@ function MyQuestionnaire() {
         <textarea className="field min-h-20" value={comment} onChange={(e) => { setComment(e.target.value); setSaved(false) }} placeholder="e.g. Listening is the hardest for me" />
       </label>
       <button className="btn btn-dark self-end" disabled={comment === (info?.comment ?? '')} onClick={async () => { await saveSettings(withInfo(settings, { ...(info ?? { done: true }), comment: comment.trim() || undefined })); setSaved(true) }}>{saved ? 'Saved ✓' : 'Save'}</button>
+    </Card>
+  )
+}
+
+/** One switch for every sound effect: clicks, flips, game blips, timers, the hover tick in the teacher's list.
+    Words, sentences and listening audio are not effects and always play. */
+function SoundFx({ teacher }: { teacher: boolean }) {
+  const [on, setOn] = useState(uiSoundOn())
+  const flip = () => { setUiSound(!on); setOn(!on); if (!on) tick(1200) }
+  return (
+    <Card className="flex items-center justify-between gap-3">
+      <div className="text-sm">
+        <b>{teacher ? 'Звукові ефекти' : 'Sound effects'}</b>
+        <div className="text-xs text-muted" lang="uk">Клацання, перевертання карток, звуки в іграх і таймери. Озвучка слів і аудіо завдань працюють завжди.{teacher ? '' : ' В іграх звук можна вимкнути ще й окремо — 🔊 угорі.'}</div>
+      </div>
+      <button role="switch" aria-checked={on} onClick={flip} className={`relative h-8 w-14 shrink-0 rounded-full transition-colors ${on ? 'bg-matcha' : 'bg-grey-300 dark:bg-ink-800'}`}>
+        <span className={`absolute top-1 h-6 w-6 rounded-full bg-white shadow transition-all ${on ? 'left-7' : 'left-1'}`} />
+      </button>
     </Card>
   )
 }

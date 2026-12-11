@@ -1,9 +1,12 @@
-/* A very short, quiet “tick” for hovering list rows (Web Audio, no files). Desktop only, can be muted. */
+/* A very short, quiet “tick” for hovering list rows (Web Audio, no files). Desktop only.
+   KEY is the one master switch for ALL sound effects in the app (Settings → Sound effects);
+   games also have their own 🔊 in the top bar, which only works while this is on. */
 let ctx: AudioContext | null = null
 let last = 0
 const KEY = 'scio.uiSound'
 export const uiSoundOn = () => localStorage.getItem(KEY) !== '0'
 export const setUiSound = (on: boolean) => localStorage.setItem(KEY, on ? '1' : '0')
+export const soundFxOn = uiSoundOn
 
 export function tick(pitch = 880) {
   if (!uiSoundOn() || typeof window === 'undefined' || !window.matchMedia?.('(hover: hover)').matches) return

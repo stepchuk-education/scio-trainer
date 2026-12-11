@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useSession } from '../../app/session'
 import { supabase } from '../../lib/supabase'
 import { Card, Empty, PageHead, Ua } from '../../ui/kit'
 import { useToday } from '../../lib/hooks'
 import { useStudentData } from './useStudentData'
 import { snapshot } from './snapshot'
-import { Flags, WeekProgress, examName } from './SnapshotUI'
+import { Flags, MissedList, WeekProgress, examName } from './SnapshotUI'
 import WeekScoreView from '../../ui/WeekScore'
 import { studentStatus, STATUS_DOT, STATUS_LABEL } from '../../lib/status'
 import { FLAGS, useTeacherPrefs, type FlagKey } from '../../lib/teacherPrefs'
@@ -14,7 +14,7 @@ import { weekScore } from '../../lib/weekScore'
 import { fmtUa } from '../../lib/dates'
 import { readInfo, MODE_UA, type WorkMode } from '../../lib/info'
 import { preparation } from '../../lib/readiness'
-import { tick, uiSoundOn, setUiSound } from '../../ui/tick'
+import { tick } from '../../ui/tick'
 
 interface Row { id: string; name: string; email?: string; last_active?: string | null }
 
@@ -43,20 +43,31 @@ export default function TeacherHome() {
     return (oa < 0 ? 1e6 : oa) - (ob < 0 ? 1e6 : ob) || (a.name || '').localeCompare(b.name || '')
   })
   const togglePin = (id: string) => saveOrd({ ...ord, pinned: ord.pinned.includes(id) ? ord.pinned.filter((x) => x !== id) : [...ord.pinned, id] })
-  // drag a student card to reorder: while dragging, the list follows the pointer; dropping saves the order
+  // drag a student card to reorder: while dragging, the list follows the pointer; dropping saves the order.
+  // Kept in refs: the pointer listeners live for the whole drag and must see the latest order.
   const [dragId, setDragId] = useState<string | null>(null)
   const [live, setLive] = useState<string[] | null>(null)
+  const dragRef = useRef<{ id: string; order: string[] } | null>(null)
   const list = live ? live.map((id) => sorted.find((r) => r.id === id)!).filter(Boolean) : sorted
-  const startDrag = (id: string) => { setDragId(id); setLive(sorted.map((r) => r.id)) }
-  const dragOver = (overId: string) => {
-    if (!dragId || !live || overId === dragId) return
-    const next = live.filter((x) => x !== dragId)
-    next.splice(next.indexOf(overId) + (live.indexOf(overId) > live.indexOf(dragId) ? 1 : 0), 0, dragId)
-    setLive(next)
+  const startDrag = (id: string) => { const order = sorted.map((r) => r.id); dragRef.current = { id, order }; setDragId(id); setLive(order) }
+  /** Place the dragged card by the pointer's height: above the first card whose middle is below the pointer. */
+  const dragMove = (y: number) => {
+    const d = dragRef.current; if (!d) return
+    const others = d.order.filter((x) => x !== d.id)
+    let at = others.length
+    for (let k = 0; k < others.length; k++) {
+      const el = document.querySelector(`[data-sid="${others[k]}"]`) as HTMLElement | null
+      if (!el || !el.offsetParent) continue
+      const r = el.getBoundingClientRect()
+      if (y < r.top + r.height / 2) { at = k; break }
+    }
+    const next = [...others]; next.splice(at, 0, d.id)
+    if (next.join() !== d.order.join()) { d.order = next; setLive(next) }
   }
   const endDrag = () => {
-    if (live) saveOrd({ pinned: live.filter((x) => ord.pinned.includes(x)), order: live.filter((x) => !ord.pinned.includes(x)) })
-    setDragId(null); setLive(null)
+    const d = dragRef.current
+    if (d) saveOrd({ pinned: d.order.filter((x) => ord.pinned.includes(x)), order: d.order.filter((x) => !ord.pinned.includes(x)) })
+    dragRef.current = null; setDragId(null); setLive(null)
   }
   const shown = (id: string) => (filter === 'all' || statuses[id]?.status === filter) && (modeF === 'all' || statuses[id]?.mode === modeF) && (!flagF || !!ord.flags[id]?.[flagF])
 
@@ -85,8 +96,6 @@ export default function TeacherHome() {
               className={`rounded-full px-3 py-1.5 text-sm font-bold ${flagF === f.k ? 'bg-fg text-bg' : 'border border-line'} ${n ? '' : 'opacity-40'}`}>{f.icon} {n}</button>
           ) })}
           <span className="mx-1 self-center text-muted">·</span>
-          <SoundToggle />
-          <span className="mx-1 self-center text-muted">·</span>
           {([['self', MODE_UA.self], ['teacher', MODE_UA.teacher]] as const).map(([k, l]) => (
             <button key={k} onClick={() => setModeF(modeF === k ? 'all' : k)} aria-pressed={modeF === k} className={`rounded-full px-4 py-1.5 text-sm font-bold ${modeF === k ? 'bg-fg text-bg' : 'border border-line'}`}>{l} · {Object.values(statuses).filter((x) => x.mode === k).length}</button>
           ))}
@@ -97,7 +106,7 @@ export default function TeacherHome() {
         {list.map((r) => <StudentRow key={r.id} row={r} onStatus={onStatus} hidden={!shown(r.id)} open={openIds.includes(r.id)} onToggle={() => toggleOpen(r.id)}
           pinned={ord.pinned.includes(r.id)} onPin={() => togglePin(r.id)} dragging={dragId === r.id}
           flags={ord.flags[r.id] ?? {}} onFlag={(f) => tp.toggleFlag(r.id, f)}
-          onDragStart={() => startDrag(r.id)} onDragOver={dragOver} onDragEnd={endDrag} />)}
+          onDragStart={() => startDrag(r.id)} onDragMove={dragMove} onDragEnd={endDrag} />)}
       </ul>
 
       {supabase && (
@@ -123,10 +132,10 @@ export default function TeacherHome() {
 type Status = 'help' | 'slight' | 'ok'
 interface RowState { status: Status; mode?: WorkMode }
 
-function StudentRow({ row, onStatus, hidden, open, onToggle, pinned, onPin, dragging, onDragStart, onDragOver, onDragEnd, flags, onFlag }: {
+function StudentRow({ row, onStatus, hidden, open, onToggle, pinned, onPin, dragging, onDragStart, onDragMove, onDragEnd, flags, onFlag }: {
   row: Row; onStatus: (id: string, s: RowState) => void; hidden: boolean; open: boolean; onToggle: () => void; pinned: boolean; onPin: () => void
   flags: Partial<Record<FlagKey, string>>; onFlag: (f: FlagKey) => void
-  dragging: boolean; onDragStart: () => void; onDragOver: (overId: string) => void; onDragEnd: () => void
+  dragging: boolean; onDragStart: () => void; onDragMove: (y: number) => void; onDragEnd: () => void
 }) {
   // mouse: press and move to drag the card; a click without moving still opens it.
   // (on a phone a finger drag scrolls the page, so there the order is set with 📌 and on the laptop)
@@ -137,11 +146,7 @@ function StudentRow({ row, onStatus, hidden, open, onToggle, pinned, onPin, drag
     const move = (ev: PointerEvent) => {
       const p = press.current; if (!p) return
       if (!p.dragging && Math.hypot(ev.clientX - p.x, ev.clientY - p.y) > 8) { p.dragging = true; onDragStart() }
-      if (p.dragging) {
-        ev.preventDefault()
-        const over = (document.elementFromPoint(ev.clientX, ev.clientY) as HTMLElement | null)?.closest('[data-sid]') as HTMLElement | null
-        if (over?.dataset.sid) onDragOver(over.dataset.sid)
-      }
+      if (p.dragging) { ev.preventDefault(); onDragMove(ev.clientY) }
     }
     const up = () => {
       window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up)
@@ -150,6 +155,7 @@ function StudentRow({ row, onStatus, hidden, open, onToggle, pinned, onPin, drag
     window.addEventListener('pointermove', move, { passive: false }); window.addEventListener('pointerup', up)
   }
   const today = useToday()
+  const nav = useNavigate()
   const { data, loading } = useStudentData(row.id)
   const s = data ? snapshot(data, today) : null
   const pin = data ? { today, attempt1: data.settings.attempt1, attempt2: data.settings.attempt2, attempts: data.attempts, progress: new Map(data.progress.map((p) => [p.word_id, p])), marks: new Map(data.marks.map((m) => [m.topic, m])), results: data.results } : null
@@ -163,11 +169,11 @@ function StudentRow({ row, onStatus, hidden, open, onToggle, pinned, onPin, drag
   if (hidden) return null
   return (
     <li data-sid={row.id} onMouseEnter={() => tick(status === 'help' ? 740 : 980)} className={`overflow-hidden rounded-3xl border bg-card transition duration-150 ${dragging ? 'z-10 scale-[1.02] opacity-90 shadow-2xl' : ''} hover:-translate-y-0.5 hover:shadow-lg ${open ? (status === 'help' ? 'ring-2 ring-orange/70' : status === 'ok' ? 'ring-2 ring-matcha' : 'ring-2 ring-grey-300') : ''} ${status === 'help' ? 'border-orange' : status === 'ok' && open ? 'border-matcha' : 'border-line hover:border-fg/40'}`}>
+      <div className="flex items-stretch">
       <button onPointerDown={onDown} onClick={() => { if (press.current?.dragging) return; tick(1200); onToggle() }} title="Натисніть, щоб відкрити · потягніть, щоб пересунути"
         className={`flex w-full select-none items-center gap-3 px-5 py-4 text-left transition-colors hover:bg-grey-200/40 dark:hover:bg-ink-800/60 ${dragging ? 'md:cursor-grabbing' : 'md:cursor-grab'}`} aria-expanded={open}>
         <span className="-ml-2 hidden shrink-0 text-muted opacity-40 md:inline" aria-hidden>⋮⋮</span>
         <span className={`h-3 w-3 shrink-0 rounded-full ${st ? STATUS_DOT[st.key] : 'bg-grey-300'}`} />
-        {pinned && <span className="-ml-1 text-sm" title="Закріплено зверху">📌</span>}
         <span className="min-w-0 flex-1">
           <span className="flex items-center gap-1.5 truncate text-lg font-black">{row.name || row.email}{FLAGS.filter((f) => flags[f.k]).map((f) => <span key={f.k} className="text-sm" title={`${f.ua} · ${flags[f.k]}`}>{f.icon}</span>)}</span>
           <span className="block truncate text-xs font-semibold text-muted">{s?.week ? `Week ${s.week.n} · ` : ''}{s?.last ? `активність ${new Date(s.last).toLocaleDateString('uk-UA', { day: 'numeric', month: 'short' })}` : loading ? 'завантаження…' : 'ще не займалася'}</span>
@@ -177,6 +183,10 @@ function StudentRow({ row, onStatus, hidden, open, onToggle, pinned, onPin, drag
         {st && <span className={`hidden shrink-0 sm:inline ${STATUS_LABEL[st.key]}`} title={st.reason}>{st.key === 'help' ? st.ua : st.key === 'ok' ? 'Все добре' : st.ua}</span>}
         <span className="shrink-0 text-muted">{open ? '▴' : '▾'}</span>
       </button>
+      {/* pin: list order, not an action for the student — so it lives here, apart from the flags */}
+      <button onClick={onPin} title={pinned ? 'Відкріпити' : 'Закріпити зверху'} aria-label={pinned ? 'Відкріпити' : 'Закріпити зверху'} aria-pressed={pinned}
+        className={`shrink-0 border-l border-line px-3 text-base transition ${pinned ? '' : 'opacity-25 grayscale hover:opacity-100 hover:grayscale-0'}`}>📌</button>
+      </div>
       {open && s && (
         <div className="flex flex-col gap-4 border-t border-line px-5 py-4">
           {st && st.key !== 'ok' && <div className={`text-sm font-bold ${st.key === 'help' ? 'text-accent' : 'text-muted'}`}>{st.ua}{st.reason ? ` · ${st.reason}` : ''}</div>}
@@ -184,8 +194,9 @@ function StudentRow({ row, onStatus, hidden, open, onToggle, pinned, onPin, drag
           <WeekProgress s={s} />
           <div>
             <div className="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-muted">З чим допомогти</div>
-            <Flags flags={s.flags} />
+            <Flags flags={s.flags} onGo={(g) => (g === 'missed' ? document.getElementById(`missed-${row.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }) : nav(`/s/${row.id}${g === 'mistakes' ? '?tab=mistakes' : `#${g}`}`))} />
           </div>
+          {s.missed.length > 0 && <div id={`missed-${row.id}`} className="scroll-mt-24"><MissedList s={s} /></div>}
           <div className="grid grid-cols-3 gap-2 text-center">
             <Mini v={s.streak} l="днів поспіль" />
             <Mini v={`${s.activeDays}/7`} l="активних днів" />
@@ -198,17 +209,11 @@ function StudentRow({ row, onStatus, hidden, open, onToggle, pinned, onPin, drag
               <button key={f.k} onClick={() => onFlag(f.k)} title={flags[f.k] ? `${f.ua} · з ${flags[f.k]}` : f.ua} aria-pressed={!!flags[f.k]}
                 className={`rounded-full border px-2.5 py-1.5 text-xs font-bold ${flags[f.k] ? 'border-fg bg-fg text-bg' : 'border-line opacity-70 hover:opacity-100'}`}>{f.icon}<span className="hidden lg:inline"> {f.ua}</span></button>
             ))}
-            <button onClick={onPin} className={`rounded-full border px-3 py-1.5 text-xs font-bold ${pinned ? 'border-orange text-accent' : 'border-line'}`}>{pinned ? '📌 Відкріпити' : '📌 Закріпити зверху'}</button>
           </div>
         </div>
       )}
     </li>
   )
-}
-
-function SoundToggle() {
-  const [on, setOn] = useState(uiSoundOn())
-  return <button onClick={() => { setUiSound(!on); setOn(!on); if (!on) tick(1200) }} title="Звук при наведенні на учня" className="rounded-full border border-line px-3 py-1.5 text-sm font-bold">{on ? '🔊' : '🔇'}</button>
 }
 
 const Mini = ({ v, l }: { v: string | number; l: string }) => (

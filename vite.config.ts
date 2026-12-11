@@ -43,6 +43,12 @@ export default defineConfig({
             options: { cacheName: 'scio-words-v1', cacheableResponse: { statuses: [0, 200] }, expiration: { maxEntries: 1200 } },
           },
           {
+            // Radio Static broadcasts: one short file per sentence, kept once heard
+            urlPattern: /\/audio\/radio\/.*\.mp3$/,
+            handler: 'CacheFirst',
+            options: { cacheName: 'scio-radio-v1', rangeRequests: true, cacheableResponse: { statuses: [0, 200] }, expiration: { maxEntries: 900 } },
+          },
+          {
             urlPattern: /\/audio\/.*\.mp3(\?.*)?$/,
             handler: 'CacheFirst',
             options: { cacheName: 'scio-audio-v2', rangeRequests: true, cacheableResponse: { statuses: [0, 200] }, expiration: { maxEntries: 60 } },

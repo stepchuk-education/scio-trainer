@@ -3,7 +3,8 @@ import { useSession } from '../../../app/session'
 import { useAccess } from '../../../lib/hooks'
 import { saveGame } from '../../../lib/repo'
 import { shuffle } from '../../../lib/words'
-import { canSpeak, pickVoice } from '../../../lib/speech'
+import { canSpeak, pickVoice, wordVoice } from '../../../lib/speech'
+import TIMINGS from '../../../content/radioTimings.json'
 import { WF_ITEMS, type WfItem } from '../../../content/wordFormation'
 import { GameShell } from './GameShell'
 import { ComboBadge, Result, ScoreCounter, requeue, useCombo, useScore, type Escaped } from './kit'
@@ -14,7 +15,8 @@ import { ComboBadge, Result, ScoreCounter, requeue, useCombo, useScore, type Esc
    10 broadcasts; the voice gets a little faster as you go. Early catch (before the sentence ends) +5. */
 
 const N = 10
-const RATES = [0.88, 0.96, 1.04] // by level
+const RATES = [0.88, 0.96, 1.04] // by level (device voice)
+const PLAY_RATES = [1, 1.07, 1.14] // by level (recorded broadcasts)
 
 interface Turn { item: WfItem; answer: string; before: string; after: string; options: string[] }
 
@@ -41,9 +43,13 @@ function audio() {
   return actx
 }
 
-/** ~0.9 s of radio static: band-passed noise with a little crackle. */
+/** ~0.9 s of radio static: band-passed noise with a little crackle (only for the device-voice fallback).
+    Always resolves: on iPhone the speech can take the audio over and Web Audio never says “ended”. */
 function staticNoise(secs = 0.9): Promise<void> {
-  return new Promise((done) => {
+  return new Promise((resolve) => {
+    let over = false
+    const done = () => { if (!over) { over = true; resolve() } }
+    setTimeout(done, secs * 1000 + 150)
     try {
       const c = audio()
       const len = Math.floor(c.sampleRate * secs)
@@ -58,11 +64,46 @@ function staticNoise(secs = 0.9): Promise<void> {
       g.gain.setValueAtTime(0.22, c.currentTime + secs - 0.08)
       g.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + secs)
       src.connect(bp).connect(g).connect(c.destination)
-      src.onended = () => done()
+      src.onended = done
       src.start()
-    } catch { setTimeout(done, secs * 1000) }
+    } catch { /* the timer above finishes it */ }
   })
 }
+
+/* ---------- recorded broadcasts ----------
+   Every sentence is recorded (scripts/generate_radio_audio.py) as ONE file with the static already inside,
+   so the whole sentence always plays to the end, the static is always heard (also with the iPhone silent switch),
+   and the voice is the one chosen in Settings. TIMINGS says when the static starts and ends. */
+
+const player: HTMLAudioElement | null = typeof Audio !== 'undefined' ? new Audio() : null
+if (player) { player.preload = 'auto'; (player as HTMLAudioElement & { preservesPitch?: boolean }).preservesPitch = true }
+const T = TIMINGS as unknown as Record<string, Record<string, [number, number]>>
+
+function recorded(id: string): { src: string; gap: [number, number] } | null {
+  const v = wordVoice()
+  const gap = T[v]?.[id]
+  return gap ? { src: `/audio/radio/${v}/${id}.mp3`, gap } : null
+}
+
+/** Play a recorded broadcast; onAir follows the file. Resolves at the end (or false if it could not play). */
+function playRecorded(rec: { src: string; gap: [number, number] }, rate: number, onAir: (x: 'voice' | 'static') => void, alive: () => boolean): Promise<boolean> {
+  return new Promise((resolve) => {
+    const p = player!
+    let settled = false
+    const finish = (ok: boolean) => { if (settled) return; settled = true; p.ontimeupdate = null; p.onended = null; p.onerror = null; clearInterval(iv); resolve(ok) }
+    // timeupdate fires only ~4×/s: a small interval keeps the dial in step with the static
+    const iv = setInterval(() => { if (!alive()) { finish(true); return } const t = p.currentTime; onAir(t >= rec.gap[0] && t < rec.gap[1] ? 'static' : 'voice') }, 80)
+    p.onended = () => finish(true)
+    p.onerror = () => finish(false)
+    if (!p.src.endsWith(rec.src)) p.src = rec.src
+    p.currentTime = 0
+    p.playbackRate = rate
+    onAir('voice')
+    p.play().catch(() => finish(false))
+  })
+}
+
+function stopRecorded() { try { player?.pause() } catch { /* nothing to stop */ } }
 
 function say(text: string, rate: number): Promise<void> {
   return new Promise((done) => {
@@ -86,7 +127,7 @@ export default function RadioStatic() {
   const open = WF_ITEMS.filter((it) => acc.isOpen(it.week))
   const [seed, setSeed] = useState(0)
   const turns = useMemo(() => makeTurns(open), [open.length, seed]) // eslint-disable-line react-hooks/exhaustive-deps
-  if (!canSpeak()) return <GameShell title="Radio Static"><p className="my-auto text-center text-muted" lang="uk">На цьому пристрої немає англійського голосу. Спробуй в іншому браузері або на телефоні.</p></GameShell>
+  if (!canSpeak() && !player) return <GameShell title="Radio Static"><p className="my-auto text-center text-muted" lang="uk">На цьому пристрої немає англійського голосу. Спробуй в іншому браузері або на телефоні.</p></GameShell>
   if (turns.length < 4) return null
   return <Radio key={seed} initial={turns} sid={profile!.id} onAgain={() => setSeed((s) => s + 1)} />
 }
@@ -115,10 +156,18 @@ function Radio({ initial, sid, onAgain }: { initial: Turn[]; sid: string; onAgai
 
   const broadcast = async (k: number) => {
     const id = ++run.current
-    window.speechSynthesis.cancel()
+    stopRecorded(); if (canSpeak()) window.speechSynthesis.cancel()
     setPhase((p) => (p === 'answered' ? p : 'playing'))
     const cur = turns[k]
-    const rate = RATES[Math.min(RATES.length - 1, Math.floor(k / 4))]
+    const lv = Math.min(RATES.length - 1, Math.floor(k / 4))
+    const rec = recorded(cur.item.id)
+    if (rec) {
+      const ok = await playRecorded(rec, PLAY_RATES[lv], setOnAir, () => run.current === id)
+      if (run.current !== id) return
+      if (ok) { setOnAir(null); setPhase((p) => (p === 'playing' ? 'waiting' : p)); return }
+    }
+    if (!canSpeak()) { setOnAir(null); setPhase((p) => (p === 'playing' ? 'waiting' : p)); return }
+    const rate = RATES[lv]
     setOnAir('voice'); await say(cur.before, rate); if (run.current !== id) return
     setOnAir('static'); await staticNoise(0.85); if (run.current !== id) return
     setOnAir('voice'); await say(cur.after, rate); if (run.current !== id) return
@@ -126,7 +175,7 @@ function Radio({ initial, sid, onAgain }: { initial: Turn[]; sid: string; onAgai
     setPhase((p) => (p === 'playing' ? 'waiting' : p))
   }
 
-  useEffect(() => () => { run.current++; window.speechSynthesis.cancel() }, [])
+  useEffect(() => () => { run.current++; stopRecorded(); if (canSpeak()) window.speechSynthesis.cancel() }, [])
 
   const begin = () => { audio(); setStartedAt(new Date().toISOString()); setPhase('playing'); void broadcast(0) }
 
@@ -147,7 +196,7 @@ function Radio({ initial, sid, onAgain }: { initial: Turn[]; sid: string; onAgai
   }
 
   const next = () => {
-    run.current++; window.speechSynthesis.cancel(); setOnAir(null)
+    run.current++; stopRecorded(); if (canSpeak()) window.speechSynthesis.cancel(); setOnAir(null)
     const k = i + 1
     if (k >= turns.length) {
       setPhase('over')

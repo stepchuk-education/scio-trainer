@@ -4,6 +4,7 @@ import { useGames } from '../../../lib/hooks'
 import { reviewWord } from '../../../lib/repo'
 import { canSpeak, playWord } from '../../../lib/speech'
 import type { GameSession } from '../../../lib/types'
+import { setUiSound, uiSoundOn } from '../../../ui/tick'
 
 /* Shared pieces that make every game feel like a game:
    combo multiplier, phone vibration, “escaped words” that come back, and a result screen with the personal best. */
@@ -210,7 +211,7 @@ let sctx: AudioContext | null = null
 type Sfx = 'ok' | 'no' | 'combo' | 'tick' | 'tock' | 'end' | 'coin' | 'flip'
 /** Tiny synthesized sounds (no files): blips for answers, ticks for the last seconds, a buzzer at zero. */
 export function sfx(kind: Sfx) {
-  if (!gameSoundOn() || typeof window === 'undefined') return
+  if (!uiSoundOn() || !gameSoundOn() || typeof window === 'undefined') return
   try {
     sctx ??= new AudioContext()
     if (sctx.state === 'suspended') void sctx.resume()
@@ -236,9 +237,9 @@ export function sfx(kind: Sfx) {
 }
 
 export function SoundToggle() {
-  const [on, setOn] = useState(gameSoundOn())
+  const [on, setOn] = useState(gameSoundOn() && uiSoundOn())
   return (
-    <button onClick={() => { setGameSound(!on); setOn(!on) }} className="grid h-9 w-9 place-items-center rounded-full border border-line text-sm" aria-label={on ? 'Mute game sounds' : 'Unmute game sounds'} title={on ? 'Sound on' : 'Sound off'}>
+    <button onClick={() => { if (!on) setUiSound(true); setGameSound(!on); setOn(!on) }} className="grid h-9 w-9 place-items-center rounded-full border border-line text-sm" aria-label={on ? 'Mute game sounds' : 'Unmute game sounds'} title={on ? 'Sound on' : 'Sound off'}>
       {on ? '🔊' : '🔇'}
     </button>
   )

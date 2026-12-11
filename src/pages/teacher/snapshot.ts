@@ -7,7 +7,7 @@ import { latestByItem } from '../../lib/practice'
 import { statKey } from '../../lib/items'
 import { typeById } from '../../lib/taskTypes'
 import { GRAMMAR } from '../../content/grammar'
-import { allWords } from '../../lib/words'
+import { allWords, PACKS } from '../../lib/words'
 import { readNotes } from '../../lib/notes'
 import { openWeeks, isWeekOpen } from '../../lib/access'
 import { theorySummary } from '../../lib/theory'
@@ -17,7 +17,7 @@ import type { StudentData } from './useStudentData'
    Used on the teacher's home (one card per student) and at the top of the student page. */
 
 /** go: where a click on the flag leads on the student page */
-export type FlagGo = 'mistakes' | 'theory' | 'notes' | 'plan' | 'activity'
+export type FlagGo = 'mistakes' | 'theory' | 'notes' | 'plan' | 'activity' | 'missed'
 export interface Flag { text: string; tone: 'alert' | 'warn' | 'ok'; go?: FlagGo }
 
 export const typeLabel = (key: string) => {
@@ -65,11 +65,23 @@ export function snapshot(data: StudentData, today: string) {
 
   // unfinished items of weeks that are over (not the current one)
   const missed = plan.missed.filter((i) => i.week !== week?.n)
+  // for the word rows: exactly which words are still open, so the teacher sees what to work on
+  const passedWw = new Set(data.attempts.filter((a) => a.item_id.startsWith('ww:') && a.correct).map((a) => a.item_id.slice(3)))
+  const missedWords: Record<string, string[]> = {}
+  for (const i of missed) {
+    const pk = Number(/pack=(\d+)/.exec(i.to)?.[1])
+    const pack = PACKS.find((p) => p.pack === pk)
+    if (!pack) continue
+    const open = i.key.endsWith('-workout')
+      ? pack.words.filter((w) => !passedWw.has(w.id))
+      : pack.words.filter((w) => { const st = map.get(w.id)?.status; return st !== 'known' && st !== 'learned' })
+    missedWords[i.key] = open.map((w) => w.en)
+  }
   const flags: Flag[] = []
   if (idle == null) flags.push({ text: 'Ще не займалася', tone: 'alert', go: 'activity' })
   else if (idle >= 2) flags.push({ text: `Не займалася ${idle} дн.`, tone: 'alert', go: 'activity' })
   if (plan.status === 'behind') flags.push({ text: `Відстає від плану · ${plan.behindBy} завд.`, tone: 'alert', go: 'plan' })
-  if (missed.length) flags.push({ text: `${missed.length} незавершених з минулих тижнів`, tone: 'warn', go: 'plan' })
+  if (missed.length) flags.push({ text: `${missed.length} незавершених з минулих тижнів`, tone: 'warn', go: 'missed' })
   if (flagged.length) flags.push({ text: `🚩 ${flagged.length} ${flagged.length === 1 ? 'важливе питання' : 'важливих питань'} у нотатках`, tone: 'alert', go: 'notes' })
   if (theory.lost.length) flags.push({ text: `Не розуміє теорію: ${theory.lost.map((t) => t.title).join(', ')}`, tone: 'alert', go: 'theory' })
   if (theory.review.length) flags.push({ text: `Повторити теорію: ${theory.review.length}`, tone: 'warn', go: 'theory' })
@@ -78,7 +90,7 @@ export function snapshot(data: StudentData, today: string) {
   if (!flags.length) flags.push({ text: plan.status === 'ahead' ? 'Випереджає план' : 'Все за планом', tone: 'ok' })
 
   return {
-    week, plan, nowRow, missed, last, idle, streak, activeDays, words, newToday, wordsGoalMet: newToday >= DAILY_NEW,
+    week, plan, nowRow, missed, missedWords, last, idle, streak, activeDays, words, newToday, wordsGoalMet: newToday >= DAILY_NEW,
     openMistakes, weak, theory, notes, openNotes, flagged, mocks, flags,
     needsHelp: flags.some((f) => f.tone === 'alert'),
   }
