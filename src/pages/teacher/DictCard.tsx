@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { dictFor, type Level } from '../../lib/dictionary'
+import { dictFor, dictStatus, type Level } from '../../lib/dictionary'
 import { readInfo } from '../../lib/info'
 import type { StudentData } from './useStudentData'
 import { Card } from '../../ui/kit'
@@ -13,7 +13,7 @@ export default function DictCard({ data }: { data: StudentData }) {
   const rows = (['B1', 'B2', 'C1', 'C2'] as Level[]).map((l) => {
     const xs = entries.filter((d) => d.level === l)
     const c = { l, total: xs.length, known: 0, learned: 0, notYet: 0 }
-    for (const d of xs) { const s = map.get(d.id)?.status; if (s === 'known') c.known++; else if (s === 'learned') c.learned++; else if (s === 'not_yet') c.notYet++ }
+    for (const d of xs) { const s = dictStatus(d, map); if (s === 'known') c.known++; else if (s === 'learned') c.learned++; else if (s === 'not_yet') c.notYet++ }
     return c
   }).filter((r) => r.total)
   const started = rows.reduce((a, r) => a + r.known + r.learned + r.notYet, 0)

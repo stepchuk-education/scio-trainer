@@ -66,10 +66,10 @@ describe('spaced repetition', () => {
 })
 
 describe('words', () => {
-  it('240 words in 8 packs with unique ids', () => {
-    expect(BASE_COUNT).toBe(240)
+  it('270 words in 8 packs with unique ids (W1–W2 30, W3–W8 35)', () => {
+    expect(BASE_COUNT).toBe(270)
     const ids = PACKS.flatMap((p) => p.words.map((w) => w.id))
-    expect(new Set(ids).size).toBe(240)
+    expect(new Set(ids).size).toBe(270)
   })
   it('typed answers', () => {
     expect(checkTyped('Fulfilment ', 'fulfil → fulfilment')).toBe(true)

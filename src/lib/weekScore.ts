@@ -30,7 +30,7 @@ export interface WeekScore {
 function unitMinutes(key: string): number {
   const k = key.replace(/^\d+-/, '')
   if (k === 'theory') return NORM.theory
-  if (k === 'words') return (NORM.wordsDaily * 7) / 30 // a pack of ~30 words over a week of daily sessions
+  if (k === 'words') return (NORM.wordsDaily * 7) / 35 // a pack of 35 words (5 a day) over a week of daily sessions
   if (k === 'workout') return NORM.workoutWord
   if (k === 'wf') return NORM.wfSentence
   if (k.startsWith('gr-')) return NORM.grammarEx

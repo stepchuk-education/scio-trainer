@@ -619,12 +619,6 @@
     "seen": true
    },
    {
-    "id": "p3-15",
-    "en": "vengeful",
-    "ua": "мстивий",
-    "seen": true
-   },
-   {
     "id": "p3-16",
     "en": "devious",
     "ua": "підступний",
@@ -637,12 +631,6 @@
     "seen": true
    },
    {
-    "id": "p3-18",
-    "en": "surly",
-    "ua": "похмурий, грубуватий",
-    "seen": true
-   },
-   {
     "id": "p3-19",
     "en": "negligent",
     "ua": "недбалий",
@@ -652,12 +640,6 @@
     "id": "p3-20",
     "en": "adamant",
     "ua": "непохитний",
-    "seen": true
-   },
-   {
-    "id": "p3-21",
-    "en": "sanguine",
-    "ua": "оптимістичний",
     "seen": true
    },
    {
@@ -697,22 +679,65 @@
     "seen": true
    },
    {
-    "id": "p3-28",
-    "en": "perturbed",
-    "ua": "стурбований",
-    "seen": true
-   },
-   {
     "id": "p3-29",
     "en": "self-reliant",
     "ua": "самостійний",
     "seen": true
    },
    {
-    "id": "p3-30",
-    "en": "voracious",
-    "ua": "ненаситний",
+    "id": "p3-31",
+    "en": "sceptical",
+    "ua": "скептичний, недовірливий"
+   },
+   {
+    "id": "p3-32",
+    "en": "indifferent",
+    "ua": "байдужий",
     "seen": true
+   },
+   {
+    "id": "p3-33",
+    "en": "resilient",
+    "ua": "стійкий, що швидко відновлюється",
+    "seen": true
+   },
+   {
+    "id": "p3-34",
+    "en": "dismissive",
+    "ua": "зневажливий, що відмахується"
+   },
+   {
+    "id": "p3-35",
+    "en": "conscientious",
+    "ua": "сумлінний"
+   },
+   {
+    "id": "p3-36",
+    "en": "attitude",
+    "ua": "ставлення",
+    "seen": true
+   },
+   {
+    "id": "p3-37",
+    "en": "tone",
+    "ua": "тон, настрій (тексту)"
+   },
+   {
+    "id": "p3-38",
+    "en": "critical (of)",
+    "ua": "критичний (до)",
+    "seen": true
+   },
+   {
+    "id": "p3-39",
+    "en": "approve (of)",
+    "ua": "схвалювати",
+    "seen": true
+   },
+   {
+    "id": "p3-40",
+    "en": "biased",
+    "ua": "упереджений"
    }
   ]
  },
@@ -850,12 +875,6 @@
     "seen": true
    },
    {
-    "id": "p4-22",
-    "en": "assuage",
-    "ua": "вгамовувати, заспокоювати",
-    "seen": true
-   },
-   {
     "id": "p4-23",
     "en": "infer",
     "ua": "робити висновок",
@@ -902,6 +921,42 @@
     "en": "accumulate",
     "ua": "накопичувати(ся)",
     "seen": true
+   },
+   {
+    "id": "p4-31",
+    "en": "mitigate",
+    "ua": "пом’якшувати, зменшувати (шкоду)",
+    "seen": true
+   },
+   {
+    "id": "p4-32",
+    "en": "contradict",
+    "ua": "суперечити",
+    "seen": true
+   },
+   {
+    "id": "p4-33",
+    "en": "comprise",
+    "ua": "складатися з, містити",
+    "seen": true
+   },
+   {
+    "id": "p4-34",
+    "en": "emerge",
+    "ua": "з’являтися, виявлятися",
+    "seen": true
+   },
+   {
+    "id": "p4-35",
+    "en": "sustain",
+    "ua": "підтримувати; зазнавати (травми)",
+    "seen": true
+   },
+   {
+    "id": "p4-36",
+    "en": "acquire",
+    "ua": "набувати, здобувати",
+    "seen": true
    }
   ]
  },
@@ -928,18 +983,6 @@
     "id": "p5-03",
     "en": "back up",
     "ua": "підтримати; підтвердити",
-    "seen": true
-   },
-   {
-    "id": "p5-04",
-    "en": "hit it off",
-    "ua": "одразу порозумітися",
-    "seen": true
-   },
-   {
-    "id": "p5-05",
-    "en": "see off",
-    "ua": "проводжати",
     "seen": true
    },
    {
@@ -1091,6 +1134,48 @@
     "en": "stand out",
     "ua": "вирізнятися",
     "seen": false
+   },
+   {
+    "id": "p5-31",
+    "en": "stem from",
+    "ua": "походити від, бути наслідком",
+    "seen": true
+   },
+   {
+    "id": "p5-32",
+    "en": "result in",
+    "ua": "призводити до",
+    "seen": true
+   },
+   {
+    "id": "p5-33",
+    "en": "phase out",
+    "ua": "поступово припиняти, виводити з ужитку",
+    "seen": true
+   },
+   {
+    "id": "p5-34",
+    "en": "take over",
+    "ua": "перебирати (контроль)",
+    "seen": true
+   },
+   {
+    "id": "p5-35",
+    "en": "call off",
+    "ua": "скасовувати",
+    "seen": true
+   },
+   {
+    "id": "p5-36",
+    "en": "keep up with",
+    "ua": "встигати за, не відставати",
+    "seen": true
+   },
+   {
+    "id": "p5-37",
+    "en": "bring up",
+    "ua": "виховувати; порушувати (тему)",
+    "seen": true
    }
   ]
  },
@@ -1171,12 +1256,6 @@
     "id": "p6-12",
     "en": "escalate",
     "ua": "загострюватися, наростати",
-    "seen": true
-   },
-   {
-    "id": "p6-13",
-    "en": "precipitous",
-    "ua": "стрімкий (падіння)",
     "seen": true
    },
    {
@@ -1280,6 +1359,42 @@
     "en": "skewed",
     "ua": "викривлений",
     "seen": true
+   },
+   {
+    "id": "p6-31",
+    "en": "approximately",
+    "ua": "приблизно",
+    "seen": true
+   },
+   {
+    "id": "p6-32",
+    "en": "exceed",
+    "ua": "перевищувати",
+    "seen": true
+   },
+   {
+    "id": "p6-33",
+    "en": "ratio",
+    "ua": "співвідношення",
+    "seen": true
+   },
+   {
+    "id": "p6-34",
+    "en": "respectively",
+    "ua": "відповідно (у тому ж порядку)",
+    "seen": true
+   },
+   {
+    "id": "p6-35",
+    "en": "sufficient",
+    "ua": "достатній",
+    "seen": true
+   },
+   {
+    "id": "p6-36",
+    "en": "significantly",
+    "ua": "значно, суттєво",
+    "seen": true
    }
   ]
  },
@@ -1324,18 +1439,6 @@
     "id": "p7-06",
     "en": "vacuous",
     "ua": "порожній, бездумний",
-    "seen": true
-   },
-   {
-    "id": "p7-07",
-    "en": "repugnant",
-    "ua": "огидний",
-    "seen": true
-   },
-   {
-    "id": "p7-08",
-    "en": "vile",
-    "ua": "мерзенний",
     "seen": true
    },
    {
@@ -1469,6 +1572,47 @@
     "en": "synonymous (with)",
     "ua": "тотожний",
     "seen": true
+   },
+   {
+    "id": "p7-31",
+    "en": "misleading",
+    "ua": "що вводить в оману",
+    "seen": true
+   },
+   {
+    "id": "p7-32",
+    "en": "ambiguous",
+    "ua": "неоднозначний"
+   },
+   {
+    "id": "p7-33",
+    "en": "credible",
+    "ua": "достовірний, вартий довіри",
+    "seen": true
+   },
+   {
+    "id": "p7-34",
+    "en": "factual",
+    "ua": "фактичний, заснований на фактах",
+    "seen": true
+   },
+   {
+    "id": "p7-35",
+    "en": "adverse",
+    "ua": "несприятливий, шкідливий",
+    "seen": true
+   },
+   {
+    "id": "p7-36",
+    "en": "excessive",
+    "ua": "надмірний",
+    "seen": true
+   },
+   {
+    "id": "p7-37",
+    "en": "crucial",
+    "ua": "вирішальний",
+    "seen": true
    }
   ]
  },
@@ -1486,21 +1630,9 @@
     "seen": true
    },
    {
-    "id": "p8-02",
-    "en": "prodigy",
-    "ua": "вундеркінд",
-    "seen": true
-   },
-   {
     "id": "p8-03",
     "en": "unrest",
     "ua": "заворушення",
-    "seen": true
-   },
-   {
-    "id": "p8-04",
-    "en": "ceasefire",
-    "ua": "припинення вогню",
     "seen": true
    },
    {
@@ -1549,12 +1681,6 @@
     "id": "p8-12",
     "en": "enforcement",
     "ua": "забезпечення виконання",
-    "seen": true
-   },
-   {
-    "id": "p8-13",
-    "en": "mutiny",
-    "ua": "бунт, заколот",
     "seen": true
    },
    {
@@ -1657,6 +1783,53 @@
     "id": "p8-30",
     "en": "sustenance",
     "ua": "їжа, засоби до життя",
+    "seen": true
+   },
+   {
+    "id": "p8-31",
+    "en": "emission",
+    "ua": "викид",
+    "seen": true
+   },
+   {
+    "id": "p8-32",
+    "en": "sustainable",
+    "ua": "сталий, екологічно збалансований",
+    "seen": true
+   },
+   {
+    "id": "p8-33",
+    "en": "endangered",
+    "ua": "що під загрозою зникнення",
+    "seen": true
+   },
+   {
+    "id": "p8-34",
+    "en": "renewable",
+    "ua": "відновлюваний",
+    "seen": true
+   },
+   {
+    "id": "p8-35",
+    "en": "extinct",
+    "ua": "вимерлий",
+    "seen": true
+   },
+   {
+    "id": "p8-36",
+    "en": "predator",
+    "ua": "хижак"
+   },
+   {
+    "id": "p8-37",
+    "en": "vulnerable",
+    "ua": "вразливий",
+    "seen": true
+   },
+   {
+    "id": "p8-38",
+    "en": "fragile",
+    "ua": "крихкий, вразливий",
     "seen": true
    }
   ]

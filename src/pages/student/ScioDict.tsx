@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { useSession } from '../../app/session'
 import { useProgressMap, useSettings } from '../../lib/hooks'
 import { readInfo, type Tests } from '../../lib/info'
-import { dictFor, TOPIC_UA, type DictEntry, type Level, type Topic } from '../../lib/dictionary'
+import { dictFor, dictStatus, packTwin, TOPIC_UA, type DictEntry, type Level, type Topic } from '../../lib/dictionary'
 import { Card, PageHead } from '../../ui/kit'
 import { LevelChip } from '../../ui/LevelChip'
 import type { WordProgress } from '../../lib/types'
@@ -22,7 +22,7 @@ export function useScioDict() {
 
 export function dictCounts(entries: DictEntry[], map: Map<string, WordProgress>) {
   const c = { total: entries.length, known: 0, learned: 0, notYet: 0 }
-  for (const d of entries) { const s = map.get(d.id)?.status; if (s === 'known') c.known++; else if (s === 'learned') c.learned++; else if (s === 'not_yet') c.notYet++ }
+  for (const d of entries) { const s = dictStatus(d, map); if (s === 'known') c.known++; else if (s === 'learned') c.learned++; else if (s === 'not_yet') c.notYet++ }
   return c
 }
 
@@ -35,7 +35,7 @@ export default function ScioDict() {
   const [st, setSt] = useState<keyof typeof STATUS_UA | null>(null)
   const [q, setQ] = useState('')
   const [open, setOpen] = useState<string | null>(null)
-  const list = entries.filter((d) => (!lv || d.level === lv) && (!topic || d.topic === topic) && (!st || (map.get(d.id)?.status ?? 'new') === st)
+  const list = entries.filter((d) => (!lv || d.level === lv) && (!topic || d.topic === topic) && (!st || dictStatus(d, map) === st)
     && (!q || d.en.toLowerCase().includes(q.toLowerCase()) || d.ua.toLowerCase().includes(q.toLowerCase())))
   const topics = [...new Set(entries.map((d) => d.topic))]
   const c = dictCounts(entries, map)
@@ -57,12 +57,13 @@ export default function ScioDict() {
       <Card className="!p-0">
         <ul className="divide-y divide-line">
           {list.map((d) => {
-            const s = map.get(d.id)?.status ?? 'new'
+            const s = dictStatus(d, map)
             return (
               <li key={d.id}>
                 <button onClick={() => setOpen(open === d.id ? null : d.id)} className="flex w-full items-center gap-3 px-4 py-2.5 text-left">
                   <LevelChip level={d.level} />
                   <span className="min-w-0 flex-1 truncate"><b lang="en">{d.en}</b> <span className="text-muted">— {d.ua}</span></span>
+                  {packTwin(d) && s === 'new' && <span className="shrink-0 text-[11px] font-bold text-muted">у наборі</span>}
                   {s !== 'new' && <span className={`shrink-0 text-[11px] font-bold ${s === 'not_yet' ? 'text-accent' : 'text-muted'}`}>{STATUS_UA[s as keyof typeof STATUS_UA]}</span>}
                 </button>
                 {open === d.id && <DictDetails d={d} tests={tests} />}

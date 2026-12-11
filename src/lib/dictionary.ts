@@ -5,6 +5,7 @@ import { CORE3 } from '../content/dictionary/core3'
 import inTests from '../content/dictionary/inTests.json'
 import type { Word, WordProgress } from './types'
 import type { Tests } from './info'
+import { BASE_WORDS } from './words'
 
 /* The SCIO dictionary: one shared list for both tests. Every entry carries which test(s) it belongs to, its level
    (shown to the student), its layer (what comes first) and a topic. A student sees only the words of her own test(s). */
@@ -50,6 +51,21 @@ function parse(src: string, layer: Layer): DictEntry[] {
 export const DICT: DictEntry[] = [...parse(LAYER0, 0), ...parse(CORE1, 1), ...parse(CORE2, 1), ...parse(CORE3, 1)]
 export const dictById = new Map(DICT.map((d) => [d.id, d]))
 
+/* Words that are also in the weekly packs: one word, one progress. The pack teaches it; the dictionary shows the pack's status. */
+const formsOf = (en: string) => en.toLowerCase().split(/→|\/|,/).map((x) => x.replace(/\(.*?\)/g, '').trim()).filter(Boolean)
+const PACK_FORMS = new Map<string, string>()
+for (const w of BASE_WORDS) for (const f of formsOf(w.en)) if (!PACK_FORMS.has(f)) PACK_FORMS.set(f, w.id)
+/** The pack word this dictionary entry duplicates, if any. */
+export const packTwin = (d: DictEntry): string | null => PACK_FORMS.get(d.en.toLowerCase().replace(/\(.*?\)/g, '').trim()) ?? null
+const packHas = (d: DictEntry) => packTwin(d) != null
+/** Status of a dictionary word: its own, or that of the same word in a pack. */
+export function dictStatus(d: DictEntry, map: Map<string, WordProgress>): WordProgress['status'] {
+  const own = map.get(d.id)?.status
+  if (own) return own
+  const t = packTwin(d)
+  return (t && map.get(t)?.status) || 'new'
+}
+
 /** In how many of the analysed SCIO tests the word came up (0 = added for the topic, not seen yet). */
 export const inTestsOf = (id: string) => (inTests as Record<string, number>)[id] ?? 0
 
@@ -61,9 +77,23 @@ export function dictFor(tests: Tests | null | undefined): DictEntry[] {
 
 const LV: Record<Level, number> = { A2: 0, B1: 1, B2: 2, C1: 3, C2: 4 }
 
-/** Words she has not met yet, in the order they should come: layer → how often SCIO uses it → level. */
-export function dictQueue(entries: DictEntry[], map: Map<string, WordProgress>): DictEntry[] {
-  return entries.filter((d) => !map.has(d.id)).sort((a, b) => a.layer - b.layer || inTestsOf(b.id) - inTestsOf(a.id) || LV[a.level] - LV[b.level])
+/** Which dictionary words suit a programme week (the theme of that week's pack). */
+export function weekFocus(week: number | null | undefined): (d: DictEntry) => boolean {
+  const verb = (d: DictEntry) => d.pos.split('/').includes('v')
+  switch (week) {
+    case 4: return (d) => verb(d) && !d.en.includes(' ')
+    case 5: return (d) => verb(d) && d.en.includes(' ')
+    case 6: return (d) => d.topic === 'sci' || (d.topic === 'q' && d.tests.gap)
+    case 7: return (d) => d.pos.split('/').includes('adj')
+    case 8: return (d) => ['env', 'nat', 'hist', 'soc', 'hlth'].includes(d.topic)
+    default: return (d) => d.layer === 0 || d.topic === 'psy'
+  }
+}
+
+/** Words she has not met yet, in the order they should come: the week's theme → layer → how common in SCIO → level. */
+export function dictQueue(entries: DictEntry[], map: Map<string, WordProgress>, focus?: (d: DictEntry) => boolean): DictEntry[] {
+  const f = (d: DictEntry) => (focus && focus(d) ? 0 : 1)
+  return entries.filter((d) => !map.has(d.id) && !packHas(d)).sort((a, b) => f(a) - f(b) || a.layer - b.layer || inTestsOf(b.id) - inTestsOf(a.id) || LV[a.level] - LV[b.level])
 }
 
 /** As a card word: the same SRS and card screens as the weekly packs. */

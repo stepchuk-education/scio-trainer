@@ -21,7 +21,7 @@ import { dailyPortion } from '../../lib/dailyWords'
 import { Ua } from '../../ui/kit'
 import { LevelChip } from '../../ui/LevelChip'
 import DictSort from './DictSort'
-import { dictFor, dictQueue, withDict, type DictEntry } from '../../lib/dictionary'
+import { dictFor, dictQueue, weekFocus, withDict, type DictEntry } from '../../lib/dictionary'
 import { readInfo } from '../../lib/info'
 
 interface Snap { token: UndoToken; deck: QueueItem[]; i: number; tally: Record<string, number> }
@@ -68,7 +68,7 @@ export default function Study() {
     const words = withDict(allWords(custom), map)
     if (set === 'scio') {
       // the SCIO dictionary: sort first (know / don't know), then the new ones in three rounds
-      setDict(dictQueue(dictFor(profile!.role === 'teacher' ? 'both' : readInfo(settings)?.tests), map).slice(0, 60))
+      setDict(dictQueue(dictFor(profile!.role === 'teacher' ? 'both' : readInfo(settings)?.tests), map, weekFocus(currentWeek(today, settings.attempt2)?.n)).slice(0, 60))
       setDeck([])
       return
     }

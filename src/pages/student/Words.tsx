@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { useSession } from '../../app/session'
 import { useAccess, useAllWords, useCustomWords, useLogs, useProgressMap, useSettings, useToday } from '../../lib/hooks'
 import { dailyPortion } from '../../lib/dailyWords'
-import { PACKS } from '../../lib/words'
+import { BASE_COUNT, PACKS } from '../../lib/words'
 import { currentWeek, getWeeks } from '../../lib/program'
 import { fmtEn } from '../../lib/dates'
 import { wordStats } from '../../lib/stats'
@@ -37,7 +37,7 @@ export default function Words() {
 
   return (
     <div>
-      <PageHead eyebrow="240 words · 8 packs" title={<>Words<span className="text-orange">.</span></>}
+      <PageHead eyebrow={`${BASE_COUNT} words · ${PACKS.length} packs`} title={<>Words<span className="text-orange">.</span></>}
         right={<div className="hidden items-center gap-3 md:flex"><Link to="/add" className="btn btn-primary">+ Add a word</Link><ModeSwitch mode={mode} setMode={setMode} /></div>} />
 
       <div className="mb-6 flex items-center justify-between gap-3 md:hidden"><ModeSwitch mode={mode} setMode={setMode} /><Link to="/add" className="btn btn-primary !min-h-10">+ Add</Link></div>
