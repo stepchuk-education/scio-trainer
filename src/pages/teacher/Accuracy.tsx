@@ -10,10 +10,13 @@ import type { ItemAttempt } from '../../lib/types'
 /* Accuracy by task type and the mistakes behind it, in one list:
    a row = a type (weakest first); a tap opens its mistakes; a mistake opens the task with her answer and the key. */
 
+/** the colour system: matcha — fine, light orange — unstable, orange — needs work, grey — no data */
+export const accTone = (p: number | null) => (p == null ? 'bg-grey-200 text-muted dark:bg-ink-800' : p >= 0.75 ? 'bg-matcha text-ink' : p >= 0.5 ? 'bg-orange-100 text-ink' : 'bg-orange text-ink')
+
 interface Row { key: string; n: number; c: number; w: number; s: number; blind: number }
 const accOf = (r: Row) => (r.c + r.w ? r.c / (r.c + r.w) : null)
 
-export default function Accuracy({ data, from, only, title = 'Точність і помилки' }: { data: StudentData; from?: string; only?: (key: string) => boolean; title?: string }) {
+export default function Accuracy({ data, from, only, title = 'Точність і помилки', compact = false }: { data: StudentData; from?: string; only?: (key: string) => boolean; title?: string; compact?: boolean }) {
   const [openKey, setOpenKey] = useState<string | null>(null)
   const [review, setReview] = useState<ItemAttempt | null>(null)
   const [hideFixed, setHideFixed] = useState(true)
@@ -46,7 +49,7 @@ export default function Accuracy({ data, from, only, title = 'Точність �
         <div className="h-title text-lg">{title}</div>
         <label className="flex items-center gap-2 text-xs font-bold"><input type="checkbox" checked={hideFixed} onChange={(e) => setHideFixed(e.target.checked)} className="h-4 w-4 accent-[#FA841A]" />сховати виправлені</label>
       </div>
-      <p className="text-xs text-muted">Від найслабшого. Натисніть на рядок — побачите помилки; на помилку — саме завдання з її відповіддю.</p>
+      {!compact && <p className="text-xs text-muted">Від найслабшого. Натисніть на рядок — побачите помилки; на помилку — саме завдання з її відповіддю.</p>}
       <ul className="mt-3 flex flex-col gap-1.5">
         {rows.map((r) => {
           const p = accOf(r)
@@ -59,8 +62,10 @@ export default function Accuracy({ data, from, only, title = 'Точність �
                 <span className="relative order-last col-span-2 h-2.5 overflow-hidden rounded-full bg-grey-200 md:order-none md:col-span-1 dark:bg-ink-800">
                   {p != null && <span className={`absolute inset-y-0 left-0 rounded-full ${p < 0.5 ? 'bg-orange' : p < 0.75 ? 'bg-orange/50' : 'bg-matcha'}`} style={{ width: `${Math.max(3, p * 100)}%` }} />}
                 </span>
-                <span className="text-right text-xs font-semibold tabular-nums">
-                  {p == null ? <span className="text-muted">{r.s} проп.</span> : <><b className="text-sm">{Math.round(p * 100)}%</b> · {r.n} відп.{r.w ? ` · ${r.w} ✗` : ''}{r.s ? ` · ${r.s} проп.` : ''}</>} <span className="text-muted">{open ? '▴' : '▾'}</span>
+                <span className="flex items-center justify-end gap-2 text-xs font-semibold tabular-nums">
+                  <span className="text-muted">{r.w ? `${r.w} ✗` : ''}{r.s ? ` ${r.s} проп.` : ''}</span>
+                  <span className={`min-w-12 rounded-full px-2 py-0.5 text-center text-sm font-black ${accTone(p)}`}>{p == null ? '—' : `${Math.round(p * 100)}%`}</span>
+                  <span className="text-muted">{open ? '▴' : '▾'}</span>
                 </span>
               </button>
               {open && (

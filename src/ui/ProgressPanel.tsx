@@ -45,7 +45,7 @@ export default function ProgressPanel({ input, teacher = false, collapsible = fa
     return (
       <section className="flex flex-col gap-3">
         <div className="relative z-20 w-full rounded-3xl bg-fg p-5 text-left text-bg md:p-6">
-          <div className="text-[11px] font-bold uppercase tracking-wider opacity-60">{exam.dateKnown ? `Your path to ${fmtEn(input.attempt1)}` : 'Your path · exam date not set yet'}{ws.week ? ` · week ${ws.week.n}` : ''}</div>
+          <div className="text-[11px] font-bold uppercase tracking-wider opacity-60">{exam.dateKnown ? `Your path to ${fmtEn(input.attempt1)}` : 'Your path to the test'}{ws.week ? ` · week ${ws.week.n}` : ''}</div>
           {/* the week score is the main number; the test readiness is a smaller, longer-term one */}
           <div className="mt-2"><WeekScoreView s={ws} tone="dark" teacher={teacher} /></div>
           <div className="mt-3 flex flex-wrap items-center gap-2 text-sm font-bold opacity-90" lang="uk">

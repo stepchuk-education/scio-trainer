@@ -13,7 +13,7 @@ import Activity from './Activity'
 import WeekScoreView from '../../ui/WeekScore'
 import { studentStatus, STATUS_DOT, STATUS_LABEL } from '../../lib/status'
 import { weekScore } from '../../lib/weekScore'
-import { readInfo, withInfo, MODE_UA, TESTS_UA, type Tests, type WorkMode } from '../../lib/info'
+import { examPlan, readInfo, withInfo, MODE_UA, TESTS_UA, type Tests, type WorkMode } from '../../lib/info'
 import { CoursePath } from './SnapshotUI'
 import WeekSummary from '../../ui/WeekSummary'
 import { weekSummary } from '../../lib/summary'
@@ -36,7 +36,8 @@ import type { WordProgress } from '../../lib/types'
 
 /* Areas, so the teacher opens the one she works on; Overview is the student's Today plus what to help with.
    The programme lives in the Overview (the student's to-do); settings, questionnaire and results are in ⋯. */
-const TABS = ['Огляд', 'Слова', 'Ігри', 'Аудіювання', 'Читання', 'GAP', 'Граматика', 'Теорія і секретики'] as const
+// named like the sections of the real SCIO test
+const TABS = ['Огляд', 'Listening', 'Reading', 'Use of English', 'GAP', 'Слова', 'Ігри', 'Теорія і секретики'] as const
 const MORE = ['Результати тестів', 'Анкета', 'Налаштування програми'] as const
 type Tab = (typeof TABS)[number] | (typeof MORE)[number]
 
@@ -75,10 +76,10 @@ export default function StudentDetail() {
       {tab === 'Огляд' && <Overview data={data} today={today} onTab={openTab} />}
       {tab === 'Слова' && <WordsTab data={data} today={today} filter={wordFilter} setFilter={setWordFilter} snap={snap} />}
       {tab === 'Ігри' && <GamesTab data={data} />}
-      {tab === 'Аудіювання' && <AreaTab data={data} s={snap} today={today} area="listening" />}
-      {tab === 'Читання' && <AreaTab data={data} s={snap} today={today} area="reading" />}
+      {tab === 'Listening' && <AreaTab data={data} s={snap} today={today} area="listening" />}
+      {tab === 'Reading' && <AreaTab data={data} s={snap} today={today} area="reading" />}
+      {tab === 'Use of English' && <UseOfEnglish data={data} s={snap} today={today} />}
       {tab === 'GAP' && <AreaTab data={data} s={snap} today={today} area="gap" />}
-      {tab === 'Граматика' && <AreaTab data={data} s={snap} today={today} area="grammar" />}
       {tab === 'Теорія і секретики' && <div className="flex flex-col gap-4"><Card><HelpCard data={data} s={snap} today={today} areas={['theory', 'strategy']} plan={false} /></Card><div className="grid gap-4 md:grid-cols-3"><TheoryCard data={data} today={today} /></div></div>}
       {tab === 'Налаштування програми' && <><ProgramTab data={data} sid={id} today={today} onSaved={reload} /><ManageStudent sid={id} name={data.name} onReset={reload} /></>}
       {tab === 'Анкета' && <InfoCard data={data} onSaved={reload} />}
@@ -113,7 +114,9 @@ function Header({ data, today }: { data: StudentData; today: string }) {
       <div className="grid grid-cols-3 gap-3 md:gap-8">
         <HeadStat value={streak} label="днів поспіль" />
         <HeadStat value={<>{s.known + s.learned}<span className="text-base text-muted md:text-xl">/{s.total}</span></>} label="слів пройдено" />
-        <HeadStat value={exam?.days ?? '—'} label={exam ? `днів до спроби ${exam.n}` : 'спроби завершено'} />
+        {examPlan(data.settings).dateKnown
+          ? <HeadStat value={exam?.days ?? '—'} label={exam ? `днів до спроби ${exam.n}` : 'спроби завершено'} />
+          : <HeadStat value="?" label="дата тесту не вказана" />}
       </div>
     </section>
   )
@@ -148,7 +151,7 @@ function Overview({ data, today, onTab }: { data: StudentData; today: string; on
         <div className="flex min-w-0 flex-col gap-4">
           {/* the same path as on her Today */}
           <Card tone="ink" className="scroll-mt-20">
-            <div id="plan" className="text-[11px] font-bold uppercase tracking-wider opacity-60">Path to {fmtEn(data.settings.attempt1)}</div>
+            <div id="plan" className="text-[11px] font-bold uppercase tracking-wider opacity-60">{examPlan(data.settings).dateKnown ? `Path to ${fmtEn(data.settings.attempt1)}` : 'Path to the test'}</div>
             <div className="mt-3"><WeekScoreView s={weekScore(prepInput, data.logs, data.games, data.workout)} tone="dark" teacher /></div>
             <div className="mt-5 border-t border-bg/15 pt-4"><CoursePath s={snap} prep={preparation(prepInput)} missed={false} /></div>
           </Card>
@@ -171,13 +174,31 @@ function Overview({ data, today, onTab }: { data: StudentData; today: string; on
 }
 
 /* One area (listening, reading, GAP, grammar): what to help with here, time, accuracy with the mistakes, texts done. */
-const AREA_KEYS: Record<'listening' | 'reading' | 'gap' | 'grammar', (k: string) => boolean> = {
+type AreaKey = 'listening' | 'reading' | 'gap' | 'grammar' | 'wf'
+const AREA_KEYS: Record<AreaKey, (k: string) => boolean> = {
   listening: (k) => k === 'en_listening',
   reading: (k) => k === 'en_long_text' || k === 'en_short_texts',
   gap: (k) => k.startsWith('gap_'),
   grammar: (k) => k.startsWith('grammar:') || k === 'en_gap_text' || k === 'en_sentence_gap',
+  wf: (k) => k === 'en_word_formation',
 }
-function AreaTab({ data, s, today, area }: { data: StudentData; s: Snapshot; today: string; area: 'listening' | 'reading' | 'gap' | 'grammar' }) {
+
+/** Use of English as in the test: Grammar & vocabulary (gap texts, sentence gaps, grammar) and Word formation. */
+function UseOfEnglish({ data, s, today }: { data: StudentData; s: Snapshot; today: string }) {
+  const [part, setPart] = useState<'grammar' | 'wf'>('grammar')
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="inline-flex self-start rounded-full border border-line p-1 text-sm font-bold">
+        {([['grammar', 'Grammar & vocabulary · 28–52'], ['wf', 'Word formation · 53–60']] as const).map(([k, l]) => (
+          <button key={k} onClick={() => setPart(k)} className={`rounded-full px-4 py-1.5 ${part === k ? 'bg-fg text-bg' : ''}`}>{l}</button>
+        ))}
+      </div>
+      <AreaTab key={part} data={data} s={s} today={today} area={part} />
+    </div>
+  )
+}
+
+function AreaTab({ data, s, today, area }: { data: StudentData; s: Snapshot; today: string; area: AreaKey }) {
   const only = AREA_KEYS[area]
   const t = timeSplit(data, addDays(today, -6), today)
   const at = data.attempts.filter((a) => only(statKey(a.item_id)))
@@ -187,7 +208,7 @@ function AreaTab({ data, s, today, area }: { data: StudentData; s: Snapshot; tod
   return (
     <div className="flex flex-col gap-4">
       <div className="text-sm font-semibold text-muted">За 7 днів: <b className="text-fg">{minutes}</b> · усього відповідей: {at.length}</div>
-      <Card><HelpCard data={data} s={s} today={today} areas={area === 'gap' ? ['gap', 'strategy'] : area === 'grammar' ? ['grammar'] : [area, 'strategy']} plan={false} /></Card>
+      <Card><HelpCard data={data} s={s} today={today} areas={area === 'gap' ? ['gap', 'strategy'] : area === 'grammar' ? ['grammar'] : area === 'wf' ? ['wf'] : [area, 'strategy']} plan={false} /></Card>
       <Card><Accuracy data={data} only={only} title="Точність і помилки · весь курс" /></Card>
       {sets.length > 0 && (
         <Card>
@@ -317,8 +338,7 @@ function WordsTab({ data, today, filter, setFilter, snap }: { data: StudentData;
           })}
         </ul>
       </Card>
-      <Card className="md:col-span-2"><HelpCard data={data} s={snap} today={today} areas={['words', 'wf']} plan={false} /></Card>
-      <Card className="md:col-span-2"><Accuracy data={data} only={(k) => k === 'en_word_formation'} title="Словотвір: точність і помилки" /></Card>
+      <Card className="md:col-span-2"><HelpCard data={data} s={snap} today={today} areas={['words']} plan={false} /></Card>
       <Card className="md:col-span-2">
         <details>
           <summary className="cursor-pointer"><span className="h-title text-lg">Growth points · слова · {tricky.length}</span> <span className="text-xs text-muted">▾ розгорнути</span></summary>
