@@ -4,7 +4,7 @@
    What can be read from the data we keep:
    · words      — marked “Knew it” and then failed (review / workout); words that keep coming back to “Not yet”
    · word formation — each wrong answer sorted: part of speech / suffix / spelling / form (plural, tense) / unknown word
-   · strategy   — crossing out (secret “Cross out first”), blind guessing vs skipping (−⅓), rushing
+   · strategy   — crossing out (secret “Cross it out”), blind guessing vs skipping (−⅓), rushing
    · secrets    — read or not for the task types she practises; accuracy before and after reading
    · reading & listening — word-for-word traps vs paraphrase (chosen option repeats the text, the right one says it in other words);
                            listening vs reading; short vs long texts
@@ -191,7 +191,7 @@ export function insights(inp: InsightInput, from?: string): Insight[] {
     if (share < 0.4) out.push({
       id: 'cross', area: 'strategy', level: share < 0.15 ? 2 : 1,
       title: `Майже не викреслює варіанти: ${pct(share)} відповідей`,
-      hint: `Секретик «Cross out first» ще не став звичкою.${aC != null && aN != null && crossed.length >= 4 ? ` Коли викреслює — точність ${pct(aC)}, без цього — ${pct(aN)}.` : ''}`,
+      hint: `Секретик «Cross it out» ще не став звичкою.${aC != null && aN != null && crossed.length >= 4 ? ` Коли викреслює — точність ${pct(aC)}, без цього — ${pct(aN)}.` : ''}`,
     })
     // blind guessing: wrong with nothing crossed, while skipping is allowed (−⅓)
     const blind = strat.filter((a) => !a.correct && (a.eliminated ?? 0) === 0)

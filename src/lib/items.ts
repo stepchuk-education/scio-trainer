@@ -2,13 +2,13 @@ import { GRAMMAR } from '../content/grammar'
 import { GAP_ITEMS } from '../content/gap'
 import { WF_ITEMS, type WfItem } from '../content/wordFormation'
 import { ENGLISH_GAP_ITEMS } from '../content/englishGaps'
-import { ENGLISH_READING_ITEMS } from '../content/englishReading'
+import { ENGLISH_READING_ITEMS, RETIRED_SHORT_ITEMS } from '../content/englishReading'
 import { LISTENING_ITEMS } from '../content/listening'
 import { GAP_ITEMS_2, type Chart, type Grid } from '../content/gap2'
 import { SEALED_GAP_MOCK } from '../content/gapMock'
-import { SEALED_EN_MOCK, SEALED_EN_MOCK_WF } from '../content/enMock1'
+import { SEALED_EN_MOCK, SEALED_EN_MOCK_WF, MK1_RETIRED_SHORT } from '../content/enMock1'
 import { TRAPS } from '../content/traps'
-import { SEALED_EN_MOCK_2, SEALED_EN_MOCK_2_WF } from '../content/enMock2'
+import { SEALED_EN_MOCK_2, SEALED_EN_MOCK_2_WF, MK2_RETIRED_SHORT } from '../content/enMock2'
 import { SEALED_GAP_MOCK_2 } from '../content/gapMock2'
 import { GAP_ITEMS_3 } from '../content/gap3'
 
@@ -68,7 +68,8 @@ function seeded(id: string) {
 }
 export function shuffleOptions(item: McqItem): McqItem {
   // fixed-order types, and “Which two … I–IV” combinations (kept in natural order as in the test)
-  if (FIXED_ORDER.has(item.type) || item.stem.startsWith('Which two')) return item
+  // Reading 2 in the real format (sc-…) keeps its order: combinations “none / only 2 / 1 and 3” follow the test
+  if (FIXED_ORDER.has(item.type) || item.stem.startsWith('Which two') || /(^|-)sc-/.test(item.id)) return item
   const rnd = seeded(item.id)
   const order = [0, 1, 2, 3]
   for (let i = 3; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [order[i], order[j]] = [order[j], order[i]] }
@@ -83,6 +84,9 @@ export function shuffleOptions(item: McqItem): McqItem {
 }
 for (const g of GRAMMAR) g.items.forEach(shuffleOptions)
 TYPE_ITEMS.forEach(shuffleOptions)
+// retired items: not practised any more, only looked up for old answers (same shuffle as before)
+RETIRED_SHORT_ITEMS.forEach(shuffleOptions)
+const RETIRED: McqItem[] = [...RETIRED_SHORT_ITEMS, ...MK1_RETIRED_SHORT, ...MK2_RETIRED_SHORT]
 TYPE_ITEMS.forEach(applyTraps)
 SEALED_EN_MOCK.forEach(applyTraps)
 SEALED_EN_MOCK_2.forEach(applyTraps)
@@ -93,7 +97,7 @@ for (const i of TYPE_ITEMS) if (TYPE_OPEN[i.type]) i.week = Math.max(i.week, TYP
 
 export const MCQ_ITEMS: McqItem[] = [...GRAMMAR.flatMap((g) => g.items), ...TYPE_ITEMS]
 
-let mcqIndex = new Map([...MCQ_ITEMS, ...SEALED_GAP_MOCK, ...SEALED_GAP_MOCK_2, ...SEALED_EN_MOCK, ...SEALED_EN_MOCK_2].map((i) => [i.id, i]))
+let mcqIndex = new Map([...RETIRED, ...MCQ_ITEMS, ...SEALED_GAP_MOCK, ...SEALED_GAP_MOCK_2, ...SEALED_EN_MOCK, ...SEALED_EN_MOCK_2].map((i) => [i.id, i]))
 let wfIndex = new Map([...WF_ITEMS, ...SEALED_EN_MOCK_WF, ...SEALED_EN_MOCK_2_WF].map((i) => [i.id, i]))
 
 /* ———————— Teacher edits (content_overrides) applied over the built-in content ———————— */
@@ -146,7 +150,7 @@ export function applyOverrides(list: Override[]) {
   ALL_MCQ = [...all, ...sealed]
   MCQ_ITEMS.splice(0, MCQ_ITEMS.length, ...visible(all))
 
-  mcqIndex = new Map([...all, ...sealed, ...SEALED_GAP_MOCK_2, ...SEALED_EN_MOCK, ...SEALED_EN_MOCK_2].map((i) => [i.id, i]))
+  mcqIndex = new Map([...RETIRED, ...all, ...sealed, ...SEALED_GAP_MOCK_2, ...SEALED_EN_MOCK, ...SEALED_EN_MOCK_2].map((i) => [i.id, i]))
   wfIndex = new Map([...wf, ...SEALED_EN_MOCK_WF, ...SEALED_EN_MOCK_2_WF].map((i) => [i.id, i]))
   version++
   listeners.forEach((l) => l())

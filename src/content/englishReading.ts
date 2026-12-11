@@ -1,4 +1,5 @@
 import type { McqItem } from '../lib/items'
+import { SHORT_SC, toItem } from './shortTexts'
 
 /** English reading: short texts (Q24–27) and long texts (Q13–23). All texts are original. */
 type Opt = [string, string, string, string]
@@ -163,11 +164,15 @@ Perhaps the answer is not to choose one skill over the other. Many educators now
     ] },
 ]
 
+/** The first short texts (notices, emails): retired — the real test uses expository paragraphs (shortTexts.ts).
+    Kept only so that her old answers still open with the right question. */
+export const RETIRED_SHORT_ITEMS: McqItem[] = SHORT.map((t, i): McqItem => ({
+  id: `st-${String(i + 1).padStart(2, '0')}`, type: 'en_short_texts', week: t.week,
+  stem: t.q[0], options: t.q[1], answer: t.q[2], explain: t.q[3], passage: { title: t.title, text: t.text },
+}))
+
 export const ENGLISH_READING_ITEMS: McqItem[] = [
-  ...SHORT.map((t, i): McqItem => ({
-    id: `st-${String(i + 1).padStart(2, '0')}`, type: 'en_short_texts', week: t.week,
-    stem: t.q[0], options: t.q[1], answer: t.q[2], explain: t.q[3], passage: { title: t.title, text: t.text },
-  })),
+  ...SHORT_SC.map((x) => toItem(x)),
   ...LONG.flatMap((t, ti) => {
     const set = `lt-${String(ti + 1).padStart(2, '0')}`
     const passage = { title: t.title, text: t.text }

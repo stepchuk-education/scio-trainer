@@ -1,3 +1,4 @@
+import { SHORT_MK2, toItem } from './shortTexts'
 import type { McqItem } from '../lib/items'
 import type { WfItem } from './wordFormation'
 import listening from './mockEn2Listening.json'
@@ -66,9 +67,11 @@ const SHORT: Array<{ title: string; text: string; q: [string, O, A, string] }> =
 `This evening course in digital photography assumes no previous experience. Participants are expected to bring a camera with manual settings; smartphones are not suitable, as we will be adjusting exposure by hand. A limited number of cameras can be borrowed from the college, but these must be reserved in advance.`,
     q: ['What should a participant without a suitable camera do?', ['Use a smartphone instead', 'Reserve a college camera before the course', 'Buy a camera at the first lesson', 'Choose a different course'], 1, '«cameras can be borrowed from the college, but these must be reserved in advance».'] },
 ]
-SHORT.forEach((t, i) => items.push({
+/* the first short texts are retired (kept for old answers); the mock now uses the real SCIO format */
+export const MK2_RETIRED_SHORT: McqItem[] = SHORT.map((t, i) => ({
   id: `${P}-st-${i + 1}`, type: 'en_short_texts', week: WEEK, stem: t.q[0], options: t.q[1], answer: t.q[2], explain: t.q[3], passage: { title: t.title, text: t.text }, sealed: true,
 }))
+SHORT_MK2.forEach((x) => items.push(toItem(x, true)))
 
 /* ───── Q28–43 · gap texts (2 × 8) ───── */
 const GAPS: Array<{ title: string; text: string; gaps: [O, A, string][] }> = [

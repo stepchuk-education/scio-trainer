@@ -1,3 +1,4 @@
+import { SHORT_MK1, toItem } from './shortTexts'
 import type { McqItem } from '../lib/items'
 import type { WfItem } from './wordFormation'
 import listening from './mockEn1Listening.json'
@@ -65,9 +66,11 @@ const SHORT: Array<{ title: string; text: string; q: [string, O, A, string] }> =
 `Do you have two hours a week? Our reading programme pairs volunteers with children who need extra support. You don’t need teaching experience — just patience and a love of books. All volunteers receive a short training course before they start, and sessions take place at local libraries after school.`,
     q: ['What do volunteers need to have?', ['Teaching qualifications', 'Their own books', 'Patience', 'A free morning every week'], 2, '«You don’t need teaching experience — just patience and a love of books».'] },
 ]
-SHORT.forEach((t, i) => items.push({
+/* the first short texts are retired (kept for old answers); the mock now uses the real SCIO format */
+export const MK1_RETIRED_SHORT: McqItem[] = SHORT.map((t, i) => ({
   id: `mk1-st-${i + 1}`, type: 'en_short_texts', week: WEEK, stem: t.q[0], options: t.q[1], answer: t.q[2], explain: t.q[3], passage: { title: t.title, text: t.text }, sealed: true,
 }))
+SHORT_MK1.forEach((x) => items.push(toItem(x, true)))
 
 /* ───── Q28–43 · gap texts (2 × 8) ───── */
 const GAPS: Array<{ title: string; text: string; gaps: [O, A, string][] }> = [

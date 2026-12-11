@@ -43,7 +43,7 @@ export default function Rules() {
       <div className="flex flex-col gap-4">
         <Card tone="ink">
           <div className="text-xs font-bold uppercase tracking-wider opacity-70">The penalty rule · +1 / −⅓ / 0</div>
-          <div className="h-title mt-2 text-2xl">Cross out first.<br />Then decide.</div>
+          <div className="h-title mt-2 text-2xl">Cross it out.<br />Then decide.</div>
           <p className="mt-2 text-sm opacity-80" lang="uk">Кожна помилка забирає ⅓ бала, пропуск — нуль. Тому рішення залежить від того, скільки ти викреслила.</p>
           <table className="mt-4 w-full text-sm">
             <tbody className="divide-y divide-bg/20">

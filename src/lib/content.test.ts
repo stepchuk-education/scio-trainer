@@ -283,3 +283,18 @@ describe('traps', () => {
     }
   })
 })
+
+describe('short texts in the SCIO format', () => {
+  it('every item: the certainty question, the key marked “-”, known trap codes', async () => {
+    const { SHORT_SC, SHORT_MK1, SHORT_MK2, CERTAIN } = await import('../content/shortTexts')
+    const codes = new Set(['nm', 'op', 'wd', 'ex', 'ht', 'ec', 'na', 'ce', 'ws'])
+    const all = [...SHORT_SC, ...SHORT_MK1, ...SHORT_MK2]
+    expect(all.length).toBe(21)
+    for (const x of all) {
+      expect(x.stem.startsWith(CERTAIN), x.id).toBe(true)
+      const t = x.t.split(' ')
+      expect(t.length, x.id).toBe(4)
+      t.forEach((c, j) => (j === x.answer ? expect(c, x.id).toBe('-') : expect(codes.has(c.split(':')[0]), `${x.id} ${c}`).toBe(true)))
+    }
+  })
+})
