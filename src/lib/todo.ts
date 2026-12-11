@@ -2,6 +2,7 @@ import { useSession } from '../app/session'
 import type { WordProgress } from './types'
 import { planOf } from './wordPlan'
 import { withDict } from './dictionary'
+import { perDayOf } from './dailyWords'
 import { readInfo, type Tests } from './info'
 import { useAccess, useAllWords, useAttempts, useGames, useLogs, useProgressMap, useSettings, useTheoryMarks, useToday } from './hooks'
 import { NORM } from './norms'
@@ -41,7 +42,7 @@ const STRATEGY = [
 export const rowState = (r: { n: number; done: number }): RowState => (r.done >= r.n ? 'done' : r.done > 0 ? 'doing' : 'todo')
 const round5 = (x: number) => Math.max(5, Math.round(x / 5) * 5)
 
-export function buildWeekTodo(w: Week, ctx: { attempts: ItemAttempt[]; marks: Map<string, TheoryMark>; today?: string; packs?: Pack[]; progress?: Map<string, WordProgress> }): TodoRow[] {
+export function buildWeekTodo(w: Week, ctx: { attempts: ItemAttempt[]; marks: Map<string, TheoryMark>; today?: string; packs?: Pack[]; progress?: Map<string, WordProgress>; perDay?: number }): TodoRow[] {
   const { attempts, marks } = ctx
   // replaced content keeps the work already done (lib/retired)
   const credited = withRetiredCredit(attempts)
@@ -149,7 +150,7 @@ export function buildWeekTodo(w: Week, ctx: { attempts: ItemAttempt[]; marks: Ma
   if (wpack) {
     const passed = new Set(attempts.filter((a) => a.item_id.startsWith('ww:') && a.correct).map((a) => a.item_id.slice(3)))
     const ws = ctx.progress ? workoutWords(wpack, ctx.progress) : wpack.words
-    const n = wpack.goal ?? ws.length, done = Math.min(n, ws.filter((x) => passed.has(x.id)).length)
+    const n = wpack.goal ? (ctx.perDay ?? 5) * 7 : ws.length, done = Math.min(n, ws.filter((x) => passed.has(x.id)).length)
     const open = !ctx.today || ctx.today >= w.end
     rows.push({ key: 'workout', title: `Words workout · ${n} words`, sub: open ? '5 вправ на кожне слово тижня' : `відкриється ${fmtEn(w.end)} — в останній день тижня`, n, done, to: open ? `/workout?pack=${wpack.pack}&scope=all` : '', min: done >= n ? 0 : NORM.workoutWord * (n - done) })
   }
@@ -181,10 +182,10 @@ export function useWeekTodo() {
   const access = useAccess(sid, profile!.role === 'teacher')
   const week = currentWeek(today, settings.attempt2) ?? getWeeks(settings.attempt2).find((w) => w.start > today) ?? null
   const tests = readInfo(settings)?.tests ?? 'both'
-  const rows = (week ? buildWeekTodo(week, { attempts, marks, today, packs: planOf(settings).packs, progress: map }) : []).filter((r) => rowFitsTests(r.key, tests))
+  const rows = (week ? buildWeekTodo(week, { attempts, marks, today, packs: planOf(settings).packs, perDay: perDayOf(settings), progress: map }) : []).filter((r) => rowFitsTests(r.key, tests))
 
   // daily words
-  const portion = dailyPortion(sid, today, logs)
+  const portion = dailyPortion(sid, today, logs, perDayOf(settings))
   const queue = buildQueue({ set: 'today', words: withDict(words, map), map, today, weekN: week?.n ?? null, newLeftToday: portion.left, isOpen: access.isOpen })
   const reviews = queue.filter((q) => q.kind !== 'new').length
   const wordsDone = portion.left === 0 && reviews === 0
@@ -210,6 +211,6 @@ export function useWeekTodo() {
   const next = rows.find((r) => r.done < r.n) ?? null
 
   // what is left from weeks that are over: shown as one row in the to-do list
-  const missed = week ? planStatus({ today, attempt1: settings.attempt1, attempt2: settings.attempt2, packs: planOf(settings).packs, attempts, progress: map, marks, results: [] }).missed.filter((i) => i.week < week.n && (tests === 'both' || (tests === 'en' ? !i.key.includes('-gap-') : i.key.includes('-gap-') || i.key.endsWith('-theory')))) : []
+  const missed = week ? planStatus({ today, attempt1: settings.attempt1, attempt2: settings.attempt2, packs: planOf(settings).packs, perDay: perDayOf(settings), attempts, progress: map, marks, results: [] }).missed.filter((i) => i.week < week.n && (tests === 'both' || (tests === 'en' ? !i.key.includes('-gap-') : i.key.includes('-gap-') || i.key.endsWith('-theory')))) : []
   return { week, rows, next, missed, todayRows, gamesLeft, todayMin: todayRows.length || !wordsDone || gamesLeft ? round5(todayMin) : 0, words: { portion, reviews, done: wordsDone, newLeft: queue.filter((q) => q.kind === 'new').length }, sid, today }
 }

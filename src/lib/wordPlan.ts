@@ -94,8 +94,8 @@ export function wordsOf(packs: Pack[], custom: CustomWord[]): Word[] {
 }
 
 /** Progress of a pack. v1: known + learned of all its words. v2: words learned (not the ones she already knew),
-    up to the goal; the pack is done when the goal is reached or no new words are left. */
-export function packProgress(p: Pack, map: Map<string, WordProgress>): { done: number; target: number; finished: boolean } {
+    up to a week at her pace (5 a day → 35); the pack is done when the goal is reached or no new words are left. */
+export function packProgress(p: Pack, map: Map<string, WordProgress>, perDay = 5): { done: number; target: number; finished: boolean } {
   const st = (id: string) => map.get(id)?.status ?? 'new'
   if (!p.goal) {
     const done = p.words.filter((w) => ['known', 'learned'].includes(st(w.id))).length
@@ -103,8 +103,9 @@ export function packProgress(p: Pack, map: Map<string, WordProgress>): { done: n
   }
   const learned = p.words.filter((w) => st(w.id) === 'learned').length
   const fresh = p.words.filter((w) => st(w.id) === 'new').length
-  const finished = learned >= p.goal || fresh === 0
-  return { done: finished ? p.goal : learned, target: p.goal, finished }
+  const goal = perDay * 7 // a week at her pace
+  const finished = learned >= goal || fresh === 0
+  return { done: finished ? goal : learned, target: goal, finished }
 }
 
 /** The words of a pack the week's workout trains: v1 — all; v2 — the ones she met (learned or still learning). */

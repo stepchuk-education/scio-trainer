@@ -22,6 +22,8 @@ export interface ProgressInput {
   results: TestResult[]
   /** the student's word packs (v1 by default) */
   packs?: Pack[]
+  /** her pace: new words a day */
+  perDay?: number
 }
 
 /* ─────────────── Calendar ─────────────── */
@@ -58,12 +60,12 @@ function weekPlan(w: Week, inp: ProgressInput, seen: Set<string>): PlanItem[] {
   if (hw.pack) {
     const pack = (inp.packs ?? PACKS).find((p) => p.pack === hw.pack)
     if (pack) {
-      const pp = packProgress(pack, inp.progress)
+      const pp = packProgress(pack, inp.progress, inp.perDay)
       // the row opens the workout on the words that are not learned yet
       P('words', `Words · pack ${pack.pack}`, `слова: ${pack.title}`, pp.done, pp.target, `/workout?pack=${pack.pack}&scope=weak`)
       // part of the programme: on the last day of the week, a workout on all the week's words
       const passed = new Set(inp.attempts.filter((a) => a.item_id.startsWith('ww:') && a.correct).map((a) => a.item_id.slice(3)))
-      P('workout', 'Words workout · all words', 'воркаут по всіх словах тижня', workoutWords(pack, inp.progress).filter((x) => passed.has(x.id)).length, pack.goal ?? pack.words.length, `/workout?pack=${pack.pack}&scope=all`)
+      P('workout', 'Words workout · all words', 'воркаут по всіх словах тижня', workoutWords(pack, inp.progress).filter((x) => passed.has(x.id)).length, pack.goal ? pp.target : pack.words.length, `/workout?pack=${pack.pack}&scope=all`)
     }
   }
   const g = (Object.keys(WF_GROUPS) as WfGroup[]).find((k) => WF_GROUPS[k].week === w.n)

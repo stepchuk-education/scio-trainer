@@ -18,7 +18,7 @@ export function preparation(inp: ProgressInput): { total: number; parts: PrepPar
   const pTarget = plan.rows.reduce((m, r) => m + r.target, 0)
   const pDone = plan.rows.reduce((m, r) => m + r.done, 0)
 
-  const wp = (inp.packs ?? PACKS).map((p) => packProgress(p, inp.progress))
+  const wp = (inp.packs ?? PACKS).map((p) => packProgress(p, inp.progress, inp.perDay))
   const words = { length: wp.reduce((m, x) => m + x.target, 0) }
   const wDone = wp.reduce((m, x) => m + x.done, 0)
 

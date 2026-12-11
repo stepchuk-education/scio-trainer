@@ -23,6 +23,8 @@ export interface StudentInfo {
   at?: string
   /** word plan: v1 = the original fixed packs, v2 = themed packs from the word base (missing = by date) */
   wordPlan?: 'v1' | 'v2'
+  /** new words a day she chose: 5 (default), 10 or 15 */
+  wordsPerDay?: 5 | 10 | 15
 }
 
 const PREFIX = 'info:'

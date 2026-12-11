@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { perDayOf } from '../../lib/dailyWords'
 import { planOf } from '../../lib/wordPlan'
 import { Link } from 'react-router-dom'
 import { useSession } from '../../app/session'
@@ -160,7 +161,7 @@ function StudentRow({ row, onStatus, hidden, open, onToggle, pinned, onPin, drag
   const today = useToday()
   const { data, loading } = useStudentData(row.id)
   const s = data ? snapshot(data, today) : null
-  const pin = data ? { today, attempt1: data.settings.attempt1, attempt2: data.settings.attempt2, packs: planOf(data.settings).packs, attempts: data.attempts, progress: new Map(data.progress.map((p) => [p.word_id, p])), marks: new Map(data.marks.map((m) => [m.topic, m])), results: data.results } : null
+  const pin = data ? { today, attempt1: data.settings.attempt1, attempt2: data.settings.attempt2, packs: planOf(data.settings).packs, perDay: perDayOf(data.settings), attempts: data.attempts, progress: new Map(data.progress.map((p) => [p.word_id, p])), marks: new Map(data.marks.map((m) => [m.topic, m])), results: data.results } : null
   const prep = pin ? preparation(pin).total : 0
   const ws = pin && data ? weekScore(pin, data.logs, data.games, data.workout) : null
   // one status everywhere (lib/status): compared with the plan at the end of yesterday

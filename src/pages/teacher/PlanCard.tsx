@@ -3,6 +3,7 @@ import { buildWeekTodo, rowFitsTests } from '../../lib/todo'
 import { getWeeks } from '../../lib/program'
 import { readInfo } from '../../lib/info'
 import { planOf } from '../../lib/wordPlan'
+import { perDayOf } from '../../lib/dailyWords'
 import { fmtUa } from '../../lib/dates'
 import { Row } from '../../ui/WeekTodo'
 import { Card } from '../../ui/kit'
@@ -20,7 +21,7 @@ export default function PlanCard({ data, today }: { data: StudentData; today: st
   const packs = planOf(data.settings).packs
   const progress = useMemo(() => new Map(data.progress.map((p) => [p.word_id, p])), [data.progress])
   const w = weeks.find((x) => x.n === n)
-  const rows = useMemo(() => (w ? buildWeekTodo(w, { attempts: data.attempts, marks, today, packs, progress }).filter((r) => rowFitsTests(r.key, tests)) : []), [w, data.attempts, marks, today, tests])
+  const rows = useMemo(() => (w ? buildWeekTodo(w, { attempts: data.attempts, marks, today, packs, progress, perDay: perDayOf(data.settings) }).filter((r) => rowFitsTests(r.key, tests)) : []), [w, data.attempts, marks, today, tests])
   const done = rows.filter((r) => r.done >= r.n).length
   return (
     <Card className="flex flex-col gap-3">
@@ -30,7 +31,7 @@ export default function PlanCard({ data, today }: { data: StudentData; today: st
       </div>
       <div className="flex gap-1">
         {weeks.map((x) => {
-          const rs = buildWeekTodo(x, { attempts: data.attempts, marks, today, packs, progress }).filter((r) => rowFitsTests(r.key, tests))
+          const rs = buildWeekTodo(x, { attempts: data.attempts, marks, today, packs, progress, perDay: perDayOf(data.settings) }).filter((r) => rowFitsTests(r.key, tests))
           const full = rs.length > 0 && rs.every((r) => r.done >= r.n)
           const past = x.end < today
           return (

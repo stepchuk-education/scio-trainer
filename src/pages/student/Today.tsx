@@ -14,7 +14,7 @@ import ReminderNudge from '../../ui/ReminderNudge'
 import { readInfo } from '../../lib/info'
 import { useWeekTodo } from '../../lib/todo'
 import { planStatus } from '../../lib/progress'
-import { dailyPortion } from '../../lib/dailyWords'
+import { dailyPortion, perDayOf } from '../../lib/dailyWords'
 import { secretsTotal } from '../../lib/theory'
 import { currentWeek, getWeeks, nextExam, weekTitle } from '../../lib/program'
 import { fmtEn } from '../../lib/dates'
@@ -37,10 +37,10 @@ export default function Today() {
   const access = useAccess(sid, profile!.role === 'teacher')
   const marks = useTheoryMarks(sid)
   const results = useLocalResults(sid)
-  const pin = { today, attempt1: settings.attempt1, attempt2: settings.attempt2, packs: planOf(settings).packs, attempts, progress: map, marks, results }
+  const pin = { today, attempt1: settings.attempt1, attempt2: settings.attempt2, packs: planOf(settings).packs, perDay: perDayOf(settings), attempts, progress: map, marks, results }
   const acc = useAccess(sid, profile!.role === 'teacher')
   const gp = growthPoints(reviewWf().filter((i) => acc.isOpen(i.week)), attempts).length + growthPoints(reviewMcq().filter((i) => acc.isOpen(i.week)), attempts).length
-  const ps = planStatus({ today, attempt1: settings.attempt1, attempt2: settings.attempt2, packs: planOf(settings).packs, attempts, progress: map, marks, results })
+  const ps = planStatus({ today, attempt1: settings.attempt1, attempt2: settings.attempt2, packs: planOf(settings).packs, perDay: perDayOf(settings), attempts, progress: map, marks, results })
   const sec = secretsTotal(marks)
   const todo = useWeekTodo()
 
@@ -50,7 +50,7 @@ export default function Today() {
   const ep = examPlan(settings)
   const exam = nextExam(today, settings.attempt1, ep.attempts === 1 ? settings.attempt1 : settings.attempt2)
   const stats = wordStats(words, map, today)
-  const portion = dailyPortion(sid, today, logs)
+  const portion = dailyPortion(sid, today, logs, perDayOf(settings))
   const goal = portion.allowance
   const newToday = newWordsOn(logs, today)
   const queue = buildQueue({ set: 'today', words: withDict(words, map), map, today, weekN: week?.n ?? null, newLeftToday: goal - newToday, isOpen: access.isOpen })
@@ -66,7 +66,7 @@ export default function Today() {
         <div>
           <div className="eyebrow mb-3">{fmtEn(today)} · {upcoming ? (week ? weekTitle(upcoming, 'en') : `Starts ${fmtEn(upcoming.start)}`) : 'Program'}</div>
           <h1 className="h-display text-5xl md:text-7xl">Hi, {profile!.name}<span className="text-orange">.</span></h1>
-          <p className="mt-3 max-w-xl text-lg font-semibold">{todo.todayMin ? <>Today ≈ {todo.todayMin} min: {[todo.words.done ? '' : '5 words', todo.todayRows.length ? `${todo.todayRows.length} ${todo.todayRows.length === 1 ? 'task' : 'tasks'}` : '', todo.gamesLeft ? 'games' : ''].filter(Boolean).join(' + ')}. Everything else is a bonus.</> : <>Today’s portion is done ✓ Everything else is a bonus.</>}</p>
+          <p className="mt-3 max-w-xl text-lg font-semibold">{todo.todayMin ? <>Today ≈ {todo.todayMin} min: {[todo.words.done ? '' : `${portion.allowance} words`, todo.todayRows.length ? `${todo.todayRows.length} ${todo.todayRows.length === 1 ? 'task' : 'tasks'}` : '', todo.gamesLeft ? 'games' : ''].filter(Boolean).join(' + ')}. Everything else is a bonus.</> : <>Today’s portion is done ✓ Everything else is a bonus.</>}</p>
           <p className="hand mt-2 text-2xl leading-tight text-accent" lang="uk">{greeting(streak, goalDone)}{ps.status === 'ahead' ? ' Ти випереджаєш план — так тримати!' : ps.status === 'on' ? ' Все за планом ✓' : ''}</p>
         </div>
         <div className="grid grid-cols-3 gap-3">

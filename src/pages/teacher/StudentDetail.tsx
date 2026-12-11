@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { perDayOf } from '../../lib/dailyWords'
 import { planOf, wordPlan, wordsOf, type WordPlan } from '../../lib/wordPlan'
 import { BackLink } from '../../ui/Back'
 import { Link, useNavigate, useParams } from 'react-router-dom'
@@ -108,7 +109,7 @@ function Header({ data, today }: { data: StudentData; today: string }) {
         {(() => {
           // the same status as in the list of students
           const sn = snapshot(data, today)
-          const pin = { today, attempt1: data.settings.attempt1, attempt2: data.settings.attempt2, packs: planOf(data.settings).packs, attempts: data.attempts, progress: new Map(data.progress.map((p) => [p.word_id, p])), marks: new Map(data.marks.map((m) => [m.topic, m])), results: data.results }
+          const pin = { today, attempt1: data.settings.attempt1, attempt2: data.settings.attempt2, packs: planOf(data.settings).packs, perDay: perDayOf(data.settings), attempts: data.attempts, progress: new Map(data.progress.map((p) => [p.word_id, p])), marks: new Map(data.marks.map((m) => [m.topic, m])), results: data.results }
           const st = studentStatus({ ws: weekScore(pin, data.logs, data.games, data.workout), lastActive: sn.last, today, missed: sn.missed.length })
           return <div className="mt-2 flex items-center gap-2"><span className={`h-2.5 w-2.5 rounded-full ${STATUS_DOT[st.key]}`} /><span className={STATUS_LABEL[st.key]}>{st.ua}</span>{st.reason && <span className="text-xs text-muted">· {st.reason}</span>}</div>
         })()}
@@ -135,7 +136,7 @@ const HeadStat = ({ value, label }: { value: React.ReactNode; label: string }) =
 
 function Overview({ data, today, onTab }: { data: StudentData; today: string; onTab: (t: Tab) => void }) {
   const snap = snapshot(data, today)
-  const prepInput = { today, attempt1: data.settings.attempt1, attempt2: data.settings.attempt2, packs: planOf(data.settings).packs, attempts: data.attempts, progress: new Map(data.progress.map((p) => [p.word_id, p])), marks: new Map(data.marks.map((m) => [m.topic, m])), results: data.results }
+  const prepInput = { today, attempt1: data.settings.attempt1, attempt2: data.settings.attempt2, packs: planOf(data.settings).packs, perDay: perDayOf(data.settings), attempts: data.attempts, progress: new Map(data.progress.map((p) => [p.word_id, p])), marks: new Map(data.marks.map((m) => [m.topic, m])), results: data.results }
   const go = (g: FlagGo) => {
     const el = document.getElementById(g)
     if (!el) return
@@ -379,11 +380,12 @@ function InfoCard({ data, onSaved }: { data: StudentData; onSaved: () => void })
   const [note, setNote] = useState(info?.teacherNote ?? '')
   const [att, setAtt] = useState<'1' | '2'>(String(info?.attempts ?? 2) as '1' | '2')
   const [wp, setWp] = useState<WordPlan>(wordPlan(data.settings))
+  const [pace, setPace] = useState<string>(String(perDayOf(data.settings)))
   const [busy, setBusy] = useState(false)
-  const changed = mode !== (info?.mode ?? '') || tests !== (info?.tests ?? 'both') || address !== (info?.address ?? 'she') || note !== (info?.teacherNote ?? '') || att !== String(info?.attempts ?? 2) || wp !== wordPlan(data.settings)
+  const changed = mode !== (info?.mode ?? '') || tests !== (info?.tests ?? 'both') || address !== (info?.address ?? 'she') || note !== (info?.teacherNote ?? '') || att !== String(info?.attempts ?? 2) || wp !== wordPlan(data.settings) || pace !== String(perDayOf(data.settings))
   const save = async () => {
     setBusy(true)
-    try { await saveSettingsAsTeacher(withInfo(data.settings, { ...(info ?? {}), done: true, mode: mode || undefined, tests, address, attempts: att === '1' ? 1 : 2, wordPlan: wp, teacherNote: note.trim() || undefined })); onSaved() } finally { setBusy(false) }
+    try { await saveSettingsAsTeacher(withInfo(data.settings, { ...(info ?? {}), done: true, mode: mode || undefined, tests, address, attempts: att === '1' ? 1 : 2, wordPlan: wp, wordsPerDay: Number(pace) as 5 | 10 | 15, teacherNote: note.trim() || undefined })); onSaved() } finally { setBusy(false) }
   }
   const Seg = <T extends string>({ v, set, opts }: { v: T; set: (x: T) => void; opts: Array<[T, string]> }) => (
     <div className="flex flex-wrap gap-1.5">{opts.map(([k, l]) => <button key={k} onClick={() => set(k)} className={`rounded-full px-3 py-1 text-xs font-bold ${v === k ? 'bg-fg text-bg' : 'border border-line'}`}>{l}</button>)}</div>
@@ -403,6 +405,8 @@ function InfoCard({ data, onSaved }: { data: StudentData; onSaved: () => void })
       <div className="text-sm">
         <div className="mb-1 text-[11px] font-bold uppercase tracking-wider text-muted">Набори слів</div>
         <Seg v={wp} set={setWp} opts={[['v1', 'Перші набори (Word formation у W1)'], ['v2', 'З бази слів: W1 — мова тесту, далі теми']]} />
+        <div className="mb-1 mt-3 text-[11px] font-bold uppercase tracking-wider text-muted">Темп · нових слів на день</div>
+        <Seg v={pace} set={setPace} opts={[['5', '5'], ['10', '10'], ['15', '15']]} />
         <p className="mt-1 text-xs text-muted">Нові учні отримують «з бази» самі. Перемикати варто лише на початку: вивчені слова лишаються, але набори тижнів стануть іншими.</p>
       </div>
       {info && (

@@ -3,15 +3,17 @@ import { Link } from 'react-router-dom'
 import { useSession } from '../../app/session'
 import { useAccess, useAllWords, useCustomWords, useLogs, usePacks, useProgressMap, useSettings, useToday } from '../../lib/hooks'
 import { packProgress } from '../../lib/wordPlan'
-import { dailyPortion } from '../../lib/dailyWords'
+import { dailyPortion, perDayOf, wordsGoal, PACES } from '../../lib/dailyWords'
+import { readInfo, withInfo } from '../../lib/info'
 import { currentWeek, getWeeks } from '../../lib/program'
 import { fmtEn } from '../../lib/dates'
 import { wordStats } from '../../lib/stats'
-import { resetWord, updateCustomWord } from '../../lib/repo'
+import { resetWord, saveSettings, updateCustomWord } from '../../lib/repo'
 import { Bar, Card, PageHead, Pill, Ua } from '../../ui/kit'
 import { useCardMode } from './useCardMode'
 import Donut from '../../ui/Donut'
 import { WordScheme, isPair } from '../../ui/WordScheme'
+import { LevelChip } from '../../ui/LevelChip'
 import type { Word, WordProgress } from '../../lib/types'
 
 export default function Words() {
@@ -21,8 +23,6 @@ export default function Words() {
   const settings = useSettings(sid)
   const words = useAllWords(sid)
   const PACKS = usePacks(sid)
-  const total = PACKS.reduce((m, p) => m + (p.goal ?? p.words.length), 0)
-  const v2 = PACKS.some((p) => p.goal)
   const custom = useCustomWords(sid)
   const map = useProgressMap(sid)
   const [mode, setMode] = useCardMode()
@@ -32,31 +32,33 @@ export default function Words() {
   const mine = words.filter((w) => w.pack === 'mine')
   const access = useAccess(sid, profile!.role === 'teacher')
   const logs = useLogs(sid)
-  const portion = dailyPortion(sid, today, logs)
-  // new words she can open today (the same order the cards use); the rest wait for the next days
-  const upcoming = new Set(words.filter((w) => typeof w.pack === 'number' && access.isOpen(PACKS.find((p) => p.pack === w.pack)?.week ?? 99) && (map.get(w.id)?.status ?? 'new') === 'new').slice(0, portion.left).map((w) => w.id))
+  const perDay = perDayOf(settings)
+  const portion = dailyPortion(sid, today, logs, perDay)
+  const g = wordsGoal(map, logs, today, perDay)
+  const [showKnown, setShowKnown] = useState(false)
+  const savePace = (n: number) => { const info = readInfo(settings); return saveSettings(withInfo(settings, { ...(info ?? { done: true }), wordsPerDay: n as 5 | 10 | 15 })) }
 
   return (
     <div>
-      <PageHead eyebrow={`${total} words · ${PACKS.length} packs`} title={<>Words<span className="text-orange">.</span></>}
+      <PageHead eyebrow={`${perDay} new words a day · ${PACKS.length} packs`} title={<>Words<span className="text-orange">.</span></>}
         right={<div className="hidden items-center gap-3 md:flex"><Link to="/add" className="btn btn-primary">+ Add a word</Link><ModeSwitch mode={mode} setMode={setMode} /></div>} />
 
       <div className="mb-6 flex items-center justify-between gap-3 md:hidden"><ModeSwitch mode={mode} setMode={setMode} /><Link to="/add" className="btn btn-primary !min-h-10">+ Add</Link></div>
 
-      {(() => { const st = wordStats(words.filter((w) => w.pack !== 'mine'), map, today); if (v2) { st.total = total; st.fresh = Math.max(0, total - st.learned - st.notYet) } return (
-        <div className="mb-6 grid gap-4 md:grid-cols-2">
-          <Card className="flex flex-wrap items-center gap-6">
-            <Donut total={st.total} center={`${v2 ? st.learned : st.known + st.learned}`} sub={`of ${st.total} ${v2 ? 'learned' : 'done'}`} parts={[
-              ...(v2 ? [] : [{ value: st.known, color: 'var(--fg)', label: 'Knew it' }]),
-              { value: st.learned, color: 'var(--color-matcha)', label: 'Got it' },
-              { value: st.notYet, color: 'var(--color-orange)', label: 'Not yet' },
-            ]} />
-            <ul className="flex flex-col gap-1.5 text-sm font-semibold">
-              <li><Dot c="var(--fg)" />Knew it · <b>{st.known}</b></li>
-              <li><Dot c="var(--color-matcha)" />Got it · <b>{st.learned}</b></li>
-              <li><Dot c="var(--color-orange)" />Not yet · <b>{st.notYet}</b></li>
-              <li><Dot c="transparent" />New · <b>{st.fresh}</b></li>
-            </ul>
+      <div className="mb-6 grid gap-4 md:grid-cols-2">
+          <Card className="flex flex-col gap-4">
+            <div className="flex flex-wrap items-center gap-6">
+              <Donut total={g.goal} center={`${g.learned}`} sub={`of ${g.goal} words`} parts={[
+                { value: g.learned, color: 'var(--color-matcha)', label: 'Got it' },
+                { value: g.notYet, color: 'var(--color-orange)', label: 'Not yet' },
+              ]} />
+              <ul className="flex flex-col gap-1.5 text-sm font-semibold">
+                <li><Dot c="var(--color-matcha)" />Learned · <b>{g.learned}</b></li>
+                <li><Dot c="var(--color-orange)" />Learning · <b>{g.notYet}</b></li>
+                <li className="text-muted"><Dot c="var(--fg)" /><span lang="uk">Вже знаю · <b>{g.known}</b> <span className="text-xs">(не в меті)</span></span></li>
+              </ul>
+            </div>
+            <PaceSwitch perDay={perDay} daysLeft={g.daysLeft} goal={g.goal} onChange={(n) => void savePace(n)} />
           </Card>
           <Link to="/words/how" className="group block">
             <Card tone="ink" className="flex h-full flex-col justify-between gap-4 transition group-hover:-translate-y-0.5">
@@ -64,7 +66,7 @@ export default function Words() {
                 <div className="text-xs font-bold uppercase tracking-wider opacity-60">Memo</div>
                 <div className="h-title mt-1 text-2xl">How words work</div>
                 <ul className="mt-3 flex flex-col gap-1.5 text-sm font-semibold" lang="uk">
-                  <li>· Нові слова — по 5 на день</li>
+                  <li>· Нові слова — по {perDay} на день (темп обираєш сам)</li>
                   <li>· Вивчені повертаються на повторення самі</li>
                   <li>· Нічого не треба пам’ятати — усе буде в Today</li>
                 </ul>
@@ -73,14 +75,18 @@ export default function Words() {
             </Card>
           </Link>
         </div>
-      ) })()}
       <div className="grid gap-4 md:grid-cols-2">
+        <label className="flex cursor-pointer items-center gap-2 text-sm font-semibold md:col-span-2" lang="uk">
+          <input type="checkbox" checked={showKnown} onChange={(e) => setShowKnown(e.target.checked)} className="h-4 w-4 accent-[var(--color-orange)]" />
+          Показати слова, які я вже знаю{g.known ? ` · ${g.known}` : ''}
+        </label>
         {PACKS.map((p) => {
           const all = words.filter((w) => w.pack === p.pack)
-          // v2 packs are pools: the list shows the words she met and the ones coming next, not the whole reserve
-          const ws = p.goal ? all.filter((w) => (map.get(w.id)?.status ?? 'new') !== 'new' || upcoming.has(w.id)) : all
+          // only the words she really met: learned, still learning, and (if she wants) the ones she already knew
+          const met = all.filter((w) => { const st = map.get(w.id)?.status ?? 'new'; return st === 'learned' || st === 'not_yet' || (showKnown && st === 'known') })
+          const next = all.filter((w) => (map.get(w.id)?.status ?? 'new') === 'new').slice(0, 3)
           const s = wordStats(all, map, today)
-          const pp = packProgress(p, map)
+          const pp = packProgress(p, map, perDay)
           const wk = weeks.find((w) => w.n === p.week)
           const isNow = week?.n === p.week
           const locked = !access.isOpen(p.week)
@@ -101,7 +107,7 @@ export default function Words() {
                   { value: Math.min(s.notYet, pp.target - pp.done), color: isNow ? 'var(--color-orange-700)' : 'var(--color-orange)' },
                   { value: Math.max(0, pp.target - pp.done - s.notYet), color: 'transparent' },
                 ]} />
-                <div className="text-sm font-semibold">{pp.done}/{pp.target} new words learned · {s.notYet} not yet · {s.due} to review{s.known ? <span lang="uk"> · вже знаєш {s.known}</span> : null}</div>
+                <div className="text-sm font-semibold">{pp.done}/{pp.target} new words learned · {s.notYet} learning · {s.due} to review{showKnown && s.known ? <span lang="uk"> · вже знаю {s.known}</span> : null}</div>
               </> : <>
                 <Bar parts={[
                   { value: s.known, color: isNow ? 'var(--color-ink)' : 'var(--fg)' },
@@ -116,8 +122,8 @@ export default function Words() {
                 {s.learned > 0 && <Link className="btn btn-ghost" to={`/study?set=review&pack=${p.pack}`}>Review learned</Link>}
                 <button className="btn" onClick={() => setOpen(open === p.pack ? null : p.pack)}>{open === p.pack ? 'Hide list' : 'List'}</button>
               </div>}
-              {locked && <div className="text-sm font-semibold" lang="uk">Відкриється за програмою{wk ? ` ${fmtEn(wk.start)}` : ''}.</div>}
-              {open === p.pack && <WordList words={ws} map={map} sid={sid} upcoming={upcoming} />}
+              {locked && <><div className="text-sm font-semibold" lang="uk">Відкриється за програмою{wk ? ` ${fmtEn(wk.start)}` : ''}.</div><Teaser words={next} /></>}
+              {open === p.pack && <WordList words={met} map={map} sid={sid} next={pp.finished ? [] : next} />}
             </Card>
           )
         })}
@@ -153,29 +159,53 @@ export default function Words() {
   )
 }
 
-function WordList({ words, map, sid, upcoming }: { words: Word[]; map: Map<string, WordProgress>; sid: string; upcoming: Set<string> }) {
-  const label = { new: '', not_yet: 'not yet', learned: 'learned', known: 'knew it' } as const
+function WordList({ words, map, sid, next }: { words: Word[]; map: Map<string, WordProgress>; sid: string; next: Word[] }) {
+  const label = { new: '', not_yet: 'learning', learned: 'learned', known: 'knew it' } as const
   return (
-    <ul className="divide-y divide-line rounded-2xl bg-card p-3 text-fg">
-      {words.map((w) => {
-        const st = map.get(w.id)?.status ?? 'new'
-        const later = st === 'new' && !upcoming.has(w.id)
-        return (
-          <li key={w.id} className={`flex items-center justify-between gap-3 py-2 text-sm ${later ? 'pointer-events-none select-none opacity-50 blur-[3px]' : ''}`} aria-hidden={later}>
-            <div className="flex min-w-0 flex-1 items-start gap-1">{isPair(w) ? <WordScheme w={w} /> : <div><span className="font-bold">{w.en}</span> <Ua>— {w.ua}</Ua></div>}{w.seen && <span title="Seen in a real Scio test" className="ml-1 text-orange-700">●</span>}</div>
-            <div className="flex shrink-0 items-center gap-2">
-              {label[st] && <Pill tone={st === 'not_yet' ? 'orange' : st === 'learned' ? 'matcha' : 'line'}>{label[st]}</Pill>}
-              {st === 'new' && !later && <Pill tone="line">today</Pill>}
-              {st !== 'new' && <button className="text-xs font-bold underline" title="Put back to new" onClick={() => void resetWord(sid, w.id)}>reset</button>}
-            </div>
-          </li>
-        )
-      })}
-      {words.some((w) => (map.get(w.id)?.status ?? 'new') === 'new' && !upcoming.has(w.id)) && (
-        <li className="py-2 text-xs font-semibold text-muted" lang="uk">Розмиті слова відкриються наступними днями: по 5 нових на день.</li>
-      )}
-      <li className="pt-2 text-xs text-muted"><span className="text-orange-700">●</span> seen in a real SCIO test</li>
-    </ul>
+    <div className="rounded-2xl bg-card p-3 text-fg">
+      {words.length === 0 && <p className="py-2 text-sm text-muted" lang="uk">Тут з’являться слова, які ти почнеш вчити.</p>}
+      <ul className="divide-y divide-line">
+        {words.map((w) => {
+          const st = map.get(w.id)?.status ?? 'new'
+          return (
+            <li key={w.id} className="flex items-center justify-between gap-3 py-2 text-sm">
+              <div className="flex min-w-0 flex-1 items-center gap-2">{w.level && <LevelChip level={w.level} />}{isPair(w) ? <WordScheme w={w} /> : <div><span className="font-bold">{w.en}</span> <Ua>— {w.ua}</Ua></div>}</div>
+              <div className="flex shrink-0 items-center gap-2">
+                {label[st] && <Pill tone={st === 'not_yet' ? 'orange' : st === 'learned' ? 'matcha' : 'line'}>{label[st]}</Pill>}
+                <button className="text-xs font-bold underline" title="Put back to new" onClick={() => void resetWord(sid, w.id)}>reset</button>
+              </div>
+            </li>
+          )
+        })}
+      </ul>
+      <Teaser words={next} />
+    </div>
+  )
+}
+
+/** A hint that more words of this theme are coming: a few blurred lines, not the whole list. */
+function Teaser({ words }: { words: Word[] }) {
+  if (!words.length) return null
+  return (
+    <div className="mt-1" aria-hidden>
+      <ul className="pointer-events-none select-none blur-[4px]">
+        {words.map((w) => <li key={w.id} className="py-1.5 text-sm"><span className="font-bold">{w.en}</span> — {w.ua}</li>)}
+      </ul>
+      <p className="text-xs font-semibold text-muted" lang="uk">Далі — нові слова цієї теми. Скільки встигнеш — залежить від твого темпу.</p>
+    </div>
+  )
+}
+
+/** Her pace: 5, 10 or 15 new words a day. The goal is recalculated from the days left. */
+function PaceSwitch({ perDay, daysLeft, goal, onChange }: { perDay: number; daysLeft: number; goal: number; onChange: (n: number) => void }) {
+  return (
+    <div className="border-t border-line pt-3" lang="uk">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-sm font-bold">Мій темп:</span>
+        {PACES.map((n) => <button key={n} onClick={() => n !== perDay && onChange(n)} className={`rounded-full px-3 py-1 text-sm font-bold ${n === perDay ? 'bg-fg text-bg' : 'border border-line'}`}>{n} / день</button>)}
+      </div>
+      <p className="mt-1.5 text-xs text-muted">{daysLeft > 0 ? `До кінця програми ${daysLeft} дн. → мета ${goal} слів. Зміниш темп — мета перерахується. «+5» понад норму — це випередження.` : 'Програма слів завершена — вчи у своєму темпі.'}</p>
+    </div>
   )
 }
 

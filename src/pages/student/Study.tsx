@@ -16,7 +16,7 @@ import { useCardMode } from './useCardMode'
 import { WordScheme, isPair } from '../../ui/WordScheme'
 import { ModeSwitch } from './Words'
 import MoreWords from '../../ui/MoreWords'
-import { dailyPortion } from '../../lib/dailyWords'
+import { dailyPortion, perDayOf } from '../../lib/dailyWords'
 import { Ua } from '../../ui/kit'
 import { LevelChip } from '../../ui/LevelChip'
 import DictSort from './DictSort'
@@ -68,7 +68,7 @@ export default function Study() {
     const { plan, tests, packs } = planOf(settings)
     const words = withDict(wordsOf(packs, custom), map)
     const week = currentWeek(today, settings.attempt2)
-    const portion = dailyPortion(profile!.id, today, logs)
+    const portion = dailyPortion(profile!.id, today, logs, perDayOf(settings))
     const packWeek = pack ? packs.find((p) => p.pack === pack)?.week ?? 1 : 1
     if ((set === 'pack' || set === 'weak') && !access.isOpen(packWeek)) { setDeck([]); return }
     // words of the base not in her packs, on the week's theme: when the pack has no new words left
@@ -175,7 +175,7 @@ export default function Study() {
 
       {finished ? (
         <Summary tally={tally} empty={total === 0 && fresh.length === 0} onUndo={undo.length ? doUndo : undefined} set={set}
-          more={set !== 'mine' && set !== 'review' && set !== 'weak' && dailyPortion(profile!.id, today, logs).left === 0 ? <MoreWords sid={profile!.id} day={today} canAddMore={dailyPortion(profile!.id, today, logs).canAddMore} /> : null} />
+          more={set !== 'mine' && set !== 'review' && set !== 'weak' && dailyPortion(profile!.id, today, logs, perDayOf(settings)).left === 0 ? <MoreWords sid={profile!.id} day={today} canAddMore={dailyPortion(profile!.id, today, logs, perDayOf(settings)).canAddMore} /> : null} />
       ) : (
         <>
           <div className="mt-4 flex items-center justify-between">

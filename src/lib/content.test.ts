@@ -375,3 +375,21 @@ describe('word plans', () => {
     expect(packProgress(p, known).done).toBe(0) // words she already knew do not count as learned
   })
 })
+
+describe('word pace', () => {
+  it('the goal is learned + pace × days left; +5 is being ahead; known words do not count', async () => {
+    const { wordsGoal, dailyPortion } = await import('./dailyWords')
+    const map = new Map<string, never>([
+      ...Array.from({ length: 40 }, (_, i) => [`a${i}`, { status: 'learned' }] as const),
+      ...Array.from({ length: 12 }, (_, i) => [`k${i}`, { status: 'known' }] as const),
+    ] as never)
+    const g5 = wordsGoal(map, [], '2027-01-20', 5, '2027-01-29')
+    expect(g5.daysLeft).toBe(10)
+    expect(g5.goal).toBe(40 + 50)
+    expect(g5.known).toBe(12)
+    expect(wordsGoal(map, [], '2027-01-20', 10, '2027-01-29').goal).toBe(40 + 100)
+    expect(wordsGoal(map, [], '2027-02-01', 10, '2027-01-29').goal).toBe(40)
+    expect(dailyPortion('x', '2027-01-20', [], 10).allowance).toBe(10)
+    expect(dailyPortion('x', '2027-01-20', [], 15).canAddMore).toBe(false)
+  })
+})

@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { addDays, fmtUa } from '../../lib/dates'
 import { newWordsOn } from '../../lib/stats'
-import { DAILY_NEW } from '../../lib/dailyWords'
+import { perDayOf } from '../../lib/dailyWords'
 import { timeSplit, type TimeSplit } from '../../lib/timeSplit'
 import { Card } from '../../ui/kit'
 import { statKey } from '../../lib/items'
@@ -84,7 +84,7 @@ export default function Activity({ data, today, days: days0 = 14 }: { data: Stud
                 </div>
                 <div className={`text-[11px] font-bold leading-tight ${p.d === today ? 'text-accent' : 'text-muted'}`}>{days === 7 ? wd(p.d) : p.d.slice(8)}</div>
                 <div className="flex h-3 items-center gap-0.5">
-                  {p.fresh >= DAILY_NEW && <span className="h-1.5 w-1.5 rounded-full bg-matcha" title="денна норма нових слів" />}
+                  {p.fresh >= perDayOf(data.settings) && <span className="h-1.5 w-1.5 rounded-full bg-matcha" title="денна норма нових слів" />}
                   {p.games.length > 0 && <span className="text-[9px] leading-none" title="грала">🎮</span>}
                 </div>
               </button>

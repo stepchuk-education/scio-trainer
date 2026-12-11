@@ -1,9 +1,9 @@
 import { addDays, daysBetween } from '../../lib/dates'
+import { perDayOf } from '../../lib/dailyWords'
 import { planOf, wordsOf, workoutWords } from '../../lib/wordPlan'
 import { currentWeek } from '../../lib/program'
 import { planStatus } from '../../lib/progress'
 import { streakOf, newWordsOn, wordStats } from '../../lib/stats'
-import { DAILY_NEW } from '../../lib/dailyWords'
 import { latestByItem, growthPoints } from '../../lib/practice'
 import { statKey, reviewMcq, reviewWf } from '../../lib/items'
 import { typeById } from '../../lib/taskTypes'
@@ -34,7 +34,7 @@ export function snapshot(data: StudentData, today: string) {
   const map = new Map(data.progress.map((p) => [p.word_id, p]))
   const packs = planOf(data.settings).packs
   const plan = planStatus({
-    today, attempt1: data.settings.attempt1, attempt2: data.settings.attempt2, packs: planOf(data.settings).packs, attempts: data.attempts,
+    today, attempt1: data.settings.attempt1, attempt2: data.settings.attempt2, packs: planOf(data.settings).packs, perDay: perDayOf(data.settings), attempts: data.attempts,
     progress: map, marks: new Map(data.marks.map((m) => [m.topic, m])), results: data.results,
   })
   const nowRow = plan.rows.find((r) => r.expected > 0 && r.expected < 1) ?? plan.rows.find((r) => r.w.n === week?.n)
@@ -116,7 +116,7 @@ export function snapshot(data: StudentData, today: string) {
   if (!flags.length) flags.push({ id: 'ok', text: plan.status === 'ahead' ? 'Випереджає план' : 'Все за планом', tone: 'ok' })
 
   return {
-    today, workoutOf, week, plan, nowRow, missed, missedWords, last, idle, streak, activeDays, words, newToday, wordsGoalMet: newToday >= DAILY_NEW,
+    today, workoutOf, week, plan, nowRow, missed, missedWords, last, idle, streak, activeDays, words, newToday, wordsGoalMet: newToday >= perDayOf(data.settings),
     openMistakes, growth, growthWeek, growthBy, weak, theory, notes, openNotes, flagged, mocks, flags,
     needsHelp: flags.some((f) => f.tone === 'alert'),
   }
