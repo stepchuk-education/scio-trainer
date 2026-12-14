@@ -1,13 +1,13 @@
 import { statKey } from './items'
 import { typeById } from './taskTypes'
 import type { planStatus, ProgressInput } from './progress'
-import { NORM, answerCap } from './norms'
-import { cardMinutes } from './weekScore'
+import { NORM } from './norms'
+import { GRAMMAR } from '../content/grammar'
+import { weekTests, weekTestDone } from './mock'
 
-/* “Your week in short”: one line for every area of the work in the last 7 days —
-   regularity, cards, own words, listening, reading, gap texts, grammar, word formation, GAP, mistakes, games.
-   Each line lands in “going well” or “worth more attention”. The same facts for the student (as advice)
-   and for the teacher (as a report). */
+/* “Your week in short”: a quick look at the last 7 days — regularity, words, the sections of the test,
+   the mock test, games, theory. Short lines: “going well” and “worth more attention”. The same facts for the
+   student (as advice) and for the teacher (as a report). */
 
 export interface SummaryExtra {
   logs: Array<{ day: string; action: string; created_at?: string }>
@@ -43,106 +43,83 @@ export function daysSinceGame(games: Array<{ day: string }>, today: string): num
 }
 
 export function weekSummary(input: ProgressInput, extra: SummaryExtra | undefined, plan: ReturnType<typeof planStatus>, who: Who) {
+  /* Short on purpose: one line per point, at most a handful. What she skipped goes in ONE line; only the weakest
+     place is named; details live in Library and (for the teacher) in Activity. */
   const T = (s: string, t: string) => (who === 'student' ? s : t)
   const weekAgo = minus(input.today, 6)
-  // the word workout is reported with the words, not as a task type
   const recent = input.attempts.filter((a) => a.day >= weekAgo && !a.item_id.startsWith('ww:'))
   const good: Line[] = [], work: Line[] = []
   const G = (area: string, text: string) => good.push({ area, text })
   const W = (area: string, text: string) => work.push({ area, text })
 
-  // regularity: which of the last 7 days had any activity
+  // regularity
   if (extra) {
     const active = new Set<string>([...recent.map((a) => a.day), ...extra.logs.filter((l) => l.day >= weekAgo).map((l) => l.day), ...extra.games.filter((g) => g.day >= weekAgo).map((g) => g.day)])
     const days = Array.from({ length: 7 }, (_, k) => minus(input.today, 6 - k))
-    const missed = days.filter((d) => d < input.today && !active.has(d)) // today is not over yet
     const n = days.filter((d) => active.has(d)).length
-    const names = missed.map((d) => WD[new Date(d + 'T12:00:00').getDay()]).join(', ')
-    if (missed.length === 0) G('Регулярність', T(`заходиш щодня (${n}/7) — саме так слова й закріплюються.`, `щодня без пропусків (${n}/7).`))
-    else if (missed.length <= 2) G('Регулярність', T(`${n}/7 днів; пропущено: ${names}. Майже ідеально.`, `${n}/7 днів, пропущено: ${names}.`))
-    else W('Регулярність', T(`${n}/7 днів, пропущено: ${names}. Краще 15 хвилин щодня, ніж година раз на тиждень.`, `лише ${n}/7 днів, пропущено: ${names}.`))
+    const missed = days.filter((d) => d < input.today && !active.has(d)).length
+    if (missed <= 1) G('Регулярність', `${n} з 7 днів.`)
+    else W('Регулярність', T(`${n} з 7 днів. Краще 15 хв щодня, ніж година раз на тиждень.`, `${n} з 7 днів.`))
   }
 
-  // words: cards and own words
+  // words: new words this week against her pace
   if (extra) {
-    const wk = extra.logs.filter((l) => l.day >= weekAgo)
-    const learned = wk.filter((l) => l.action === 'learned' || l.action === 'know').length
-    const notYet = wk.filter((l) => l.action === 'not_yet' || l.action === 'review_fail').length
-    const reviews = wk.filter((l) => l.action === 'review_ok' || l.action === 'review_fail').length
-    const cm = Math.round([...new Set(wk.map((l) => l.day))].reduce((m, d) => m + cardMinutes(wk.filter((l) => l.day === d)), 0))
-    const detail = `${wk.length} карток за ≈ ${cm} хв: нових вивчено ${learned}, «Not yet» ${notYet}, повторень ${reviews}`
-    if (wk.length >= 25) G('Слова', `${detail}.`)
-    else W('Слова', T(`${detail}. 5 нових на день — це ≈ 8 хвилин.`, `${detail} (норма ≈ 35 за тиждень).`))
-    if (extra.customCount === 0) W('Свої слова', T('ще немає. Натисни на незнайоме слово в тексті чи поясненні — і воно потрапить у картки.', 'ще не додала жодного свого слова.'))
-    else G('Свої слова', `${extra.customCount} у картках.`)
+    const perDay = input.perDay ?? 5
+    const learned = extra.logs.filter((l) => l.day >= weekAgo && (l.action === 'learned' || l.action === 'know')).length
+    const norm = perDay * 7
+    if (learned >= norm * 0.8) G('Слова', `${learned} нових за тиждень.`)
+    else W('Слова', T(`${learned} нових — трохи менше норми (≈ ${norm} за тиждень).`, `${learned} нових із ≈ ${norm}.`))
   }
 
-  // each area of the test: how much and how well
-  const byKey = new Map<string, { c: number; w: number; min: number }>()
+  // the sections of the test: skipped ones in one line; strong ones in one line; the weakest place named
+  const byKey = new Map<string, { c: number; w: number }>()
   for (const a of recent) {
     if (a.skipped) continue
-    const k = statKey(a.item_id); const r = byKey.get(k) ?? { c: 0, w: 0, min: 0 }
+    const k = statKey(a.item_id); const r = byKey.get(k) ?? { c: 0, w: 0 }
     if (a.correct) r.c++; else r.w++
-    r.min += Math.min((a.time_ms || 60_000) / 60_000, answerCap(k)) // active time, one answer capped
     byKey.set(k, r)
   }
+  const skipped: string[] = [], strong: string[] = []
+  let weakest: { area: string; p: number; part: string } | null = null
   for (const ar of AREAS) {
     if (ar.area === 'GAP' && extra && extra.gap === false) continue
     const keys = [...byKey.entries()].filter(([k]) => ar.match(k))
     const c = keys.reduce((n, [, r]) => n + r.c, 0), w = keys.reduce((n, [, r]) => n + r.w, 0)
-    const mins = Math.round(keys.reduce((n, [, r]) => n + r.min, 0))
-    const n = c + w
-    if (n === 0) { W(ar.area, T(`цього тижня ще не було. ${ar.tip}.`, 'цього тижня не було жодного завдання.')); continue }
-    const p = c / n
-    // the weakest task type inside the area (for grammar: the topic)
-    const weakest = keys.filter(([, r]) => r.c + r.w >= 3).map(([k, r]) => ({ k, p: r.c / (r.c + r.w) })).sort((x, y) => x.p - y.p)[0]
-    const wName = weakest && weakest.p < 0.6 && keys.length > 1 ? `; найслабше — ${weakest.k.startsWith('grammar:') ? weakest.k.slice(8).replace(/-/g, ' ') : typeById(weakest.k)?.ua ?? weakest.k} (${pc(weakest.p)})` : ''
-    const line = `${n} завдань за ≈ ${mins} хв, правильно ${pc(p)}${wName}.`
-    if (n < 4) W(ar.area, T(`лише ${n} — замало, щоб побачити рівень. ${ar.tip}.`, `лише ${n} завдань — замало для висновків.`))
-    else if (p >= 0.7) G(ar.area, line)
-    else W(ar.area, T(`${line} Перечитай пояснення до помилок — вони в Library → Growth points.`, `${line} Варто розібрати на уроці.`))
+    if (c + w < 3) { skipped.push(ar.area.toLowerCase()); continue }
+    const p = c / (c + w)
+    if (p >= 0.7) { strong.push(`${ar.area.toLowerCase()} ${pc(p)}`); continue }
+    const wk = keys.filter(([, r]) => r.c + r.w >= 2).map(([k, r]) => ({ k, p: r.c / (r.c + r.w) })).sort((x, y) => x.p - y.p)[0]
+    const part = wk && keys.length > 1 ? (wk.k.startsWith('grammar:') ? GRAMMAR.find((g) => g.id === wk.k.slice(8))?.title ?? '' : typeById(wk.k)?.ua.replace(/\s\d.*$/, '') ?? '') : ''
+    if (!weakest || p < weakest.p) weakest = { area: ar.area, p, part }
+  }
+  if (strong.length) G('Добре йде', strong.join(', ') + '.')
+  if (weakest) W('Найбільше помилок', T(`${weakest.area.toLowerCase()}${weakest.part ? ` · ${weakest.part}` : ''} (${pc(weakest.p)}). Повтори їх у Growth points.`, `${weakest.area.toLowerCase()}${weakest.part ? ` · ${weakest.part}` : ''} (${pc(weakest.p)}).`))
+  if (skipped.length) W('Майже не було', T(`${skipped.join(', ')}. Кожен розділ дає бали — не пропускай.`, `${skipped.join(', ')}.`))
+
+  // the mock test of the week
+  const now = plan.rows.find((r) => r.expected > 0 && r.expected < 1)?.w
+  if (now) {
+    const tests = weekTests(now.n).filter((x) => extra?.gap !== false || (x.kind === 'app' ? x.set.exam : x.test.exam) === 'en')
+    const left = tests.filter((x) => !weekTestDone(x, input.results, input.attempts)).length
+    if (left) W('Пробний тест', T(`цього тижня ще не пройдено${left > 1 ? ` (${left})` : ''}.`, `тижня не пройдено${left > 1 ? ` (${left})` : ''}.`))
+    else if (tests.length) G('Пробний тест', 'тижня пройдено ✓')
   }
 
-  // mistakes: how many and which kind
-  const wrong = recent.filter((a) => !a.correct && !a.skipped)
-  if (recent.length) {
-    const top = [...wrong.reduce((m, a) => { const k = statKey(a.item_id); return m.set(k, (m.get(k) ?? 0) + 1) }, new Map<string, number>())]
-      .sort((a, b) => b[1] - a[1]).slice(0, 2).map(([k, n]) => `${k.startsWith('grammar:') ? 'граматика' : typeById(k)?.ua.replace(/\s\d.*$/, '') ?? k} ${n}`)
-    const share = wrong.length / recent.length
-    if (wrong.length === 0) G('Помилки', 'жодної цього тижня.')
-    else if (share <= 0.3) G('Помилки', `${wrong.length} з ${recent.length} відповідей (${pc(share)}); найбільше: ${top.join(', ')}.`)
-    else W('Помилки', T(`${wrong.length} з ${recent.length} відповідей (${pc(share)}); найбільше: ${top.join(', ')}. Повтори їх у Growth points.`, `${wrong.length} з ${recent.length} відповідей (${pc(share)}); найбільше: ${top.join(', ')}.`))
-  }
-
-  // games: they fix words and rules in memory
+  // games
   if (extra) {
-    const wk = extra.games.filter((g) => g.day >= weekAgo)
-    const gameDays = new Set(wk.map((g) => g.day)).size
-    const since = daysSinceGame(extra.games, input.today)
-    const kinds = new Set(wk.map((g) => g.game)).size
-    const gm = Math.round(wk.reduce((m, g) => m + Math.min(10, (g.duration_s || 180) / 60), 0))
+    const gm = Math.round(extra.games.filter((g) => g.day >= weekAgo).reduce((m, g) => m + Math.min(10, (g.duration_s || 180) / 60), 0))
     const rec = NORM.gamesDaily * 7
-    if (wk.length === 0) W('Ігри', T(`цього тижня ще не було. Рекомендуємо ${NORM.gamesDaily} хв на день — ігри закріплюють слова й правила.`, since === Infinity ? 'жодної гри ще не було.' : `не грала ${since} дн.`))
-    else if (since >= 3) W('Ігри', T(`${wk.length} за тиждень (≈ ${gm} хв із рекомендованих ${rec}), але останні ${since} дні без ігор.`, `${wk.length} за тиждень, ≈ ${gm} хв із ${rec}; уже ${since} дн. без ігор.`))
-    else if (gm < rec * 0.5) W('Ігри', T(`${wk.length} за тиждень, ≈ ${gm} хв — замало: рекомендуємо ${NORM.gamesDaily} хв на день (${rec} за тиждень).`, `${wk.length} за тиждень, ≈ ${gm} хв із рекомендованих ${rec} — замало.`))
-    else G('Ігри', `${wk.length} за тиждень у ${gameDays} ${gameDays === 1 ? 'день' : 'дні'}, ≈ ${gm} хв${kinds > 1 ? `, ${kinds} різні ігри` : ''}.`)
-  }
-
-  // time on theory (measured since SQL 007): is there enough of it to understand a topic?
-  const opened = [...input.marks.values()].filter((m) => m.last_seen && m.last_seen.slice(0, 10) >= weekAgo && (m.seconds ?? 0) > 0)
-  if (opened.length) {
-    const avg = Math.round(opened.reduce((t, m) => t + (m.seconds ?? 0), 0) / opened.length / 60)
-    if (avg >= 8) G('Теорія', `${opened.length} ${opened.length === 1 ? 'тема' : 'теми'}, в середньому ≈ ${avg} хв на тему.`)
-    else W('Теорія', T(`${opened.length} ${opened.length === 1 ? 'тема' : 'теми'}, але в середньому ≈ ${avg} хв на тему — замало, щоб розібратися. Рекомендуємо ≈ ${NORM.theory} хв: приклади, своє речення, нові слова в словник.`, `${opened.length} тем, ≈ ${avg} хв на тему — проглядає побіжно (норма ≈ ${NORM.theory}).`))
+    if (gm >= rec * 0.5) G('Ігри', `≈ ${gm} хв.`)
+    else W('Ігри', T(`≈ ${gm} хв за тиждень — замало (норма ${NORM.gamesDaily} хв на день).`, `≈ ${gm} хв із ${rec}.`))
   }
 
   // theory of the current week
   const theoryLeft = plan.rows.find((r) => r.expected > 0 && r.expected < 1)?.items.find((i) => i.key.endsWith('-theory'))
-  if (theoryLeft && theoryLeft.done < theoryLeft.target) W('Теорія тижня', T(`${theoryLeft.done}/${theoryLeft.target} з позначкою «Got it». Почни з неї — так вправи підуть легше.`, `${theoryLeft.done}/${theoryLeft.target} позначено «Got it».`))
+  if (theoryLeft && theoryLeft.done < theoryLeft.target) W('Теорія тижня', `${theoryLeft.done}/${theoryLeft.target} «Got it».`)
 
   const tooEarly = recent.length < 4 && !(extra && extra.logs.some((l) => l.day >= weekAgo))
   const emptyGood = tooEarly
-    ? T('Цього тижня ще мало зроблено, тож сильні сторони поки не видно. Кілька завдань — і тут з’являться перші успіхи.', 'Цього тижня ще замало відповідей, щоб побачити сильні сторони.')
-    : T('Поки нічого не виділяється — це нормально на початку тижня.', 'Поки нічого не виділяється.')
+    ? T('Цього тижня ще мало зроблено — успіхи з’являться після перших завдань.', 'Цього тижня ще замало відповідей.')
+    : T('Поки нічого не виділяється.', 'Поки нічого не виділяється.')
   return { good, work, emptyGood, emptyWork: T('Усе рівно — так тримати.', 'Усе за планом.') }
 }
