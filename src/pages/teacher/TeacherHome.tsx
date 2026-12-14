@@ -230,7 +230,7 @@ function TimeWeek({ data, today }: { data: StudentData; today: string }) {
       <div className="flex items-end gap-1">
         {days.map((d, k) => (
           <div key={d} className="flex min-w-0 flex-1 flex-col items-center" title={`${fmtUa(d)} · ${fmtMin(mins[k])}`}>
-            <span className={`text-[10px] font-black tabular-nums ${mins[k] ? '' : 'opacity-30'}`}>{mins[k] || '·'}</span>
+            <span className={`min-h-6 text-center text-[10px] font-black leading-tight tabular-nums ${mins[k] ? '' : 'opacity-30'}`}>{mins[k] ? fmtMin(mins[k]) : '·'}</span>
             <div className="flex h-8 w-full items-end"><div className={`w-full rounded-t ${mins[k] ? 'bg-matcha' : 'bg-grey-200 dark:bg-ink-800'}`} style={{ height: mins[k] ? `${Math.max(12, (mins[k] / top) * 100)}%` : '2px' }} /></div>
             <span className={`text-[10px] font-bold ${d === today ? 'text-accent' : 'text-muted'}`}>{['нд', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'][new Date(d + 'T12:00:00').getDay()]}</span>
           </div>

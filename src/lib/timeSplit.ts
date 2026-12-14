@@ -22,7 +22,7 @@ export interface TimeSplit {
 }
 
 export function timeSplit(
-  d: { attempts: ItemAttempt[]; workout: ItemAttempt[]; logs: ScoreLog[]; games: Array<ScoreGame & { game: string }>; marks: Array<{ topic: string; last_seen?: string | null; seconds?: number | null }> },
+  d: { attempts: ItemAttempt[]; workout: ItemAttempt[]; logs: ScoreLog[]; games: Array<ScoreGame & { game?: string }>; marks: Array<{ topic?: string; last_seen?: string | null; seconds?: number | null }> },
   from: string, to: string,
 ): TimeSplit {
   const inR = (day: string) => day >= from && day <= to
@@ -55,8 +55,8 @@ export function timeSplit(
   // theory and secrets: measured active seconds
   const th = d.marks.filter((m) => m.last_seen && inR(m.last_seen.slice(0, 10)))
   const tmin = (m: { seconds?: number | null }) => (m.seconds ? Math.min(m.seconds / 60, 25) : 5)
-  const secrets = th.filter((m) => m.topic.startsWith('secret:')).reduce((s, m) => s + tmin(m), 0)
-  const other = th.filter((m) => !m.topic.startsWith('secret:')).reduce((s, m) => s + tmin(m), 0)
+  const secrets = th.filter((m) => m.topic?.startsWith('secret:')).reduce((s, m) => s + tmin(m), 0)
+  const other = th.filter((m) => !m.topic?.startsWith('secret:')).reduce((s, m) => s + tmin(m), 0)
 
   // the rest: counted in tasks
   const rest = at.filter((a) => { const k = statKey(a.item_id); return !LONG.has(k) && !SHORT.has(k) && !a.item_id.startsWith('ww:') })

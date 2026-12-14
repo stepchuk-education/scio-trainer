@@ -16,12 +16,12 @@ export const accTone = (p: number | null) => (p == null ? 'bg-grey-200 text-mute
 interface Row { key: string; n: number; c: number; w: number; s: number; blind: number }
 const accOf = (r: Row) => (r.c + r.w ? r.c / (r.c + r.w) : null)
 
-export default function Accuracy({ data, from, only, title = 'Точність і помилки', compact = false }: { data: StudentData; from?: string; only?: (key: string) => boolean; title?: string; compact?: boolean }) {
+export default function Accuracy({ data, from, to, only, title = 'Точність і помилки', compact = false }: { data: StudentData; from?: string; to?: string; only?: (key: string) => boolean; title?: string; compact?: boolean }) {
   const [openKey, setOpenKey] = useState<string | null>(null)
   const [review, setReview] = useState<ItemAttempt | null>(null)
   const [hideFixed, setHideFixed] = useState(true)
   const lastAll = useMemo(() => latestByItem(data.attempts), [data.attempts])
-  const at = useMemo(() => data.attempts.filter((a) => !a.item_id.startsWith('ww:') && (!from || a.day >= from) && (!only || only(statKey(a.item_id)))), [data.attempts, from, only])
+  const at = useMemo(() => data.attempts.filter((a) => !a.item_id.startsWith('ww:') && (!from || a.day >= from) && (!to || a.day <= to) && (!only || only(statKey(a.item_id)))), [data.attempts, from, to, only])
 
   const rows = useMemo(() => {
     const m = new Map<string, Row>()

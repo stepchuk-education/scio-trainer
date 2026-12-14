@@ -3,6 +3,7 @@ import { statKey } from './items'
 import { NORM, WEEK_DAYS, WEEK_MINUTES, answerCap } from './norms'
 import { currentWeek, getWeeks, type Week } from './program'
 import { daysBetween } from './dates'
+import { timeSplit } from './timeSplit'
 
 /* Week score, 0–100: how this week is going, in one number.
      Material    40 — the week's plan, every task weighted by its recommended time
@@ -48,20 +49,16 @@ export const isWorkoutProgress = (id: string) => id.startsWith(WW_PROGRESS)
 /** Active practice minutes between two days (inclusive), by kind — the same rules for the week score and for each day. */
 export function practiceMinutes(
   attempts: Array<{ item_id: string; day: string; time_ms: number; skipped?: boolean }>, logs: ScoreLog[], games: ScoreGame[],
-  marks: Array<{ last_seen?: string | null; seconds?: number | null }>, from: string, to: string,
+  marks: Array<{ topic?: string; last_seen?: string | null; seconds?: number | null }>, from: string, to: string,
 ) {
-  const inR = (d: string) => d >= from && d <= to
-  const at = attempts.filter((a) => inR(a.day) && !a.skipped)
-  const tasks = at.reduce((m, a) => m + (isWorkoutProgress(a.item_id)
-    ? Math.min((a.time_ms || 0) / 60_000, 20) // the workout: real time between its saves
-    : Math.min((a.time_ms || 60_000) / 60_000, answerCap(statKey(a.item_id)))), 0)
-  const lg = logs.filter((l) => inR(l.day))
-  const cards = [...new Set(lg.map((l) => l.day))].reduce((m, d) => m + cardMinutes(lg.filter((l) => l.day === d)), 0)
-  const gm = games.filter((g) => inR(g.day)).reduce((m, g) => m + Math.min(10, (g.duration_s || 180) / 60), 0)
-  // theory: measured active time (SQL 007), at most 1.5 × the norm per topic; older marks without it count 5 min
-  const theory = Math.round(marks.filter((m) => m.last_seen && inR(m.last_seen.slice(0, 10)))
-    .reduce((t, m) => t + (m.seconds ? Math.min(m.seconds / 60, NORM.theory * 1.5) : 5), 0))
-  return { tasks, cards, games: gm, theory, total: tasks + cards + gm + theory }
+  // one way of counting time everywhere (the teacher's quick card, the week score, Activity): lib/timeSplit
+  const t = timeSplit({
+    attempts: attempts.filter((a) => !isWorkoutProgress(a.item_id)) as never,
+    workout: attempts.filter((a) => isWorkoutProgress(a.item_id)) as never,
+    logs, games: games as never, marks,
+  }, from, to)
+  const tasks = t.long.min + t.short.min + t.rest.min
+  return { tasks, cards: t.words.min, games: t.games.min, theory: t.theory.min, total: t.total }
 }
 
 /** Card time: the gaps between swipes in one sitting (≤ 2 min each), plus a few seconds for the first card. */
