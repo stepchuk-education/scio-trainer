@@ -16,7 +16,25 @@ import { SECTIONS, shelfUnits, unitState } from '../../../lib/sections'
 import { Card, PageHead, Pill } from '../../../ui/kit'
 import { FAMILIES } from './Builder'
 import { OFFICIAL_TESTS } from '../../../content/officialTests'
+import { TRAP_SECTIONS } from '../../../content/trapCatalog'
 import type { ItemAttempt } from '../../../lib/types'
+
+/** The traps: one page for every section of the test; seen from the first day. */
+function TrapsCard({ tests }: { tests: 'en' | 'gap' | 'both' }) {
+  const n = TRAP_SECTIONS.filter((x) => tests === 'both' || x.exam === tests).reduce((m, x) => m + x.cards.length, 0)
+  return (
+    <Link to="/train/traps" className="mb-8 block">
+      <Card tone="ink" className="flex items-center justify-between gap-4 transition-transform hover:-translate-y-0.5">
+        <div>
+          <div className="text-xs font-bold uppercase tracking-wider opacity-60">🪤 {n} traps · all sections of the test</div>
+          <div className="h-title mt-1 text-2xl">Traps</div>
+          <div className="text-sm font-semibold opacity-80" lang="uk">Як у тесті будуються хибні варіанти — і як їх ловити. Пастку, в яку ти потрапиш, тобі покажуть одразу після помилки.</div>
+        </div>
+        <span className="btn btn-primary shrink-0">Open →</span>
+      </Card>
+    </Link>
+  )
+}
 
 /* ───────────── Units: one card = one thing to practise ───────────── */
 
@@ -69,8 +87,6 @@ function useUnits() {
   const marks = useTheoryMarks(sid)
   const units: Record<Cat, Unit[]> = { theory: [], listening: [], reading: [], uoe: [], gapv: [], gapa: [], strategy: [], official: [] }
 
-  // the traps: one page for all of them, open from the first day
-  units.theory.push({ key: 'traps', week: 1, eyebrow: '🪤 All sections of the test', title: 'Traps', ua: 'Як у тесті будуються хибні варіанти — і як їх ловити. Розділи за твоїм тестом', meta: 'Read before you start · come back any time', links: [{ to: '/train/traps', label: 'Open' }], tone: 'orange' })
   for (const t of theoryTopics()) {
     const m = marks.get(t.id)
     const st = m?.status ? STATUS_UI[m.status] : null
@@ -223,6 +239,8 @@ export default function Train() {
         </Link>
       )}
 
+      <TrapsCard tests={tests} />
+
       <h2 className="h-title mb-3 text-2xl">By topic</h2>
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
         {CATS.filter((c) => tests === 'both' || (tests === 'en' ? !['gapv', 'gapa'].includes(c.id) : !['listening', 'reading', 'uoe'].includes(c.id))).map((c) => {
@@ -337,6 +355,7 @@ function TheoryCategory() {
         <PageHead title={<>{meta.title}<span className="text-orange">.</span></>} ua={meta.ua} />
         <div className="mb-8"><CourseCounter /></div>
       </div>
+      <TrapsCard tests={profile!.role === 'teacher' ? 'both' : readInfo(settings)?.tests ?? 'both'} />
       <div className="mb-4"><MarkLegend /></div>
       <div className="flex flex-col gap-4">
         {weeks.map((w) => <TheoryWeek key={w} week={w} variant={w === wnow ? 'now' : w < wnow ? 'past' : 'future'} />)}
