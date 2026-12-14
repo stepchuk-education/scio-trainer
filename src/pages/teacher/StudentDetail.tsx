@@ -159,8 +159,8 @@ function Overview({ data, today, onTab }: { data: StudentData; today: string; on
             <div className="mt-3"><WeekScoreView s={weekScore(prepInput, data.logs, data.games, data.workout)} tone="dark" teacher /></div>
             <div className="mt-5 border-t border-bg/15 pt-4"><CoursePath s={snap} prep={preparation(prepInput)} missed={false} /></div>
           </Card>
-          <Card className={snap.needsHelp ? 'border-orange' : ''}><HelpCard data={data} s={snap} today={today} /></Card>
-          <PlanCard data={data} today={today} />
+          {/* activity right under the path — where she sees hers */}
+          <Activity data={data} today={today} />
         </div>
         {/* right strip: her week in short, her notes */}
         <div className="flex min-w-0 flex-col gap-4">
@@ -168,7 +168,11 @@ function Overview({ data, today, onTab }: { data: StudentData; today: string; on
           <NotesCard data={data} />
         </div>
       </div>
-      <Activity data={data} today={today} />
+      {/* what to help with, next to her to-do: two columns */}
+      <div className="grid items-start gap-4 lg:grid-cols-2">
+        <Card className={snap.needsHelp ? 'border-orange' : ''}><HelpCard data={data} s={snap} today={today} /></Card>
+        <PlanCard data={data} today={today} />
+      </div>
       <div className="flex flex-col gap-2">
         <MockScores m={mockAverages(data.results)} who="teacher" />
         <button onClick={() => onTab('Результати тестів')} className="self-end text-xs font-bold underline">Внести результат або змінити →</button>
