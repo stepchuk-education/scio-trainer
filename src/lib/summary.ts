@@ -97,7 +97,8 @@ export function weekSummary(input: ProgressInput, extra: SummaryExtra | undefine
   if (skipped.length) W('Майже не було', T(`${skipped.join(', ')}. Кожен розділ дає бали — не пропускай.`, `${skipped.join(', ')}.`))
 
   // the mock test of the week
-  const now = plan.rows.find((r) => r.expected > 0 && r.expected < 1)?.w
+  const nowRow = plan.rows.find((r) => input.today >= r.w.start && input.today <= r.w.end)
+  const now = nowRow?.w
   if (now) {
     const tests = weekTests(now.n).filter((x) => extra?.gap !== false || (x.kind === 'app' ? x.set.exam : x.test.exam) === 'en')
     const left = tests.filter((x) => !weekTestDone(x, input.results, input.attempts)).length
@@ -114,7 +115,7 @@ export function weekSummary(input: ProgressInput, extra: SummaryExtra | undefine
   }
 
   // theory of the current week
-  const theoryLeft = plan.rows.find((r) => r.expected > 0 && r.expected < 1)?.items.find((i) => i.key.endsWith('-theory'))
+  const theoryLeft = nowRow?.items.find((i) => i.key.endsWith('-theory'))
   if (theoryLeft && theoryLeft.done < theoryLeft.target) W('Теорія тижня', `${theoryLeft.done}/${theoryLeft.target} «Got it».`)
 
   const tooEarly = recent.length < 4 && !(extra && extra.logs.some((l) => l.day >= weekAgo))
