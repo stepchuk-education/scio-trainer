@@ -71,12 +71,15 @@ export default function ProgressPanel({ input, teacher = false, collapsible = fa
             <div className="w-6 shrink-0"><div className="grid h-4 place-items-center rounded-full bg-orange text-[9px] font-black text-ink">★</div><div className="mt-1.5 text-center text-[10px] font-bold opacity-60">exam</div></div>
           </div>
           <div className="mt-4 flex items-center justify-between gap-3">
-            <button onClick={() => setPrev(true)} className="rounded-full border border-bg/30 px-3 py-1 text-xs font-bold hover:bg-bg/10">My results</button>
+            <div className="flex flex-wrap gap-2">
+              <button onClick={() => setPrev(true)} className="rounded-full border border-bg/30 px-3 py-1 text-xs font-bold hover:bg-bg/10">My results</button>
+              {/* her time and accuracy open on a tap, like My results */}
+              <button onClick={() => setExpanded(!expanded)} aria-expanded={expanded} className={`rounded-full px-3 py-1 text-xs font-bold transition ${expanded ? 'bg-orange text-ink' : 'border border-bg/30 hover:bg-bg/10'}`}>My week {expanded ? '▴' : '▾'}</button>
+            </div>
           </div>
           {prev && <PreviousResults results={input.results} onClose={() => setPrev(false)} />}
         </div>
-        {/* her time and accuracy: always in view, right under the path */}
-        <MyWeekStats />
+        {expanded && <div className="pop"><MyWeekStats /></div>}
       </section>
     )
   }
