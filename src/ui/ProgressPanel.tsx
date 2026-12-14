@@ -72,11 +72,11 @@ export default function ProgressPanel({ input, teacher = false, collapsible = fa
           </div>
           <div className="mt-4 flex items-center justify-between gap-3">
             <button onClick={() => setPrev(true)} className="rounded-full border border-bg/30 px-3 py-1 text-xs font-bold hover:bg-bg/10">My results</button>
-            <button onClick={() => setExpanded(!expanded)} className="text-xs font-bold opacity-70 hover:opacity-100" aria-expanded={expanded}>{expanded ? 'hide details ↑' : 'details ↓'}</button>
           </div>
           {prev && <PreviousResults results={input.results} onClose={() => setPrev(false)} />}
         </div>
-        {expanded && <div className="pop"><MyWeekStats /></div>}
+        {/* her time and accuracy: always in view, right under the path */}
+        <MyWeekStats />
       </section>
     )
   }

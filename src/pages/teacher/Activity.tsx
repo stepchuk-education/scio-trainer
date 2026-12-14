@@ -71,8 +71,8 @@ export default function Activity({ data, today }: { data: StudentData; today: st
   const wd = (d: string) => ['нд', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'][new Date(d + 'T12:00:00').getDay()]
 
   return (
-    <div ref={box}>
-<Card className="flex flex-col gap-5">
+    <div ref={box} className="grid items-start gap-4 xl:grid-cols-2">
+    <Card className="flex flex-col gap-5">
       <div id="activity" className="flex flex-wrap items-center justify-between gap-3">
         <div className="h-title text-xl">Активність</div>
         <WeekSwitch weeks={weeks} i={Math.min(wi, weeks.length - 1)} set={(k) => { setWi(k); setSel(null) }} />
@@ -121,9 +121,9 @@ export default function Activity({ data, today }: { data: StudentData; today: st
         <SplitView t={day ? day.t : period} games={day ? day.games : data.games.filter((g) => g.day >= w.start && g.day <= end)} />
       </div>
 
-      {/* how well: sections of the test, coloured; by week or the whole course */}
-      <Sections data={data} weeks={weeks} />
     </Card>
+    {/* how well: sections of the test, coloured; by week or the whole course — next to the time, as on her Today */}
+    <Card><Sections data={data} weeks={weeks} /></Card>
     </div>
   )
 }
@@ -171,10 +171,10 @@ function Sections({ data, weeks }: { data: StudentData; weeks: Week[] }) {
   return (
     <div ref={box}>
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-        <span className="text-sm font-bold">Точність</span>
+        <span className="h-title text-xl">Точність</span>
         <WeekSwitch weeks={weeks} i={Math.min(wi, weeks.length - 1)} set={setWi} all={all} setAll={setAll} />
       </div>
-      <div className={`grid gap-2 ${tiles.length >= 5 ? 'grid-cols-2 md:grid-cols-5' : tiles.length === 4 ? 'grid-cols-2 md:grid-cols-4' : 'grid-cols-3'}`}>
+      <div className={`grid gap-2 grid-cols-2 md:grid-cols-3`}>
         {tiles.map((t) => {
           const d = t.p != null && t.was != null && t.n >= 5 ? Math.round((t.p - t.was) * 100) : null
           return (
@@ -215,7 +215,7 @@ export function SplitView({ t, games }: { t: TimeSplit; games: Array<{ game: str
       <div className="flex h-4 overflow-hidden rounded-full">
         {parts.filter((x) => x.v > 0.3).map((x) => <div key={x.l} style={{ width: `${(x.v / sum) * 100}%`, background: x.c }} title={`${x.l} · ${fmtMin(x.v)}`} />)}
       </div>
-      <div className="mt-2 grid grid-cols-2 gap-1.5 md:grid-cols-4">
+      <div className="mt-2 grid grid-cols-2 gap-1.5">
         {parts.map((x) => {
           const Tag = x.rest && (t.rest.counts.length || texts) ? 'button' : 'div'
           return (
