@@ -1,10 +1,12 @@
 import { useSession } from '../app/session'
+import { weekTests, weekTestDone } from './mock'
+import type { TestResult } from './types'
 import type { WordProgress } from './types'
 import { planOf } from './wordPlan'
 import { withDict } from './dictionary'
 import { perDayOf } from './dailyWords'
 import { readInfo, type Tests } from './info'
-import { useAccess, useAllWords, useAttempts, useGames, useLogs, useProgressMap, useSettings, useTheoryMarks, useToday } from './hooks'
+import { useAccess, useLocalResults, useAllWords, useAttempts, useGames, useLogs, useProgressMap, useSettings, useTheoryMarks, useToday } from './hooks'
 import { NORM } from './norms'
 import { WF_GROUPS, type WfGroup } from '../content/wordFormation'
 import { GRAMMAR } from '../content/grammar'
@@ -42,7 +44,7 @@ const STRATEGY = [
 export const rowState = (r: { n: number; done: number }): RowState => (r.done >= r.n ? 'done' : r.done > 0 ? 'doing' : 'todo')
 const round5 = (x: number) => Math.max(5, Math.round(x / 5) * 5)
 
-export function buildWeekTodo(w: Week, ctx: { attempts: ItemAttempt[]; marks: Map<string, TheoryMark>; today?: string; packs?: Pack[]; progress?: Map<string, WordProgress>; perDay?: number }): TodoRow[] {
+export function buildWeekTodo(w: Week, ctx: { attempts: ItemAttempt[]; marks: Map<string, TheoryMark>; today?: string; packs?: Pack[]; progress?: Map<string, WordProgress>; perDay?: number; results?: TestResult[] }): TodoRow[] {
   const { attempts, marks } = ctx
   // replaced content keeps the work already done (lib/retired)
   const credited = withRetiredCredit(attempts)
@@ -154,6 +156,18 @@ export function buildWeekTodo(w: Week, ctx: { attempts: ItemAttempt[]; marks: Ma
     const open = !ctx.today || ctx.today >= w.end
     rows.push({ key: 'workout', title: `Words workout · ${n} words`, sub: open ? '5 вправ на кожне слово тижня' : `відкриється ${fmtEn(w.end)} — в останній день тижня`, n, done, to: open ? `/workout?pack=${wpack.pack}&scope=all` : '', min: done >= n ? 0 : NORM.workoutWord * (n - done) })
   }
+  // 9. the test(s) of the week: a mock in the app or an official PDF test — one row per exam, so she and the teacher see if it is done
+  for (const exam of ['en', 'gap'] as const) {
+    const ts = weekTests(w.n).filter((x) => (x.kind === 'app' ? x.set.exam : x.test.exam) === exam)
+    if (!ts.length) continue
+    const subs: SubRow[] = ts.map((x) => {
+      const ok = weekTestDone(x, ctx.results ?? [], attempts)
+      const to = x.kind === 'app' ? `/train/mock/${exam}` : `/train/pdf/${x.test.id}`
+      return { key: x.kind === 'app' ? `mock-${exam}-${w.n}` : x.test.id, title: x.kind === 'app' ? `${exam === 'en' ? 'English' : 'GAP'} mock test · in the app` : `${x.test.title} · PDF`, state: ok ? 'done' : 'todo', to, cta: ok ? 'Review' : 'Start' }
+    })
+    const done = subs.filter((x) => x.state === 'done').length
+    rows.push({ key: `mock-${exam}`, title: `${exam === 'en' ? 'English' : 'GAP'} mock test`, sub: `${exam === 'en' ? '60 хв · 60 завдань' : '80 хв · 54 завдання'} · як справжній іспит`, n: subs.length, done, to: subs.find((x) => x.state !== 'done')?.to ?? subs[0].to, min: (subs.length - done) * (exam === 'en' ? 60 : 80), subs: subs.length > 1 ? subs : undefined })
+  }
   // any topic of the week not attached to a task yet (safety net): a quiet row at the end
   const rest = topics.filter((t) => !used.has(t.id)).map((t) => topicSub(t.id)!).filter(Boolean)
   if (rest.length) {
@@ -165,8 +179,8 @@ export function buildWeekTodo(w: Week, ctx: { attempts: ItemAttempt[]; marks: Ma
 
 /** Everything Today needs: the rows, the daily words, and today's suggestion. */
 /** A student who prepares only for one test does not see the other test's rows. */
-const EN_ROW = (k: string) => k === 'wf' || k === 'workout' || k.startsWith('gr-') || ['listening', 'reading', 'gaptext', 'sentencegap'].includes(k)
-export const rowFitsTests = (key: string, tests: Tests) => tests === 'both' || (tests === 'en' ? key !== 'gap' : !EN_ROW(key))
+const EN_ROW = (k: string) => k === 'mock-en' || k === 'wf' || k === 'workout' || k.startsWith('gr-') || ['listening', 'reading', 'gaptext', 'sentencegap'].includes(k)
+export const rowFitsTests = (key: string, tests: Tests) => tests === 'both' || (tests === 'en' ? key !== 'gap' && key !== 'mock-gap' : !EN_ROW(key))
 
 export function useWeekTodo() {
   const { profile } = useSession()
@@ -180,9 +194,10 @@ export function useWeekTodo() {
   const map = useProgressMap(sid)
   const games = useGames(sid)
   const access = useAccess(sid, profile!.role === 'teacher')
+  const results = useLocalResults(sid)
   const week = currentWeek(today, settings.attempt2) ?? getWeeks(settings.attempt2).find((w) => w.start > today) ?? null
   const tests = readInfo(settings)?.tests ?? 'both'
-  const rows = (week ? buildWeekTodo(week, { attempts, marks, today, packs: planOf(settings).packs, perDay: perDayOf(settings), progress: map }) : []).filter((r) => rowFitsTests(r.key, tests))
+  const rows = (week ? buildWeekTodo(week, { attempts, marks, today, packs: planOf(settings).packs, perDay: perDayOf(settings), progress: map, results }) : []).filter((r) => rowFitsTests(r.key, tests))
 
   // daily words
   const portion = dailyPortion(sid, today, logs, perDayOf(settings))
@@ -198,7 +213,7 @@ export function useWeekTodo() {
   const daily = Math.min(45, Math.max(20, (leftMin + doneTodayMin) / daysLeft))
   let budget = daily - doneTodayMin
   for (const r of rows) {
-    if (r.done >= r.n || budget <= 0 || !r.to) continue // locked rows (e.g. the workout before the last day) are not suggested
+    if (r.done >= r.n || budget <= 0 || !r.to || r.key.startsWith('mock-')) continue // mock tests are planned separately; locked rows (e.g. the workout before the last day) are not suggested
     r.today = true
     budget -= Math.max(10, r.min)
   }

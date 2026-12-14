@@ -158,7 +158,7 @@ export default function WeekTodo({ aside, growth = 0 }: { aside?: ReactNode; gro
         <ul className="flex flex-col gap-2">
           {rows.map((r) => <Row key={r.key} r={r} attn={r.key === attnKey} />)}
         </ul>
-        {w.checkpoint.link && <TestOfWeek w={w} sid={t.sid} />}
+        {w.checkpoint.link && !weekTests(w.n).length && <TestOfWeek w={w} sid={t.sid} />}
       </section>
 
       {/* ── right column: program + my notes ── */}
