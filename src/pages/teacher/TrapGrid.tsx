@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useSingleOpen } from '../../ui/singleOpen'
 import { trapStats } from '../../lib/insights'
 import { TRAP_SECTIONS, type TrapSection } from '../../content/trapCatalog'
 import { latestByItem } from '../../lib/practice'
@@ -14,13 +15,13 @@ export default function TrapGrid({ attempts, all, section = 'rl' }: { attempts: 
   const tip = (c: string) => sec.cards.find((x) => x.code === c)?.ua ?? ''
   const stats = trapStats(attempts.filter((a) => !a.skipped), section)
   const by = new Map(stats.map((s) => [s.code, s]))
-  const [open, setOpen] = useState<string | null>(null)
+  const [open, setOpen, box] = useSingleOpen<string | null>(null)
   const [review, setReview] = useState<ItemAttempt | null>(null)
   const last = latestByItem(all)
   const sel = open ? by.get(open) : null
   if (!stats.length) return null
   return (
-    <div>
+    <div ref={box}>
       <div className="h-title text-lg">Пастки{section === 'rl' ? '' : ` · ${sec.title}`}</div>
       <p className="text-xs text-muted">Скільки разів пастка була серед варіантів і скільки разів учень її обрав. Колір — наскільки впевнено обходить.</p>
       <div className="mt-2 grid grid-cols-3 gap-1.5 md:grid-cols-5">

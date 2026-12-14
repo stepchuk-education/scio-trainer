@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { useSingleOpen } from '../../ui/singleOpen'
 import { mcqById, wfById, statKey, LETTERS } from '../../lib/items'
 import { latestByItem } from '../../lib/practice'
 import { labelOf } from '../../lib/insights'
@@ -17,7 +18,7 @@ interface Row { key: string; n: number; c: number; w: number; s: number; blind: 
 const accOf = (r: Row) => (r.c + r.w ? r.c / (r.c + r.w) : null)
 
 export default function Accuracy({ data, from, to, only, title = 'Точність і помилки', compact = false }: { data: StudentData; from?: string; to?: string; only?: (key: string) => boolean; title?: string; compact?: boolean }) {
-  const [openKey, setOpenKey] = useState<string | null>(null)
+  const [openKey, setOpenKey, box] = useSingleOpen<string | null>(null)
   const [review, setReview] = useState<ItemAttempt | null>(null)
   const [hideFixed, setHideFixed] = useState(true)
   const lastAll = useMemo(() => latestByItem(data.attempts), [data.attempts])
@@ -44,7 +45,7 @@ export default function Accuracy({ data, from, to, only, title = 'Точніст
 
   if (!rows.length) return <div><div className="h-title text-lg">{title}</div><p className="mt-1 text-sm text-muted">За цей період завдань не було.</p></div>
   return (
-    <div>
+    <div ref={box}>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <div className="h-title text-lg">{title}</div>
         <label className="flex items-center gap-2 text-xs font-bold"><input type="checkbox" checked={hideFixed} onChange={(e) => setHideFixed(e.target.checked)} className="h-4 w-4 accent-[#FA841A]" />сховати виправлені</label>

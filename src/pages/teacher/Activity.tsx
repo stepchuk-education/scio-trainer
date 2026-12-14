@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { useSingleOpen } from '../../ui/singleOpen'
 import { addDays, fmtUa } from '../../lib/dates'
 import { getWeeks, type Week } from '../../lib/program'
 import { newWordsOn } from '../../lib/stats'
@@ -62,7 +63,7 @@ export default function Activity({ data, today }: { data: StudentData; today: st
   }), [list, data, today])
   const period = useMemo(() => timeSplit(data, w.start, end), [data, w, end])
   const max = Math.max(30, ...per.map((p) => p.t.total))
-  const [sel, setSel] = useState<string | null>(null)
+  const [sel, setSel, box] = useSingleOpen<string | null>(null)
   const day = per.find((p) => p.d === sel)
   const activeDays = per.filter((p) => p.t.total > 0)
   const avg = activeDays.length ? period.total / activeDays.length : 0
@@ -70,7 +71,8 @@ export default function Activity({ data, today }: { data: StudentData; today: st
   const wd = (d: string) => ['нд', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'][new Date(d + 'T12:00:00').getDay()]
 
   return (
-    <Card className="flex flex-col gap-5">
+    <div ref={box}>
+<Card className="flex flex-col gap-5">
       <div id="activity" className="flex flex-wrap items-center justify-between gap-3">
         <div className="h-title text-xl">Активність</div>
         <WeekSwitch weeks={weeks} i={Math.min(wi, weeks.length - 1)} set={(k) => { setWi(k); setSel(null) }} />
@@ -122,6 +124,7 @@ export default function Activity({ data, today }: { data: StudentData; today: st
       {/* how well: sections of the test, coloured; by week or the whole course */}
       <Sections data={data} weeks={weeks} />
     </Card>
+    </div>
   )
 }
 
@@ -144,7 +147,7 @@ const Kpi = ({ v, l }: { v: string; l: string }) => (
 
 /** Accuracy by section of the test as coloured tiles; a tile opens its task types, a type opens its mistakes. */
 function Sections({ data, weeks }: { data: StudentData; weeks: Week[] }) {
-  const [open, setOpen] = useState<string | null>(null)
+  const [open, setOpen, box] = useSingleOpen<string | null>(null)
   const [wi, setWi] = useState(weeks.length - 1)
   const [all, setAll] = useState(false)
   const w = weeks[Math.min(wi, weeks.length - 1)]
@@ -166,7 +169,7 @@ function Sections({ data, weeks }: { data: StudentData; weeks: Week[] }) {
   const weak = rated.length > 1 ? [...rated].sort((a, b) => a.p! - b.p!)[0] : null
   const sel = tiles.find((t) => t.id === open)
   return (
-    <div>
+    <div ref={box}>
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
         <span className="text-sm font-bold">Точність</span>
         <WeekSwitch weeks={weeks} i={Math.min(wi, weeks.length - 1)} set={setWi} all={all} setAll={setAll} />
@@ -197,7 +200,7 @@ function Sections({ data, weeks }: { data: StudentData; weeks: Week[] }) {
 
 /** Where the time went: one bar split by kind, then compact chips; “Завдання” opens into numbers. */
 export function SplitView({ t, games }: { t: TimeSplit; games: Array<{ game: string; duration_s?: number }> }) {
-  const [rest, setRest] = useState(false)
+  const [rest, setRest, box] = useSingleOpen(false)
   const texts = t.long.texts + t.short.texts
   const parts = [
     { c: COLOR.tasks, l: 'Завдання', v: t.long.min + t.short.min + t.rest.min, d: `${t.rest.counts.reduce((m, x) => m + x.n, 0)} відп.${texts ? ` · ${texts} текст.` : ''}`, rest: true },
@@ -208,7 +211,7 @@ export function SplitView({ t, games }: { t: TimeSplit; games: Array<{ game: str
   const sum = parts.reduce((m, x) => m + x.v, 0)
   if (sum < 0.5) return <p className="text-sm text-muted">Не займалася.</p>
   return (
-    <div>
+    <div ref={box}>
       <div className="flex h-4 overflow-hidden rounded-full">
         {parts.filter((x) => x.v > 0.3).map((x) => <div key={x.l} style={{ width: `${(x.v / sum) * 100}%`, background: x.c }} title={`${x.l} · ${fmtMin(x.v)}`} />)}
       </div>

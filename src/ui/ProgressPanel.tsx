@@ -1,4 +1,5 @@
 import WeekScoreView from './WeekScore'
+import { useSingleOpen } from './singleOpen'
 import { MyTimeLine, MyWeekStats } from './MyStats'
 import { weekScore } from '../lib/weekScore'
 import { useState, type ReactNode } from 'react'
@@ -20,7 +21,7 @@ const pctS = (x: number) => `${Math.round(x * 100)}%`
 
 export default function ProgressPanel({ input, teacher = false, collapsible = false, extra, exam = { attempts: 2, dateKnown: true } }: { input: ProgressInput; teacher?: boolean; collapsible?: boolean; extra?: SummaryExtra; exam?: { attempts: 1 | 2; dateKnown: boolean } }) {
   const [open, setOpen] = useState<Panel | null>(null)
-  const [expanded, setExpanded] = useState(!collapsible)
+  const [expanded, setExpanded, box] = useSingleOpen(false, !collapsible)
   const [prev, setPrev] = useState(false)
   const tl = timeline(input.today, input.attempt1, input.attempt2)
   const plan = planStatus(input)
@@ -44,7 +45,7 @@ export default function ProgressPanel({ input, teacher = false, collapsible = fa
     const nowRow = plan.rows.find((r) => r.expected > 0 && r.expected < 1)
     const missed = plan.missed.filter((i) => !nowRow || i.week !== nowRow.w.n)
     return (
-      <section className="flex flex-col gap-3">
+      <section ref={box} className="flex flex-col gap-3">
         <div className="relative z-20 w-full rounded-3xl bg-fg p-5 text-left text-bg md:p-6">
           <div className="text-[11px] font-bold uppercase tracking-wider opacity-60">{exam.dateKnown ? `Your path to ${fmtEn(input.attempt1)}` : 'Your path to the test'}{ws.week ? ` · week ${ws.week.n}` : ''}</div>
           {/* the week score is the main number; the test readiness is a smaller, longer-term one */}

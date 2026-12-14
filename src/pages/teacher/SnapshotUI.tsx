@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react'
+import { useSingleOpen } from '../../ui/singleOpen'
 import { Link } from 'react-router-dom'
 import type { WeekScore } from '../../lib/weekScore'
 import { ReadinessInfo } from '../../ui/Readiness'
@@ -227,10 +228,10 @@ const typeLink = (key: string) => (key.startsWith('grammar:') ? `/train/grammar/
 /** “З чим допомогти”: chips; a tap opens the detail right under them (one at a time).
     links — on the student page, every line leads to the exact task / topic. */
 export function HelpFlags({ s, links = false }: { s: Snapshot; links?: boolean }) {
-  const [open, setOpen] = useState<string | null>(null)
+  const [open, setOpen, box] = useSingleOpen<string | null>(null)
   const f = s.flags.find((x) => x.id === open)
   return (
-    <div>
+    <div ref={box}>
       <div className="flex flex-wrap gap-1.5">
         {s.flags.map((x) => {
           const can = x.id !== 'ok'

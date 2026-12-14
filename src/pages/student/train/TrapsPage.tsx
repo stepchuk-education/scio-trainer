@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useSingleOpen } from '../../../ui/singleOpen'
 import { Link, useSearchParams } from 'react-router-dom'
 import { BackLink } from '../../../ui/Back'
 import { SelfMark } from '../../../ui/Secret'
@@ -59,9 +60,9 @@ export default function TrapsPage() {
 }
 
 function Cards({ section }: { section: TrapSection }) {
-  const [open, setOpen] = useState<string | null>(null)
+  const [open, setOpen, box] = useSingleOpen<string | null>(null)
   return (
-    <ul className="mt-4 grid gap-2.5 md:grid-cols-2">
+    <ul ref={box} className="mt-4 grid gap-2.5 md:grid-cols-2">
       {section.cards.map((c, k) => {
         const on = open === c.code
         return (

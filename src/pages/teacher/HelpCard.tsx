@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { useSingleOpen } from '../../ui/singleOpen'
 import { insights, weakest, type Area, type Insight } from '../../lib/insights'
 import { addDays } from '../../lib/dates'
 import { latestByItem } from '../../lib/practice'
@@ -37,11 +38,11 @@ export default function HelpCard({ data, s, today, areas, plan = true }: { data:
 }
 
 function InsightRow({ x, data }: { x: Insight; data: StudentData }) {
-  const [open, setOpen] = useState(false)
+  const [open, setOpen, box] = useSingleOpen(false)
   const [review, setReview] = useState<ItemAttempt | null>(null)
   const last = useMemo(() => latestByItem(data.attempts), [data.attempts])
   return (
-    <li className="rounded-2xl border border-line">
+    <li ref={box} className="rounded-2xl border border-line">
       <button onClick={() => setOpen(!open)} className="flex w-full items-start gap-2 px-3 py-2 text-left">
         <span className={`mt-0.5 shrink-0 rounded-full px-2 py-0.5 text-[10px] font-black uppercase tracking-wider ${LEVEL_CLS[x.level]}`}>{AREA_UA[x.area]}</span>
         <span className="min-w-0 flex-1 text-sm font-bold">{x.title}</span>

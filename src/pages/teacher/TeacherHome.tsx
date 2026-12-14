@@ -33,7 +33,8 @@ export default function TeacherHome() {
   const onStatus = useCallback((id: string, st: RowState) => setStatuses((m) => (m[id]?.status === st.status && m[id]?.mode === st.mode ? m : { ...m, [id]: st })), [])
   // at most two students open at once: opening a third closes the one opened first
   const [openIds, setOpenIds] = useState<string[]>([])
-  const toggleOpen = (id: string) => setOpenIds((xs) => (xs.includes(id) ? xs.filter((x) => x !== id) : [...xs, id].slice(-2)))
+  // one student card open at a time
+  const toggleOpen = (id: string) => setOpenIds((xs) => (xs.includes(id) ? [] : [id]))
   // the teacher's own order, pinned students and flags — the same on every device (teacher_prefs, SQL 009)
   const tp = useTeacherPrefs(profile!.id)
   const ord = tp.prefs

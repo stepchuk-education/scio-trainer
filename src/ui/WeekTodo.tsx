@@ -1,4 +1,5 @@
 import { useRef, useState, type ReactNode } from 'react'
+import { useSingleOpen } from './singleOpen'
 import { weekTests, weekTestDone } from '../lib/mock'
 import { Link, useNavigate } from 'react-router-dom'
 import { rowState, type RowState, type SubRow, type TodoRow, useWeekTodo } from '../lib/todo'
@@ -27,7 +28,7 @@ const minLabel = (m: number) => `≈ ${Math.max(2, Math.round(m))} min`
 
 export function Row({ r, attn }: { r: TodoRow; attn: boolean }) {
   const st = rowState(r)
-  const [open, setOpen] = useState(false)
+  const [open, setOpen, box] = useSingleOpen(false)
   const nav = useNavigate()
   const expandable = !!r.subs && r.subs.length > 1
   const tasks = r.subs?.filter((x) => !x.secret) ?? []
@@ -35,7 +36,7 @@ export function Row({ r, attn }: { r: TodoRow; attn: boolean }) {
   const base = r.sub || tasks.map((x) => (x.tag ? `${x.tag}: ` : '') + x.title).slice(0, 2).join(' · ') + (tasks.length > 2 ? ' …' : '')
   const sub = base + (secrets.length ? ` · 💡 ${secrets.filter((x) => x.state === 'done').length}/${secrets.length}` : '')
   return (
-    <li className={`rounded-2xl border bg-card transition ${st === 'done' ? 'border-line opacity-70' : attn ? 'attn border-orange' : st === 'doing' ? 'border-orange/60' : 'border-line'}`}>
+    <li ref={box} className={`rounded-2xl border bg-card transition ${st === 'done' ? 'border-line opacity-70' : attn ? 'attn border-orange' : st === 'doing' ? 'border-orange/60' : 'border-line'}`}>
       <button onClick={() => (expandable ? setOpen(!open) : r.to && nav(r.to))} disabled={!expandable && !r.to} className="flex w-full items-center gap-3 px-4 py-3 text-left">
         <Ring st={st} r={r.n ? r.done / r.n : 0} />
         <div className="min-w-0 flex-1">
@@ -178,13 +179,13 @@ function ProgramCard({ current }: { current: Week }) {
   const packs = usePacks(profile!.id)
   const weeks = getWeeks(settings.attempt2).filter((x) => x.phase === 1 && x.n >= 1 && x.n <= 9)
   const [n, setN] = useState(current.n)
-  const [open, setOpen] = useState(false)
+  const [open, setOpen, box] = useSingleOpen(false)
   const w = weeks.find((x) => x.n === n) ?? current
   const i = weeks.findIndex((x) => x.n === w.n)
   const tag = w.n === current.n ? 'this week' : w.n < current.n ? 'past week' : 'coming up'
   const go = (d: number) => { const x = weeks[i + d]; if (x) { setN(x.n); setOpen(true) } }
   return (
-    <div className="rounded-3xl bg-fg p-5 text-bg">
+    <div ref={box} className="rounded-3xl bg-fg p-5 text-bg">
       <div className="flex items-center justify-between gap-2">
         <div className="text-[11px] font-bold uppercase tracking-wider opacity-60">Week {w.n} · {fmtEn(w.start)}–{fmtEn(w.end)} · <span className={w.n === current.n ? 'text-orange opacity-100' : ''}>{tag}</span></div>
         <div className="flex gap-1">

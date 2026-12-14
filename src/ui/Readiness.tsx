@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useSingleOpen } from './singleOpen'
 import { fmtUa } from '../lib/dates'
 import type { preparation, mockAverages } from '../lib/readiness'
 
@@ -8,10 +9,10 @@ const barCls = (x: number) => (x >= 0.75 ? 'bg-matcha' : x >= 0.4 ? 'bg-orange/6
 
 /** “Preparation”: one percentage from five weighted parts; a click shows the parts. */
 export function PrepCard({ p, who, open: open0 = false }: { p: ReturnType<typeof preparation>; who: Who; open?: boolean }) {
-  const [open, setOpen] = useState(open0)
+  const [open, setOpen, box] = useSingleOpen(false, open0)
   const T = (en: string, ua: string) => (who === 'student' ? en : ua)
   return (
-    <div className="rounded-3xl border border-line bg-card p-5">
+    <div ref={box} className="rounded-3xl border border-line bg-card p-5">
       <button onClick={() => setOpen(!open)} className="flex w-full items-end justify-between gap-3 text-left" aria-expanded={open}>
         <div>
           <div className="text-[11px] font-bold uppercase tracking-wider text-muted">Готовність до тесту</div>
@@ -37,7 +38,7 @@ export function PrepCard({ p, who, open: open0 = false }: { p: ReturnType<typeof
 
 /** Average mock score per exam (as % of the maximum), and every test underneath. */
 export function MockScores({ m, who }: { m: ReturnType<typeof mockAverages>; who: Who }) {
-  const [open, setOpen] = useState(false)
+  const [open, setOpen, box] = useSingleOpen(false)
   const T = (_en: string, ua: string) => { void who; return ua }
   const Tile = ({ label, a }: { label: string; a: { pct: number; n: number } | null }) => (
     <div className="rounded-2xl bg-fg p-4 text-bg">
@@ -47,7 +48,7 @@ export function MockScores({ m, who }: { m: ReturnType<typeof mockAverages>; who
     </div>
   )
   return (
-    <div className="rounded-3xl border border-line bg-card p-5">
+    <div ref={box} className="rounded-3xl border border-line bg-card p-5">
       <div className="flex items-baseline justify-between gap-3">
         <div className="text-[11px] font-bold uppercase tracking-wider text-muted">Mock tests · середній бал</div>
         {m.rows.length > 0 && <button onClick={() => setOpen(!open)} className="text-xs font-bold underline">{open ? T('hide', 'сховати') : T(`all tests · ${m.rows.length}`, `усі тести · ${m.rows.length}`)}</button>}
@@ -74,9 +75,9 @@ export function MockScores({ m, who }: { m: ReturnType<typeof mockAverages>; who
 
 /** ⓘ next to the readiness %: a click opens what it is made of. */
 export function ReadinessInfo({ p, light = false }: { p: ReturnType<typeof preparation>; light?: boolean }) {
-  const [open, setOpen] = useState(false)
+  const [open, setOpen, box] = useSingleOpen(false)
   return (
-    <span className="relative inline-flex">
+    <span ref={box} className="relative inline-flex">
       <button type="button" onClick={(e) => { e.stopPropagation(); setOpen(!open) }} aria-expanded={open} aria-label="What is readiness?"
         className={`grid h-5 w-5 place-items-center rounded-full border text-[10px] font-black ${light ? 'border-current' : 'border-current opacity-70 hover:opacity-100'}`}>i</button>
       {open && (

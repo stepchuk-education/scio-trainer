@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useSingleOpen } from '../../ui/singleOpen'
 import { Link } from 'react-router-dom'
 import { useSession } from '../../app/session'
 import { useAccess, useAllWords, useCustomWords, useLogs, usePacks, useProgressMap, useSettings, useToday } from '../../lib/hooks'
@@ -26,7 +27,7 @@ export default function Words() {
   const custom = useCustomWords(sid)
   const map = useProgressMap(sid)
   const [mode, setMode] = useCardMode()
-  const [open, setOpen] = useState<number | 'mine' | null>(null)
+  const [open, setOpen, box] = useSingleOpen<number | 'mine' | null>(null)
   const week = currentWeek(today, settings.attempt2)
   const weeks = getWeeks(settings.attempt2)
   const mine = words.filter((w) => w.pack === 'mine')
@@ -39,7 +40,7 @@ export default function Words() {
   const savePace = (n: number) => { const info = readInfo(settings); return saveSettings(withInfo(settings, { ...(info ?? { done: true }), wordsPerDay: n as 5 | 10 | 15 })) }
 
   return (
-    <div>
+    <div ref={box}>
       <PageHead eyebrow={`${perDay} new words a day · ${PACKS.length} packs`} title={<>Words<span className="text-orange">.</span></>}
         right={<div className="hidden items-center gap-3 md:flex"><Link to="/add" className="btn btn-primary">+ Add a word</Link><ModeSwitch mode={mode} setMode={setMode} /></div>} />
 

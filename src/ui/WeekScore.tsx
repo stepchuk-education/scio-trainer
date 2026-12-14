@@ -1,9 +1,10 @@
 import { useState } from 'react'
+import { useSingleOpen } from './singleOpen'
 import type { WeekScore } from '../lib/weekScore'
 
 /* The main number of the week: 0–100 with the plan marker; a tap shows what it is made of. */
 export default function WeekScoreView({ s, tone = 'dark', teacher = false, big = true }: { s: WeekScore; tone?: 'dark' | 'light'; teacher?: boolean; big?: boolean }) {
-  const [open, setOpen] = useState(false)
+  const [open, setOpen, box] = useSingleOpen(false)
   const L = (en: string, ua: string) => (teacher ? ua : en)
   // compared with the plan at the end of yesterday (a morning before practice is not “behind”)
   const behind = Math.max(0, s.expectedYesterday - s.total)
@@ -11,7 +12,7 @@ export default function WeekScoreView({ s, tone = 'dark', teacher = false, big =
   const track = tone === 'dark' ? 'bg-bg/15' : 'bg-grey-200 dark:bg-ink-800'
   const marker = tone === 'dark' ? 'bg-bg' : 'bg-fg'
   return (
-    <div>
+    <div ref={box}>
       <button onClick={() => setOpen(!open)} className="block w-full text-left" aria-expanded={open}>
         <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
           <span className={`h-display tabular-nums ${big ? 'text-5xl' : 'text-3xl'}`}>{s.total}</span>
