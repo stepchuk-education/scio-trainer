@@ -11,7 +11,7 @@ import { useSession } from '../../app/session'
 import { useAccess, useAllWords, useAttempts, useGames, useLocalResults, useLocalWeekStatus, useLogs, useProgressMap, useSettings, useTheoryMarks, useToday, useWorkoutMarks } from '../../lib/hooks'
 import ProgressPanel from '../../ui/ProgressPanel'
 import { preparation } from '../../lib/readiness'
-import { logReadiness } from '../../lib/readinessLog'
+import { saveReportSnapshot } from '../../lib/reportSnapshot'
 import WeekTodo from '../../ui/WeekTodo'
 import ReminderNudge from '../../ui/ReminderNudge'
 import { readInfo } from '../../lib/info'
@@ -43,7 +43,8 @@ export default function Today() {
   const pin = { today, attempt1: settings.attempt1, attempt2: settings.attempt2, packs: planOf(settings).packs, perDay: perDayOf(settings), attempts, progress: map, marks, results }
   // the same readiness number goes to the parents' report (saved once the local data has settled)
   const prepTotal = preparation(pin).total
-  useEffect(() => { const t = setTimeout(() => logReadiness(sid, prepTotal), 4000); return () => clearTimeout(t) }, [sid, prepTotal])
+  const parentSummary = JSON.stringify(weekSummary(pin, { logs, games, customCount: words.filter((w) => w.pack === 'mine').length, gap: readInfo(settings)?.tests !== 'en' }, planStatus(pin), 'parent'))
+  useEffect(() => { const t = setTimeout(() => saveReportSnapshot(sid, prepTotal, JSON.parse(parentSummary)), 4000); return () => clearTimeout(t) }, [sid, prepTotal, parentSummary])
   const acc = useAccess(sid, profile!.role === 'teacher')
   const gp = growthPoints(reviewWf().filter((i) => acc.isOpen(i.week)), attempts).length + growthPoints(reviewMcq().filter((i) => acc.isOpen(i.week)), attempts).length
   const ps = planStatus({ today, attempt1: settings.attempt1, attempt2: settings.attempt2, packs: planOf(settings).packs, perDay: perDayOf(settings), attempts, progress: map, marks, results })

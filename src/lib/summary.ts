@@ -4,6 +4,7 @@ import type { planStatus, ProgressInput } from './progress'
 import { NORM } from './norms'
 import { GRAMMAR } from '../content/grammar'
 import { weekTests, weekTestDone } from './mock'
+import { theoryTopics } from './theory'
 
 /* “Your week in short”: a quick look at the last 7 days — regularity, words, the sections of the test,
    the mock test, games, theory. Short lines: “going well” and “worth more attention”. The same facts for the
@@ -18,7 +19,8 @@ export interface SummaryExtra {
   /** the student prepares for GAP too */
   gap?: boolean
 }
-export type Who = 'student' | 'teacher'
+/** parent: the teacher's short facts, worded for the parents' report */
+export type Who = 'student' | 'teacher' | 'parent'
 export interface Line { area: string; text: string }
 
 const DAY = 86_400_000
@@ -116,7 +118,11 @@ export function weekSummary(input: ProgressInput, extra: SummaryExtra | undefine
 
   // theory of the current week
   const theoryLeft = nowRow?.items.find((i) => i.key.endsWith('-theory'))
-  if (theoryLeft && theoryLeft.done < theoryLeft.target) W('Теорія тижня', `${theoryLeft.done}/${theoryLeft.target} «Got it».`)
+  if (who === 'parent') {
+    if (theoryLeft?.target) (theoryLeft.done >= theoryLeft.target ? G : W)('Теорія тижня', `опрацьовано ${theoryLeft.done} з ${theoryLeft.target}.`)
+    const hard = now ? theoryTopics().filter((t) => t.week <= now.n && ['review', 'lost'].includes(input.marks.get(t.id)?.status ?? '')).length : 0
+    if (hard) W('Теорія', `${hard === 1 ? 'з однієї теми' : `з ${hard} тем`} виникли труднощі, повернемося до ${hard === 1 ? 'неї' : 'них'} на занятті.`)
+  } else if (theoryLeft && theoryLeft.done < theoryLeft.target) W('Теорія тижня', `${theoryLeft.done}/${theoryLeft.target} «Got it».`)
 
   const tooEarly = recent.length < 4 && !(extra && extra.logs.some((l) => l.day >= weekAgo))
   const emptyGood = tooEarly
