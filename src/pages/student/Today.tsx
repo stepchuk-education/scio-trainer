@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { planOf } from '../../lib/wordPlan'
 import { withDict } from '../../lib/dictionary'
@@ -9,6 +10,8 @@ import { reviewMcq, reviewWf } from '../../lib/items'
 import { useSession } from '../../app/session'
 import { useAccess, useAllWords, useAttempts, useGames, useLocalResults, useLocalWeekStatus, useLogs, useProgressMap, useSettings, useTheoryMarks, useToday, useWorkoutMarks } from '../../lib/hooks'
 import ProgressPanel from '../../ui/ProgressPanel'
+import { preparation } from '../../lib/readiness'
+import { logReadiness } from '../../lib/readinessLog'
 import WeekTodo from '../../ui/WeekTodo'
 import ReminderNudge from '../../ui/ReminderNudge'
 import { readInfo } from '../../lib/info'
@@ -38,6 +41,9 @@ export default function Today() {
   const marks = useTheoryMarks(sid)
   const results = useLocalResults(sid)
   const pin = { today, attempt1: settings.attempt1, attempt2: settings.attempt2, packs: planOf(settings).packs, perDay: perDayOf(settings), attempts, progress: map, marks, results }
+  // the same readiness number goes to the parents' report (saved once the local data has settled)
+  const prepTotal = preparation(pin).total
+  useEffect(() => { const t = setTimeout(() => logReadiness(sid, prepTotal), 4000); return () => clearTimeout(t) }, [sid, prepTotal])
   const acc = useAccess(sid, profile!.role === 'teacher')
   const gp = growthPoints(reviewWf().filter((i) => acc.isOpen(i.week)), attempts).length + growthPoints(reviewMcq().filter((i) => acc.isOpen(i.week)), attempts).length
   const ps = planStatus({ today, attempt1: settings.attempt1, attempt2: settings.attempt2, packs: planOf(settings).packs, perDay: perDayOf(settings), attempts, progress: map, marks, results })
