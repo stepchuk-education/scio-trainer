@@ -393,3 +393,17 @@ describe('word pace', () => {
     expect(dailyPortion('x', '2027-01-20', [], 15).canAddMore).toBe(false)
   })
 })
+
+describe('trap examples', () => {
+  it('every trap has a real-test style example with four options, a right answer and a trap', async () => {
+    const { TRAP_SECTIONS } = await import('../content/trapCatalog')
+    const { TRAP_EXAMPLES } = await import('../content/trapExamples')
+    for (const s of TRAP_SECTIONS) for (const c of s.cards) {
+      const ex = TRAP_EXAMPLES[`${s.id}:${c.code}`]
+      expect(ex, `${s.id}:${c.code}`).toBeTruthy()
+      expect(ex.o.length).toBe(4)
+      expect(ex.a).not.toBe(ex.t)
+      expect(/[а-яіїєґ]/i.test(ex.q + ex.o.join('') + (ex.text ?? '')), `${s.id}:${c.code} must be in English`).toBe(false)
+    }
+  })
+})

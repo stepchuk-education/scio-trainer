@@ -5,6 +5,7 @@ import { SelfMark } from '../../../ui/Secret'
 import { useSession } from '../../../app/session'
 import { useSettings } from '../../../lib/hooks'
 import { readInfo } from '../../../lib/info'
+import { TRAP_EXAMPLES, type TrapExample } from '../../../content/trapExamples'
 import { TRAP_SECTIONS, type TrapSection } from '../../../content/trapCatalog'
 
 /* The traps of the SCIO tests: how the wrong options are built, and how to catch them.
@@ -75,11 +76,7 @@ function Cards({ section }: { section: TrapSection }) {
             </button>
             {on && (
               <div className="pop grid gap-3 border-t border-line p-4 md:grid-cols-2" lang="uk">
-                <div className="flex flex-col gap-2 text-sm">
-                  <div className="rounded-2xl bg-grey-200/60 p-3 dark:bg-ink-800"><div className="text-[10px] font-black uppercase tracking-wider text-muted">Завдання</div><div className="font-semibold">{c.text}</div></div>
-                  <div className="rounded-2xl border-2 border-orange p-3"><div className="text-[10px] font-black uppercase tracking-wider text-accent">Пастка</div><div className="font-semibold line-through decoration-orange decoration-2">{c.trap}</div></div>
-                  <p className="text-muted">{c.why}</p>
-                </div>
+                <Example ex={TRAP_EXAMPLES[`${section.id}:${c.code}`]} />
                 <div className="rounded-2xl bg-fg p-4 text-bg">
                   <div className="text-[10px] font-black uppercase tracking-wider opacity-60">Як ловити</div>
                   <p className="mt-1 font-bold">{c.hunt}</p>
@@ -90,5 +87,31 @@ function Cards({ section }: { section: TrapSection }) {
         )
       })}
     </ul>
+  )
+}
+
+/** The example as on the test: the text, the question and four options.
+    The trap is highlighted and crossed out, the right answer is marked, the other two are blurred. */
+function Example({ ex }: { ex?: TrapExample }) {
+  if (!ex) return null
+  return (
+    <div className="flex flex-col gap-2 text-sm">
+      {ex.text && <div lang="en" className="rounded-2xl bg-grey-200/60 p-3 font-semibold dark:bg-ink-800">{ex.text}</div>}
+      <div lang="en" className="font-bold">{ex.q}</div>
+      <ol className="flex flex-col gap-1.5">
+        {ex.o.map((o, k) => {
+          const right = k === ex.a, trap = k === ex.t
+          return (
+            <li key={k} lang="en" className={`flex items-center gap-2 rounded-xl px-3 py-2 ${right ? 'bg-matcha text-ink' : trap ? 'border-2 border-orange' : 'border border-line opacity-60 blur-[2px]'}`} aria-hidden={!right && !trap}>
+              <span className="font-black">{'ABCD'[k]}</span>
+              <span className={`flex-1 font-semibold ${trap ? 'line-through decoration-orange decoration-2' : ''}`}>{o}</span>
+              {right && <span className="text-xs font-black">✓ правильно</span>}
+              {trap && <span className="shrink-0 rounded-full bg-orange px-2 py-0.5 text-[10px] font-black uppercase text-ink">пастка</span>}
+            </li>
+          )
+        })}
+      </ol>
+      <p className="text-muted" lang="uk">{ex.why}</p>
+    </div>
   )
 }
