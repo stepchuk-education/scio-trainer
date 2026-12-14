@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { addDays, fmtEn, fmtUa } from '../../lib/dates'
+import { addDays, fmtUa } from '../../lib/dates'
 import { getWeeks, type Week } from '../../lib/program'
 import { newWordsOn } from '../../lib/stats'
 import { perDayOf } from '../../lib/dailyWords'
@@ -131,7 +131,7 @@ function WeekSwitch({ weeks, i, set, all, setAll }: { weeks: Week[]; i: number; 
   return (
     <div className="flex items-center gap-1 text-xs font-bold">
       <button onClick={() => { setAll?.(false); set(Math.max(0, i - 1)) }} disabled={!all && i <= 0} aria-label="Попередній тиждень" className="grid h-7 w-7 place-items-center rounded-full border border-line disabled:opacity-30">‹</button>
-      <span className={`min-w-28 rounded-full px-2.5 py-1 text-center ${all ? 'text-muted' : 'bg-fg text-bg'}`} onClick={() => setAll?.(false)}>{weekName(w)} · {fmtEn(w.start)}–{fmtEn(w.end)}</span>
+      <span className={`min-w-20 rounded-full px-2.5 py-1 text-center ${all ? 'text-muted' : 'bg-fg text-bg'}`} onClick={() => setAll?.(false)}>{weekName(w)}</span>
       <button onClick={() => { setAll?.(false); set(Math.min(weeks.length - 1, i + 1)) }} disabled={!all && i >= weeks.length - 1} aria-label="Наступний тиждень" className="grid h-7 w-7 place-items-center rounded-full border border-line disabled:opacity-30">›</button>
       {setAll && <button onClick={() => setAll(!all)} className={`ml-1 rounded-full px-2.5 py-1 ${all ? 'bg-fg text-bg' : 'border border-line text-muted'}`}>весь курс</button>}
     </div>

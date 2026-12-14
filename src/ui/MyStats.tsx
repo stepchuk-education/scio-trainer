@@ -1,0 +1,148 @@
+import { useMemo, useState } from 'react'
+import { useSession } from '../app/session'
+import { useAttempts, useGames, useLogs, useSettings, useTheoryMarks, useToday, useWorkoutMarks } from '../lib/hooks'
+import { timeSplit } from '../lib/timeSplit'
+import { getWeeks, type Week } from '../lib/program'
+import { addDays } from '../lib/dates'
+import { mcqById, statKey } from '../lib/items'
+import { labelOf } from '../lib/insights'
+import { readInfo } from '../lib/info'
+import { fmtMin, KINDS } from '../pages/teacher/Activity'
+import type { ItemAttempt } from '../lib/types'
+
+/* The student's own numbers, kept simple: how much time she really spent (day by day), and how accurate she was
+   this week compared with the last one — with one short line on why a section went down and what to do. */
+
+function useMyTime() {
+  const { profile } = useSession()
+  const sid = profile!.id
+  const attempts = useAttempts(sid) ?? []
+  const workout = useWorkoutMarks(sid) ?? []
+  const logs = useLogs(sid)
+  const games = useGames(sid)
+  const marks = useTheoryMarks(sid)
+  const data = useMemo(() => ({ attempts, workout, logs, games, marks: [...marks.values()] }), [attempts, workout, logs, games, marks])
+  return { data, attempts }
+}
+
+/** One line on the path card: today and this week, always visible. */
+export function MyTimeLine({ week }: { week: Week | null }) {
+  const today = useToday()
+  const { data } = useMyTime()
+  const t = timeSplit(data, today, today).total
+  const w = week ? timeSplit(data, week.start, today < week.end ? today : week.end).total : 0
+  return (
+    <div className="flex flex-wrap items-baseline gap-x-3 text-sm font-bold opacity-90" lang="uk">
+      <span>⏱ сьогодні на платформі <span className="tabular-nums text-orange">{fmtMin(t)}</span></span>
+      {week && <span className="text-xs font-semibold opacity-70">· за тиждень {fmtMin(w)}</span>}
+    </div>
+  )
+}
+
+const SECTIONS = [
+  { id: 'listening', label: 'Listening', exam: 'en', only: (k: string) => k === 'en_listening' },
+  { id: 'reading', label: 'Reading', exam: 'en', only: (k: string) => k === 'en_long_text' || k === 'en_short_texts' },
+  { id: 'uoe', label: 'Use of English', exam: 'en', only: (k: string) => k.startsWith('grammar:') || k === 'en_gap_text' || k === 'en_sentence_gap' || k === 'en_word_formation' },
+  { id: 'gapv', label: 'GAP · Verbal', exam: 'gap', only: (k: string) => GAP_VERBAL.has(k) },
+  { id: 'gapa', label: 'GAP · Analytical', exam: 'gap', only: (k: string) => k.startsWith('gap_') && !GAP_VERBAL.has(k) },
+] as const
+const GAP_VERBAL = new Set(['gap_sentence_completion', 'gap_analogies', 'gap_syn_ant', 'gap_odd_part', 'gap_short_texts', 'gap_long_text'])
+
+/** Where the mistakes of a section are: a task type (long vs short recordings apart) or a grammar topic. */
+const partOf = (a: ItemAttempt) => {
+  const k = statKey(a.item_id)
+  if (k === 'en_listening') return mcqById(a.item_id)?.set ? 'довгі записи' : 'короткі записи'
+  if (k === 'en_long_text' || k === 'gap_long_text') return 'довгий текст'
+  if (k === 'en_short_texts' || k === 'gap_short_texts') return 'короткі тексти'
+  return labelOf(k)
+}
+
+/** A short, kind explanation of a change: what fell, where, and what to do. */
+function why(now: ItemAttempt[], before: ItemAttempt[], diff: number): string {
+  if (diff >= 5) return 'Росте — так тримати.'
+  if (diff > -5) return 'Тримається на тому ж рівні.'
+  const wrong = new Map<string, { w: number; n: number }>()
+  for (const a of now) { const p = partOf(a); const r = wrong.get(p) ?? { w: 0, n: 0 }; r.n++; if (!a.correct) r.w++; wrong.set(p, r) }
+  const top = [...wrong.entries()].sort((x, y) => y[1].w - x[1].w)[0]
+  if (!top || !top[1].w) return 'Трохи нижче, ніж минулого тижня.'
+  const [part, r] = top
+  const isNew = !before.some((a) => partOf(a) === part)
+  if (isNew) return `Нова тема «${part}»: тут ${r.w} помилок з ${r.n}. Нове спершу завжди нижче — підтягни цю тему, і відсоток повернеться.`
+  if (part === 'довгі записи' || part === 'довгий текст') return `Найбільше помилок — ${part} (${r.w} з ${r.n}). Довгий не легший за короткий: слухай і читай так само уважно до кінця.`
+  return `Найбільше помилок — «${part}» (${r.w} з ${r.n}). Це місце, яке варто підтягнути цього тижня.`
+}
+
+/** In the path card's details: time day by day, and accuracy this week vs the last one. */
+export function MyWeekStats() {
+  const { profile } = useSession()
+  const today = useToday()
+  const settings = useSettings(profile!.id)
+  const tests = readInfo(settings)?.tests ?? 'both'
+  const { data, attempts } = useMyTime()
+  const weeks = useMemo(() => { const ws = getWeeks(settings.attempt2).filter((w) => w.start <= today); return ws.length ? ws : getWeeks(settings.attempt2).slice(0, 1) }, [settings.attempt2, today])
+  const [wi, setWi] = useState(weeks.length - 1)
+  const w = weeks[Math.min(wi, weeks.length - 1)]
+  const prev = wi > 0 ? weeks[wi - 1] : null
+  const days: string[] = []
+  for (let d = w.start; d <= w.end; d = addDays(d, 1)) days.push(d)
+  const per = days.map((d) => { const t = timeSplit(data, d, d); return { d, t, future: d > today } })
+  const total = per.reduce((m, p) => m + p.t.total, 0)
+  const max = Math.max(45, ...per.map((p) => p.t.total))
+  const wd = (d: string) => ['нд', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'][new Date(d + 'T12:00:00').getDay()]
+
+  const answered = attempts.filter((a) => !a.item_id.startsWith('ww:') && !a.skipped)
+  const inW = (x: Week | null) => (a: ItemAttempt) => !!x && a.day >= x.start && a.day <= x.end
+  const nowA = answered.filter(inW(w)), beforeA = prev ? answered.filter(inW(prev)) : []
+  const pct = (xs: ItemAttempt[]) => (xs.length ? xs.filter((a) => a.correct).length / xs.length : null)
+  const tiles = SECTIONS.filter((s) => tests === 'both' || s.exam === tests).map((s) => {
+    const now = nowA.filter((a) => s.only(statKey(a.item_id))), before = beforeA.filter((a) => s.only(statKey(a.item_id)))
+    const p = pct(now), was = before.length >= 5 ? pct(before) : null
+    const diff = p != null && was != null && now.length >= 5 ? Math.round((p - was) * 100) : null
+    return { ...s, n: now.length, p, diff, note: diff != null ? why(now, before, diff) : null }
+  }).filter((t) => t.n > 0)
+
+  return (
+    <div className="rounded-3xl border border-line bg-card p-5" lang="uk">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="h-title text-xl">Мій тиждень</div>
+        <div className="flex items-center gap-1 text-xs font-bold">
+          <button onClick={() => setWi(Math.max(0, wi - 1))} disabled={wi <= 0} aria-label="Попередній тиждень" className="grid h-7 w-7 place-items-center rounded-full border border-line disabled:opacity-30">‹</button>
+          <span className="rounded-full bg-fg px-3 py-1 text-bg">Week {w.n}</span>
+          <button onClick={() => setWi(Math.min(weeks.length - 1, wi + 1))} disabled={wi >= weeks.length - 1} aria-label="Наступний тиждень" className="grid h-7 w-7 place-items-center rounded-full border border-line disabled:opacity-30">›</button>
+        </div>
+      </div>
+
+      <div className="mt-3 text-sm font-semibold">Час на платформі: <b className="tabular-nums">{fmtMin(total)}</b></div>
+      <div className="mt-2 flex items-end gap-1">
+        {per.map((p) => (
+          <div key={p.d} className={`flex min-w-0 flex-1 flex-col items-center gap-1 ${p.future ? 'opacity-30' : ''}`}>
+            <span className={`min-h-7 text-center text-[10px] font-black leading-tight tabular-nums ${p.t.total ? '' : 'opacity-0'}`}>{fmtMin(p.t.total)}</span>
+            <div className="flex h-24 w-full flex-col-reverse overflow-hidden rounded-t-md">
+              {p.t.total < 0.5 ? <div className="h-1 w-full rounded bg-grey-200 dark:bg-ink-800" />
+                : KINDS.map((k) => { const v = k.id === 'tasks' ? p.t.long.min + p.t.short.min + p.t.rest.min : k.id === 'words' ? p.t.words.min : k.id === 'theory' ? p.t.theory.min : p.t.games.min; return v > 0.3 ? <div key={k.id} style={{ height: `${Math.max(4, (v / max) * 100)}%`, background: k.color }} /> : null })}
+            </div>
+            <span className={`text-[10px] font-bold ${p.d === today ? 'text-accent' : 'text-muted'}`}>{wd(p.d)}</span>
+          </div>
+        ))}
+      </div>
+      <div className="mt-1 flex flex-wrap gap-x-3 text-[10px] font-semibold text-muted">
+        {KINDS.map((k) => <span key={k.id} className="flex items-center"><span className="mr-1 inline-block h-2 w-2 rounded-full" style={{ background: k.color }} />{k.label}</span>)}
+      </div>
+
+      <div className="mt-5 text-sm font-bold">Точність{prev ? <span className="font-semibold text-muted"> · проти week {prev.n}</span> : null}</div>
+      {tiles.length === 0 ? <p className="mt-1 text-sm text-muted">Цього тижня ще не було відповідей.</p> : (
+        <ul className="mt-2 flex flex-col gap-2">
+          {tiles.map((t) => (
+            <li key={t.id} className="rounded-2xl bg-grey-200/50 px-3 py-2 dark:bg-ink-800">
+              <div className="flex items-baseline justify-between gap-2">
+                <span className="text-sm font-black">{t.label}</span>
+                <span className="tabular-nums"><b className="text-lg">{t.p == null ? '—' : `${Math.round(t.p * 100)}%`}</b>{t.diff != null && t.diff !== 0 && <span className={`ml-1.5 text-xs font-black ${t.diff > 0 ? 'text-[#6b7a2a] dark:text-matcha' : 'text-accent'}`}>{t.diff > 0 ? `▲ ${t.diff}` : `▼ ${-t.diff}`}</span>}</span>
+              </div>
+              {t.note && <p className="mt-0.5 text-xs text-muted">{t.note}</p>}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}

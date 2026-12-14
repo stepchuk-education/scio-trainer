@@ -1,4 +1,5 @@
 import WeekScoreView from './WeekScore'
+import { MyTimeLine, MyWeekStats } from './MyStats'
 import { weekScore } from '../lib/weekScore'
 import { useState, type ReactNode } from 'react'
 import AddResult from './AddResult'
@@ -53,6 +54,7 @@ export default function ProgressPanel({ input, teacher = false, collapsible = fa
             <ReadinessInfo p={prep} />
             <span className="text-xs font-semibold opacity-60">· за весь курс</span>
           </div>
+          <div className="mt-2"><MyTimeLine week={ws.week} /></div>
           <div className="mt-4 flex gap-1.5">
             {plan.rows.map((r) => {
               const now = r.expected > 0 && r.expected < 1
@@ -73,23 +75,7 @@ export default function ProgressPanel({ input, teacher = false, collapsible = fa
           </div>
           {prev && <PreviousResults results={input.results} onClose={() => setPrev(false)} />}
         </div>
-        {expanded && (
-          <div className="pop grid gap-3 md:grid-cols-2">
-            <AttemptsTile input={input} exam={exam} />
-            <div className={`flex flex-col rounded-3xl p-5 ${planTone}`}>
-              <Eyebrow>Are we on plan?</Eyebrow>
-              <div className="h-title mt-1 text-2xl">{planTitle}</div>
-              <div className="mt-3">
-                <div className="relative h-3 rounded-full bg-ink/15">
-                  <div className="h-full rounded-full bg-ink" style={{ width: pctS(plan.actual) }} />
-                  {plan.status !== 'notStarted' && <div className="absolute -top-1 h-5 w-1 rounded bg-ink" style={{ left: `calc(${pctS(plan.expected)} - 2px)` }} title="expected by today" />}
-                </div>
-                <div className="mt-1.5 flex justify-between text-xs font-bold"><span>done {plan.done}/{plan.target}</span><span className="opacity-70">▮ expected by today</span></div>
-              </div>
-              {missed.length > 0 && <a href="#todo" className="mt-2 text-xs font-bold underline" lang="uk">{missed.length} незавершених з минулих тижнів — вони вже у твоєму to-do ↓</a>}
-            </div>
-          </div>
-        )}
+        {expanded && <div className="pop"><MyWeekStats /></div>}
       </section>
     )
   }
