@@ -443,19 +443,21 @@ describe('pull up: worked through ≠ mastered', () => {
 import { OFFICIAL_KEYS, isRight, keyOf, packAnswers, unpackAnswers } from '../content/officialKeys'
 import { OFFICIAL_TESTS } from '../content/officialTests'
 describe('official PDF keys', () => {
-  it('every official test has a full key: 52 letters + 8 words', () => {
+  it('every official test has a full key', () => {
     for (const t of OFFICIAL_TESTS) {
       const k = OFFICIAL_KEYS[t.id]
       expect(k, t.id).toBeTruthy()
-      expect(k.mcq).toMatch(/^[A-D]{52}$/)
-      expect(k.wf).toHaveLength(8)
-      expect(t.audio).toMatch(/\.mp3$/)
+      const mcq = typeof k.mcq === 'string' ? [...k.mcq] : k.mcq
+      if (t.exam === 'en') { expect(mcq.join('')).toMatch(/^[A-D]{52}$/); expect(k.wf).toHaveLength(8); expect(t.audio).toMatch(/\.mp3$/) }
+      else { expect(mcq).toHaveLength(54); expect(mcq.slice(6, 9).every((x) => /^[A-D][E-H]$/.test(x))).toBe(true) }
     }
   })
   it('checks answers and keeps them for the teacher', () => {
     expect(keyOf('AJ_NSZ_2025_2026_T5', 13)).toBe('B')
     expect(isRight('AJ_NSZ_2025_2026_T5', 53, ' relief ')).toBe(true)
     expect(isRight('AJ_NSZ_2025_2026_T6_6', 60, 'renegotiation')).toBe(false)
+    expect(isRight('GAP-T5-2024', 7, 'A F')).toBe(true)
+    expect(isRight('GAP-T5-2024', 1, 'C')).toBe(true)
     const note = `PDF · x · AJ_NSZ_2025_2026_T5 · ${packAnswers([1, 2, 53], { 1: 'c', 53: 'Relief' })}`
     expect(unpackAnswers(note)).toEqual({ 1: 'C', 2: '', 53: 'RELIEF' })
   })
