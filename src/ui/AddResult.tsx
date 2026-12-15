@@ -19,7 +19,8 @@ export default function AddResult({ testId, className = '' }: { testId?: string;
 function Form({ testId, onClose }: { testId?: string; onClose: () => void }) {
   const { profile } = useSession()
   const REAL = [{ id: 'real-en', exam: 'en' as const, title: 'Real SCIO attempt · English', url: '', week: 0 }, { id: 'real-gap', exam: 'gap' as const, title: 'Real SCIO attempt · GAP', url: '', week: 0 }]
-  const tests = [...OFFICIAL_TESTS.filter((t) => !t.url.includes('online')), ...REAL]
+  // official PDFs are not entered here: their answers are visible in the PDF, so they do not count in the average
+  const tests = REAL as Array<(typeof REAL)[number] | (typeof OFFICIAL_TESTS)[number]>
   const [id, setId] = useState(testId && tests.some((t) => t.id === testId) ? testId : tests[0].id)
   const t = tests.find((x) => x.id === id)!
   const real = id.startsWith('real-')

@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useSession } from '../../../app/session'
 import { OFFICIAL_TESTS, type OfficialTest } from '../../../content/officialTests'
 import { OFFICIAL_KEYS, isRight, keyOf, packAnswers } from '../../../content/officialKeys'
+import { markPdfDone } from '../../../lib/mock'
 import { TASK_TYPES } from '../../../lib/taskTypes'
 import { saveOwnResult } from '../../../lib/repo'
 import { uid } from '../../../lib/db'
@@ -81,8 +82,11 @@ function PdfTestInner({ t }: { t: OfficialTest }) {
         <ol className="mt-6 flex flex-col gap-3 text-sm" lang="uk">
           <li><b>1. Відкрий PDF</b> у новій вкладці (або роздрукуй).</li>
           <li><b>2. Натисни «Start»</b> — запуститься таймер на {minutes} хв, як на іспиті. Відповіді познач тут, у бланку.</li>
-          <li><b>3. Після тесту</b> {OFFICIAL_KEYS[t.id] ? 'застосунок сам перевірить відповіді за ключем SCIO і порахує бал. Внести результат у середній бал пробних — за бажанням.' : 'перевір відповіді разом з учителькою і познач, де правильно, а де ні, і чому помилилася.'}</li>
+          <li><b>3. Після тесту</b> {OFFICIAL_KEYS[t.id] ? 'застосунок сам перевірить відповіді й покаже бал і помилки — лише для тебе.' : 'перевір відповіді разом з учителькою і познач, де правильно, а де ні, і чому помилилася.'}</li>
         </ol>
+        <div className="mt-5 rounded-2xl border border-orange bg-orange/10 p-4 text-sm" lang="uk">
+          <b>Важливо:</b> це опублікована версія тесту, і SCIO вже позначив у ній правильні відповіді ({t.exam === 'en' ? 'варіанти — жирним шрифтом, у словотворі 53–60 слова вписані в речення' : 'правильний варіант обведено синім колом'}). Розв’язуй у бланку, не вдивляючись у позначки, — так ти побачиш свій реальний рівень. Тест — для знайомства з форматом і темпом: у середній бал пробних він не йде.
+        </div>
         {t.exam === 'en' && (
           <label className="mt-5 flex items-start gap-3 rounded-2xl border border-line p-4 text-sm">
             <input type="checkbox" className="mt-0.5 h-4 w-4 accent-[#FA841A]" checked={s.noListening} onChange={(e) => setS({ ...s, noListening: e.target.checked })} />
@@ -168,7 +172,7 @@ function PdfTestInner({ t }: { t: OfficialTest }) {
       <div className="eyebrow">Self-check · {t.title}</div>
       <h1 className="h-display mt-2 text-4xl">{hasKey ? 'Your result' : 'Check with the key'}<span className="text-orange">.</span></h1>
       <p className="mt-2 text-sm" lang="uk">{hasKey
-        ? 'Застосунок перевірив відповіді за ключем SCIO. Для помилок вибери, чому так сталося, — це найкорисніша частина. Якщо хочеш, щоб тест пішов у середній бал пробних, натисни «Внести результат».'
+        ? 'Застосунок перевірив відповіді за ключем SCIO. Для помилок вибери, чому так сталося, — це найкорисніша частина. Цей бал лише для тебе: у середній бал пробних офіційні PDF не йдуть, бо відповіді в них видно.'
         : 'Перевір відповіді з учителькою і познач кожну. Для помилок вибери, чому так сталося, — це найкорисніша частина. Пропуски рахуються самі.'}</p>
       <a href={t.url} target="_blank" rel="noreferrer" className="mt-3 inline-block text-sm font-bold underline">Open PDF ↗</a>
       <ul className="mt-5 divide-y divide-line">
@@ -194,12 +198,17 @@ function PdfTestInner({ t }: { t: OfficialTest }) {
       {hasKey && skipped > 0 && <p className="mt-3 text-sm" lang="uk"><b>Пропущені:</b> {nums.filter((n) => !answered(n)).map((n) => `${n} → ${keyOf(t.id, n)}`).join(' · ')}</p>}
       <Card className="mt-6 flex flex-wrap items-center justify-between gap-4">
         <div className="text-sm"><b className="h-display text-3xl">{(Math.round(score * 10) / 10).toString().replace('.', ',')}</b> / {nums.length} · ✓ {correct} · ✗ {wrongNums.length} · пропуск {skipped}{pending.length ? <span className="text-accent"> · ще не позначено: {pending.length}</span> : ''}</div>
-        <div className="flex flex-wrap gap-2">
-          <button className="btn btn-ghost" onClick={() => { if (confirm('Вийти без результату? Бланк очиститься, нічого не зарахується.')) { localStorage.removeItem(KEY(sid, t.id)); nav('/', { replace: true }) } }}>Вийти без результату</button>
-          <button className="btn btn-primary" disabled={answeredNums.length === 0 || pending.length > 0 || saving} onClick={() => void save()}>{saving ? '…' : hasKey ? 'Внести результат' : 'Save result'}</button>
-        </div>
+        {hasKey ? (
+          // official PDFs have the answers marked: the score is for her only, nothing goes to the average
+          <button className="btn btn-primary" onClick={() => { markPdfDone(t.id); localStorage.removeItem(KEY(sid, t.id)); nav('/', { replace: true }) }}>Готово</button>
+        ) : (
+          <div className="flex flex-wrap gap-2">
+            <button className="btn btn-ghost" onClick={() => { if (confirm('Вийти без результату? Бланк очиститься, нічого не зарахується.')) { localStorage.removeItem(KEY(sid, t.id)); nav('/', { replace: true }) } }}>Вийти без результату</button>
+            <button className="btn btn-primary" disabled={answeredNums.length === 0 || pending.length > 0 || saving} onClick={() => void save()}>{saving ? '…' : 'Save result'}</button>
+          </div>
+        )}
       </Card>
-      {answeredNums.length === 0 && <p className="mt-2 text-xs text-muted" lang="uk">Порожній бланк не зберігається: якщо PDF не відкрився або тест не вдався — просто вийди, на бали це не вплине.</p>}
+      {!hasKey && answeredNums.length === 0 && <p className="mt-2 text-xs text-muted" lang="uk">Порожній бланк не зберігається: якщо PDF не відкрився або тест не вдався — просто вийди, на бали це не вплине.</p>}
     </div>
   )
 }

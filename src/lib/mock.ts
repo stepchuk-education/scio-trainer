@@ -125,8 +125,16 @@ export function weekTests(week: number): WeekTest[] {
     ...OFFICIAL_TESTS.filter((t) => t.week === week && !t.note?.startsWith('Extra') && !t.url.includes('online')).map((test) => ({ kind: 'pdf' as const, test })),
   ]
 }
+/** Official PDFs (answers visible in them): finished on this device — a tick in the to-do, no result saved. */
+const PDF_DONE = 'scio.pdfDone'
+export function markPdfDone(id: string) {
+  try { const xs = new Set<string>(JSON.parse(localStorage.getItem(PDF_DONE) ?? '[]')); xs.add(id); localStorage.setItem(PDF_DONE, JSON.stringify([...xs])) } catch { /* private mode */ }
+}
+const pdfDoneHere = (id: string) => { try { return (JSON.parse(localStorage.getItem(PDF_DONE) ?? '[]') as string[]).includes(id) } catch { return false } }
+
 export function weekTestDone(wt: WeekTest, results: TestResult[], a: ItemAttempt[]): boolean {
   if (wt.kind === 'app') return setUsed(wt.set, a)
+  if (typeof localStorage !== 'undefined' && pdfDoneHere(wt.test.id)) return true
   return results.some((r) => !r.deleted && (r.note.includes(`· ${wt.test.id}`) || r.note === `PDF · ${wt.test.title}`))
 }
 
