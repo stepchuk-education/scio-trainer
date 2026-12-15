@@ -65,8 +65,8 @@
         "wordBuilding": 25
       },
       "checkpoint": {
-        "en": "English mock test 1 — new full test in the app (60 questions, 60 min)",
-        "ua": "Англ. пробний 1 — новий повний тест у застосунку (60 завдань, 60 хв)",
+        "en": "★ English mock test 1 in the app (mandatory, 60 questions, 60 min)",
+        "ua": "★ Англ. пробний 1 у застосунку (обов’язковий, 60 завдань, 60 хв)",
         "mock": "en",
         "link": "/train/mock/en"
       }
@@ -100,10 +100,8 @@
         "wordBuilding": 25
       },
       "checkpoint": {
-        "en": "English mock 2 (official SCIO test 2024/25 T3, PDF) + GAP mock 1 (official sample, 25 questions)",
-        "ua": "Англ. пробний 2 (офіційний тест SCIO 2024/25 T3, PDF) + GAP пробний 1 (офіційний зразок, 25 завдань)",
-        "mock": "both",
-        "link": "/train"
+        "en": "No mock this week · optional: official SCIO tests in Library",
+        "ua": "Пробного цього тижня немає · за бажанням — офіційні тести SCIO у Library"
       }
     },
     {
@@ -135,10 +133,9 @@
         "wordBuilding": 20
       },
       "checkpoint": {
-        "en": "English mock test 3 — official SCIO test 2024/25 T4",
-        "ua": "Англ. пробний 3 — офіційний тест SCIO 2024/25 T4",
-        "mock": "en",
-        "link": "https://download.scio.cz/2024-2025-testy-T4/AJ_NSZ_2024_2025_T4.pdf"
+        "en": "Optional: official SCIO English, March 2026 (PDF + audio)",
+        "ua": "За бажанням: офіційний SCIO English, березень 2026 (PDF + аудіо)",
+        "link": "/train/pdf/AJ_NSZ_2025_2026_T5"
       }
     },
     {
@@ -170,8 +167,8 @@
         "wordBuilding": 20
       },
       "checkpoint": {
-        "en": "GAP mock 2 — new full test in the app (54 questions, 80 min)",
-        "ua": "GAP пробний 2 — новий повний тест у застосунку (54 завдання, 80 хв)",
+        "en": "★ GAP mock test 1 in the app (mandatory, 54 questions, 80 min)",
+        "ua": "★ GAP пробний 1 у застосунку (обов’язковий, 54 завдання, 80 хв)",
         "mock": "gap",
         "link": "/train/mock/gap"
       }
@@ -205,10 +202,9 @@
         "wordBuilding": 25
       },
       "checkpoint": {
-        "en": "English mock test 4 — official SCIO test 2024/25 T5",
-        "ua": "Англ. пробний 4 — офіційний тест SCIO 2024/25 T5",
-        "mock": "en",
-        "link": "https://download.scio.cz/2024-2025-testy-T5/AJ_NSZ_2024_2025_T5.pdf"
+        "en": "Optional: official SCIO English, April 2026 (PDF + audio)",
+        "ua": "За бажанням: офіційний SCIO English, квітень 2026 (PDF + аудіо)",
+        "link": "/train/pdf/AJ_NSZ_2025_2026_T6_6"
       }
     },
     {
@@ -240,10 +236,10 @@
         "wordBuilding": 25
       },
       "checkpoint": {
-        "en": "English mock 5 — new full test in the app (60 questions) + GAP mock 3 (official GAP April 2023, PDF), at the same time of day as the exam",
-        "ua": "Англ. пробний 5 — новий повний тест у застосунку (60 завдань) + GAP пробний 3 (офіційний GAP квітень 2023, PDF), у той самий час доби, що й іспит",
-        "mock": "both",
-        "link": "/train"
+        "en": "★ English mock test 2 in the app (mandatory) · optional: official SCIO GAP (PDF); at the exam time of day",
+        "ua": "★ Англ. пробний 2 у застосунку (обов’язковий) · за бажанням: офіційний SCIO GAP (PDF); у той час доби, що й іспит",
+        "mock": "en",
+        "link": "/train/mock/en"
       }
     },
     {
@@ -275,10 +271,10 @@
         "wordBuilding": 20
       },
       "checkpoint": {
-        "en": "English mock 6 (official 2025/26 T5, PDF) + GAP mock 4 — new full test in the app (54 questions, 80 min), at exam time of day",
-        "ua": "Англ. пробний 6 (офіційний 2025/26 T5, PDF) + GAP пробний 4 — новий повний тест у застосунку (54 завдання, 80 хв), у час іспиту",
-        "mock": "both",
-        "link": "/train"
+        "en": "★ GAP mock test 2 in the app (mandatory, 54 questions, 80 min), at the exam time of day",
+        "ua": "★ GAP пробний 2 у застосунку (обов’язковий, 54 завдання, 80 хв), у час іспиту",
+        "mock": "gap",
+        "link": "/train/mock/gap"
       }
     },
     {

@@ -240,5 +240,10 @@ export function optionalTests(weekN: number, results: TestResult[], attempts: It
   const list = weekN >= 9
     ? OFFICIAL_TESTS.filter((t) => !t.note?.startsWith('Extra') && !t.url.includes('online') && t.week <= 11)
     : weekTests(weekN).flatMap((x) => (x.kind === 'pdf' ? [x.test] : []))
-  return list.filter((t) => fits(t.exam)).map((t) => ({ id: t.id, title: t.title, to: `/train/pdf/${t.id}`, done: weekTestDone({ kind: 'pdf', test: t }, results, attempts) }))
+  const rows = list.filter((t) => fits(t.exam)).map((t) => ({ id: t.id, title: t.title, to: `/train/pdf/${t.id}`, done: weekTestDone({ kind: 'pdf', test: t }, results, attempts) }))
+  if (rows.length) return rows
+  // a week without its own official test: suggest the nearest one not done yet (just one, it is optional)
+  const next = [...OFFICIAL_TESTS].filter((t) => fits(t.exam) && !t.url.includes('online')).sort((a, b) => a.week - b.week)
+    .find((t) => !weekTestDone({ kind: 'pdf', test: t }, results, attempts))
+  return next ? [{ id: next.id, title: next.title, to: `/train/pdf/${next.id}`, done: false }] : []
 }

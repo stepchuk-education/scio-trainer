@@ -1,6 +1,6 @@
+import { OFFICIAL_TESTS } from '../content/officialTests'
 import { useRef, useState, type ReactNode } from 'react'
 import { useSingleOpen } from './singleOpen'
-import { weekTests, weekTestDone } from '../lib/mock'
 import { Link, useNavigate } from 'react-router-dom'
 import { rowState, type RowState, type SubRow, type TodoRow, useWeekTodo } from '../lib/todo'
 import { getWeeks, type Week } from '../lib/program'
@@ -8,7 +8,7 @@ import { daysBetween, fmtEn } from '../lib/dates'
 import MoreWords from './MoreWords'
 import { usePacks } from '../lib/hooks'
 import { useSession } from '../app/session'
-import { useAttempts, useGames, useLocalResults, useSettings } from '../lib/hooks'
+import { useGames, useSettings } from '../lib/hooks'
 import { daysSinceGame } from '../lib/summary'
 import { NORM } from '../lib/norms'
 import { readNotes, writeNotes, type Note } from '../lib/notes'
@@ -37,13 +37,14 @@ export function Row({ r, attn }: { r: TodoRow; attn: boolean }) {
   const base = r.sub || tasks.map((x) => (x.tag ? `${x.tag}: ` : '') + x.title).slice(0, 2).join(' · ') + (tasks.length > 2 ? ' …' : '')
   const sub = base + (secrets.length ? ` · 💡 ${secrets.filter((x) => x.state === 'done').length}/${secrets.length}` : '')
   return (
-    <li ref={box} className={`rounded-2xl border bg-card transition ${st === 'done' ? 'border-line opacity-70' : r.star ? 'border-2 border-orange bg-orange/10' : attn ? 'attn border-orange' : st === 'doing' ? 'border-orange/60' : 'border-line'}`}>
+    <li ref={box} className={`rounded-2xl border bg-card transition ${st === 'done' ? 'border-line opacity-70' : r.star ? 'border-2 border-orange bg-orange/15 shadow-[0_0_0_4px_rgba(250,132,26,0.15)]' : attn ? 'attn border-orange' : st === 'doing' ? 'border-orange/60' : 'border-line'}`}>
       <button onClick={() => (expandable ? setOpen(!open) : r.to && nav(r.to))} disabled={!expandable && !r.to} className="flex w-full items-center gap-3 px-4 py-3 text-left">
         <Ring st={st} r={r.n ? r.done / r.n : 0} />
         <div className="min-w-0 flex-1">
           <div className={`text-sm font-bold ${st === 'done' ? 'line-through decoration-2' : ''}`}>{r.title}</div>
           {sub && <div className="truncate text-xs font-semibold text-muted">{st === 'doing' ? `${r.done} of ${r.n} · ` : ''}{sub}</div>}
         </div>
+        {r.star && st !== 'done' && <span className="hidden shrink-0 rounded-full bg-orange px-2.5 sm:inline-block py-0.5 text-[10px] font-black uppercase tracking-wider text-ink">обов’язково</span>}
         {attn && <span className="hand flex shrink-0 -rotate-2 items-center gap-1.5 text-xl leading-none text-accent"><span className="h-1.5 w-1.5 rounded-full bg-orange" />start here</span>}
         {r.today && !attn && st !== 'done' && <TodayPill />}
         {st !== 'done' && r.min > 0 && <span className="shrink-0 text-[11px] font-semibold text-muted">{minLabel(r.min)}</span>}
@@ -73,6 +74,8 @@ const Sub = ({ x }: { x: SubRow }) => (
 export default function WeekTodo({ aside }: { aside?: ReactNode }) {
   const t = useWeekTodo()
   const pu = usePullUp(t.sid)
+  const missedMocks = t.missed.filter((i) => i.key.includes('-mock-'))
+  const restMissed = t.missed.filter((i) => !i.key.includes('-mock-'))
   const games = useGames(t.sid)
   if (!t.week) return null
   const w = t.week
@@ -139,17 +142,21 @@ export default function WeekTodo({ aside }: { aside?: ReactNode }) {
         {t.missed.length > 0 && (<>
           <div className="mt-2 text-[11px] font-black uppercase tracking-wider text-muted">From past weeks</div>
           <ul className="flex flex-col gap-2">
-            <Row attn={false} r={{
-              key: 'missed', title: `Unfinished from past weeks · ${t.missed.length}`, sub: 'надолуж, коли буде час — без стресу', n: t.missed.reduce((m, i) => m + i.target, 0), done: t.missed.reduce((m, i) => m + i.done, 0),
-              to: t.missed[0].to, min: Math.round(t.missed.reduce((m, i) => m + (i.target - i.done), 0) * 1),
-              subs: t.missed.map((i) => {
+            {/* a missed in-app mock test: its own row, it must not get lost in the list */}
+            {missedMocks.map((i) => (
+              <Row key={i.key} attn={false} r={{ key: i.key, star: true, title: `★ ${i.key.includes('-gap-') ? 'GAP' : 'English'} mock test · з Week ${i.week}`, sub: `обов’язковий · пропущено — знайди ${i.key.includes('-gap-') ? 80 : 60} хв без перерви`, n: 1, done: 0, to: i.to, min: i.key.includes('-gap-') ? 80 : 60 }} />
+            ))}
+            {restMissed.length > 0 && <Row attn={false} r={{
+              key: 'missed', title: `Unfinished from past weeks · ${restMissed.length}`, sub: 'надолуж, коли буде час — без стресу', n: restMissed.reduce((m, i) => m + i.target, 0), done: restMissed.reduce((m, i) => m + i.done, 0),
+              to: restMissed[0].to, min: Math.round(restMissed.reduce((m, i) => m + (i.target - i.done), 0) * 1),
+              subs: restMissed.map((i) => {
                 // say plainly what is not done: words not learned yet → the workout fixes them
                 const words = i.key.endsWith('-words'), wo = i.key.endsWith('-workout')
                 const title = words ? `W${i.week} · ${i.target - i.done} ${i.target - i.done === 1 ? 'word' : 'words'} not opened yet (pack ${i.en.replace(/\D/g, '')})`
                   : wo ? `W${i.week} · Words workout · ${i.done}/${i.target}` : i.key.includes('-mock-') ? `W${i.week} · ${i.en}` : `W${i.week} · ${i.en} · ${i.done}/${i.target}`
                 return { key: i.key, title, state: i.done > 0 ? 'doing' : 'todo', to: i.to, cta: words ? 'Learn' : i.done > 0 ? 'Continue' : 'Start' }
               }),
-            }} />
+            }} />}
           </ul>
         </>)}
         <div className="mt-2 flex items-center justify-between gap-3">
@@ -160,19 +167,10 @@ export default function WeekTodo({ aside }: { aside?: ReactNode }) {
         </div>
         <ul className="flex flex-col gap-2">
           {rows.map((r) => <Row key={r.key} r={r} attn={r.key === attnKey} />)}
+          {/* official SCIO tests: part of the list, but optional — pale, dashed, “рекомендовано” */}
+          {t.optional.map((x) => <OptionalRow key={x.id} x={x} />)}
         </ul>
-        {w.checkpoint.link && !weekTests(w.n).length && <TestOfWeek w={w} sid={t.sid} />}
-        {t.optional.length > 0 && (
-          <div className="rounded-2xl border border-dashed border-line p-3 text-sm" lang="uk">
-            <div className="text-[11px] font-black uppercase tracking-wider text-muted">Опційно · офіційні тести SCIO (PDF)</div>
-            <p className="mt-1 text-xs text-muted">{w.n >= 9 ? `Пробних у застосунку пройдено: ${t.mocks.done} з ${t.mocks.total}. Поки повторюєш — ще кілька справжніх тестів:` : 'Рекомендовано, якщо є час: справжній тест SCIO з офіційним аудіо, таймером і бланком. Застосунок перевірить відповіді сам; на бали тижня не впливає.'}</p>
-            <div className="mt-2 flex flex-wrap gap-1.5">
-              {t.optional.map((x) => x.done
-                ? <span key={x.id} className="rounded-full bg-matcha px-3 py-1 text-xs font-bold text-ink">✓ {x.title}</span>
-                : <Link key={x.id} to={x.to} className="rounded-full border border-line px-3 py-1 text-xs font-bold hover:border-fg">{x.title} →</Link>)}
-            </div>
-          </div>
-        )}
+        {w.n >= 9 && t.optional.length > 0 && <p className="text-xs text-muted" lang="uk">Пробних у застосунку пройдено: {t.mocks.done} з {t.mocks.total}. Поки повторюєш — ще кілька справжніх тестів SCIO, за бажанням.</p>}
       </section>
 
       {/* ── right column: program + my notes ── */}
@@ -294,6 +292,24 @@ function MyNotes() {
 }
 
 /** “Done ✓ — next:” after finishing a task: the next unfinished item of the week. */
+/** An official SCIO test (PDF): optional, so it looks lighter than the week's tasks; opens the PDF mode straight away. */
+function OptionalRow({ x }: { x: { id: string; title: string; to: string; done: boolean } }) {
+  const t = OFFICIAL_TESTS.find((o) => o.id === x.id)
+  return (
+    <li className={`rounded-2xl border border-dashed border-line ${x.done ? 'opacity-60' : 'opacity-90'}`}>
+      <Link to={x.to} className="flex items-center gap-3 px-4 py-3" lang="uk">
+        <Ring st={x.done ? 'done' : 'todo'} r={x.done ? 1 : 0} />
+        <div className="min-w-0 flex-1">
+          <div className={`text-sm font-bold ${x.done ? 'line-through decoration-2' : ''}`}>{x.title}</div>
+          <div className="flex min-w-0 items-center gap-1.5 text-xs font-semibold text-muted"><span className="shrink-0 rounded-full border border-dashed border-line px-1.5 text-[9px] font-black uppercase tracking-wider">рекомендовано</span><span className="truncate">{t?.audio ? 'PDF + офіційне аудіо' : 'PDF'} · на бали не впливає</span></div>
+        </div>
+        <span className="shrink-0 text-[11px] font-semibold text-muted">≈ {t?.exam === 'gap' ? 80 : 60} min</span>
+        <span className="text-muted">→</span>
+      </Link>
+    </li>
+  )
+}
+
 export function NextUp({ exclude }: { exclude?: string }) {
   const t = useWeekTodo()
   const here = typeof window !== 'undefined' ? window.location.pathname + window.location.search : ''
@@ -307,27 +323,3 @@ export function NextUp({ exclude }: { exclude?: string }) {
   )
 }
 
-/** The week's test(s): start each one; a test is ticked off once its result is saved. */
-function TestOfWeek({ w, sid }: { w: Week; sid: string }) {
-  const results = useLocalResults(sid)
-  const attempts = useAttempts(sid) ?? []
-  const tests = weekTests(w.n)
-  const done = tests.map((x) => weekTestDone(x, results, attempts))
-  const all = tests.length > 0 && done.every(Boolean)
-  return (
-    <div className={`flex flex-col gap-2 rounded-2xl p-3 text-sm font-semibold text-ink ${all ? 'bg-matcha' : 'bg-matcha-100'}`}>
-      <span className={all ? 'line-through decoration-2' : ''}>✦ Test of the week: {w.checkpoint.ua}</span>
-      {tests.length > 0 ? (
-        <div className="flex flex-wrap gap-2">
-          {tests.map((x, k) => {
-            const to = x.kind === 'app' ? `/train/mock/${x.set.exam}` : `/train/pdf/${x.test.id}`
-            const label = x.kind === 'app' ? `${x.set.exam === 'en' ? 'English' : 'GAP'} · in the app` : `${x.test.exam === 'en' ? 'English' : 'GAP'} · PDF`
-            return done[k]
-              ? <span key={to} className="rounded-full bg-ink/10 px-3 py-1.5 text-xs font-black">✓ {label} · done</span>
-              : <Link key={to} to={to} className="btn btn-dark !min-h-9 text-xs">{label} →</Link>
-          })}
-        </div>
-      ) : <Link to={w.checkpoint.link!} className="btn btn-dark !min-h-9 self-start text-xs">Open →</Link>}
-    </div>
-  )
-}

@@ -156,7 +156,7 @@ function useUnits() {
   )
 
   for (const t of [...OFFICIAL_TESTS].sort((a, b) => a.week - b.week)) {
-    units.official.push({ key: t.id, week: Math.min(t.week, 9), eyebrow: 'Official test · рекомендовано', title: t.title, ua: `${t.info ?? '60 хв · 60 завдань.'} Відповіді перевіряються за ключем SCIO, внести результат — за бажанням.`, links: [{ to: `/train/pdf/${t.id}`, label: 'PDF mode: timer + answer sheet' }, { to: t.url, label: 'Open PDF ↗', external: true }, ...(t.audio ? [{ to: t.audio, label: 'Audio ↗', external: true }] : [])] })
+    units.official.push({ key: t.id, week: 1 /* always open: students want to see the real test early */, eyebrow: 'Official test · рекомендовано', title: t.title, ua: `${t.info ?? '60 хв · 60 завдань.'} Відповіді перевіряються за ключем SCIO, внести результат — за бажанням.`, links: [{ to: `/train/pdf/${t.id}`, label: 'PDF mode: timer + answer sheet' }, { to: t.url, label: 'Open PDF ↗', external: true }, ...(t.audio ? [{ to: t.audio, label: 'Audio ↗', external: true }] : [])] })
   }
   return { units, acc, attempts }
 }
