@@ -116,7 +116,7 @@ export default function Words() {
                   { value: s.notYet, color: isNow ? 'var(--color-orange-700)' : 'var(--color-orange)' },
                   { value: s.fresh, color: 'transparent' },
                 ]} />
-                <div className="text-sm font-semibold">{s.known + s.learned}/{s.total} done · {s.notYet} not yet · {s.due} to review</div>
+                <div className="text-sm font-semibold">{pp.done}/{pp.target} done · {s.notYet} not yet · {s.due} to review</div>
               </>}
               {!locked && <div className="flex flex-wrap gap-2">
                 {s.remaining + s.due > 0 && <Link className={`btn ${isNow ? 'btn-dark' : 'btn-primary'}`} to={`/study?set=pack&pack=${p.pack}`}>{s.known + s.learned === 0 ? 'Start' : 'Continue'}</Link>}

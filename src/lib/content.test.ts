@@ -407,3 +407,14 @@ describe('trap examples', () => {
     }
   })
 })
+
+describe('week words count', () => {
+  it('a word forgotten in a review still counts for its week', async () => {
+    const { packProgress } = await import('./wordPlan')
+    const { PACKS } = await import('./words')
+    const p = PACKS[0]
+    const map = new Map(p.words.map((w, i) => [w.id, { status: i < 20 ? 'learned' : i < 25 ? 'not_yet' : 'new', reps: i < 25 ? 1 : 0 } as never]))
+    // 20 learned + 5 learned before and forgotten in a review = 25
+    expect(packProgress(p, map).done).toBe(25)
+  })
+})

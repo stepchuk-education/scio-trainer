@@ -98,14 +98,21 @@ export function wordsOf(packs: Pack[], custom: CustomWord[]): Word[] {
 export function packProgress(p: Pack, map: Map<string, WordProgress>, perDay = 5): { done: number; target: number; finished: boolean } {
   const st = (id: string) => map.get(id)?.status ?? 'new'
   if (!p.goal) {
-    const done = p.words.filter((w) => ['known', 'learned'].includes(st(w.id))).length
+    const done = p.words.filter((w) => everLearned(map.get(w.id))).length
     return { done, target: p.words.length, finished: done >= p.words.length }
   }
-  const learned = p.words.filter((w) => st(w.id) === 'learned').length
+  const learned = p.words.filter((w) => map.get(w.id)?.status !== 'known' && everLearned(map.get(w.id))).length
   const fresh = p.words.filter((w) => st(w.id) === 'new').length
   const goal = perDay * 7 // a week at her pace
   const finished = learned >= goal || fresh === 0
   return { done: finished ? goal : learned, target: goal, finished }
+}
+
+/** A word counts for the week once she has learned it (or knew it). Forgetting it later in a review sends it back
+    to the reviews, but does not undo the week's work — otherwise the week's count would keep falling. */
+export function everLearned(p: WordProgress | undefined): boolean {
+  if (!p) return false
+  return p.status === 'known' || p.status === 'learned' || (p.reps ?? 0) > 0
 }
 
 /** The words of a pack the week's workout trains: v1 — all; v2 — the ones she met (learned or still learning). */

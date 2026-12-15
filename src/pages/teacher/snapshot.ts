@@ -1,6 +1,6 @@
 import { addDays, daysBetween } from '../../lib/dates'
 import { perDayOf } from '../../lib/dailyWords'
-import { planOf, wordsOf, workoutWords } from '../../lib/wordPlan'
+import { everLearned, planOf, wordsOf, workoutWords } from '../../lib/wordPlan'
 import { currentWeek } from '../../lib/program'
 import { planStatus } from '../../lib/progress'
 import { streakOf, newWordsOn, wordStats } from '../../lib/stats'
@@ -100,7 +100,7 @@ export function snapshot(data: StudentData, today: string) {
     if (!pack) continue
     if (i.key.endsWith('-workout')) continue
     // v2 packs are pools: only the words she met and has not learned yet
-    const open = pack.words.filter((w) => { const st = map.get(w.id)?.status; return pack.goal ? st === 'not_yet' : st !== 'known' && st !== 'learned' })
+    const open = pack.words.filter((w) => (pack.goal ? map.get(w.id)?.status === 'not_yet' && !everLearned(map.get(w.id)) : !everLearned(map.get(w.id))))
     missedWords[i.key] = open.map((w) => w.en)
   }
   const flags: Flag[] = []

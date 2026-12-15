@@ -163,7 +163,8 @@ export function CoursePath({ s, prep, missed = true, scoreOf }: { s: Snapshot; p
       <div className="mt-4 border-t border-bg/15 pt-3">
         <div className="flex items-baseline justify-between gap-3">
           <div className="text-sm font-bold">{weekTitle(r.w, 'en')} · <span className="font-semibold opacity-60">{fmtUa(r.w.start)}–{fmtUa(r.w.end)}{isNow ? ' · зараз' : future ? ' · ще не почався' : ''}</span></div>
-          <div className="text-sm font-black tabular-nums">{scoreOf && !future ? <span className="mr-2 rounded-full bg-fg/10 px-2 py-0.5">бали тижня {scoreOf(r.w)}/100</span> : null}{r.done}/{r.target}</div>
+          {/* the week's score is the one number; how much of the material is done shows in the bar above */}
+          {scoreOf && !future && <div className="shrink-0 text-sm font-black tabular-nums">{scoreOf(r.w)}/100</div>}
         </div>
         <div className="mt-2 flex flex-wrap gap-1.5">
           {r.items.map((i) => {
