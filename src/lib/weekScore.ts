@@ -40,6 +40,7 @@ function unitMinutes(key: string): number {
   if (k === 'listening') return NORM.listening
   if (k === 'reading') return NORM.reading
   if (k === 'gaptexts') return NORM.gapText
+  if (k.startsWith('pdf-')) return 60
   if (k.startsWith('gap-')) return NORM.gapTask
   return 1
 }
@@ -87,7 +88,7 @@ export function weekScore(inp: ProgressInput, logs: ScoreLog[], games: ScoreGame
   const material = need ? got / need : 0
 
   // 2. quality: first try on each item answered this week + words remembered at review
-  const wkAttempts = inp.attempts.filter((a) => inWeek(a.day) && !a.skipped && !isWorkoutProgress(a.item_id))
+  const wkAttempts = inp.attempts.filter((a) => inWeek(a.day) && !a.skipped && !isWorkoutProgress(a.item_id) && !a.item_id.startsWith('pdf:'))
   const first = new Map<string, boolean>()
   for (const a of [...wkAttempts].sort((x, y) => (x.created_at ?? '').localeCompare(y.created_at ?? ''))) if (!first.has(a.item_id)) first.set(a.item_id, a.correct)
   const n = first.size

@@ -80,6 +80,7 @@ export default function Results({ data, sid, onSaved }: { data: StudentData; sid
         )
       })}
 
+      <OfficialPdfs data={data} />
       <div className="flex flex-wrap gap-3">
         <button className="btn btn-primary" onClick={() => setAdding(true)}>+ Внести результат</button>
         {!hasBaseline && <button className="btn btn-ghost" disabled={busy} onClick={() => void importBaseline()}>Імпортувати стартову діагностику (22.10 і 5.11)</button>}
@@ -87,6 +88,41 @@ export default function Results({ data, sid, onSaved }: { data: StudentData; sid
       {adding && <AddResult sid={sid} onDone={() => { setAdding(false); onSaved() }} />}
       <p className="text-xs text-muted">Бал рахується автоматично: +1 за правильну, −⅓ за неправильну, 0 за пропуск; в англійській 53–60 без штрафу (якщо відома розбивка за розділами).</p>
     </div>
+  )
+}
+
+/** Official SCIO PDFs: getting to know them is a must; the score is shown, but not in the average (SCIO's PDFs show the answers). */
+function OfficialPdfs({ data }: { data: StudentData }) {
+  return (
+    <Card>
+      <div className="h-title text-xl">Офіційні тести SCIO (PDF) · ознайомлення</div>
+      <p className="mt-1 text-xs text-muted">Обов’язкові за програмою. У PDF відповіді вже позначені SCIO, тому бал — для орієнтиру, у середній бал пробних не йде.</p>
+      <ul className="mt-3 flex flex-col gap-2 text-sm">
+        {OFFICIAL_TESTS.map((t) => {
+          const a = data.attempts.filter((x) => x.item_id === `pdf:${t.id}`).sort((p, q) => q.created_at.localeCompare(p.created_at))[0]
+          const ans = a ? unpackAnswers(a.answer) : null
+          return (
+            <li key={t.id} className="rounded-2xl border border-line p-3">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <span className="font-bold">{t.title} <span className="text-xs font-semibold text-muted">· Week {t.week}</span></span>
+                <span className={`text-xs font-bold ${a ? '' : 'text-accent'}`}>{a ? `${fmtUa(a.day)} · ${a.answer.split(' · ans:')[0]} · ${Math.round((a.time_ms || 0) / 60000)} хв` : 'ще не ознайомилася'}</span>
+              </div>
+              {ans && (
+                <details className="mt-2 text-sm">
+                  <summary className="cursor-pointer text-xs font-bold">її відповіді і ключ</summary>
+                  <div className="mt-2 grid grid-cols-3 gap-x-4 gap-y-1 sm:grid-cols-5 lg:grid-cols-6">
+                    {Object.keys(ans).map(Number).sort((x, y) => x - y).map((n) => {
+                      const v = ans[n], k = keyOf(t.id, n), ok = v !== '' && v === k
+                      return <div key={n} className={`flex items-baseline gap-1.5 tabular-nums ${v === '' ? 'text-muted' : ok ? '' : 'font-bold text-orange-700'}`}><span className="w-6 text-right text-xs">{n}</span><span>{v || '—'}</span>{!ok && <span className="text-xs text-muted">→ {k}</span>}</div>
+                    })}
+                  </div>
+                </details>
+              )}
+            </li>
+          )
+        })}
+      </ul>
+    </Card>
   )
 }
 

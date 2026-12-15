@@ -1,3 +1,5 @@
+import { OFFICIAL_TESTS } from '../content/officialTests'
+import { pdfDone } from './mock'
 import { withRetiredCredit } from './retired'
 import baseline from '../content/baseline-results.json'
 import { WF_GROUPS, WF_ITEMS, type WfGroup } from '../content/wordFormation'
@@ -73,6 +75,10 @@ function weekPlan(w: Week, inp: ProgressInput, seen: Set<string>): PlanItem[] {
       const tried = new Set(ww.map((a) => a.item_id.slice(3)))
       P('workout', 'Words workout · all words', 'воркаут по всіх словах тижня', workoutWords(pack, inp.progress).filter((x) => tried.has(x.id)).length, pack.goal ? pp.target : pack.words.length, `/workout?pack=${pack.pack}&scope=${pack.words.some((x) => passed.has(x.id)) ? 'left' : 'all'}`)
     }
+  }
+  // the official SCIO tests (PDF) of the week: getting to know the real test is part of the programme
+  for (const t of OFFICIAL_TESTS.filter((x) => x.week === w.n)) {
+    P(`pdf-${t.exam === 'gap' ? 'gap-' : ''}${t.id}`, `Official SCIO test · ${t.title}`, 'офіційний тест SCIO (PDF): ознайомитися обов’язково', pdfDone(t.id, inp.attempts) ? 1 : 0, 1, `/train/pdf/${t.id}`)
   }
   const g = (Object.keys(WF_GROUPS) as WfGroup[]).find((k) => WF_GROUPS[k].week === w.n)
   if (g) {

@@ -3,7 +3,8 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useSession } from '../../../app/session'
 import { OFFICIAL_TESTS, type OfficialTest } from '../../../content/officialTests'
 import { OFFICIAL_KEYS, isRight, keyOf, packAnswers } from '../../../content/officialKeys'
-import { markPdfDone } from '../../../lib/mock'
+import { PDF_MARK } from '../../../lib/mock'
+import { saveAttempt } from '../../../lib/repo'
 import { TASK_TYPES } from '../../../lib/taskTypes'
 import { saveOwnResult } from '../../../lib/repo'
 import { uid } from '../../../lib/db'
@@ -82,10 +83,10 @@ function PdfTestInner({ t }: { t: OfficialTest }) {
         <ol className="mt-6 flex flex-col gap-3 text-sm" lang="uk">
           <li><b>1. Відкрий PDF</b> у новій вкладці (або роздрукуй).</li>
           <li><b>2. Натисни «Start»</b> — запуститься таймер на {minutes} хв, як на іспиті. Відповіді познач тут, у бланку.</li>
-          <li><b>3. Після тесту</b> {OFFICIAL_KEYS[t.id] ? 'застосунок сам перевірить відповіді й покаже бал і помилки — лише для тебе.' : 'перевір відповіді разом з учителькою і познач, де правильно, а де ні, і чому помилилася.'}</li>
+          <li><b>3. Після тесту</b> {OFFICIAL_KEYS[t.id] ? 'застосунок сам перевірить відповіді й покаже бал і помилки. «Готово» — і тест зараховано.' : 'перевір відповіді разом з учителькою і познач, де правильно, а де ні, і чому помилилася.'}</li>
         </ol>
         <div className="mt-5 rounded-2xl border border-orange bg-orange/10 p-4 text-sm" lang="uk">
-          <b>Важливо:</b> це опублікована версія тесту, і SCIO вже позначив у ній правильні відповіді ({t.exam === 'en' ? 'варіанти — жирним шрифтом, у словотворі 53–60 слова вписані в речення' : 'правильний варіант обведено синім колом'}). Розв’язуй у бланку, не вдивляючись у позначки, — так ти побачиш свій реальний рівень. Тест — для знайомства з форматом і темпом: у середній бал пробних він не йде.
+          <b>Важливо:</b> це опублікована версія тесту, і SCIO вже позначив у ній правильні відповіді ({t.exam === 'en' ? 'варіанти — жирним шрифтом, у словотворі 53–60 слова вписані в речення' : 'правильний варіант обведено синім колом'}). Розв’язуй у бланку, не вдивляючись у позначки, — так ти побачиш свій реальний рівень. Ознайомитися з офіційним тестом — обов’язкова частина програми: він зараховується в план тижня, але не в середній бал пробних.
         </div>
         {t.exam === 'en' && (
           <label className="mt-5 flex items-start gap-3 rounded-2xl border border-line p-4 text-sm">
@@ -143,6 +144,16 @@ function PdfTestInner({ t }: { t: OfficialTest }) {
   const skipped = nums.length - answeredNums.length
   const penalised = wrongNums.filter((n) => !isWf(n)).length
   const score = correct - penalised / 3
+  // official PDF: a mark “done” (synced: the teacher sees it, the week counts it) with the score and the time spent
+  const done = async () => {
+    setSaving(true)
+    try {
+      const min = s.startedAt ? Math.min(90, Math.round((Date.now() - s.startedAt) / 60_000)) : 0
+      await saveAttempt(sid, { item_id: PDF_MARK + t.id, answer: `${Math.round(score * 10) / 10}/${nums.length} · ✓${correct} ✗${wrongNums.length} · ${packAnswers(nums, s.answers)}`, correct: true, time_ms: min * 60_000, context: 'mock' })
+      localStorage.removeItem(KEY(sid, t.id))
+      nav('/', { replace: true })
+    } finally { setSaving(false) }
+  }
   const save = async () => {
     setSaving(true)
     try {
@@ -172,7 +183,7 @@ function PdfTestInner({ t }: { t: OfficialTest }) {
       <div className="eyebrow">Self-check · {t.title}</div>
       <h1 className="h-display mt-2 text-4xl">{hasKey ? 'Your result' : 'Check with the key'}<span className="text-orange">.</span></h1>
       <p className="mt-2 text-sm" lang="uk">{hasKey
-        ? 'Застосунок перевірив відповіді за ключем SCIO. Для помилок вибери, чому так сталося, — це найкорисніша частина. Цей бал лише для тебе: у середній бал пробних офіційні PDF не йдуть, бо відповіді в них видно.'
+        ? 'Застосунок перевірив відповіді за ключем SCIO. Для помилок вибери, чому так сталося, — це найкорисніша частина. Натисни «Готово» — тест зарахується в план тижня, а вчителька побачить твій результат. У середній бал пробних офіційні PDF не йдуть, бо відповіді в них видно.'
         : 'Перевір відповіді з учителькою і познач кожну. Для помилок вибери, чому так сталося, — це найкорисніша частина. Пропуски рахуються самі.'}</p>
       <a href={t.url} target="_blank" rel="noreferrer" className="mt-3 inline-block text-sm font-bold underline">Open PDF ↗</a>
       <ul className="mt-5 divide-y divide-line">
@@ -200,7 +211,10 @@ function PdfTestInner({ t }: { t: OfficialTest }) {
         <div className="text-sm"><b className="h-display text-3xl">{(Math.round(score * 10) / 10).toString().replace('.', ',')}</b> / {nums.length} · ✓ {correct} · ✗ {wrongNums.length} · пропуск {skipped}{pending.length ? <span className="text-accent"> · ще не позначено: {pending.length}</span> : ''}</div>
         {hasKey ? (
           // official PDFs have the answers marked: the score is for her only, nothing goes to the average
-          <button className="btn btn-primary" onClick={() => { markPdfDone(t.id); localStorage.removeItem(KEY(sid, t.id)); nav('/', { replace: true }) }}>Готово</button>
+          <div className="flex flex-wrap gap-2">
+            {answeredNums.length === 0 && <button className="btn btn-ghost" onClick={() => { localStorage.removeItem(KEY(sid, t.id)); nav('/', { replace: true }) }}>Вийти</button>}
+            <button className="btn btn-primary" disabled={answeredNums.length === 0 || saving} onClick={() => void done()}>{saving ? '…' : 'Готово ✓'}</button>
+          </div>
         ) : (
           <div className="flex flex-wrap gap-2">
             <button className="btn btn-ghost" onClick={() => { if (confirm('Вийти без результату? Бланк очиститься, нічого не зарахується.')) { localStorage.removeItem(KEY(sid, t.id)); nav('/', { replace: true }) } }}>Вийти без результату</button>

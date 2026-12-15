@@ -462,3 +462,17 @@ describe('official PDF keys', () => {
     expect(unpackAnswers(note)).toEqual({ 1: 'C', 2: '', 53: 'RELIEF' })
   })
 })
+
+import { buildWeekTodo } from './todo'
+import { getWeeks } from './program'
+describe('official PDFs are part of the programme', () => {
+  const w4 = getWeeks('2027-02-15').find((w) => w.n === 4)!
+  it('week 4 has the official English test as a row; the mark ticks it', () => {
+    const empty = buildWeekTodo(w4, { attempts: [], marks: new Map() })
+    const row = empty.find((r) => r.key === 'pdf-en')
+    expect(row?.to).toBe('/train/pdf/AJ_NSZ_2025_2026_T5')
+    expect(row?.done).toBe(0)
+    const mark = { item_id: 'pdf:AJ_NSZ_2025_2026_T5', correct: true, day: '2026-12-23', created_at: '' } as unknown as ItemAttempt
+    expect(buildWeekTodo(w4, { attempts: [mark], marks: new Map() }).find((r) => r.key === 'pdf-en')?.done).toBe(1)
+  })
+})

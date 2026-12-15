@@ -1,4 +1,3 @@
-import { OFFICIAL_TESTS } from '../content/officialTests'
 import { useRef, useState, type ReactNode } from 'react'
 import { useSingleOpen } from './singleOpen'
 import { Link, useNavigate } from 'react-router-dom'
@@ -74,7 +73,8 @@ export default function WeekTodo({ aside }: { aside?: ReactNode }) {
   const t = useWeekTodo()
   const pu = usePullUp(t.sid)
   const missedMocks = t.missed.filter((i) => i.key.includes('-mock-'))
-  const restMissed = t.missed.filter((i) => !i.key.includes('-mock-'))
+  const missedPdf = t.missed.filter((i) => i.key.includes('-pdf-'))
+  const restMissed = t.missed.filter((i) => !i.key.includes('-mock-') && !i.key.includes('-pdf-'))
   const games = useGames(t.sid)
   if (!t.week) return null
   const w = t.week
@@ -145,6 +145,10 @@ export default function WeekTodo({ aside }: { aside?: ReactNode }) {
             {missedMocks.map((i) => (
               <Row key={i.key} attn={false} r={{ key: i.key, star: true, title: `★ ${i.key.includes('-gap-') ? 'GAP' : 'English'} mock test`, sub: `з Week ${i.week} · обов’язковий · знайди ${i.key.includes('-gap-') ? 80 : 60} хв без перерви`, n: 1, done: 0, to: i.to, min: i.key.includes('-gap-') ? 80 : 60 }} />
             ))}
+            {/* a missed official SCIO test (PDF): also its own row — getting to know the real test is a must */}
+            {missedPdf.map((i) => (
+              <Row key={i.key} attn={false} r={{ key: i.key, title: `📄 ${i.en.replace('Official SCIO test · ', '')}`, sub: `з Week ${i.week} · офіційний тест SCIO · обов’язково ознайомитися`, n: 1, done: 0, to: i.to, min: i.key.includes('-gap-') ? 80 : 60 }} />
+            ))}
             {restMissed.length > 0 && <Row attn={false} r={{
               key: 'missed', title: `Unfinished from past weeks · ${restMissed.length}`, sub: 'надолуж, коли буде час — без стресу', n: restMissed.reduce((m, i) => m + i.target, 0), done: restMissed.reduce((m, i) => m + i.done, 0),
               to: restMissed[0].to, min: Math.round(restMissed.reduce((m, i) => m + (i.target - i.done), 0) * 1),
@@ -166,10 +170,8 @@ export default function WeekTodo({ aside }: { aside?: ReactNode }) {
         </div>
         <ul className="flex flex-col gap-2">
           {rows.map((r) => <Row key={r.key} r={r} attn={r.key === attnKey} />)}
-          {/* official SCIO tests: part of the list, but optional — pale, dashed, “рекомендовано” */}
-          {t.optional.map((x) => <OptionalRow key={x.id} x={x} />)}
         </ul>
-        {w.n >= 9 && t.optional.length > 0 && <p className="text-xs text-muted" lang="uk">Пробних у застосунку пройдено: {t.mocks.done} з {t.mocks.total}. Поки повторюєш — ще кілька справжніх тестів SCIO, за бажанням.</p>}
+        {w.n >= 9 && <p className="text-xs text-muted" lang="uk">Пробних у застосунку пройдено: {t.mocks.done} з {t.mocks.total}.</p>}
       </section>
 
       {/* ── right column: program + my notes ── */}
@@ -291,23 +293,6 @@ function MyNotes() {
 }
 
 /** “Done ✓ — next:” after finishing a task: the next unfinished item of the week. */
-/** An official SCIO test (PDF): optional, so it looks lighter than the week's tasks; opens the PDF mode straight away. */
-function OptionalRow({ x }: { x: { id: string; title: string; to: string; done: boolean } }) {
-  const t = OFFICIAL_TESTS.find((o) => o.id === x.id)
-  return (
-    <li className={`rounded-2xl border border-dashed border-line ${x.done ? 'opacity-60' : 'opacity-90'}`}>
-      <Link to={x.to} className="flex items-center gap-3 px-4 py-3" lang="uk">
-        <Ring st={x.done ? 'done' : 'todo'} r={x.done ? 1 : 0} />
-        <div className="min-w-0 flex-1">
-          <div className={`text-sm font-bold ${x.done ? 'line-through decoration-2' : ''}`}>{x.title}</div>
-          <div className="flex min-w-0 items-center gap-1.5 text-xs font-semibold text-muted"><span className="shrink-0 rounded-full border border-dashed border-line px-1.5 text-[9px] font-black uppercase tracking-wider">рекомендовано</span><span className="truncate">{t?.audio ? 'PDF + офіційне аудіо' : 'PDF'} · на бали не впливає</span></div>
-        </div>
-        <span className="shrink-0 text-[11px] font-semibold text-muted">≈ {t?.exam === 'gap' ? 80 : 60} min</span>
-        <span className="text-muted">→</span>
-      </Link>
-    </li>
-  )
-}
 
 export function NextUp({ exclude }: { exclude?: string }) {
   const t = useWeekTodo()

@@ -100,8 +100,8 @@
         "wordBuilding": 25
       },
       "checkpoint": {
-        "en": "No mock this week · optional: official SCIO tests in Library",
-        "ua": "Пробного цього тижня немає · за бажанням — офіційні тести SCIO у Library"
+        "en": "No mock test this week",
+        "ua": "Пробного тесту цього тижня немає"
       }
     },
     {
@@ -133,8 +133,8 @@
         "wordBuilding": 20
       },
       "checkpoint": {
-        "en": "Optional: official SCIO English, March 2026 (PDF + audio)",
-        "ua": "За бажанням: офіційний SCIO English, березень 2026 (PDF + аудіо)",
+        "en": "Official SCIO English, March 2026 (PDF + audio)",
+        "ua": "Обов’язково ознайомитися: офіційний SCIO English, березень 2026 (PDF + аудіо)",
         "link": "/train/pdf/AJ_NSZ_2025_2026_T5"
       }
     },
@@ -202,8 +202,8 @@
         "wordBuilding": 25
       },
       "checkpoint": {
-        "en": "Optional: official SCIO English, April 2026 (PDF + audio)",
-        "ua": "За бажанням: офіційний SCIO English, квітень 2026 (PDF + аудіо)",
+        "en": "Official SCIO English, April 2026 (PDF + audio)",
+        "ua": "Обов’язково ознайомитися: офіційний SCIO English, квітень 2026 (PDF + аудіо)",
         "link": "/train/pdf/AJ_NSZ_2025_2026_T6_6"
       }
     },
@@ -236,8 +236,8 @@
         "wordBuilding": 25
       },
       "checkpoint": {
-        "en": "★ English mock test 2 in the app (mandatory) · optional: official SCIO GAP (PDF); at the exam time of day",
-        "ua": "★ Англ. пробний 2 у застосунку (обов’язковий) · за бажанням: офіційний SCIO GAP (PDF); у той час доби, що й іспит",
+        "en": "★ English mock test 2 in the app (mandatory) · official SCIO GAP (PDF); at the exam time of day",
+        "ua": "★ Англ. пробний 2 у застосунку (обов’язковий) · обов’язково ознайомитися: офіційний SCIO GAP (PDF); у той час доби, що й іспит",
         "mock": "en",
         "link": "/train/mock/en"
       }

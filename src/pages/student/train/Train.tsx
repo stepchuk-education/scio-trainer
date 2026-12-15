@@ -60,7 +60,7 @@ export const CATS: Array<{ id: Cat; title: string; ua: string; tone: Tone }> = [
   { id: 'gapv', title: 'GAP · Verbal', ua: 'Q1–26 · пропуски, аналогії, синонім + антонім, зайва частина, тексти', tone: 'card' },
   { id: 'gapa', title: 'GAP · Analytical', ua: 'Q27–54 · графіки, порівняння величин, достатність даних, математика, логіка', tone: 'card' },
   { id: 'strategy', title: 'Strategy & tests', ua: 'Стратегія штрафів і пробні тести, як на справжньому іспиті', tone: 'ink' },
-  { id: 'official', title: 'Official SCIO tests', ua: `Рекомендовано, за бажанням. ${OFFICIAL_NOTE}`, tone: 'matcha' },
+  { id: 'official', title: 'Official SCIO tests', ua: `Обов’язково ознайомитися — кожен за своїм тижнем програми. ${OFFICIAL_NOTE}`, tone: 'matcha' },
 ]
 
 function mockMeta(exam: 'en' | 'gap') {
@@ -156,7 +156,7 @@ function useUnits() {
   )
 
   for (const t of [...OFFICIAL_TESTS].sort((a, b) => a.week - b.week)) {
-    units.official.push({ key: t.id, week: 1 /* always open: students want to see the real test early */, eyebrow: 'Official test · рекомендовано', title: t.title, ua: `${t.info ?? '60 хв · 60 завдань.'} Для знайомства з форматом і темпом: у PDF правильні відповіді вже позначені SCIO, тож бал — лише для тебе, у середній бал пробних не йде.`, links: [{ to: `/train/pdf/${t.id}`, label: 'PDF mode: timer + answer sheet' }, { to: t.url, label: 'Open PDF ↗', external: true }, ...(t.audio ? [{ to: t.audio, label: 'Audio ↗', external: true }] : [])] })
+    units.official.push({ key: t.id, week: Math.min(t.week, 9), eyebrow: 'Official test · обов’язково ознайомитися', title: t.title, ua: `${t.info ?? '60 хв · 60 завдань.'} Обов’язково ознайомитися: справжній формат і темп. У PDF правильні відповіді вже позначені SCIO, тож тест зараховується в план тижня, але не в середній бал пробних.`, links: [{ to: `/train/pdf/${t.id}`, label: 'PDF mode: timer + answer sheet' }, { to: t.url, label: 'Open PDF ↗', external: true }, ...(t.audio ? [{ to: t.audio, label: 'Audio ↗', external: true }] : [])] })
   }
   return { units, acc, attempts }
 }

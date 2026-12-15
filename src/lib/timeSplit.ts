@@ -61,8 +61,8 @@ export function timeSplit(
   // the rest: counted in tasks
   const rest = at.filter((a) => { const k = statKey(a.item_id); return !LONG.has(k) && !SHORT.has(k) && !a.item_id.startsWith('ww:') })
   const counts = new Map<string, number>()
-  for (const a of rest) { const l = restLabel(statKey(a.item_id)); counts.set(l, (counts.get(l) ?? 0) + 1) }
-  const restMin = rest.reduce((m, a) => m + Math.min((a.time_ms || 60_000) / 60_000, answerCap(statKey(a.item_id))), 0)
+  for (const a of rest) { const l = a.item_id.startsWith('pdf:') ? 'Офіційні тести SCIO' : restLabel(statKey(a.item_id)); counts.set(l, (counts.get(l) ?? 0) + 1) }
+  const restMin = rest.reduce((m, a) => m + Math.min((a.time_ms || 60_000) / 60_000, a.item_id.startsWith('pdf:') ? 90 : answerCap(statKey(a.item_id))), 0)
 
   const w = { min: cards + workout + builder, cards, workout, builder }
   const t = { min: secrets + other, secrets, other }
