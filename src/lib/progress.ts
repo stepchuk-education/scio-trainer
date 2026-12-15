@@ -65,7 +65,7 @@ function weekPlan(w: Week, inp: ProgressInput, seen: Set<string>): PlanItem[] {
       P('words', `Words · pack ${pack.pack}`, `слова: ${pack.title}`, pp.done, pp.target, `/workout?pack=${pack.pack}&scope=weak`)
       // part of the programme: on the last day of the week, a workout on all the week's words
       const passed = new Set(inp.attempts.filter((a) => a.item_id.startsWith('ww:') && a.correct).map((a) => a.item_id.slice(3)))
-      P('workout', 'Words workout · all words', 'воркаут по всіх словах тижня', workoutWords(pack, inp.progress).filter((x) => passed.has(x.id)).length, pack.goal ? pp.target : pack.words.length, `/workout?pack=${pack.pack}&scope=all`)
+      P('workout', 'Words workout · all words', 'воркаут по всіх словах тижня', workoutWords(pack, inp.progress).filter((x) => passed.has(x.id)).length, pack.goal ? pp.target : pack.words.length, `/workout?pack=${pack.pack}&scope=${pack.words.some((x) => passed.has(x.id)) ? 'left' : 'all'}`)
     }
   }
   const g = (Object.keys(WF_GROUPS) as WfGroup[]).find((k) => WF_GROUPS[k].week === w.n)

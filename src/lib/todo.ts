@@ -154,7 +154,7 @@ export function buildWeekTodo(w: Week, ctx: { attempts: ItemAttempt[]; marks: Ma
     const ws = ctx.progress ? workoutWords(wpack, ctx.progress) : wpack.words
     const n = wpack.goal ? (ctx.perDay ?? 5) * 7 : ws.length, done = Math.min(n, ws.filter((x) => passed.has(x.id)).length)
     const open = !ctx.today || ctx.today >= w.end
-    rows.push({ key: 'workout', title: `Words workout · ${n} words`, sub: open ? '5 вправ на кожне слово тижня' : `відкриється ${fmtEn(w.end)} — в останній день тижня`, n, done, to: open ? `/workout?pack=${wpack.pack}&scope=all` : '', min: done >= n ? 0 : NORM.workoutWord * (n - done) })
+    rows.push({ key: 'workout', title: `Words workout · ${n} words`, sub: open ? '5 вправ на кожне слово тижня' : `відкриється ${fmtEn(w.end)} — в останній день тижня`, n, done, to: open ? `/workout?pack=${wpack.pack}&scope=${done > 0 && done < n ? 'left' : 'all'}` : '', min: done >= n ? 0 : NORM.workoutWord * (n - done) })
   }
   // 9. the test(s) of the week: a mock in the app or an official PDF test — one row per exam, so she and the teacher see if it is done
   for (const exam of ['en', 'gap'] as const) {

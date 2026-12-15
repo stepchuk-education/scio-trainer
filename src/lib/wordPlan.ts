@@ -2,6 +2,7 @@ import { PACKS, customToWord, type Pack } from './words'
 import { DICT, dictWord, packTwin, type DictEntry, type Level } from './dictionary'
 import { readInfo, type Tests } from './info'
 import levels from '../content/packLevels.json'
+import { everLearned } from './stats'
 import type { CustomWord, StudentSettings, Word, WordProgress } from './types'
 
 /* Two word plans.
@@ -108,12 +109,7 @@ export function packProgress(p: Pack, map: Map<string, WordProgress>, perDay = 5
   return { done: finished ? goal : learned, target: goal, finished }
 }
 
-/** A word counts for the week once she has learned it (or knew it). Forgetting it later in a review sends it back
-    to the reviews, but does not undo the week's work — otherwise the week's count would keep falling. */
-export function everLearned(p: WordProgress | undefined): boolean {
-  if (!p) return false
-  return p.status === 'known' || p.status === 'learned' || (p.reps ?? 0) > 0
-}
+export { everLearned }
 
 /** The words of a pack the week's workout trains: v1 — all; v2 — the ones she met (learned or still learning). */
 export function workoutWords(p: Pack, map: Map<string, WordProgress>): Word[] {

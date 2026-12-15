@@ -2,10 +2,16 @@ import type { WordProgress, ReviewLog, GameSession, Word } from './types'
 import { isDone, isDueReview, pace, dailyGoal, streak } from './srs'
 import { WORDS_DEADLINE } from './program'
 
-export interface WordStats { total: number; known: number; learned: number; notYet: number; fresh: number; remaining: number; due: number }
+export interface WordStats { total: number; known: number; learned: number; notYet: number; fresh: number; remaining: number; due: number; /** learned at least once (or known): forgetting in a review does not undo it */ ever: number }
+
+/** A word counts as done once learned (or known); a lapse in a review sends it back to reviews only. */
+export function everLearned(p: WordProgress | undefined): boolean {
+  if (!p) return false
+  return p.status === 'known' || p.status === 'learned' || (p.reps ?? 0) > 0
+}
 
 export function wordStats(words: Word[], map: Map<string, WordProgress>, today: string): WordStats {
-  const s: WordStats = { total: words.length, known: 0, learned: 0, notYet: 0, fresh: 0, remaining: 0, due: 0 }
+  const s: WordStats = { total: words.length, known: 0, learned: 0, notYet: 0, fresh: 0, remaining: 0, due: 0, ever: 0 }
   for (const w of words) {
     const p = map.get(w.id)
     const st = p?.status ?? 'new'
@@ -14,6 +20,7 @@ export function wordStats(words: Word[], map: Map<string, WordProgress>, today: 
     else if (st === 'not_yet') s.notYet++
     else s.fresh++
     if (isDueReview(p, today)) s.due++
+    if (everLearned(p)) s.ever++
   }
   s.remaining = s.notYet + s.fresh
   return s

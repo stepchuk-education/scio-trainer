@@ -120,7 +120,7 @@ function Header({ data, today }: { data: StudentData; today: string }) {
       </div>
       <div className="grid grid-cols-3 gap-3 md:gap-8">
         <HeadStat value={streak} label="днів поспіль" />
-        <HeadStat value={<>{s.known + s.learned}<span className="text-base text-muted md:text-xl">/{s.total}</span></>} label="слів пройдено" />
+        <HeadStat value={<>{s.ever}<span className="text-base text-muted md:text-xl">/{s.total}</span></>} label="слів пройдено" />
         {examPlan(data.settings).dateKnown
           ? <HeadStat value={exam?.days ?? '—'} label={exam ? `днів до спроби ${exam.n}` : 'спроби завершено'} />
           : <HeadStat value="?" label="дата тесту не вказана" />}
@@ -344,7 +344,7 @@ function WordsTab({ data, today, filter, setFilter, snap }: { data: StudentData;
               <li key={row.key} className={`cursor-pointer py-3 hover:bg-grey-200/30 dark:hover:bg-ink-800/50 ${touched ? '' : 'opacity-50'}`} onClick={() => pick(row.key)}>
                 <div className="flex items-baseline justify-between gap-3">
                   <span className="truncate text-sm font-bold">{row.title}</span>
-                  <span className="shrink-0 text-sm font-black tabular-nums">{s.known + s.learned}<span className="text-xs font-semibold text-muted">/{s.total}</span></span>
+                  <span className="shrink-0 text-sm font-black tabular-nums">{s.ever}<span className="text-xs font-semibold text-muted">/{s.total}</span></span>
                 </div>
                 <div className="mt-1.5"><Bar parts={[{ value: s.known, color: 'var(--fg)' }, { value: s.learned, color: 'var(--color-matcha)' }, { value: s.notYet, color: 'var(--color-orange)' }, { value: s.fresh, color: 'transparent' }]} /></div>
                 {touched && <div className="mt-1 text-xs font-semibold text-muted tabular-nums">Knew it {s.known} · Got it {s.learned} · <span className={s.notYet ? 'text-accent' : ''}>Not yet {s.notYet}</span> · New {s.fresh}</div>}

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { useSession } from '../../app/session'
-import { useAllWords, usePacks, useProgressMap } from '../../lib/hooks'
+import { useAllWords, useAttempts, usePacks, useProgressMap } from '../../lib/hooks'
 import { workoutWords } from '../../lib/wordPlan'
 import { reviewWord, saveAttempt } from '../../lib/repo'
 import { WW_PROGRESS } from '../../lib/weekScore'
@@ -87,6 +87,8 @@ function buildSteps(words: Word[], pool: Word[]): Step[] {
 
 const stepIds = (s: Step) => ('ids' in s ? s.ids : [s.id])
 
+type Scope = 'weak' | 'all' | 'left'
+
 /** A new search (another pack or scope) starts a fresh workout. */
 export default function WorkoutRoute() {
   const loc = useLocation()
@@ -99,7 +101,7 @@ function Workout() {
   const nav = useNavigate()
   const [params] = useSearchParams()
   const pack = Number(params.get('pack') ?? 1)
-  const scope = (params.get('scope') ?? 'weak') as 'weak' | 'all'
+  const scope = (params.get('scope') ?? 'weak') as Scope
   const withCards = params.get('cards') === '1'
   const all = useAllWords(sid)
   const map = useProgressMap(sid)
@@ -108,16 +110,24 @@ function Workout() {
   // v2 packs are pools: the workout trains the words she met, not the whole reserve
   const packWords = useMemo(() => (info?.goal ? workoutWords(info, map) : all.filter((w) => w.pack === pack)), [all, pack, info, map])
   const weak = packWords.filter((w) => ['not_yet', 'new'].includes(map.get(w.id)?.status ?? 'new'))
+  // “left”: the words of the week's workout she has not passed yet (to finish the last one or two)
+  const attemptsRaw = useAttempts(sid)
+  const attempts = attemptsRaw ?? []
+  const passedIds = new Set(attempts.filter((a) => a.item_id.startsWith('ww:') && a.correct).map((a) => a.item_id.slice(3)))
+  const left = packWords.filter((w) => !passedIds.has(w.id))
   const key = `scio.workout.${sid}.${pack}.${scope}`
   const saved: Saved | null = useMemo(() => { try { return JSON.parse(localStorage.getItem(key) ?? 'null') } catch { return null } }, [key])
   const [words, setWords] = useState<Word[] | null>(null)
   useEffect(() => {
-    if (words || !packWords.length) return
+    if (words || !packWords.length || attemptsRaw === undefined) return // wait for her answers: “left” depends on them
     if (saved) setWords(saved.ids.map((id) => packWords.find((w) => w.id === id)).filter((w): w is Word => !!w))
-    else setWords(scope === 'weak' && weak.length ? weak : packWords)
-  }, [packWords.length]) // eslint-disable-line react-hooks/exhaustive-deps
+    else setWords(scope === 'weak' && weak.length ? weak : scope === 'left' && left.length ? left : packWords)
+  }, [packWords.length, attemptsRaw === undefined]) // eslint-disable-line react-hooks/exhaustive-deps
   const [phase, setPhase] = useState<'intro' | 'cards' | 'run'>(withCards ? 'cards' : 'intro')
   const [resume, setResume] = useState<Saved | null>(null)
+  if (info && attemptsRaw !== undefined && !packWords.length) {
+    return <div className="mx-auto max-w-xl py-16 text-center" lang="uk"><p className="font-semibold">Тут з’являться слова тижня, щойно ти почнеш їх вчити.</p><button className="btn btn-dark mt-4" onClick={() => nav(-1)}>Назад</button></div>
+  }
   if (!words || !info) return null
   const notYet = weak.filter((w) => map.get(w.id)?.status === 'not_yet').length
   const fresh = weak.length - notYet
@@ -133,12 +143,13 @@ function Workout() {
       </div>
       <div className="my-auto py-8">
         <div className="eyebrow">Week {info.week} · pack {pack} · {info.title}</div>
-        <h1 className="h-display mt-2 text-4xl md:text-5xl">{scope === 'weak' ? 'Finish the week' : 'All words of the week'}<span className="text-orange">.</span></h1>
+        <h1 className="h-display mt-2 text-4xl md:text-5xl">{scope === 'weak' ? 'Finish the week' : scope === 'left' ? 'The last words' : 'All words of the week'}<span className="text-orange">.</span></h1>
         {scope === 'weak' ? (
           <p className="mt-3 text-lg font-semibold" lang="uk">
             Не зроблено: {notYet > 0 && <>{notYet} {notYet === 1 ? 'слово позначене' : 'слів позначені'} «Not yet»</>}{notYet > 0 && fresh > 0 && ' і '}{fresh > 0 && <>{fresh} ще не відкрит{fresh === 1 ? 'е' : 'і'}</>}.
           </p>
-        ) : <p className="mt-3 text-lg font-semibold" lang="uk">Усі {words.length} слів тижня.</p>}
+        ) : scope === 'left' ? <p className="mt-3 text-lg font-semibold" lang="uk">Ще не засвоєно у воркауті: {words.length} {words.length === 1 ? 'слово' : 'слів'}. Пройди лише їх — і тиждень закрито.</p>
+          : <p className="mt-3 text-lg font-semibold" lang="uk">Усі {words.length} слів тижня.</p>}
         <details className="mt-4 rounded-2xl border border-line bg-card">
           <summary className="cursor-pointer list-none px-4 py-3 text-sm font-bold">Показати слова ({words.length}) ▾</summary>
           <ul className="flex flex-wrap gap-1.5 px-4 pb-4">
@@ -187,7 +198,7 @@ function Preview({ words, onDone }: { words: Word[]; onDone: () => void }) {
   )
 }
 
-function Run({ sid, words, pool, storeKey, resume, scope, pack }: { sid: string; words: Word[]; pool: Word[]; storeKey: string; resume: Saved | null; scope: 'weak' | 'all'; pack: number }) {
+function Run({ sid, words, pool, storeKey, resume, scope, pack }: { sid: string; words: Word[]; pool: Word[]; storeKey: string; resume: Saved | null; scope: Scope; pack: number }) {
   const nav = useNavigate()
   const byId = useMemo(() => new Map(pool.map((w) => [w.id, w])), [pool])
   const [steps] = useState<Step[]>(() => resume?.steps ?? buildSteps(words, pool))
@@ -256,7 +267,7 @@ function Run({ sid, words, pool, storeKey, resume, scope, pack }: { sid: string;
   if (finished) {
     const passed = words.filter((w) => { const r = score[w.id]; return r && r.ok * 2 > r.n })
     const failed = words.filter((w) => !passed.includes(w))
-    const allDone = scope === 'weak' && failed.length === 0
+    const allDone = scope !== 'all' && failed.length === 0
     return (
       <div className="mx-auto flex min-h-[calc(100dvh-3rem)] max-w-xl flex-col">
         <div className="top-bar flex items-center gap-3">
@@ -282,7 +293,7 @@ function Run({ sid, words, pool, storeKey, resume, scope, pack }: { sid: string;
           )}
           <div className="mt-8 flex flex-wrap justify-center gap-3">
             <Link to="/" className="btn btn-dark">Back to Today</Link>
-            {failed.length > 0 && <button className="btn btn-ghost" onClick={() => nav(`/workout?pack=${pack}&scope=weak&r=${Date.now()}`, { replace: true })}>Again with these words</button>}
+            {failed.length > 0 && <button className="btn btn-ghost" onClick={() => nav(`/workout?pack=${pack}&scope=${scope === 'all' ? 'left' : scope}&r=${Date.now()}`, { replace: true })}>Again with these words</button>}
           </div>
         </div>
       </div>
