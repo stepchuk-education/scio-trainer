@@ -9,6 +9,7 @@ import { LETTERS, type McqItem } from '../../../lib/items'
 import type { WfItem } from '../../../content/wordFormation'
 import { TASK_TYPES, EXAM_META, type Exam } from '../../../lib/taskTypes'
 import { saveAttempt } from '../../../lib/repo'
+import { WW_PROGRESS } from '../../../lib/weekScore'
 import { write } from '../../../lib/sync'
 import { uid, nowTs } from '../../../lib/db'
 import { isoDay } from '../../../lib/dates'
@@ -43,6 +44,14 @@ function MockTestInner() {
   const [result, setResult] = useState<MockState | null>(null)
 
   useEffect(() => { if (state) localStorage.setItem(KEY(sid, exam), JSON.stringify(state)) }, [state, sid, exam])
+  // a small synced marker “started, N of M answered” (at most once a minute): the reminders know about an unfinished test
+  const lastMark = useRef(0)
+  useEffect(() => {
+    if (!state || profile!.role === 'teacher' || Date.now() - lastMark.current < 60_000) return
+    lastMark.current = Date.now()
+    const done = state.qs.filter((q) => isAnswered(q, state.answers[q.n])).length
+    void saveAttempt(sid, { item_id: `${WW_PROGRESS}mock:${exam}`, answer: `${done}/${state.qs.length}`, correct: false, skipped: true, eliminated: null, time_ms: 0, context: 'mock' })
+  }, [state, sid, exam, profile])
 
   if (result) return <Results s={result} />
   if (!state) {
