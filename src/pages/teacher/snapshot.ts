@@ -120,7 +120,7 @@ export function snapshot(data: StudentData, today: string) {
   if (theory.review.length) flags.push({ id: 'review', text: `Повторити теорію: ${theory.review.length}`, tone: 'warn', go: 'theory' })
   for (const w of weak.slice(0, 2)) flags.push({ id: `weak:${w.key}`, text: `Слабко: ${w.label} · ${Math.round(w.acc * 100)}%`, tone: 'warn', go: 'mistakes' })
   if (pullWords.length >= 5) flags.push({ id: 'pullup', text: `Підтягнути слова · ${pullWords.length}`, tone: 'warn', go: 'pullup' })
-  if (growth.length >= 5) flags.push({ id: 'growth', text: `Growth points · ${growth.length}${growthWeek ? ` (${growthWeek} цього тижня)` : ''}`, tone: 'warn', go: 'mistakes' })
+  if (growth.length >= 5) flags.push({ id: 'growth', text: `Підтягнути · помилки ${growth.length}${growthWeek ? ` (${growthWeek} цього тижня)` : ''}`, tone: 'warn', go: 'mistakes' })
   if (!flags.length) flags.push({ id: 'ok', text: plan.status === 'ahead' ? 'Випереджає план' : 'Все за планом', tone: 'ok' })
 
   return {

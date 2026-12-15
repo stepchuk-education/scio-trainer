@@ -99,7 +99,8 @@ export function MyWeekStats({ scoreOf }: { scoreOf?: (w: Week) => number } = {})
     const now = nowA.filter((a) => s.only(statKey(a.item_id))), before = beforeA.filter((a) => s.only(statKey(a.item_id)))
     const p = pct(now), was = before.length >= 5 ? pct(before) : null
     const diff = p != null && was != null && now.length >= 5 ? Math.round((p - was) * 100) : null
-    return { ...s, n: now.length, p, diff, note: diff != null ? why(now, before, diff) : null }
+    const rv = now.filter((a) => a.context === 'review').length
+    return { ...s, n: now.length, rv, p, diff, note: diff != null ? why(now, before, diff) : null }
   }).filter((t) => t.n > 0)
 
   return (
@@ -148,12 +149,12 @@ export function MyWeekStats({ scoreOf }: { scoreOf?: (w: Week) => number } = {})
 }
 
 /** One section: % and the change; a tap opens one short line on why. */
-function AccRow({ t }: { t: { label: string; p: number | null; diff: number | null; note: string | null } }) {
+function AccRow({ t }: { t: { label: string; n: number; rv: number; p: number | null; diff: number | null; note: string | null } }) {
   const [open, setOpen, box] = useSingleOpen(false)
   return (
     <li ref={box} className="rounded-2xl bg-grey-200/50 dark:bg-ink-800">
       <button onClick={() => t.note && setOpen(!open)} className="flex w-full items-baseline justify-between gap-2 px-3 py-2 text-left" aria-expanded={open}>
-        <span className="text-sm font-black">{t.label}{t.note ? <span className="ml-1 text-xs text-muted">{open ? '▴' : '▾'}</span> : null}</span>
+        <span className="text-sm font-black">{t.label}<span className="ml-1.5 text-[11px] font-semibold text-muted">{t.n} відп.{t.rv ? (t.rv === t.n ? ' · «Підтягнути»' : ` · ${t.rv} з «Підтягнути»`) : ''}</span>{t.note ? <span className="ml-1 text-xs text-muted">{open ? '▴' : '▾'}</span> : null}</span>
         <span className="tabular-nums"><b className="text-lg">{t.p == null ? '—' : `${Math.round(t.p * 100)}%`}</b>{t.diff != null && t.diff !== 0 && <span className={`ml-1.5 text-xs font-black ${t.diff > 0 ? 'text-[#6b7a2a] dark:text-matcha' : 'text-accent'}`}>{t.diff > 0 ? `▲ ${t.diff}` : `▼ ${-t.diff}`}</span>}</span>
       </button>
       {open && t.note && <p className="pop px-3 pb-2 text-xs text-muted">{t.note}</p>}

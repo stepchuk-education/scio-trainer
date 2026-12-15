@@ -15,6 +15,7 @@ import { opensOn } from '../../../lib/access'
 import { SECTIONS, shelfUnits, unitState } from '../../../lib/sections'
 import { Card, PageHead, Pill } from '../../../ui/kit'
 import { FAMILIES } from './Builder'
+import { usePullUp } from '../../../lib/pullUp'
 import { OFFICIAL_NOTE, OFFICIAL_TESTS } from '../../../content/officialTests'
 import { TRAP_SECTIONS } from '../../../content/trapCatalog'
 import type { ItemAttempt } from '../../../lib/types'
@@ -224,17 +225,17 @@ export default function Train() {
   const wnow = week?.n ?? 1
   const { units, acc, attempts } = useUnits()
   const tests = readInfo(settings)?.tests ?? 'both'
-  const gp = growthPoints(reviewWf().filter((i) => acc.isOpen(i.week)), attempts).length + growthPoints(reviewMcq().filter((i) => acc.isOpen(i.week)), attempts).length
+  const gp = usePullUp(sid).total
 
   return (
     <div>
       <PageHead eyebrow="All materials" title={<>Library<span className="text-orange">.</span></>} ua="Тут усе за темами: теорія, секретики, усі завдання. Повертайся сюди, щоб повторити. План на сьогодні — у Today." />
 
       {gp > 0 && (
-        <Link to="/train/review" className="mb-8 block">
-          <Card tone="orange" className="flex items-center justify-between gap-4">
-            <div><div className="h-title text-2xl">Growth points · {gp}</div><div className="text-sm font-semibold" lang="uk">Завдання, де була помилка чи пропуск. Повтори — і вони зникнуть зі списку.</div></div>
-            <span className="btn btn-dark shrink-0">Review →</span>
+        <Link to="/pullup" className="mb-8 block">
+          <Card tone="matcha" className="flex items-center justify-between gap-4">
+            <div><div className="h-title text-2xl">Підтягнути · {gp}</div><div className="text-sm font-semibold" lang="uk">Слова, завдання з помилкою чи пропуском, теорія з ↻ або ?. Повтори — і вони зникнуть зі списку.</div></div>
+            <span className="btn btn-dark shrink-0">Відкрити →</span>
           </Card>
         </Link>
       )}

@@ -6,6 +6,9 @@ import { useMemo } from 'react'
 import { useAllWords, useAttempts, usePacks, useProgressMap, useSettings, useTheoryMarks, useToday } from './hooks'
 import { currentWeek, getWeeks } from './program'
 import { withDict } from './dictionary'
+import { reviewMcq, reviewWf } from './items'
+import { growthPoints } from './practice'
+import { useAccess } from './hooks'
 
 /**
  * “Підтягнути” — what she worked through but did not master yet.
@@ -20,6 +23,8 @@ export interface PullUp {
   /** workout words tried but not passed, by pack */
   workout: { pack: number; title: string; words: Word[] }[]
   theory: (TheoryTopic & { status: 'review' | 'lost' })[]
+  /** tasks whose last answer was wrong or skipped (word formation, grammar, GAP/English tasks, texts) */
+  tasks: { wf: number; mcq: number; total: number }
   total: number
 }
 
@@ -31,7 +36,9 @@ export function pullUp(inp: {
   marks: Map<string, TheoryMark>
   /** current programme week: only material that is already open */
   weekN: number
+  isOpen?: (week: number) => boolean
 }): PullUp {
+  const open = inp.isOpen ?? ((w: number) => w <= inp.weekN)
   const st = (id: string) => inp.progress.get(id)?.status ?? 'new'
   const words = inp.words.filter((w) => st(w.id) === 'not_yet')
   const tried = new Set<string>(), passed = new Set<string>()
@@ -46,14 +53,20 @@ export function pullUp(inp: {
     .map((p) => ({ pack: p.pack, title: p.title, words: workoutWords(p, inp.progress).filter((w) => tried.has(w.id) && !passed.has(w.id) && st(w.id) !== 'known') }))
     .filter((x) => x.words.length)
   const theory = theoryTopics()
-    .filter((t) => t.week <= inp.weekN)
+    .filter((t) => open(t.week))
     .flatMap((t) => {
       const s = inp.marks.get(t.id)?.status
       return s === 'review' || s === 'lost' ? [{ ...t, status: s }] : []
     })
   const wwIds = new Set(workout.flatMap((x) => x.words.map((w) => w.id)))
   const cardIds = new Set(words.map((w) => w.id))
-  return { words, workout, theory, total: cardIds.size + [...wwIds].filter((id) => !cardIds.has(id)).length + theory.length }
+  const tasks = (() => {
+    const at = inp.attempts.filter((a) => !a.item_id.startsWith('ww:'))
+    const wf = growthPoints(reviewWf().filter((i) => open(i.week)), at).length
+    const mcq = growthPoints(reviewMcq().filter((i) => open(i.week)), at).length
+    return { wf, mcq, total: wf + mcq }
+  })()
+  return { words, workout, theory, tasks, total: cardIds.size + [...wwIds].filter((id) => !cardIds.has(id)).length + theory.length + tasks.total }
 }
 
 /** ids for the “fix” cards deck: not-yet words + failed workout words */
@@ -68,6 +81,7 @@ export function usePullUp(sid: string): PullUp {
   const packs = usePacks(sid)
   const attempts = useAttempts(sid)
   const marks = useTheoryMarks(sid)
+  const acc = useAccess(sid, false)
   const weekN = currentWeek(today, settings.attempt2)?.n ?? (getWeeks(settings.attempt2).find((w) => w.start > today) ? 0 : 99)
-  return useMemo(() => pullUp({ words: withDict(words, map), packs, progress: map, attempts: attempts ?? [], marks, weekN: Math.max(1, weekN) }), [words, map, packs, attempts, marks, weekN])
+  return useMemo(() => pullUp({ words: withDict(words, map), packs, progress: map, attempts: attempts ?? [], marks, weekN: Math.max(1, weekN), isOpen: acc.isOpen }), [words, map, packs, attempts, marks, weekN, acc])
 }

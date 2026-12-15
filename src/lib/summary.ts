@@ -99,7 +99,7 @@ export function weekSummary(input: ProgressInput, extra: SummaryExtra | undefine
     if (!weakest || p < weakest.p) weakest = { area: ar.area, p, part }
   }
   if (strong.length) G('Добре йде', strong.join(', ') + '.')
-  if (weakest) W('Найбільше помилок', T(`${weakest.area.toLowerCase()}${weakest.part ? ` · ${weakest.part}` : ''} (${pc(weakest.p)}). Повтори їх у Growth points.`, `${weakest.area.toLowerCase()}${weakest.part ? ` · ${weakest.part}` : ''} (${pc(weakest.p)}).`))
+  if (weakest) W('Найбільше помилок', T(`${weakest.area.toLowerCase()}${weakest.part ? ` · ${weakest.part}` : ''} (${pc(weakest.p)}). Повтори їх у «Підтягнути».`, `${weakest.area.toLowerCase()}${weakest.part ? ` · ${weakest.part}` : ''} (${pc(weakest.p)}).`))
   if (skipped.length) W('Майже не було', T(`${skipped.join(', ')}. Кожен розділ дає бали — не пропускай.`, `${skipped.join(', ')}.`))
 
   // the mock test of the week

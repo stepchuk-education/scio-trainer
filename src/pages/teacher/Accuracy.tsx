@@ -14,7 +14,7 @@ import type { ItemAttempt } from '../../lib/types'
 /** the colour system: matcha — fine, light orange — unstable, orange — needs work, grey — no data */
 export const accTone = (p: number | null) => (p == null ? 'bg-grey-200 text-muted dark:bg-ink-800' : p >= 0.75 ? 'bg-matcha text-ink' : p >= 0.5 ? 'bg-orange-100 text-ink' : 'bg-orange text-ink')
 
-interface Row { key: string; n: number; c: number; w: number; s: number; blind: number }
+interface Row { key: string; n: number; c: number; w: number; s: number; blind: number; rv: number }
 const accOf = (r: Row) => (r.c + r.w ? r.c / (r.c + r.w) : null)
 
 export default function Accuracy({ data, from, to, only, title = 'Точність і помилки', compact = false }: { data: StudentData; from?: string; to?: string; only?: (key: string) => boolean; title?: string; compact?: boolean }) {
@@ -29,8 +29,9 @@ export default function Accuracy({ data, from, to, only, title = 'Точніст
     for (const x of at) {
       const k = statKey(x.item_id)
       if (k === 'other') continue
-      const r = m.get(k) ?? { key: k, n: 0, c: 0, w: 0, s: 0, blind: 0 }
+      const r = m.get(k) ?? { key: k, n: 0, c: 0, w: 0, s: 0, blind: 0, rv: 0 }
       r.n++
+      if (x.context === 'review') r.rv++
       if (x.skipped) r.s++; else if (x.correct) r.c++; else r.w++
       if (!x.skipped && !x.correct && x.eliminated === 0 && !k.startsWith('grammar') && k !== 'en_word_formation') r.blind++
       m.set(k, r)
@@ -64,7 +65,7 @@ export default function Accuracy({ data, from, to, only, title = 'Точніст
                   {p != null && <span className={`absolute inset-y-0 left-0 rounded-full ${p < 0.5 ? 'bg-orange' : p < 0.75 ? 'bg-orange/50' : 'bg-matcha'}`} style={{ width: `${Math.max(3, p * 100)}%` }} />}
                 </span>
                 <span className="flex items-center justify-end gap-2 text-xs font-semibold tabular-nums">
-                  <span className="text-muted">{r.w ? `${r.w} ✗` : ''}{r.s ? ` ${r.s} проп.` : ''}</span>
+                  <span className="text-muted">{r.c ? `${r.c} ✓ ` : ''}{r.w ? `${r.w} ✗` : ''}{r.s ? ` ${r.s} проп.` : ''}{r.rv ? ` · ${r.rv === r.n ? 'усе' : r.rv} з «Підтягнути»` : ''}</span>
                   <span className={`min-w-12 rounded-full px-2 py-0.5 text-center text-sm font-black ${accTone(p)}`}>{p == null ? '—' : `${Math.round(p * 100)}%`}</span>
                   <span className="text-muted">{open ? '▴' : '▾'}</span>
                 </span>

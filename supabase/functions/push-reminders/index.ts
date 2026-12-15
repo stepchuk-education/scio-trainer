@@ -255,7 +255,7 @@ Deno.serve(async (req) => {
         const tasks = (await db.from('item_attempts').select('id', { count: 'exact', head: true }).eq('student_id', sid)).count ?? 0
         p = { title: `Tomorrow is your day, ${name} ✨`, body: `За плечима ${words} слів і ${tasks} завдань — ти ${she ? 'пройшла' : 'пройшов'} великий шлях. Сьогодні вже нічого не вчи: виспись, поснідай і йди спокійно. We believe in you! 🍀 — ABROAD`, url: '/', tag: 'exam' }
       } else if (exams.includes(addDays(today, 7))) {
-        p = { title: 'SCIO · 7 days to the exam', body: 'Найшвидше підняти бали зараз — повторити Growth points: завдання, де були помилки.', url: '/train/review', tag: 'exam' }
+        p = { title: 'SCIO · 7 days to the exam', body: 'Найшвидше підняти бали зараз — «Підтягнути»: завдання з помилками, слова, теорія з ↻ і ?.', url: '/pullup', tag: 'exam' }
       } else if (unfinished) {
         const [a, n] = unfinished.at.split('/')
         p = { title: `SCIO · ${examName(unfinished.exam)} mock: не завершено`, body: `Ти ${she ? 'зупинилася' : 'зупинився'} на ${a} з ${n}. Заверши — результат піде в середній бал пробних.`, url: `/train/mock/${unfinished.exam}`, tag: 'mock' }

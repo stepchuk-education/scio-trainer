@@ -162,7 +162,7 @@ function Sections({ data, weeks }: { data: StudentData; weeks: Week[] }) {
   const tiles = SECTIONS.filter((x) => (x.id.startsWith('gap') ? gapOn : enOn)).map((x) => {
     const xs = at.filter((a) => x.only(statKey(a.item_id)))
     const ps = before.filter((a) => x.only(statKey(a.item_id)))
-    return { ...x, n: xs.length, p: acc(xs), was: ps.length >= 5 ? acc(ps) : null }
+    return { ...x, n: xs.length, rv: xs.filter((a) => a.context === 'review').length, p: acc(xs), was: ps.length >= 5 ? acc(ps) : null }
   })
   const rated = tiles.filter((t) => t.p != null && t.n >= 5)
   const strong = rated.length > 1 ? [...rated].sort((a, b) => b.p! - a.p!)[0] : null
@@ -182,7 +182,7 @@ function Sections({ data, weeks }: { data: StudentData; weeks: Week[] }) {
               className={`relative rounded-2xl px-3 py-2.5 text-left transition hover:-translate-y-0.5 ${accTone(t.p)} ${open === t.id ? 'ring-2 ring-fg ring-offset-2 ring-offset-card' : ''}`}>
               <div className="text-xs font-black uppercase leading-tight tracking-wider opacity-70">{t.label}</div>
               <div className="flex items-baseline gap-2"><span className="h-display text-3xl tabular-nums">{t.p == null ? '—' : `${Math.round(t.p * 100)}%`}</span>{d != null && d !== 0 && <span className="text-xs font-black" title={`минулий тиждень: ${Math.round(t.was! * 100)}%`}>{d > 0 ? `▲ ${d}` : `▼ ${-d}`}</span>}</div>
-              <div className="text-[11px] font-bold opacity-70">{t.n ? `${t.n} відп.` : 'не було'}{t === strong ? ' · 💪 найсильніше' : t === weak && t.p! < 0.75 ? ' · ⚑ працювати' : ''}</div>
+              <div className="text-[11px] font-bold opacity-70">{t.n ? `${t.n} відп.${t.rv ? (t.rv === t.n ? ' · усі — «Підтягнути»' : ` · з них ${t.rv} — «Підтягнути»`) : ''}` : 'не було'}{t === strong ? ' · 💪 найсильніше' : t === weak && t.p! < 0.75 ? ' · ⚑ працювати' : ''}</div>
             </button>
           )
         })}
@@ -192,6 +192,7 @@ function Sections({ data, weeks }: { data: StudentData; weeks: Week[] }) {
         <span><span className="mr-1 inline-block h-2 w-2 rounded-full bg-orange-100" />50–74% нестабільно</span>
         <span><span className="mr-1 inline-block h-2 w-2 rounded-full bg-orange" />&lt;50% працювати</span>
         {!all && prev && <span>▲▼ — зміна проти {weekName(prev).toLowerCase()}</span>}
+        <span>«Підтягнути» — повтор старих помилок, не нові завдання тижня</span>
       </div>
       {sel && <div className="pop mt-3"><Accuracy key={sel.id + String(all) + w.n} data={data} from={all ? undefined : w.start} to={all ? undefined : w.end} only={sel.only} title={sel.label} compact /></div>}
     </div>

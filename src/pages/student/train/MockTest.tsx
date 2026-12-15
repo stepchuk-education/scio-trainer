@@ -446,7 +446,7 @@ function Results({ s }: { s: MockState }) {
         <button className="btn btn-ghost" onClick={() => setReview((x) => !x)}>{review ? 'Hide review' : 'Review all answers'}</button>
         <Link to="/train" className="btn btn-dark">Done</Link>
       </div>
-      <p className="mt-3 text-sm"><Ua>Результат збережено — Анастасія побачить його у вкладці «Результати». Помилки потрапили в «Growth points».</Ua></p>
+      <p className="mt-3 text-sm"><Ua>Результат збережено — Анастасія побачить його у вкладці «Результати». Помилки потрапили в «Підтягнути».</Ua></p>
 
       {review && (
         <ol className="mt-6 space-y-3">

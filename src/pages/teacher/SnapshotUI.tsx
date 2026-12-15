@@ -296,7 +296,7 @@ function FlagDetail({ id, s, links }: { id: string; s: Snapshot; links: boolean 
   }
   if (id === 'growth') return (
     <div>
-      <p className="mb-1.5 text-xs text-muted">Growth points — завдання, де остання відповідь була з помилкою або пропуском. Учень бачить їх у Library → Growth points; правильна відповідь прибирає завдання зі списку.</p>
+      <p className="mb-1.5 text-xs text-muted">«Підтягнути» (помилки) — завдання, де остання відповідь була з помилкою або пропуском. Учень бачить їх у Library → Growth points; правильна відповідь прибирає завдання зі списку.</p>
       <ul className="flex flex-col gap-1">{s.growthBy.slice(0, 6).map((g) => <li key={g.key} className="flex justify-between gap-3"><Go to={typeLink(g.key)} links={links}>{g.label}</Go><span className="tabular-nums text-muted">{g.n}</span></li>)}</ul>
     </div>
   )

@@ -36,6 +36,7 @@ import { timeSplit } from '../../lib/timeSplit'
 import { fmtMin } from './Activity'
 import { mcqById, statKey, type McqItem } from '../../lib/items'
 import type { Snapshot } from './snapshot'
+import { useSingleOpen } from '../../ui/singleOpen'
 import type { WordProgress } from '../../lib/types'
 
 /* Areas, so the teacher opens the one she works on; Overview is the student's Today plus what to help with.
@@ -140,7 +141,10 @@ const HeadStat = ({ value, label }: { value: React.ReactNode; label: string }) =
 function Overview({ data, today, onTab }: { data: StudentData; today: string; onTab: (t: Tab) => void }) {
   const snap = snapshot(data, today)
   const prepInput = { today, attempt1: data.settings.attempt1, attempt2: data.settings.attempt2, packs: planOf(data.settings).packs, perDay: perDayOf(data.settings), attempts: data.attempts, progress: new Map(data.progress.map((p) => [p.word_id, p])), marks: new Map(data.marks.map((m) => [m.topic, m])), results: data.results }
+  const [actOpen, setActOpen, actBox] = useSingleOpen(false)
   const go = (g: FlagGo) => {
+    // the activity block is folded: open it first, then scroll to it
+    if (g === 'activity' && !document.getElementById(g)) { setActOpen(true); setTimeout(() => go(g), 120); return }
     const el = document.getElementById(g)
     if (!el) return
     el.scrollIntoView({ behavior: 'smooth', block: 'start' })
@@ -161,6 +165,10 @@ function Overview({ data, today, onTab }: { data: StudentData; today: string; on
             <div id="plan" className="text-[11px] font-bold uppercase tracking-wider opacity-60">{examPlan(data.settings).dateKnown ? `Path to ${fmtEn(data.settings.attempt1)}` : 'Path to the test'}</div>
             <div className="mt-3"><WeekScoreView s={weekScore(prepInput, data.logs, data.games, data.workout)} tone="dark" teacher /></div>
             <div className="mt-5 border-t border-bg/15 pt-4"><CoursePath s={snap} prep={preparation(prepInput)} missed={false} scoreOf={(w) => weekScore({ ...prepInput, today: w.end < today ? w.end : today }, data.logs, data.games, data.workout).total} /></div>
+            {/* the same as on her Today: the week's time and accuracy open with a button */}
+            <div className="mt-4 flex flex-wrap gap-2">
+              <button onClick={() => setActOpen(!actOpen)} aria-expanded={actOpen} className={`rounded-full px-4 py-2 text-sm font-bold transition ${actOpen ? 'bg-bg text-fg' : 'border border-bg/30 hover:border-bg/60'}`}>Активність і точність {actOpen ? '▴' : '▾'}</button>
+            </div>
           </Card>
         </div>
         {/* right strip: her week in short, her notes */}
@@ -169,8 +177,8 @@ function Overview({ data, today, onTab }: { data: StudentData; today: string; on
           <NotesCard data={data} />
         </div>
       </div>
-      {/* activity right under the path — time and accuracy side by side, as on her Today */}
-      <Activity data={data} today={today} />
+      {/* activity right under the path — time and accuracy side by side, opened from the path card (as on her Today) */}
+      {actOpen && <div ref={actBox} className="pop"><Activity data={data} today={today} /></div>}
       {/* what to help with, next to her to-do: two columns */}
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
         <div className="flex min-w-0 flex-col gap-4">
@@ -190,11 +198,12 @@ function Overview({ data, today, onTab }: { data: StudentData; today: string; on
 /** “Підтягнути”: what she worked through but has not mastered — the same list she sees on her page. */
 function PullUpCard({ s }: { s: Snapshot }) {
   const { pull, pullWords } = s
-  if (!pullWords.length && !pull.theory.length) return null
+  if (!pullWords.length && !pull.theory.length && !pull.tasks.total) return null
   return (
     <Card tone="card" className="scroll-mt-20 border border-dashed border-matcha" >
-      <div id="pullup" className="text-[11px] font-black uppercase tracking-wider text-muted">Підтягнути · {pullWords.length + pull.theory.length}</div>
-      <p className="mt-1 text-xs text-muted" lang="uk">Опрацьоване, але ще не засвоєне. У неї — окрема сторінка «Підтягнути» з картками і воркаутом лише по цих словах.</p>
+      <div id="pullup" className="text-[11px] font-black uppercase tracking-wider text-muted">Підтягнути · {pullWords.length + pull.theory.length + pull.tasks.total}</div>
+      <p className="mt-1 text-xs text-muted" lang="uk">Опрацьоване, але ще не засвоєне. У неї це одна сторінка «Підтягнути»: слова (картки, воркаут), завдання з помилкою чи пропуском, теорія з ↻ / ?.</p>
+      {pull.tasks.total > 0 && <div className="mt-3 text-xs"><b>Завдання з помилкою чи пропуском · {pull.tasks.total}</b> <span className="text-muted">(словотвір {pull.tasks.wf} · інші {pull.tasks.mcq}) — деталі в «Точність»</span></div>}
       {pullWords.length > 0 && <div className="mt-3"><div className="text-xs font-bold">Слова · {pullWords.length}</div><div className="mt-1 flex flex-wrap gap-1">{pullWords.slice(0, 40).map((w) => <span key={w.id} className="rounded-full bg-matcha/40 px-2 py-0.5 text-xs font-semibold">{w.en}</span>)}{pullWords.length > 40 && <span className="text-xs text-muted">+{pullWords.length - 40}</span>}</div></div>}
       {pull.theory.length > 0 && <div className="mt-3"><div className="text-xs font-bold">Теорія · {pull.theory.length}</div><ul className="mt-1 flex flex-col gap-0.5 text-xs">{pull.theory.map((t) => <li key={t.id}><span className={`mr-1.5 inline-grid h-5 w-5 place-items-center rounded-full text-[10px] font-black ${STATUS_UI[t.status].cls}`}>{STATUS_UI[t.status].icon}</span>W{t.week} · {t.title}</li>)}</ul></div>}
     </Card>
@@ -373,7 +382,7 @@ function WordsTab({ data, today, filter, setFilter, snap }: { data: StudentData;
       <Card className="md:col-span-2"><HelpCard data={data} s={snap} today={today} areas={['words']} plan={false} /></Card>
       <Card className="md:col-span-2">
         <details>
-          <summary className="cursor-pointer"><span className="h-title text-lg">Growth points · слова · {tricky.length}</span> <span className="text-xs text-muted">▾ розгорнути</span></summary>
+          <summary className="cursor-pointer"><span className="h-title text-lg">Підтягнути · слова · {tricky.length}</span> <span className="text-xs text-muted">▾ розгорнути</span></summary>
           <p className="mt-1 text-xs text-muted">Слова, які найчастіше поверталися: ×N — скільки разів слово отримало «Not yet» (на картках) або «Forgot» (при повторенні).</p>
           {tricky.length === 0 ? <p className="mt-3 text-sm text-muted">Поки немає.</p> : (
             <ul className="mt-3 divide-y divide-line text-sm">

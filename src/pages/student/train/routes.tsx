@@ -4,7 +4,8 @@ import { useSession } from '../../../app/session'
 import { useAttempts } from '../../../lib/hooks'
 import { WF_ITEMS, WF_GROUPS, type WfGroup } from '../../../content/wordFormation'
 import { grammarById } from '../../../content/grammar'
-import { MCQ_ITEMS, mcqByType, mcqById, wfById, reviewMcq, reviewWf } from '../../../lib/items'
+import { MCQ_ITEMS, mcqByType, mcqById, wfById, reviewMcq, reviewWf, statKey } from '../../../lib/items'
+import { labelOf } from '../../../lib/insights'
 import { useContentVersion } from '../../../lib/content'
 import { pickSet, pickTextSet, growthPoints } from '../../../lib/practice'
 import { typeById } from '../../../lib/taskTypes'
@@ -89,20 +90,21 @@ export function ReviewRoute() {
   const { profile } = useSession()
   const acc = useAccess(profile!.id, profile!.role === 'teacher')
   const setKey = p.get('set')
+  const type = p.get('type')
   const set = useFrozen((a) => (kind === 'wf' ? growthPoints(reviewWf().filter((i) => acc.isOpen(i.week)), a).slice(0, 10)
     // one text / recording: its growth points all on one page, as on the test (questions visible from the start)
     : kind === 'set' ? growthPoints(reviewMcq().filter((i) => acc.isOpen(i.week) && i.set === setKey), a)
-    : growthPoints(reviewMcq().filter((i) => acc.isOpen(i.week) && !i.set), a).slice(0, 10)))
+    : growthPoints(reviewMcq().filter((i) => acc.isOpen(i.week) && !i.set && (!type || statKey(i.id) === type)), a).slice(0, 10)))
   if (!set) return null
-  if (kind === 'wf') return <WfTrainer items={set as typeof WF_ITEMS} title="Growth points · word formation" backTo="/train/review" context="review" />
+  if (kind === 'wf') return <WfTrainer items={set as typeof WF_ITEMS} title="Підтягнути · word formation" backTo="/pullup" context="review" />
   if (kind === 'set') {
     const items = set as typeof MCQ_ITEMS
-    if (!items.length) return <Navigate to="/train/review" replace />
+    if (!items.length) return <Navigate to="/pullup" replace />
     const label = items[0].passage?.title || items[0].audio?.title
-    return <SetDrill key={setKey} items={items} title={`Growth points${label ? ` · ${label}` : ''}`} context="review" backTo="/train/review" />
+    return <SetDrill key={setKey} items={items} title={`Підтягнути${label ? ` · ${label}` : ''}`} context="review" backTo="/pullup" />
   }
-  if (!set.length) return <Navigate to="/train/review" replace />
-  return <McqDrill items={set as typeof MCQ_ITEMS} title="Growth points" context="review" backTo="/train/review" />
+  if (!set.length) return <Navigate to="/pullup" replace />
+  return <McqDrill items={set as typeof MCQ_ITEMS} title={`Підтягнути${type ? ` · ${labelOf(type)}` : ''}`} context="review" backTo="/pullup" />
 }
 
 /** Preview one item (used by the teacher's content editor). */

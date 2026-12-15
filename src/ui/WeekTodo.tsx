@@ -70,7 +70,7 @@ const Sub = ({ x }: { x: SubRow }) => (
 )
 
 /** Today's main block: a narrow to-do list on the left; the week's program and her own notes on the right. */
-export default function WeekTodo({ aside, growth = 0 }: { aside?: ReactNode; growth?: number }) {
+export default function WeekTodo({ aside }: { aside?: ReactNode }) {
   const t = useWeekTodo()
   const pu = usePullUp(t.sid)
   const games = useGames(t.sid)
@@ -108,15 +108,15 @@ export default function WeekTodo({ aside, growth = 0 }: { aside?: ReactNode; gro
             </Link>
             {wd.done && <div className="px-4 pb-3 pl-12"><MoreWords sid={t.sid} day={t.today} canAddMore={wd.portion.canAddMore} /></div>}
           </li>
-          {growth > 0 && (
-            <li className="attn rounded-2xl border border-orange bg-card">
-              <Link to="/train/review" className="flex items-center gap-3 px-4 py-3">
-                <Ring st="todo" r={0} />
+          {pu.total > 0 && (
+            <li className="rounded-2xl border border-matcha bg-matcha/20">
+              <Link to="/pullup" className="flex items-center gap-3 px-4 py-3" lang="uk">
+                <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-matcha text-sm font-black text-ink">↑</span>
                 <div className="min-w-0 flex-1">
-                  <div className="text-sm font-bold">Growth points · {growth} to fix</div>
-                  <div className="truncate text-xs font-semibold text-muted" lang="uk">завдання, де була помилка або пропуск — правильна відповідь прибирає їх зі списку</div>
+                  <div className="text-sm font-bold">Підтягнути · {pu.total}</div>
+                  <div className="truncate text-xs font-semibold text-muted">{[(() => { const n = new Set([...pu.words, ...pu.workout.flatMap((x) => x.words)].map((x) => x.id)).size; return n ? `${n} ${n === 1 ? 'слово' : n < 5 ? 'слова' : 'слів'}` : '' })(), pu.tasks.total ? `${pu.tasks.total} завд. з помилкою` : '', pu.theory.length ? `теорія ${pu.theory.length}` : ''].filter(Boolean).join(' · ')} — не борг, а шлях до 100%</div>
                 </div>
-                <span className="shrink-0 text-[11px] font-semibold text-muted">≈ {Math.max(5, Math.min(30, Math.round(growth * 1.5)))} min</span>
+                <span className="shrink-0 text-[11px] font-semibold text-muted">≈ {Math.max(5, Math.min(30, Math.round(pu.total * 1.5)))} min</span>
                 <span className="text-muted">→</span>
               </Link>
             </li>
@@ -161,16 +161,6 @@ export default function WeekTodo({ aside, growth = 0 }: { aside?: ReactNode; gro
         <ul className="flex flex-col gap-2">
           {rows.map((r) => <Row key={r.key} r={r} attn={r.key === attnKey} />)}
         </ul>
-        {pu.total > 0 && (
-          <Link to="/pullup" className="flex items-center gap-3 rounded-2xl border border-dashed border-matcha bg-matcha/25 px-4 py-3" lang="uk">
-            <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-matcha text-sm font-black text-ink">↑</span>
-            <span className="min-w-0 flex-1">
-              <span className="block font-semibold">Підтягнути · {pu.total}</span>
-              <span className="block text-xs text-muted">{[(() => { const n = new Set([...pu.words, ...pu.workout.flatMap((x) => x.words)].map((x) => x.id)).size; return n ? `${n} ${n === 1 ? 'слово' : n < 5 ? 'слова' : 'слів'}` : '' })(), pu.theory.length ? `теорія ${pu.theory.length}` : ''].filter(Boolean).join(' · ')} — не борг, а шлях до 100%</span>
-            </span>
-            <span className="text-muted">→</span>
-          </Link>
-        )}
         {w.checkpoint.link && !weekTests(w.n).length && <TestOfWeek w={w} sid={t.sid} />}
         {t.optional.length > 0 && (
           <div className="rounded-2xl border border-dashed border-line p-3 text-sm" lang="uk">
@@ -311,7 +301,7 @@ export function NextUp({ exclude }: { exclude?: string }) {
   if (!next) return <div className="rounded-2xl bg-matcha px-4 py-3 text-sm font-bold text-ink">✓ Done! Увесь тиждень зроблено — чудова робота.</div>
   return (
     <Link to={next.to} className="flex items-center justify-between gap-3 rounded-2xl border border-orange px-4 py-3 text-left hover:bg-orange/10">
-      <span className="min-w-0"><span className="block text-[11px] font-black uppercase tracking-wider text-accent">✓ Done · next</span><span className="block truncate text-sm font-bold">{next.title}</span></span>
+      <span className="min-w-0"><span className="block text-[11px] font-black uppercase tracking-wider text-accent">✓ Done · далі за планом Week {t.week?.n}</span><span className="block truncate text-sm font-bold">{next.title}</span></span>
       <span className="shrink-0 rounded-full bg-fg px-3 py-1 text-xs font-bold text-bg">Go →</span>
     </Link>
   )
