@@ -21,7 +21,7 @@ interface Ctx {
   signOut: () => Promise<void>
 }
 
-const SessionCtx = createContext<Ctx | null>(null)
+export const SessionCtx = createContext<Ctx | null>(null)
 export const useSession = () => {
   const c = useContext(SessionCtx)
   if (!c) throw new Error('no session')
@@ -116,4 +116,15 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       {children}
     </SessionCtx.Provider>
   )
+}
+
+/** The teacher's “view as the student”: the same screens with the student's id and role. Nothing is saved
+    (writes are off for a teacher), and everything inside reads this student's data on the device. */
+export function PreviewSession({ id, name, children }: { id: string; name: string; children: ReactNode }) {
+  const noop = async () => {}
+  const value: Ctx = {
+    cloud: !!supabase, loading: false, recovery: false, setNewPassword: noop, session: null,
+    profile: { id, name, role: 'student' }, setLocalRole: () => {}, updateName: noop, refreshProfile: noop, signOut: noop,
+  }
+  return <SessionCtx.Provider value={value}>{children}</SessionCtx.Provider>
 }

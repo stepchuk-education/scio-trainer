@@ -33,6 +33,7 @@ import MockTest from './pages/student/train/MockTest'
 import PdfTest from './pages/student/train/PdfTest'
 import Settings from './pages/Settings'
 import TeacherHome from './pages/teacher/TeacherHome'
+import StudentPreview from './pages/teacher/StudentPreview'
 import StudentDetail from './pages/teacher/StudentDetail'
 
 export default function App() {
@@ -50,6 +51,7 @@ export default function App() {
         <Routes>
           <Route path="/" element={<TeacherHome />} />
           <Route path="/s/:id" element={<StudentDetail />} />
+          <Route path="/s/:id/view" element={<StudentPreview />} />
           <Route path="/settings" element={<Settings />} />
           <Route path="/content" element={<ContentEditor />} />
           <Route path="/train/item/:id" element={<ItemRoute />} />

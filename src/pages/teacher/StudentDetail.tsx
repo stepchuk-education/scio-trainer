@@ -63,7 +63,10 @@ export default function StudentDetail() {
     <div>
       <div className="mb-2 flex items-center justify-between">
         <BackLink fallback="/" />
-        <button className="btn btn-ghost !min-h-9 text-sm" onClick={() => void reload()} disabled={loading}>{loading ? 'Оновлюю…' : '↻ Оновити'}</button>
+        <div className="flex flex-wrap gap-2">
+          <Link to={`/s/${id}/view`} className="btn btn-primary !min-h-9 text-sm">👁 Переглянути як учень</Link>
+          <button className="btn btn-ghost !min-h-9 text-sm" onClick={() => void reload()} disabled={loading}>{loading ? 'Оновлюю…' : '↻ Оновити'}</button>
+        </div>
       </div>
       <Header data={data} today={today} />
       <div className="relative -mx-5 mb-6 flex gap-1.5 overflow-x-auto px-5 pb-1 md:mx-0 md:flex-wrap md:px-0">
