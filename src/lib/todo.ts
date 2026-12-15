@@ -1,5 +1,6 @@
 import { useSession } from '../app/session'
-import { missedMocks, weekTests, weekTestDone } from './mock'
+import { OFFICIAL_TESTS } from '../content/officialTests'
+import { missedMocks, SEALED_SETS, setUsed, weekTests, weekTestDone } from './mock'
 import type { TestResult } from './types'
 import type { WordProgress } from './types'
 import { planOf } from './wordPlan'
@@ -33,7 +34,7 @@ import type { ItemAttempt, TheoryMark } from './types'
 
 export type RowState = 'todo' | 'doing' | 'done'
 export interface SubRow { key: string; title: string; state: RowState; to: string; cta: string; tag?: string; secret?: boolean }
-export interface TodoRow { key: string; title: string; sub: string; n: number; done: number; to: string; min: number; subs?: SubRow[]; today?: boolean }
+export interface TodoRow { key: string; title: string; sub: string; n: number; done: number; to: string; min: number; subs?: SubRow[]; today?: boolean; /** a must-do of the programme (the in-app mock test): highlighted */ star?: boolean }
 
 const STRATEGY = [
   { key: 's-bet', week: 1, label: 'Bet or pass', to: '/train/bet', ctx: 'bet' },
@@ -156,17 +157,12 @@ export function buildWeekTodo(w: Week, ctx: { attempts: ItemAttempt[]; marks: Ma
     const open = !ctx.today || ctx.today >= w.end
     rows.push({ key: 'workout', title: `Words workout · ${n} words`, sub: open ? '5 вправ на кожне слово тижня' : `відкриється ${fmtEn(w.end)} — в останній день тижня`, n, done, to: open ? `/workout?pack=${wpack.pack}&scope=${done > 0 && done < n ? 'left' : 'all'}` : '', min: done >= n ? 0 : NORM.workoutWord * (n - done) })
   }
-  // 9. the test(s) of the week: a mock in the app or an official PDF test — one row per exam, so she and the teacher see if it is done
-  for (const exam of ['en', 'gap'] as const) {
-    const ts = weekTests(w.n).filter((x) => (x.kind === 'app' ? x.set.exam : x.test.exam) === exam)
-    if (!ts.length) continue
-    const subs: SubRow[] = ts.map((x) => {
-      const ok = weekTestDone(x, ctx.results ?? [], attempts)
-      const to = x.kind === 'app' ? `/train/mock/${exam}` : `/train/pdf/${x.test.id}`
-      return { key: x.kind === 'app' ? `mock-${exam}-${w.n}` : x.test.id, title: x.kind === 'app' ? `${exam === 'en' ? 'English' : 'GAP'} mock test · in the app` : `${x.test.title} · PDF`, state: ok ? 'done' : 'todo', to, cta: ok ? 'Review' : 'Start' }
-    })
-    const done = subs.filter((x) => x.state === 'done').length
-    rows.push({ key: `mock-${exam}`, title: `${exam === 'en' ? 'English' : 'GAP'} mock test`, sub: `${exam === 'en' ? '60 хв · 60 завдань' : '80 хв · 54 завдання'} · як справжній іспит`, n: subs.length, done, to: subs.find((x) => x.state !== 'done')?.to ?? subs[0].to, min: (subs.length - done) * (exam === 'en' ? 60 : 80), subs: subs.length > 1 ? subs : undefined })
+  // 9. the mock test of the week in the app: a must-do, highlighted (official PDF tests are optional — see optionalTests)
+  for (const x of weekTests(w.n)) {
+    if (x.kind !== 'app') continue
+    const exam = x.set.exam
+    const ok = weekTestDone(x, ctx.results ?? [], attempts)
+    rows.push({ key: `mock-${exam}`, star: true, title: `★ ${exam === 'en' ? 'English' : 'GAP'} mock test`, sub: `обов’язковий · ${exam === 'en' ? '60 хв · 60 завдань' : '80 хв · 54 завдання'} · як справжній іспит`, n: 1, done: ok ? 1 : 0, to: `/train/mock/${exam}`, min: ok ? 0 : exam === 'en' ? 60 : 80 })
   }
   // any topic of the week not attached to a task yet (safety net): a quiet row at the end
   const rest = topics.filter((t) => !used.has(t.id)).map((t) => topicSub(t.id)!).filter(Boolean)
@@ -229,5 +225,17 @@ export function useWeekTodo() {
   const missed = week ? planStatus({ today, attempt1: settings.attempt1, attempt2: settings.attempt2, packs: planOf(settings).packs, perDay: perDayOf(settings), attempts, progress: map, marks, results: [] }).missed.filter((i) => i.week < week.n && (tests === 'both' || (tests === 'en' ? !i.key.includes('-gap-') : i.key.includes('-gap-') || i.key.endsWith('-theory')))) : []
   // the mock tests of past weeks she has not done: in the same “from past weeks” list
   if (week) missed.push(...missedMocks(week.n, results, attempts, tests))
-  return { week, rows, next, missed, todayRows, gamesLeft, todayMin: todayRows.length || !wordsDone || gamesLeft ? round5(todayMin) : 0, words: { portion, reviews, done: wordsDone, newLeft: queue.filter((q) => q.kind === 'new').length }, sid, today }
+  // official PDF tests: optional, suggested (all of them from week 9); the in-app mocks: how many of the programme are done
+  const optional = week ? optionalTests(week.n, results, attempts, tests) : []
+  const mocks = { done: SEALED_SETS.filter((x) => (tests === 'both' || tests === x.exam) && setUsed(x, attempts)).length, total: SEALED_SETS.filter((x) => tests === 'both' || tests === x.exam).length }
+  return { week, rows, next, missed, optional, mocks, todayRows, gamesLeft, todayMin: todayRows.length || !wordsDone || gamesLeft ? round5(todayMin) : 0, words: { portion, reviews, done: wordsDone, newLeft: queue.filter((q) => q.kind === 'new').length }, sid, today }
+}
+
+/** Official SCIO tests (PDF): optional. The ones of this week; from week 9 on, all of them not done yet. */
+export function optionalTests(weekN: number, results: TestResult[], attempts: ItemAttempt[], tests: Tests) {
+  const fits = (e: 'en' | 'gap') => tests === 'both' || tests === e
+  const list = weekN >= 9
+    ? OFFICIAL_TESTS.filter((t) => !t.note?.startsWith('Extra') && !t.url.includes('online') && t.week <= 11)
+    : weekTests(weekN).flatMap((x) => (x.kind === 'pdf' ? [x.test] : []))
+  return list.filter((t) => fits(t.exam)).map((t) => ({ id: t.id, title: t.title, to: `/train/pdf/${t.id}`, done: weekTestDone({ kind: 'pdf', test: t }, results, attempts) }))
 }

@@ -1,4 +1,5 @@
 import { planStatus, type ProgressInput } from './progress'
+import { SEALED_SETS, setUsed } from './mock'
 import { secretsTotal } from './theory'
 import { latestByItem } from './practice'
 import { PACKS } from './words'
@@ -10,8 +11,8 @@ import type { TestResult } from './types'
 
 export interface PrepPart { key: string; en: string; ua: string; weight: number; ratio: number; detail: string }
 
-/** official PDF tests planned in the programme (weeks 2–8) + in-app mocks */
-const PLANNED_MOCKS = 6
+/** the in-app mock tests of the programme (official PDFs are optional and do not count) */
+const PLANNED_MOCKS = SEALED_SETS.length
 
 export function preparation(inp: ProgressInput): { total: number; parts: PrepPart[] } {
   const plan = planStatus(inp)
@@ -26,7 +27,7 @@ export function preparation(inp: ProgressInput): { total: number; parts: PrepPar
   const strat = inp.attempts.filter((a) => a.context === 'bet' || a.context === 'clock' || a.context === 'mix').length
   const stratRatio = (sec.total ? sec.got / sec.total : 0) * 0.7 + Math.min(1, strat / 30) * 0.3
 
-  const mocks = inp.results.filter((r) => r.kind === 'mock' && !r.deleted).length
+  const mocks = SEALED_SETS.filter((x) => setUsed(x, inp.attempts)).length
   const mockRatio = Math.min(1, mocks / PLANNED_MOCKS)
 
   const last = latestByItem(inp.attempts)

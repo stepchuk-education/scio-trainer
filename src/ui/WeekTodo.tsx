@@ -36,7 +36,7 @@ export function Row({ r, attn }: { r: TodoRow; attn: boolean }) {
   const base = r.sub || tasks.map((x) => (x.tag ? `${x.tag}: ` : '') + x.title).slice(0, 2).join(' · ') + (tasks.length > 2 ? ' …' : '')
   const sub = base + (secrets.length ? ` · 💡 ${secrets.filter((x) => x.state === 'done').length}/${secrets.length}` : '')
   return (
-    <li ref={box} className={`rounded-2xl border bg-card transition ${st === 'done' ? 'border-line opacity-70' : attn ? 'attn border-orange' : st === 'doing' ? 'border-orange/60' : 'border-line'}`}>
+    <li ref={box} className={`rounded-2xl border bg-card transition ${st === 'done' ? 'border-line opacity-70' : r.star ? 'border-2 border-orange bg-orange/10' : attn ? 'attn border-orange' : st === 'doing' ? 'border-orange/60' : 'border-line'}`}>
       <button onClick={() => (expandable ? setOpen(!open) : r.to && nav(r.to))} disabled={!expandable && !r.to} className="flex w-full items-center gap-3 px-4 py-3 text-left">
         <Ring st={st} r={r.n ? r.done / r.n : 0} />
         <div className="min-w-0 flex-1">
@@ -160,6 +160,17 @@ export default function WeekTodo({ aside, growth = 0 }: { aside?: ReactNode; gro
           {rows.map((r) => <Row key={r.key} r={r} attn={r.key === attnKey} />)}
         </ul>
         {w.checkpoint.link && !weekTests(w.n).length && <TestOfWeek w={w} sid={t.sid} />}
+        {t.optional.length > 0 && (
+          <div className="rounded-2xl border border-dashed border-line p-3 text-sm" lang="uk">
+            <div className="text-[11px] font-black uppercase tracking-wider text-muted">Опційно · офіційні тести SCIO (PDF)</div>
+            <p className="mt-1 text-xs text-muted">{w.n >= 9 ? `Пробних у застосунку пройдено: ${t.mocks.done} з ${t.mocks.total}. Поки повторюєш — ще кілька справжніх тестів:` : 'Рекомендовано, якщо є час: справжній тест SCIO з таймером і бланком. На бали тижня не впливає.'}</p>
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {t.optional.map((x) => x.done
+                ? <span key={x.id} className="rounded-full bg-matcha px-3 py-1 text-xs font-bold text-ink">✓ {x.title}</span>
+                : <Link key={x.id} to={x.to} className="rounded-full border border-line px-3 py-1 text-xs font-bold hover:border-fg">{x.title} →</Link>)}
+            </div>
+          </div>
+        )}
       </section>
 
       {/* ── right column: program + my notes ── */}

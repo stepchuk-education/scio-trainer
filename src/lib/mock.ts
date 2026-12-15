@@ -135,15 +135,15 @@ export function missedMocks(weekN: number, results: TestResult[], attempts: Item
   const out: Array<{ key: string; week: number; en: string; ua: string; done: number; target: number; to: string }> = []
   for (let n = 1; n < weekN; n++) {
     for (const x of weekTests(n)) {
-      const exam = x.kind === 'app' ? x.set.exam : x.test.exam
+      if (x.kind !== 'app') continue // official PDFs are optional: no reminders
+      const exam = x.set.exam
       if (tests !== 'both' && tests !== exam) continue
       if (weekTestDone(x, results, attempts)) continue
-      const name = exam === 'en' ? 'English' : 'GAP'
       out.push({
-        key: `${n}-mock-${exam}-${x.kind === 'app' ? 'app' : x.test.id}`, week: n,
-        en: x.kind === 'app' ? `${name} mock test · in the app` : `${name} mock test · ${x.test.title}`,
-        ua: 'пробний тест тижня', done: 0, target: 1,
-        to: x.kind === 'app' ? `/train/mock/${exam}` : `/train/pdf/${x.test.id}`,
+        key: `${n}-mock-${exam}-app`, week: n,
+        en: `★ ${exam === 'en' ? 'English' : 'GAP'} mock test · in the app`,
+        ua: 'обов’язковий пробний тест', done: 0, target: 1,
+        to: `/train/mock/${exam}`,
       })
     }
   }
