@@ -154,25 +154,25 @@ function Overview({ data, today, onTab }: { data: StudentData; today: string; on
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="flex min-w-0 flex-col gap-4">
           {/* the same path as on her Today */}
           <Card tone="ink" className="scroll-mt-20">
             <div id="plan" className="text-[11px] font-bold uppercase tracking-wider opacity-60">{examPlan(data.settings).dateKnown ? `Path to ${fmtEn(data.settings.attempt1)}` : 'Path to the test'}</div>
             <div className="mt-3"><WeekScoreView s={weekScore(prepInput, data.logs, data.games, data.workout)} tone="dark" teacher /></div>
-            <div className="mt-5 border-t border-bg/15 pt-4"><CoursePath s={snap} prep={preparation(prepInput)} missed={false} /></div>
+            <div className="mt-5 border-t border-bg/15 pt-4"><CoursePath s={snap} prep={preparation(prepInput)} missed={false} scoreOf={(w) => weekScore({ ...prepInput, today: w.end < today ? w.end : today }, data.logs, data.games, data.workout).total} /></div>
           </Card>
         </div>
         {/* right strip: her week in short, her notes */}
         <div className="flex min-w-0 flex-col gap-4">
-          <WeekSummary stack title="Your week in short" s={weekSummary(prepInput, { logs: data.logs, games: data.games, customCount: data.custom.length, gap: readInfo(data.settings)?.tests !== 'en' }, snap.plan, 'teacher')} />
+          <WeekSummary stack title="Your week in short" s={weekSummary(prepInput, { logs: data.logs, games: data.games, workout: data.workout, customCount: data.custom.length, gap: readInfo(data.settings)?.tests !== 'en' }, snap.plan, 'teacher')} />
           <NotesCard data={data} />
         </div>
       </div>
       {/* activity right under the path — time and accuracy side by side, as on her Today */}
       <Activity data={data} today={today} />
       {/* what to help with, next to her to-do: two columns */}
-      <div className="grid items-start gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
         <Card className={snap.needsHelp ? 'border-orange' : ''}><HelpCard data={data} s={snap} today={today} /></Card>
         <PlanCard data={data} today={today} />
       </div>
@@ -322,7 +322,7 @@ function WordsTab({ data, today, filter, setFilter, snap }: { data: StudentData;
   }, [data.logs, words, map])
 
   return (
-    <div className="grid gap-4 md:grid-cols-2">
+    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
       <WordList data={data} today={today} filter={filter} setFilter={setFilter} pack={pack} setPack={setPack} />
       <DictCard data={data} />
       <Card className="md:col-span-2">

@@ -71,7 +71,7 @@ export default function Activity({ data, today }: { data: StudentData; today: st
   const wd = (d: string) => ['нд', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'][new Date(d + 'T12:00:00').getDay()]
 
   return (
-    <div ref={box} className="grid items-start gap-4 xl:grid-cols-2">
+    <div ref={box} className="grid grid-cols-1 items-start gap-4 xl:grid-cols-2">
     <Card className="flex flex-col gap-5">
       <div id="activity" className="flex flex-wrap items-center justify-between gap-3">
         <div className="h-title text-xl">Активність</div>
@@ -142,7 +142,7 @@ function WeekSwitch({ weeks, i, set, all, setAll }: { weeks: Week[]; i: number; 
 }
 
 const Kpi = ({ v, l }: { v: string; l: string }) => (
-  <div className="min-w-0 rounded-2xl bg-grey-200/60 px-3 py-2 dark:bg-ink-800"><div className="truncate text-lg font-black tabular-nums md:text-xl">{v}</div><div className="truncate text-[10px] font-bold uppercase tracking-wider text-muted">{l}</div></div>
+  <div className="min-w-0 rounded-2xl bg-grey-200/60 px-2.5 py-2 dark:bg-ink-800"><div className="text-sm font-black leading-tight tabular-nums sm:text-lg md:text-xl">{v}</div><div className="mt-0.5 text-[9px] font-bold uppercase leading-tight tracking-wide text-muted sm:text-[10px]">{l}</div></div>
 )
 
 /** Accuracy by section of the test as coloured tiles; a tile opens its task types, a type opens its mistakes. */
@@ -180,7 +180,7 @@ function Sections({ data, weeks }: { data: StudentData; weeks: Week[] }) {
           return (
             <button key={t.id} onClick={() => setOpen(open === t.id ? null : t.id)} aria-pressed={open === t.id}
               className={`relative rounded-2xl px-3 py-2.5 text-left transition hover:-translate-y-0.5 ${accTone(t.p)} ${open === t.id ? 'ring-2 ring-fg ring-offset-2 ring-offset-card' : ''}`}>
-              <div className="truncate text-xs font-black uppercase tracking-wider opacity-70">{t.label}</div>
+              <div className="text-xs font-black uppercase leading-tight tracking-wider opacity-70">{t.label}</div>
               <div className="flex items-baseline gap-2"><span className="h-display text-3xl tabular-nums">{t.p == null ? '—' : `${Math.round(t.p * 100)}%`}</span>{d != null && d !== 0 && <span className="text-xs font-black" title={`минулий тиждень: ${Math.round(t.was! * 100)}%`}>{d > 0 ? `▲ ${d}` : `▼ ${-d}`}</span>}</div>
               <div className="text-[11px] font-bold opacity-70">{t.n ? `${t.n} відп.` : 'не було'}{t === strong ? ' · 💪 найсильніше' : t === weak && t.p! < 0.75 ? ' · ⚑ працювати' : ''}</div>
             </button>
@@ -220,8 +220,8 @@ export function SplitView({ t, games }: { t: TimeSplit; games: Array<{ game: str
           const Tag = x.rest && (t.rest.counts.length || texts) ? 'button' : 'div'
           return (
             <Tag key={x.l} {...(Tag === 'button' ? { onClick: () => setRest(!rest) } : {})} className={`min-w-0 rounded-xl border px-2.5 py-1.5 text-left ${x.v < 0.5 ? 'border-line opacity-40' : 'border-line'} ${x.rest && rest ? 'ring-2 ring-fg' : ''}`}>
-              <div className="flex items-baseline justify-between gap-2 text-xs font-bold"><span className="flex min-w-0 items-center truncate"><span className="mr-1.5 inline-block h-2 w-2 shrink-0 rounded-full" style={{ background: x.c }} />{x.l}{x.rest && (t.rest.counts.length || texts) ? ' ▾' : ''}</span><span className="shrink-0 font-black tabular-nums">{fmtMin(x.v)}</span></div>
-              {x.d && <div className="truncate text-[10px] font-semibold text-muted">{x.d}</div>}
+              <div className="flex flex-wrap items-baseline justify-between gap-x-2 text-xs font-bold"><span className="flex min-w-0 items-center"><span className="mr-1.5 inline-block h-2 w-2 shrink-0 rounded-full" style={{ background: x.c }} />{x.l}{x.rest && (t.rest.counts.length || texts) ? ' ▾' : ''}</span><span className="font-black tabular-nums">{fmtMin(x.v)}</span></div>
+              {x.d && <div className="text-[10px] font-semibold leading-snug text-muted">{x.d}</div>}
             </Tag>
           )
         })}

@@ -74,7 +74,7 @@ function why(now: ItemAttempt[], before: ItemAttempt[], diff: number): string {
 }
 
 /** In the path card's details: time day by day, and accuracy this week vs the last one. */
-export function MyWeekStats() {
+export function MyWeekStats({ scoreOf }: { scoreOf?: (w: Week) => number } = {}) {
   const { profile } = useSession()
   const today = useToday()
   const settings = useSettings(profile!.id)
@@ -113,7 +113,7 @@ export function MyWeekStats() {
             <button onClick={() => setWi(Math.min(weeks.length - 1, wi + 1))} disabled={wi >= weeks.length - 1} aria-label="Наступний тиждень" className="grid h-7 w-7 place-items-center rounded-full border border-line disabled:opacity-30">›</button>
           </div>
         </div>
-        <div className="mt-2 text-sm font-semibold">За тиждень: <b className="tabular-nums">{fmtMin(total)}</b></div>
+        <div className="mt-2 flex flex-wrap items-baseline gap-x-3 text-sm font-semibold"><span>За тиждень: <b className="tabular-nums">{fmtMin(total)}</b></span>{scoreOf && <span>Бали тижня: <b className="tabular-nums">{scoreOf(w)}/100</b>{prev ? <span className="text-xs text-muted"> · week {prev.n}: {scoreOf(prev)}</span> : null}</span>}</div>
         <div className="mt-2 flex items-end gap-1">
           {per.map((p) => (
             <div key={p.d} className={`flex min-w-0 flex-1 flex-col items-center gap-1 ${p.future ? 'opacity-30' : ''}`} title={fmtMin(p.t.total)}>

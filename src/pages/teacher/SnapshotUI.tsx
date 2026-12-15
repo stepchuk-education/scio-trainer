@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react'
+import type { Week } from '../../lib/program'
 import { useSingleOpen } from '../../ui/singleOpen'
 import { Link } from 'react-router-dom'
 import type { WeekScore } from '../../lib/weekScore'
@@ -124,7 +125,7 @@ export function MockList({ results, max }: { results: TestResult[]; max?: number
 }
 
 /** The whole course for the teacher: % done overall, one segment per week (click to look inside), and the chosen week's topics. */
-export function CoursePath({ s, prep, missed = true }: { s: Snapshot; prep?: ReturnType<typeof preparation>; missed?: boolean }) {
+export function CoursePath({ s, prep, missed = true, scoreOf }: { s: Snapshot; prep?: ReturnType<typeof preparation>; missed?: boolean; /** the week score of a week that has started */ scoreOf?: (w: Week) => number | null }) {
   const rows = s.plan.rows
   const nowN = s.nowRow?.w.n ?? rows.find((r) => r.expected > 0 && r.expected < 1)?.w.n ?? rows[0]?.w.n
   const [sel, setSel] = useState<number>(nowN)
@@ -154,6 +155,7 @@ export function CoursePath({ s, prep, missed = true }: { s: Snapshot; prep?: Ret
                 <div className={`h-full rounded-full ${x.expected === 1 && x.ratio < 0.6 ? 'bg-orange' : 'bg-matcha dark:bg-[#9aa53b]'}`} style={{ width: `${x.ratio > 0 ? Math.max(8, Math.round(x.ratio * 100)) : 0}%` }} />
               </div>
               <div className={`mt-1 text-[10px] font-bold ${now ? 'text-orange' : 'opacity-60'}`}>{now ? '● ' : ''}W{x.w.n}</div>
+              {scoreOf && x.expected > 0 && <div className="text-[10px] font-black tabular-nums opacity-80" title="бали тижня">{scoreOf(x.w)}</div>}
             </button>
           )
         })}
@@ -161,7 +163,7 @@ export function CoursePath({ s, prep, missed = true }: { s: Snapshot; prep?: Ret
       <div className="mt-4 border-t border-bg/15 pt-3">
         <div className="flex items-baseline justify-between gap-3">
           <div className="text-sm font-bold">{weekTitle(r.w, 'en')} · <span className="font-semibold opacity-60">{fmtUa(r.w.start)}–{fmtUa(r.w.end)}{isNow ? ' · зараз' : future ? ' · ще не почався' : ''}</span></div>
-          <div className="text-sm font-black tabular-nums">{r.done}/{r.target}</div>
+          <div className="text-sm font-black tabular-nums">{scoreOf && !future ? <span className="mr-2 rounded-full bg-fg/10 px-2 py-0.5">бали тижня {scoreOf(r.w)}/100</span> : null}{r.done}/{r.target}</div>
         </div>
         <div className="mt-2 flex flex-wrap gap-1.5">
           {r.items.map((i) => {

@@ -79,7 +79,7 @@ export default function ProgressPanel({ input, teacher = false, collapsible = fa
           </div>
           {prev && <PreviousResults results={input.results} onClose={() => setPrev(false)} />}
         </div>
-        {expanded && <div className="pop"><MyWeekStats /></div>}
+        {expanded && <div className="pop"><MyWeekStats scoreOf={(w) => weekScore({ ...input, today: w.end < input.today ? w.end : input.today }, extra?.logs ?? [], extra?.games ?? [], extra?.workout ?? []).total} /></div>}
       </section>
     )
   }

@@ -54,13 +54,17 @@ export function weekSummary(input: ProgressInput, extra: SummaryExtra | undefine
   const G = (area: string, text: string) => good.push({ area, text })
   const W = (area: string, text: string) => work.push({ area, text })
 
-  // regularity
+  // regularity: any work counts (cards, tasks, games, the word workout, theory). Today counts only once she has
+  // started — just after midnight the window is the last 7 full days, so a new day is not read as a missed one.
   if (extra) {
-    const active = new Set<string>([...recent.map((a) => a.day), ...extra.logs.filter((l) => l.day >= weekAgo).map((l) => l.day), ...extra.games.filter((g) => g.day >= weekAgo).map((g) => g.day)])
-    const days = Array.from({ length: 7 }, (_, k) => minus(input.today, 6 - k))
+    const active = new Set<string>([
+      ...input.attempts.map((a) => a.day), ...extra.logs.map((l) => l.day), ...extra.games.map((g) => g.day),
+      ...(extra.workout ?? []).map((w) => w.day), ...[...input.marks.values()].map((m) => (m.last_seen ?? '').slice(0, 10)),
+    ])
+    const end = active.has(input.today) ? input.today : minus(input.today, 1)
+    const days = Array.from({ length: 7 }, (_, k) => minus(end, 6 - k))
     const n = days.filter((d) => active.has(d)).length
-    const missed = days.filter((d) => d < input.today && !active.has(d)).length
-    if (missed <= 1) G('Регулярність', `${n} з 7 днів.`)
+    if (n >= 6) G('Регулярність', `${n} з 7 днів.`)
     else W('Регулярність', T(`${n} з 7 днів. Краще 15 хв щодня, ніж година раз на тиждень.`, `${n} з 7 днів.`))
   }
 
