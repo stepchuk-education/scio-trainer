@@ -3,7 +3,8 @@
 // Runs every hour (pg_cron, see supabase/migrations/006_push.sql) and decides by Bratislava time (SCIO is for Slovakia) what to send:
 //   students — at most 2 a day, never after 21:00:
 //              · daily, at the hour they chose (19:00 by default): exam tomorrow → 7 days to exam → unfinished mock →
-//                this week's mock (Thu, Sun) → missed mock (1, 4, 8 days after its week) → streak → words at her pace → games;
+//                this week's mock (Thu, Sun) → this week's official PDF (Fri, Sun) → missed mock (1, 4, 8 days after its week) →
+//                missed official PDF (2, 6 days after) → streak → words at her pace → games;
 //              · one event, 2 hours earlier: milestone (100/250/500/1000 words, 14/30 days, first mock) →
 //                Sunday: the week in short + the workout → Wednesday: “pull up” (5+ words not yet);
 //              · Monday 09:00: the new week (+ ★ the mock test of that week); exam day 08:00: good luck.
@@ -36,6 +37,12 @@ const WEEKS: Array<{ n: number; start: string }> = [
   { n: 9, start: '2027-01-26' }, { n: 10, start: '2027-02-02' }, { n: 11, start: '2027-02-09' },
 ]
 const MOCK_WEEKS = { en: [2, 7], gap: [5, 8] }
+// official SCIO tests (PDF) — a must to get to know (src/content/officialTests.ts); done = an attempt “pdf:<id>”
+const PDF_TESTS: Array<{ id: string; exam: 'en' | 'gap'; week: number; title: string }> = [
+  { id: 'AJ_NSZ_2025_2026_T5', exam: 'en', week: 4, title: 'SCIO English · March 2026' },
+  { id: 'AJ_NSZ_2025_2026_T6_6', exam: 'en', week: 6, title: 'SCIO English · April 2026' },
+  { id: 'GAP-T5-2024', exam: 'gap', week: 7, title: 'SCIO GAP' },
+]
 
 interface Push { title: string; body: string; url: string; tag: string }
 
@@ -156,6 +163,7 @@ Deno.serve(async (req) => {
     db.from('test_results').select('id, student_id, exam, kind, note, score, date, deleted, synced_at').eq('deleted', false),
     db.from('item_attempts').select('student_id, item_id, answer, created_at').like('item_id', 'ww:~p:mock:%').gte('day', addDays(today, -21)),
   ])
+  const { data: pdfMarks } = await db.from('item_attempts').select('student_id, item_id').like('item_id', 'pdf:%')
   const weekOf = (d: string) => WEEKS.find((w) => d >= w.start && d <= addDays(w.start, 6)) ?? null
   const cur = weekOf(today)
   const appResults = (sid: string, exam: 'en' | 'gap') => (results ?? []).filter((r) => r.student_id === sid && r.kind === 'mock' && r.exam === exam && String(r.note).startsWith('In-app mock'))
@@ -196,10 +204,21 @@ Deno.serve(async (req) => {
       })
     }
 
+    // the official PDF tests: this week's not done yet, and past ones not done
+    const pdfOk = (id: string) => (pdfMarks ?? []).some((m) => m.student_id === sid && m.item_id === `pdf:${id}`)
+    const pdfNow = PDF_TESTS.find((t) => myExams.includes(t.exam) && cur && t.week === cur.n && !pdfOk(t.id))
+    const pdfMissed = PDF_TESTS.find((t) => {
+      const w = WEEKS.find((x) => x.n === t.week)
+      if (!w || !myExams.includes(t.exam) || pdfOk(t.id) || !cur || t.week >= cur.n) return false
+      const after = Math.round((Date.parse(today) - Date.parse(addDays(w.start, 6))) / DAY)
+      return after === 2 || after === 6
+    })
+
     // Monday 09:00: the new week
     if (hour === 9 && wd === 1 && cur && cur.start === today) {
       const mock = myExams.filter((e) => MOCK_WEEKS[e].includes(cur.n)).map(examName)
-      const extra = mock.length ? ` ★ Цього тижня — обов’язковий пробний тест ${mock.join(' і ')}: знайди 60 хвилин без перерви.` : ''
+      const pdf = PDF_TESTS.filter((t) => myExams.includes(t.exam) && t.week === cur.n)
+      const extra = (mock.length ? ` ★ Цього тижня — обов’язковий пробний тест ${mock.join(' і ')}: знайди 60 хвилин без перерви.` : '') + (pdf.length ? ` 📄 І офіційний тест SCIO (${pdf.map((t) => t.title).join(', ')}) — ознайомся з реальним форматом.` : '')
       if (await sendOnce(sid, 'week', today, { title: `SCIO · Week ${cur.n} is open`, body: `Нова теорія, слова й секретики.${extra}`, url: '/', tag: 'week' })) sent.push(`week ${name}`)
     }
 
@@ -263,8 +282,12 @@ Deno.serve(async (req) => {
         p = wd === 4
           ? { title: `SCIO · ★ ${examName(due.exam)} mock test чекає`, body: `Знайди ${due.exam === 'en' ? 60 : 80} хвилин на вихідних 💪 Пробний тест — обов’язкова частина тижня.`, url: `/train/mock/${due.exam}`, tag: 'mock' }
           : { title: `SCIO · ★ Сьогодні останній день тижня`, body: `Пробний тест ${examName(due.exam)} ще не пройдено. Якщо сьогодні ніяк — він залишиться в «From past weeks».`, url: `/train/mock/${due.exam}`, tag: 'mock' }
+      } else if (pdfNow && (wd === 5 || wd === 0)) {
+        p = { title: `SCIO · 📄 ${pdfNow.title}`, body: 'Офіційний тест SCIO цього тижня ще чекає: реальний формат, таймер і бланк. Обов’язково ознайомся.', url: `/train/pdf/${pdfNow.id}`, tag: 'pdf' }
       } else if (missed) {
         p = { title: `SCIO · Пробний тест з Week ${missed.week}`, body: `${examName(missed.exam)} mock test ще не пройдено. Він у Today → From past weeks — без стресу, але не відкладай.`, url: `/train/mock/${missed.exam}`, tag: 'mock' }
+      } else if (pdfMissed) {
+        p = { title: `SCIO · 📄 ${pdfMissed.title} з Week ${pdfMissed.week}`, body: 'Офіційний тест SCIO ще не відкрито. Він у Today → From past weeks — ознайомся, коли знайдеш час.', url: `/train/pdf/${pdfMissed.id}`, tag: 'pdf' }
       } else if (streak >= 3 && !days.has(today)) {
         p = { title: `SCIO · 🔥 ${streak} days in a row`, body: `Не загуби серію — достатньо ${perDay} слів, це ${perDay === 5 ? 8 : perDay === 10 ? 15 : 20} хвилин.`, url: '/study?set=today', tag: 'daily' }
       } else if (cardsToday < perDay) {
