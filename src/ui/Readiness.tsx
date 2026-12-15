@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { createPortal } from 'react-dom'
 import { useSingleOpen } from './singleOpen'
 import { fmtUa } from '../lib/dates'
 import type { preparation, mockAverages } from '../lib/readiness'
@@ -80,11 +81,11 @@ export function ReadinessInfo({ p, light = false }: { p: ReturnType<typeof prepa
     <span ref={box} className="relative inline-flex">
       <button type="button" onClick={(e) => { e.stopPropagation(); setOpen(!open) }} aria-expanded={open} aria-label="What is readiness?"
         className={`grid h-5 w-5 place-items-center rounded-full border text-[10px] font-black ${light ? 'border-current' : 'border-current opacity-70 hover:opacity-100'}`}>i</button>
-      {open && (
+      {open && createPortal(
         <>
-        {/* phone: a centred card over a dim backdrop, so it never runs off the screen; laptop: a popover under the ⓘ */}
-        <span onClick={(e) => { e.stopPropagation(); setOpen(false) }} className="fixed inset-0 z-40 bg-black/40 md:hidden" />
-        <span onClick={(e) => e.stopPropagation()} className="fixed inset-x-4 top-1/2 z-50 -translate-y-1/2 rounded-2xl bg-bg p-4 text-left text-xs font-semibold text-fg shadow-2xl ring-1 ring-line md:absolute md:inset-x-auto md:left-0 md:top-full md:z-30 md:mt-2 md:w-72 md:translate-y-0" lang="uk">
+        {/* a solid card over everything (rendered at the page root, so nothing below shows through), on a dim backdrop */}
+        <span onClick={(e) => { e.stopPropagation(); setOpen(false) }} className="fixed inset-0 z-[100] bg-black/50 backdrop-blur-sm" />
+        <span onClick={(e) => e.stopPropagation()} className="fixed left-1/2 top-1/2 z-[101] w-[min(22rem,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2 rounded-2xl bg-bg p-5 text-left text-xs font-semibold text-fg shadow-2xl ring-1 ring-line" lang="uk">
           <span className="flex items-start justify-between gap-2"><span className="block text-sm font-black">Готовність до тесту</span><button onClick={() => setOpen(false)} className="text-muted" aria-label="Close">✕</button></span>
           <span className="mt-1 block text-muted">Орієнтовна оцінка. Росте з усім, що робиться на платформі:</span>
           {p.parts.map((x) => (
@@ -95,7 +96,7 @@ export function ReadinessInfo({ p, light = false }: { p: ReturnType<typeof prepa
             </span>
           ))}
         </span>
-        </>
+        </>, document.body,
       )}
     </span>
   )

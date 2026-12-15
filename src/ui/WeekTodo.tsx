@@ -266,7 +266,7 @@ function MyNotes() {
   return (
     <div className="rounded-3xl bg-matcha p-5 text-ink">
       <div className="h-title text-xl">My notes<span className="text-orange">.</span></div>
-      <p className="text-xs font-semibold opacity-70" lang="uk">Свої пункти: запитати вчителя, перечитати, повторити. 🚩 — важливе, піднімається нагору; ⋮⋮ — перетягни, щоб змінити порядок. Викладач теж їх бачить.</p>
+      <p className="text-xs font-semibold opacity-70" lang="uk">Свої пункти: запитати викладача, перечитати, повторити. 🚩 — важливе, піднімається нагору; ⋮⋮ — перетягни, щоб змінити порядок. Викладач теж їх бачить.</p>
       <form className="mt-3 flex gap-2" onSubmit={(e) => { e.preventDefault(); const v = text.trim(); if (!v) return; save([...saved, { id: crypto.randomUUID(), t: v, d: false }]); setText('') }}>
         <input value={text} onChange={(e) => setText(e.target.value)} placeholder="e.g. Ask about since vs for" className="min-w-0 flex-1 rounded-full border border-ink/20 bg-white/60 px-3 py-1.5 text-sm text-ink placeholder:text-ink/50" />
         <button className="shrink-0 rounded-full bg-ink px-3 py-1.5 text-sm font-bold text-white">+ Add</button>

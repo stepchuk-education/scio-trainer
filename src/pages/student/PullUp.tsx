@@ -47,7 +47,7 @@ export default function PullUp() {
             </Section>
           )}
           {p.theory.length > 0 && (
-            <Section n={p.theory.length} title="Theory & secrets" ua="Ти позначила «треба повторити» або «не розумію». Перечитай і зміни позначку на ✓, коли стане ясно. Якщо «?» не минає — напиши вчительці.">
+            <Section n={p.theory.length} title="Theory & secrets" ua="Ти позначила «треба повторити» або «не розумію». Перечитай і зміни позначку на ✓, коли стане ясно. Якщо «?» не минає — напиши викладачу.">
               <ul className="flex flex-col gap-1.5">
                 {p.theory.map((t) => (
                   <li key={t.id}>
