@@ -93,7 +93,7 @@ export default function Results({ data, sid, onSaved }: { data: StudentData; sid
 }
 
 /** Official SCIO PDFs: a study board (checklist + self-analysis). Status: seen / worked through; her note to the teacher. */
-function OfficialPdfs({ data }: { data: StudentData }) {
+export function OfficialPdfs({ data }: { data: StudentData }) {
   return (
     <Card>
       <div className="h-title text-xl">Офіційні тести SCIO (PDF) · розбір</div>
@@ -103,7 +103,7 @@ function OfficialPdfs({ data }: { data: StudentData }) {
           const a = data.attempts.filter((x) => x.item_id === `pdf:${t.id}`).sort((p, q) => q.created_at.localeCompare(p.created_at))[0]
           const st = a ? readPdfStudy(a.answer) : null
           const nums = (v: 'm' | 'd') => Object.entries(st?.m ?? {}).filter(([, x]) => x === v).map(([n]) => Number(n)).sort((x, y) => x - y)
-          const miss = nums('m'), doubt = nums('d')
+          const miss = nums('m'), doubt = nums('d'), right = Object.values(st?.m ?? {}).filter((x) => x === 'r').length
           const bySec = TASK_TYPES.filter((x) => x.exam === t.exam).map((x) => ({ l: x.ua, n: miss.filter((k) => k >= x.range[0] && k <= x.range[1]).length })).filter((x) => x.n).sort((p, q) => q.n - p.n)
           return (
             <li key={t.id} className="rounded-2xl border border-line p-3">
@@ -115,6 +115,7 @@ function OfficialPdfs({ data }: { data: StudentData }) {
               {st && (
                 <div className="mt-2 flex flex-col gap-1 text-xs">
                   <div className="text-muted">Чек-лист: {st.c.length} з {t.exam === 'en' ? 4 : 4}</div>
+                  {Object.keys(st.m ?? {}).length > 0 && <div className="text-muted">Самоаналіз: позначено {Object.keys(st.m).length} з {t.exam === 'en' ? 60 : 54} · ✓ точно правильно {right}</div>}
                   {(miss.length > 0 || doubt.length > 0) && <div><b>Помилилась би: {miss.length}</b>{miss.length ? ` (${miss.join(', ')})` : ''} · сумнів: {doubt.length}{doubt.length ? ` (${doubt.join(', ')})` : ''}</div>}
                   {bySec.length > 0 && <div className="text-muted">Найбільше: {bySec.slice(0, 3).map((x) => `${x.l} ${x.n}`).join(' · ')}</div>}
                   {Object.keys(st.r ?? {}).length > 0 && <div className="text-muted">Чому: {Object.entries(st.r).map(([n, r]) => `${n} — ${REASON_LABELS[r]}`).join(' · ')}</div>}

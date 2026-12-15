@@ -16,7 +16,7 @@ import { Card } from '../../../ui/kit'
    embedded on a computer, never copied. Two statuses close the week's task: “seen” and “worked through”. */
 
 export type PdfStatus = 'seen' | 'worked'
-type Mark = 'miss' | 'doubt'
+type Mark = 'right' | 'miss' | 'doubt'
 type Reason = 'vocab' | 'grammar' | 'misread' | 'trap' | 'time'
 const REASONS: Record<Reason, string> = { vocab: 'слово', grammar: 'граматика', misread: 'неуважність', trap: 'пастка', time: 'не встиг(ла) б' }
 
@@ -26,8 +26,10 @@ interface Study {
   marks: Record<number, Mark>
   reasons: Record<number, Reason>
   note: string
-  reviewed: boolean
+  reviewed?: boolean
   startedAt: number | null
+  /** optional exam timer: when it ends (null = not started) */
+  timerEnds?: number | null
 }
 
 /** What is worth doing with a real test whose answers are visible: the most useful things first. */
@@ -50,7 +52,7 @@ const KEY = (sid: string, id: string) => `scio.pdfStudy.${sid}.${id}`
 const fresh = (): Study => ({ step: 'intro', checks: {}, marks: {}, reasons: {}, note: '', reviewed: false, startedAt: null })
 
 /** The saved mark of a study: JSON in the attempt's answer (older ones were a plain score line). */
-export interface PdfStudy { s: PdfStatus; c: string[]; m: Record<number, 'm' | 'd'>; r: Record<number, Reason>; note: string }
+export interface PdfStudy { s: PdfStatus; c: string[]; m: Record<number, 'r' | 'm' | 'd'>; r: Record<number, Reason>; note: string }
 export function readPdfStudy(answer: string): PdfStudy | null {
   try { const x = JSON.parse(answer) as PdfStudy; return x && x.s ? x : null } catch { return null }
 }
@@ -77,15 +79,23 @@ function StudyBoard({ t }: { t: OfficialTest }) {
   const total = t.exam === 'en' ? 60 : 54
   const sections = useMemo(() => TASK_TYPES.filter((x) => x.exam === t.exam), [t.exam])
   const allChecked = checks.every((c) => s.checks[c.id])
-  const status: PdfStatus | null = allChecked && s.reviewed ? 'worked' : Object.values(s.checks).some(Boolean) || s.note.trim() || Object.keys(s.marks).length ? 'seen' : null
+  const markedN = Object.keys(s.marks).length
+  const allMarked = markedN >= total
+  const status: PdfStatus | null = allChecked && allMarked ? 'worked' : Object.values(s.checks).some(Boolean) || s.note.trim() || Object.keys(s.marks).length ? 'seen' : null
   const miss = Object.entries(s.marks).filter(([, v]) => v === 'miss').map(([n]) => Number(n))
   const doubt = Object.entries(s.marks).filter(([, v]) => v === 'doubt').map(([n]) => Number(n))
+  const right = Object.values(s.marks).filter((v) => v === 'right').length
+  // the optional timer (60 min English, 80 min GAP), like on the exam
+  const minutes = t.exam === 'en' ? 60 : 80
+  const [now, setNow] = useState(Date.now())
+  useEffect(() => { if (!s.timerEnds) return; const i = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(i) }, [s.timerEnds])
+  const left = s.timerEnds ? Math.max(0, Math.round((s.timerEnds - now) / 1000)) : null
   const bySection = sections.map((x) => ({ x, n: miss.filter((n) => n >= x.range[0] && n <= x.range[1]).length })).filter((y) => y.n).sort((a, b) => b.n - a.n)
 
   const cycle = (n: number) => setS((x) => {
     const cur = x.marks[n]
     const marks = { ...x.marks }
-    if (!cur) marks[n] = 'miss'; else if (cur === 'miss') marks[n] = 'doubt'; else delete marks[n]
+    if (!cur) marks[n] = 'right'; else if (cur === 'right') marks[n] = 'miss'; else if (cur === 'miss') marks[n] = 'doubt'; else delete marks[n]
     return { ...x, marks }
   })
 
@@ -95,7 +105,7 @@ function StudyBoard({ t }: { t: OfficialTest }) {
     try {
       const min = s.startedAt ? Math.min(90, Math.round((Date.now() - s.startedAt) / 60_000)) : 0
       const m: PdfStudy['m'] = {}
-      for (const [n, v] of Object.entries(s.marks)) m[Number(n)] = v === 'miss' ? 'm' : 'd'
+      for (const [n, v] of Object.entries(s.marks)) m[Number(n)] = v === 'right' ? 'r' : v === 'miss' ? 'm' : 'd'
       const study: PdfStudy = { s: status, c: checks.filter((c) => s.checks[c.id]).map((c) => c.id), m, r: s.reasons, note: s.note.trim() }
       await saveAttempt(sid, { item_id: PDF_MARK + t.id, answer: JSON.stringify(study), correct: true, time_ms: min * 60_000, context: 'mock' })
       nav('/', { replace: true })
@@ -129,10 +139,11 @@ function StudyBoard({ t }: { t: OfficialTest }) {
           <ol className="mt-2 flex list-decimal flex-col gap-1 pl-5 font-semibold">
             <li>Відкрий PDF{t.audio ? ' і аудіо' : ''} — вони поруч на дошці.</li>
             <li>Пройди короткий чек-лист.</li>
-            <li>У бланку самоаналізу натисни номери, де ти помилився(лася) б <b>✗</b> або сумнівався(лася) б <b>?</b>.</li>
+            <li>У бланку самоаналізу пройди кожне питання: <b>✓</b> — точно правильно, <b>✗</b> — помилився(лася) б, <b>?</b> — сумнів.</li>
+            <li>Таймер — за бажанням: {t.exam === 'en' ? 60 : 80} хв, як на іспиті.</li>
             <li>За бажанням — нотатка викладачу: що здивувало, що незрозуміло.</li>
           </ol>
-          <p className="mt-2 text-xs font-semibold">Завдання тижня закривають обидва статуси: <b>Ознайомлено</b> — відкрито й переглянуто; <b>Опрацьовано</b> — весь чек-лист + самоаналіз. Другий дає набагато більше.</p>
+          <p className="mt-2 text-xs font-semibold">Завдання тижня закривають обидва статуси: <b>Ознайомлено</b> — відкрито й переглянуто; <b>Опрацьовано</b> — весь чек-лист + позначка в кожному питанні. Другий дає набагато більше.</p>
         </div>
 
         <button className="btn btn-primary mt-6" onClick={() => setS({ ...s, step: 'board', startedAt: s.startedAt ?? Date.now() })}>Почати →</button>
@@ -150,7 +161,16 @@ function StudyBoard({ t }: { t: OfficialTest }) {
           <audio controls preload="none" src={t.audio} className="mt-2 w-full" />
         </div>
       )}
-      <a href={t.url} target="_blank" rel="noreferrer" className="btn btn-ghost self-start">Відкрити PDF {wide ? 'в окремій вкладці' : ''} ↗</a>
+      {!wide && <a href={t.url} target="_blank" rel="noreferrer" className="btn btn-ghost self-start">Відкрити PDF ↗</a>}
+      <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-line bg-card p-3">
+        <span className="text-[11px] font-black uppercase tracking-wider text-muted">Таймер · за бажанням</span>
+        {left == null
+          ? <button className="btn btn-ghost !min-h-9 text-sm" onClick={() => setS({ ...s, timerEnds: Date.now() + minutes * 60_000 })}>▶ {minutes} хв</button>
+          : <>
+              <span className={`h-title rounded-xl px-3 py-1 text-lg tabular-nums ${left <= 300 ? 'bg-orange text-ink' : 'bg-fg text-bg'}`}>{left === 0 ? 'Час вийшов' : `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`}</span>
+              <button className="text-xs font-bold underline" onClick={() => setS({ ...s, timerEnds: null })}>скинути</button>
+            </>}
+      </div>
     </div>
   )
   const Checklist = (
@@ -171,7 +191,7 @@ function StudyBoard({ t }: { t: OfficialTest }) {
   const Analysis = (
     <div className="rounded-2xl border border-line bg-card p-4">
       <div className="font-black">Бланк самоаналізу</div>
-      <p className="mt-1 text-xs font-semibold text-muted">Йди по тесту й чесно питай себе: «Я б тут відповів(ла) правильно?» Натисни номер: один раз — <b className="text-accent">✗ помилка</b>, двічі — <b>? сумнів</b>, тричі — зняти. Під номером — правильна відповідь з ключа (у словотворі — дивись у PDF).</p>
+      <p className="mt-1 text-xs font-semibold text-muted">Йди по тесту й чесно питай себе: «Я б тут відповів(ла) правильно?» Позначки по черзі: 1 раз — <b className="text-[#6b7a2a] dark:text-matcha">✓ точно правильно</b>, 2 — <b className="text-accent">✗ помилка</b>, 3 — <b>? сумнів</b>, 4 — зняти. Під номером — відповідь з ключа (у словотворі — дивись у PDF).</p>
       <div className="mt-3 flex flex-col gap-3">
         {sections.map((x) => (
           <div key={x.id}>
@@ -181,8 +201,8 @@ function StudyBoard({ t }: { t: OfficialTest }) {
                 const mk = s.marks[n]
                 return (
                   <button key={n} onClick={() => cycle(n)} aria-label={`Питання ${n}`}
-                    className={`flex h-11 w-10 flex-col items-center justify-center rounded-lg text-xs font-black leading-none tabular-nums transition ${mk === 'miss' ? 'bg-orange text-ink' : mk === 'doubt' ? 'bg-orange-100 text-ink' : 'border border-line'}`}>
-                    <span>{mk === 'miss' ? '✗' : mk === 'doubt' ? '?' : n}</span>
+                    className={`flex h-11 w-10 flex-col items-center justify-center rounded-lg text-xs font-black leading-none tabular-nums transition ${mk === 'right' ? 'bg-matcha text-ink' : mk === 'miss' ? 'bg-orange text-ink' : mk === 'doubt' ? 'bg-orange-100 text-ink' : 'border border-line'}`}>
+                    <span>{mk === 'right' ? '✓' : mk === 'miss' ? '✗' : mk === 'doubt' ? '?' : n}</span>
                     <span className="mt-0.5 text-[9px] font-bold opacity-60">{mk ? n : (keyOf(t.id, n) ?? '').length <= 2 ? keyOf(t.id, n) : ''}</span>
                   </button>
                 )
@@ -203,10 +223,10 @@ function StudyBoard({ t }: { t: OfficialTest }) {
           </ul>
         </details>
       )}
-      <label className="mt-4 flex cursor-pointer items-start gap-3 rounded-xl bg-grey-200/50 p-3 text-sm font-bold dark:bg-ink-800">
-        <input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0 accent-[#FA841A]" checked={s.reviewed} onChange={(e) => setS({ ...s, reviewed: e.target.checked })} />
-        <span>Я пройшов(ла) всі {total} питань і позначив(ла), де помилився(лася) б {miss.length + doubt.length === 0 ? '— ніде' : ''}</span>
-      </label>
+      <div className="mt-4 rounded-xl bg-grey-200/50 p-3 text-sm font-bold dark:bg-ink-800">
+        Позначено <span className="tabular-nums">{markedN}/{total}</span> · ✓ {right} · ✗ {miss.length} · ? {doubt.length}
+        <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-grey-200 dark:bg-ink-900"><div className={`h-full rounded-full ${allMarked ? 'bg-matcha' : 'bg-orange'}`} style={{ width: `${Math.min(100, (markedN / total) * 100)}%` }} /></div>
+      </div>
     </div>
   )
   const Finish = (
@@ -219,7 +239,7 @@ function StudyBoard({ t }: { t: OfficialTest }) {
       )}
       <div className="mt-3 flex flex-wrap items-center gap-3">
         <button className="btn btn-primary" disabled={!status || saving} onClick={() => void save()}>{saving ? '…' : status === 'worked' ? 'Опрацьовано ✓' : 'Ознайомлено ✓'}</button>
-        <span className="text-xs font-semibold text-muted">{status === 'worked' ? 'Чек-лист і самоаналіз готові — найкращий результат.' : 'Для «Опрацьовано»: увесь чек-лист + позначка «я пройшов(ла) всі питання».'}</span>
+        <span className="text-xs font-semibold text-muted">{status === 'worked' ? 'Чек-лист і самоаналіз готові — найкращий результат.' : `Для «Опрацьовано»: увесь чек-лист + позначка в кожному з ${total} питань.`}</span>
       </div>
     </div>
   )
@@ -235,7 +255,7 @@ function StudyBoard({ t }: { t: OfficialTest }) {
         // computer: the PDF and the board on one screen
         <div className="mt-4 grid grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] gap-4">
           <div className="flex flex-col gap-2">
-            <div className="flex items-center justify-between gap-2 text-xs font-semibold text-muted"><span>Офіційний PDF SCIO</span><a href={t.url} target="_blank" rel="noreferrer" className="font-bold underline">Не бачиш PDF? Відкрий в окремій вкладці ↗</a></div>
+            <div className="flex items-center justify-between gap-2 text-xs font-semibold text-muted"><span>Офіційний PDF SCIO</span><a href={t.url} target="_blank" rel="noreferrer" className="font-bold underline">Відкрити в окремій вкладці ↗</a></div>
             <iframe title={t.title} src={t.url} className="h-[calc(100dvh-11rem)] w-full rounded-2xl border border-line bg-white" />
           </div>
           <div className="flex max-h-[calc(100dvh-9rem)] flex-col gap-3 overflow-y-auto pr-1">

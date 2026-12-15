@@ -31,6 +31,7 @@ import DictCard from './DictCard'
 import { withDict } from '../../lib/dictionary'
 import GamesTab from './GamesTab'
 import PlanCard from './PlanCard'
+import { OfficialPdfs } from './Results'
 import Accuracy from './Accuracy'
 import { timeSplit } from '../../lib/timeSplit'
 import { fmtMin } from './Activity'
@@ -189,6 +190,7 @@ function Overview({ data, today, onTab, onSaved }: { data: StudentData; today: s
       </div>
       <div className="flex flex-col gap-2">
         <MockScores m={mockAverages(data.results)} who="teacher" />
+        <div id="pdfs" className="scroll-mt-20"><OfficialPdfs data={data} /></div>
         <button onClick={() => onTab('Результати тестів')} className="self-end text-xs font-bold underline">Внести результат або змінити →</button>
       </div>
     </div>

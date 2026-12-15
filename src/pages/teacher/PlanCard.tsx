@@ -41,7 +41,12 @@ export default function PlanCard({ data, today }: { data: StudentData; today: st
         })}
       </div>
       {w && <div className="text-xs font-semibold text-muted">{fmtUa(w.start)}–{fmtUa(w.end)}{w.n === now?.n ? ' · зараз' : w.end < today ? ' · минув' : ' · ще попереду'} · натисніть на завдання, щоб відкрити саму вправу</div>}
-      <ul className="flex flex-col gap-2">{rows.map((r) => <Row key={r.key} r={r} attn={false} />)}</ul>
+      <ul className="flex flex-col gap-2">{rows.map((r) => (
+        // an official SCIO test: her checklist and self-analysis are below, in “Офіційні тести SCIO”
+        <div key={r.key} onClick={r.key.startsWith('pdf-') ? () => document.getElementById('pdfs')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) : undefined} className={r.key.startsWith('pdf-') ? 'cursor-pointer [&_button]:pointer-events-none' : ''}>
+          <Row r={r.key.startsWith('pdf-') ? { ...r, to: '', sub: r.done ? 'розбір учня — нижче, у «Офіційні тести SCIO» ↓' : 'ще не відкривала · розбір з’явиться нижче' } : r} attn={false} />
+        </div>
+      ))}</ul>
     </Card>
   )
 }
