@@ -19,6 +19,7 @@ import SecretPage from './pages/student/train/SecretPage'
 import TrapsPage from './pages/student/train/TrapsPage'
 import GuidePage from './pages/student/GuidePage'
 import HowWords from './pages/student/HowWords'
+import PullUp from './pages/student/PullUp'
 import GrammarTopic from './pages/student/train/GrammarTopic'
 import Review from './pages/student/train/Review'
 import Builder from './pages/student/train/Builder'
@@ -80,6 +81,7 @@ const studentRoutes = (
   <>
     <Route path="/words" element={<Words />} />
     <Route path="/words/how" element={<HowWords />} />
+    <Route path="/pullup" element={<PullUp />} />
     <Route path="/study" element={<Study />} />
     <Route path="/play" element={<Play />} />
     <Route path="/play/match" element={<MatchGame />} />

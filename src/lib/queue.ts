@@ -2,7 +2,7 @@ import type { Word, WordProgress } from './types'
 import { PACKS } from './words'
 import { isDueReview } from './srs'
 
-export type QueueSet = 'today' | 'pack' | 'review' | 'mine' | 'weak'
+export type QueueSet = 'today' | 'pack' | 'review' | 'mine' | 'weak' | 'fix'
 
 export interface QueueItem { word: Word; kind: 'new' | 'again' | 'review' }
 
@@ -29,8 +29,14 @@ export function buildQueue(opts: {
   weekN: number | null
   newLeftToday: number
   isOpen?: (week: number) => boolean
+  /** set 'fix': the words to pull up (“not yet”, forgotten, failed in the workout) */
+  ids?: Set<string>
 }): QueueItem[] {
   const { set, words, map, today } = opts
+  if (set === 'fix') {
+    // “Підтягнути”: learned again in three rounds, no daily limit
+    return words.filter((w) => opts.ids?.has(w.id) && map.get(w.id)?.status !== 'known').map((w) => ({ word: w, kind: 'new' as const }))
+  }
   if (set === 'pack' || set === 'mine') {
     const pool = words.filter((w) => (set === 'mine' ? w.pack === 'mine' : w.pack === opts.pack))
     const items = pool.flatMap((w) => {

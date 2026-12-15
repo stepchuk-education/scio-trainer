@@ -418,3 +418,24 @@ describe('week words count', () => {
     expect(packProgress(p, map).done).toBe(25)
   })
 })
+
+import { pullUp, fixIds } from './pullUp'
+import { buildQueue } from './queue'
+import { PACKS as V1_PACKS } from './words'
+describe('pull up: worked through ≠ mastered', () => {
+  const pack = V1_PACKS[0], [a, b, c] = pack.words
+  const prog = (id: string, status: 'not_yet' | 'learned', reps = 0) => ({ student_id: 's', word_id: id, status, due: null, interval: 0, reps, lapses: 0, updated_at: '' })
+  const progress = new Map([[a.id, prog(a.id, 'not_yet')], [b.id, prog(b.id, 'learned', 2)], [c.id, prog(c.id, 'learned', 1)]])
+  const at = (id: string, correct: boolean) => ({ student_id: 's', item_id: `ww:${id}`, answer: '', correct, time_ms: 0, day: '2026-12-01', created_at: '', context: 'workout' }) as unknown as ItemAttempt
+  const marks = new Map([['gr:x', { topic: 'gr:x', status: 'review' }]]) as never
+  const p = pullUp({ words: pack.words, packs: V1_PACKS, progress: progress as never, attempts: [at(b.id, false), at(c.id, true)], marks, weekN: 8 })
+  it('collects not-yet words and failed workout words', () => {
+    expect(p.words.map((w) => w.id)).toEqual([a.id])
+    expect(p.workout[0].words.map((w) => w.id)).toEqual([b.id])
+    expect([...fixIds(p)].sort()).toEqual([a.id, b.id].sort())
+  })
+  it('the fix deck has them all, no daily limit', () => {
+    const q = buildQueue({ set: 'fix', words: pack.words, map: progress as never, today: '2026-12-15', weekN: 3, newLeftToday: 0, ids: fixIds(p) })
+    expect(q.map((x) => x.word.id).sort()).toEqual([a.id, b.id].sort())
+  })
+})

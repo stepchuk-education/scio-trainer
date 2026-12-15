@@ -6,7 +6,7 @@ import { mcqByType } from './items'
 import { getWeeks, type Week } from './program'
 import { daysBetween } from './dates'
 import { PACKS, type Pack } from './words'
-import { packProgress, workoutWords } from './wordPlan'
+import { everLearned, packProgress, workoutWords } from './wordPlan'
 import { theoryTopics } from './theory'
 import { TASK_TYPES, EXAM_META, type Exam } from './taskTypes'
 import { PENALTY } from './scoring'
@@ -55,17 +55,23 @@ function weekPlan(w: Week, inp: ProgressInput, seen: Set<string>): PlanItem[] {
 
   // theory of the week first: read before practice
   const th = theoryTopics().filter((t) => t.week === w.n)
-  P('theory', 'Theory & secrets · got it', 'теорія і секретики з позначкою «Got it»', th.filter((t) => inp.marks.get(t.id)?.status === 'got').length, th.length, '/train/c/theory')
+  // worked through = she marked it (✓ / ↻ / ?): ↻ and ? go to “Підтягнути”, not to debts
+  P('theory', 'Theory & secrets · marked', 'теорія і секретики з будь-якою позначкою', th.filter((t) => !!inp.marks.get(t.id)?.status).length, th.length, '/train/c/theory')
 
   if (hw.pack) {
     const pack = (inp.packs ?? PACKS).find((p) => p.pack === hw.pack)
     if (pack) {
       const pp = packProgress(pack, inp.progress, inp.perDay)
       // the row opens the workout on the words that are not learned yet
-      P('words', `Words · pack ${pack.pack}`, `слова: ${pack.title}`, pp.done, pp.target, `/workout?pack=${pack.pack}&scope=weak`)
+      // worked through: learned + the ones she met and marked “not yet” (those go to “Підтягнути”)
+      const notYet = pack.words.filter((x) => inp.progress.get(x.id)?.status === 'not_yet' && !everLearned(inp.progress.get(x.id))).length
+      P('words', `Words · pack ${pack.pack}`, `слова: ${pack.title}`, pp.done + notYet, pp.target, `/workout?pack=${pack.pack}&scope=weak`)
       // part of the programme: on the last day of the week, a workout on all the week's words
-      const passed = new Set(inp.attempts.filter((a) => a.item_id.startsWith('ww:') && a.correct).map((a) => a.item_id.slice(3)))
-      P('workout', 'Words workout · all words', 'воркаут по всіх словах тижня', workoutWords(pack, inp.progress).filter((x) => passed.has(x.id)).length, pack.goal ? pp.target : pack.words.length, `/workout?pack=${pack.pack}&scope=${pack.words.some((x) => passed.has(x.id)) ? 'left' : 'all'}`)
+      // done = finished to the end (every word tried); failed words go to “Підтягнути”
+      const ww = inp.attempts.filter((a) => a.item_id.startsWith('ww:'))
+      const passed = new Set(ww.filter((a) => a.correct).map((a) => a.item_id.slice(3)))
+      const tried = new Set(ww.map((a) => a.item_id.slice(3)))
+      P('workout', 'Words workout · all words', 'воркаут по всіх словах тижня', workoutWords(pack, inp.progress).filter((x) => tried.has(x.id)).length, pack.goal ? pp.target : pack.words.length, `/workout?pack=${pack.pack}&scope=${pack.words.some((x) => passed.has(x.id)) ? 'left' : 'all'}`)
     }
   }
   const g = (Object.keys(WF_GROUPS) as WfGroup[]).find((k) => WF_GROUPS[k].week === w.n)

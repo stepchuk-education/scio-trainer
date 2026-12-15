@@ -173,7 +173,10 @@ function Overview({ data, today, onTab }: { data: StudentData; today: string; on
       <Activity data={data} today={today} />
       {/* what to help with, next to her to-do: two columns */}
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
-        <Card className={snap.needsHelp ? 'border-orange' : ''}><HelpCard data={data} s={snap} today={today} /></Card>
+        <div className="flex min-w-0 flex-col gap-4">
+          <Card className={snap.needsHelp ? 'border-orange' : ''}><HelpCard data={data} s={snap} today={today} /></Card>
+          <PullUpCard s={snap} />
+        </div>
         <PlanCard data={data} today={today} />
       </div>
       <div className="flex flex-col gap-2">
@@ -181,6 +184,20 @@ function Overview({ data, today, onTab }: { data: StudentData; today: string; on
         <button onClick={() => onTab('Результати тестів')} className="self-end text-xs font-bold underline">Внести результат або змінити →</button>
       </div>
     </div>
+  )
+}
+
+/** “Підтягнути”: what she worked through but has not mastered — the same list she sees on her page. */
+function PullUpCard({ s }: { s: Snapshot }) {
+  const { pull, pullWords } = s
+  if (!pullWords.length && !pull.theory.length) return null
+  return (
+    <Card tone="card" className="scroll-mt-20 border border-dashed border-matcha" >
+      <div id="pullup" className="text-[11px] font-black uppercase tracking-wider text-muted">Підтягнути · {pullWords.length + pull.theory.length}</div>
+      <p className="mt-1 text-xs text-muted" lang="uk">Опрацьоване, але ще не засвоєне. У неї — окрема сторінка «Підтягнути» з картками і воркаутом лише по цих словах.</p>
+      {pullWords.length > 0 && <div className="mt-3"><div className="text-xs font-bold">Слова · {pullWords.length}</div><div className="mt-1 flex flex-wrap gap-1">{pullWords.slice(0, 40).map((w) => <span key={w.id} className="rounded-full bg-matcha/40 px-2 py-0.5 text-xs font-semibold">{w.en}</span>)}{pullWords.length > 40 && <span className="text-xs text-muted">+{pullWords.length - 40}</span>}</div></div>}
+      {pull.theory.length > 0 && <div className="mt-3"><div className="text-xs font-bold">Теорія · {pull.theory.length}</div><ul className="mt-1 flex flex-col gap-0.5 text-xs">{pull.theory.map((t) => <li key={t.id}><span className={`mr-1.5 inline-grid h-5 w-5 place-items-center rounded-full text-[10px] font-black ${STATUS_UI[t.status].cls}`}>{STATUS_UI[t.status].icon}</span>W{t.week} · {t.title}</li>)}</ul></div>}
+    </Card>
   )
 }
 

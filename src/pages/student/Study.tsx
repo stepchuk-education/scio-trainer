@@ -6,7 +6,8 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useSession } from '../../app/session'
 import { db } from '../../lib/db'
-import { useAccess, useLogs, useSettings, useToday } from '../../lib/hooks'
+import { useAccess, useAttempts, useLogs, useSettings, useToday } from '../../lib/hooks'
+import { fixIds, pullUp } from '../../lib/pullUp'
 import { buildQueue, type QueueItem, type QueueSet } from '../../lib/queue'
 import { currentWeek } from '../../lib/program'
 import { wordStats, paceInfo, newWordsOn } from '../../lib/stats'
@@ -40,6 +41,7 @@ export default function Study() {
   const [mode, setMode] = useCardMode()
   const nav = useNavigate()
   const access = useAccess(sid, profile!.role === 'teacher')
+  const attempts = useAttempts(sid)
 
   const [deck, setDeck] = useState<QueueItem[] | null>(null)
   const [i, setI] = useState(0)
@@ -62,7 +64,7 @@ export default function Study() {
 
   // build the deck once, after data is loaded
   useEffect(() => {
-    if (deck || !rows || !custom) return
+    if (deck || !rows || !custom || (set === 'fix' && !attempts)) return
     const map = new Map(rows.map((r) => [r.word_id, r]))
     progress.current = map
     const { plan, tests, packs } = planOf(settings)
@@ -76,7 +78,7 @@ export default function Study() {
     const reserve = () => dictQueue(dictFor(profile!.role === 'teacher' ? 'both' : tests), map, weekFocus(week?.n)).filter((d) => !have.has(d.id)).map(dictWord)
     const sortFirst = plan === 'v2' && (set === 'today' || set === 'pack')
     // v2: every new word goes through “know it?” first, so the portion counts words she really did not know
-    const q = buildQueue({ set, words, map, today, pack, weekN: week?.n ?? null, newLeftToday: sortFirst ? 1000 : portion.left, isOpen: access.isOpen })
+    const q = buildQueue({ set, words, map, today, pack, ids: set === 'fix' ? fixIds(pullUp({ words, packs, progress: map, attempts: attempts ?? [], marks: new Map(), weekN: week?.n ?? 99 })) : undefined, weekN: week?.n ?? null, newLeftToday: sortFirst ? 1000 : portion.left, isOpen: access.isOpen })
     // yesterday's words (reviews, “not yet”) first; the new ones are learned in three rounds afterwards
     setDeck(q.filter((x) => x.kind !== 'new'))
     const freshQ = q.filter((x) => x.kind === 'new').map((x) => x.word)
@@ -89,7 +91,7 @@ export default function Study() {
     // the rest comes from the word base, on the week's theme — sorted first (“I know it” is checked), then learned with the others
     const need = set === 'today' ? portion.left - freshQ.length : 0
     if (need > 0) { setDictGoal(need); setDict(reserve().slice(0, need * 8)) }
-  }, [rows, custom, deck, set, pack, today, settings.attempt2, logs])
+  }, [rows, custom, deck, set, pack, today, settings.attempt2, logs, attempts === undefined])
 
   // keep progress snapshot fresh (for undo / prev state)
   useEffect(() => { if (rows) progress.current = new Map(rows.map((r) => [r.word_id, r])) }, [rows])
@@ -156,7 +158,7 @@ export default function Study() {
 
   // after yesterday's words: the new ones, in three rounds
   if (i >= total && fresh.length > 0 && !roundsDone) {
-    return <Rounds sid={sid} words={fresh} progress={progress.current} sound={sound} toggleSound={toggleSound} label={set === 'weak' ? `Finish pack ${pack}` : undefined}
+    return <Rounds sid={sid} words={fresh} progress={progress.current} sound={sound} toggleSound={toggleSound} label={set === 'weak' ? `Finish pack ${pack}` : set === 'fix' ? 'Підтягнути' : undefined}
       onDone={(t) => { setTally((x) => ({ ...x, learned: (x.learned ?? 0) + t.learned, know: (x.know ?? 0) + t.know, not_yet: (x.not_yet ?? 0) + t.not_yet })); setRoundsDone(true) }} />
   }
 
@@ -175,7 +177,7 @@ export default function Study() {
 
       {finished ? (
         <Summary tally={tally} empty={total === 0 && fresh.length === 0} onUndo={undo.length ? doUndo : undefined} set={set}
-          more={set !== 'mine' && set !== 'review' && set !== 'weak' && dailyPortion(profile!.id, today, logs, perDayOf(settings)).left === 0 ? <MoreWords sid={profile!.id} day={today} canAddMore={dailyPortion(profile!.id, today, logs, perDayOf(settings)).canAddMore} /> : null} />
+          more={set !== 'mine' && set !== 'review' && set !== 'weak' && set !== 'fix' && dailyPortion(profile!.id, today, logs, perDayOf(settings)).left === 0 ? <MoreWords sid={profile!.id} day={today} canAddMore={dailyPortion(profile!.id, today, logs, perDayOf(settings)).canAddMore} /> : null} />
       ) : (
         <>
           <div className="mt-4 flex items-center justify-between">

@@ -15,6 +15,8 @@ import { openWeeks, isWeekOpen } from '../../lib/access'
 import { theorySummary } from '../../lib/theory'
 import { WW_PROGRESS } from '../../lib/weekScore'
 import type { StudentData } from './useStudentData'
+import { pullUp } from '../../lib/pullUp'
+import { withDict } from '../../lib/dictionary'
 
 /* One look at a student: where she is in the program and what she needs help with.
    Used on the teacher's home (one card per student) and at the top of the student page. */
@@ -22,7 +24,7 @@ import type { StudentData } from './useStudentData'
 /** go: where a click on the flag leads on the student page */
 export interface WorkoutState { state: 'none' | 'started' | 'done'; step: number; steps: number; at: string | null; minutes: number; notLearned: string[] }
 
-export type FlagGo = 'mistakes' | 'theory' | 'notes' | 'plan' | 'activity' | 'missed'
+export type FlagGo = 'mistakes' | 'theory' | 'notes' | 'plan' | 'activity' | 'missed' | 'pullup'
 /** id: which inline detail a click opens (the teacher sees it in place, without leaving the card) */
 export interface Flag { id: string; text: string; tone: 'alert' | 'warn' | 'ok'; go?: FlagGo }
 
@@ -105,6 +107,9 @@ export function snapshot(data: StudentData, today: string) {
     const open = pack.words.filter((w) => (pack.goal ? map.get(w.id)?.status === 'not_yet' && !everLearned(map.get(w.id)) : !everLearned(map.get(w.id))))
     missedWords[i.key] = open.map((w) => w.en)
   }
+  // “Підтягнути”: worked through, not mastered yet (not-yet words, failed workout words, theory ↻ / ?)
+  const pull = pullUp({ words: withDict(wordsOf(packs, data.custom), map), packs, progress: map, attempts: data.attempts, marks: new Map(data.marks.map((m) => [m.topic, m])), weekN: week?.n ?? 99 })
+  const pullWords = [...pull.words, ...pull.workout.flatMap((x) => x.words)].filter((w, i, a) => a.findIndex((z) => z.id === w.id) === i)
   const flags: Flag[] = []
   if (idle == null) flags.push({ id: 'idle', text: 'Ще не займалася', tone: 'alert', go: 'activity' })
   else if (idle >= 2) flags.push({ id: 'idle', text: `Не займалася ${idle} дн.`, tone: 'alert', go: 'activity' })
@@ -114,12 +119,13 @@ export function snapshot(data: StudentData, today: string) {
   if (theory.lost.length) flags.push({ id: 'lost', text: `Не розуміє теорію: ${theory.lost.map((t) => t.title).join(', ')}`, tone: 'alert', go: 'theory' })
   if (theory.review.length) flags.push({ id: 'review', text: `Повторити теорію: ${theory.review.length}`, tone: 'warn', go: 'theory' })
   for (const w of weak.slice(0, 2)) flags.push({ id: `weak:${w.key}`, text: `Слабко: ${w.label} · ${Math.round(w.acc * 100)}%`, tone: 'warn', go: 'mistakes' })
+  if (pullWords.length >= 5) flags.push({ id: 'pullup', text: `Підтягнути слова · ${pullWords.length}`, tone: 'warn', go: 'pullup' })
   if (growth.length >= 5) flags.push({ id: 'growth', text: `Growth points · ${growth.length}${growthWeek ? ` (${growthWeek} цього тижня)` : ''}`, tone: 'warn', go: 'mistakes' })
   if (!flags.length) flags.push({ id: 'ok', text: plan.status === 'ahead' ? 'Випереджає план' : 'Все за планом', tone: 'ok' })
 
   return {
     today, workoutOf, week, plan, nowRow, missed, missedWords, last, idle, streak, activeDays, words, newToday, wordsGoalMet: newToday >= perDayOf(data.settings),
-    openMistakes, growth, growthWeek, growthBy, weak, theory, notes, openNotes, flagged, mocks, flags,
+    openMistakes, growth, growthWeek, growthBy, weak, theory, notes, pull, pullWords, openNotes, flagged, mocks, flags,
     needsHelp: flags.some((f) => f.tone === 'alert'),
   }
 }

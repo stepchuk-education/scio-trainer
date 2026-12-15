@@ -12,6 +12,7 @@ import { useAttempts, useGames, useLocalResults, useSettings } from '../lib/hook
 import { daysSinceGame } from '../lib/summary'
 import { NORM } from '../lib/norms'
 import { readNotes, writeNotes, type Note } from '../lib/notes'
+import { usePullUp } from '../lib/pullUp'
 
 const Ring = ({ st, r = 0 }: { st: RowState; r?: number }) => {
   if (st === 'done') return <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-matcha text-xs font-black text-ink">✓</span>
@@ -61,7 +62,7 @@ const Sub = ({ x }: { x: SubRow }) => (
   <li>
     <Link to={x.to} className={`flex items-center gap-3 rounded-xl border px-3 py-2 hover:border-fg/40 ${x.secret ? 'border-dashed border-line bg-bg/40' : 'border-line'}`}>
       <Ring st={x.state} r={0.5} />
-      {x.tag && <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-black uppercase tracking-wider ${x.tag === 'long' ? 'bg-fg text-bg' : 'border border-line'}`}>{x.tag}</span>}
+      {x.tag && <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-black uppercase tracking-wider ${x.tag === 'long' ? 'bg-fg text-bg' : x.tag.includes('підтягнути') ? 'bg-matcha text-ink' : 'border border-line'}`}>{x.tag}</span>}
       <span className={`min-w-0 flex-1 truncate text-sm ${x.secret ? 'font-bold' : 'font-semibold'} ${x.state === 'done' ? 'text-muted line-through' : ''}`}>{x.title}</span>
       <span className={`shrink-0 rounded-full px-3 py-1 text-xs font-bold ${x.state === 'done' ? 'border border-line' : 'bg-fg text-bg'}`}>{x.cta}</span>
     </Link>
@@ -71,6 +72,7 @@ const Sub = ({ x }: { x: SubRow }) => (
 /** Today's main block: a narrow to-do list on the left; the week's program and her own notes on the right. */
 export default function WeekTodo({ aside, growth = 0 }: { aside?: ReactNode; growth?: number }) {
   const t = useWeekTodo()
+  const pu = usePullUp(t.sid)
   const games = useGames(t.sid)
   if (!t.week) return null
   const w = t.week
@@ -143,9 +145,9 @@ export default function WeekTodo({ aside, growth = 0 }: { aside?: ReactNode; gro
               subs: t.missed.map((i) => {
                 // say plainly what is not done: words not learned yet → the workout fixes them
                 const words = i.key.endsWith('-words'), wo = i.key.endsWith('-workout')
-                const title = words ? `W${i.week} · ${i.target - i.done} ${i.target - i.done === 1 ? 'word' : 'words'} not learned yet (pack ${i.en.replace(/\D/g, '')})`
+                const title = words ? `W${i.week} · ${i.target - i.done} ${i.target - i.done === 1 ? 'word' : 'words'} not opened yet (pack ${i.en.replace(/\D/g, '')})`
                   : wo ? `W${i.week} · Words workout · ${i.done}/${i.target}` : i.key.includes('-mock-') ? `W${i.week} · ${i.en}` : `W${i.week} · ${i.en} · ${i.done}/${i.target}`
-                return { key: i.key, title, state: i.done > 0 ? 'doing' : 'todo', to: i.to, cta: words ? 'Fix 💪' : i.done > 0 ? 'Continue' : 'Start' }
+                return { key: i.key, title, state: i.done > 0 ? 'doing' : 'todo', to: i.to, cta: words ? 'Learn' : i.done > 0 ? 'Continue' : 'Start' }
               }),
             }} />
           </ul>
@@ -159,6 +161,16 @@ export default function WeekTodo({ aside, growth = 0 }: { aside?: ReactNode; gro
         <ul className="flex flex-col gap-2">
           {rows.map((r) => <Row key={r.key} r={r} attn={r.key === attnKey} />)}
         </ul>
+        {pu.total > 0 && (
+          <Link to="/pullup" className="flex items-center gap-3 rounded-2xl border border-dashed border-matcha bg-matcha/25 px-4 py-3" lang="uk">
+            <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-matcha text-sm font-black text-ink">↑</span>
+            <span className="min-w-0 flex-1">
+              <span className="block font-semibold">Підтягнути · {pu.total}</span>
+              <span className="block text-xs text-muted">{[(() => { const n = new Set([...pu.words, ...pu.workout.flatMap((x) => x.words)].map((x) => x.id)).size; return n ? `${n} ${n === 1 ? 'слово' : n < 5 ? 'слова' : 'слів'}` : '' })(), pu.theory.length ? `теорія ${pu.theory.length}` : ''].filter(Boolean).join(' · ')} — не борг, а шлях до 100%</span>
+            </span>
+            <span className="text-muted">→</span>
+          </Link>
+        )}
         {w.checkpoint.link && !weekTests(w.n).length && <TestOfWeek w={w} sid={t.sid} />}
         {t.optional.length > 0 && (
           <div className="rounded-2xl border border-dashed border-line p-3 text-sm" lang="uk">

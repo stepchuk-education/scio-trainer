@@ -4,6 +4,8 @@ import { NORM, WEEK_DAYS, WEEK_MINUTES, answerCap } from './norms'
 import { currentWeek, getWeeks, type Week } from './program'
 import { daysBetween } from './dates'
 import { timeSplit } from './timeSplit'
+import { theoryTopics } from './theory'
+import { everLearned } from './stats'
 
 /* Week score, 0–100: how this week is going, in one number.
      Material    40 — the week's plan, every task weighted by its recommended time
@@ -93,7 +95,15 @@ export function weekScore(inp: ProgressInput, logs: ScoreLog[], games: ScoreGame
   const wkLogs = logs.filter((l) => inWeek(l.day))
   const rev = wkLogs.filter((l) => l.action === 'review_ok' || l.action === 'review_fail')
   const ret = rev.length ? rev.filter((l) => l.action === 'review_ok').length / rev.length : acc
-  const raw = n || rev.length ? 0.75 * acc + 0.25 * ret : 0
+  // mastery (soft): of what she worked through this week, how much became hers —
+  // the week's words learned (vs “not yet”) and the week's theory marked ✓ (vs ↻ / ?). At most a few points.
+  const wpack = (inp.packs ?? []).find((p) => p.pack === week.homework.pack)
+  const met = (wpack?.words ?? []).map((w) => inp.progress.get(w.id)).filter((p) => p && p.status !== 'new' && p.status !== 'known')
+  const learnedW = met.filter((p) => everLearned(p)).length
+  const marked = theoryTopics().filter((t) => t.week === week.n).map((t) => inp.marks.get(t.id)?.status).filter(Boolean)
+  const gotT = marked.filter((x) => x === 'got').length
+  const mastery = met.length + marked.length ? (learnedW + gotT) / (met.length + marked.length) : acc
+  const raw = n || rev.length ? 0.6 * acc + 0.2 * ret + 0.2 * mastery : 0
   const scaled = Math.max(0, Math.min(1, (raw - 0.4) / 0.45)) // 40% → 0, 85% and more → full
   const evidence = Math.min(1, (n + rev.length) / 15) // a handful of answers is not enough to judge
   const quality = scaled * evidence
@@ -111,7 +121,7 @@ export function weekScore(inp: ProgressInput, logs: ScoreLog[], games: ScoreGame
   const pts = (x: number, max: number) => Math.round(x * max)
   const parts: WeekScore['parts'] = [
     { key: 'material', en: 'Material', ua: 'Матеріал тижня', points: pts(material, 40), max: 40, detail: `${row?.done ?? 0}/${row?.target ?? 0} завдань плану; важать за часом` },
-    { key: 'quality', en: 'Quality', ua: 'Якість', points: pts(quality, 25), max: 25, detail: n || rev.length ? `з першої спроби ${Math.round(acc * 100)}%${rev.length ? ` · слова на повторенні ${Math.round(ret * 100)}%` : ''}` : 'ще немає відповідей цього тижня' },
+    { key: 'quality', en: 'Quality', ua: 'Якість', points: pts(quality, 25), max: 25, detail: n || rev.length ? `з першої спроби ${Math.round(acc * 100)}%${rev.length ? ` · слова на повторенні ${Math.round(ret * 100)}%` : ''}${met.length + marked.length ? ` · засвоєно ${Math.round(mastery * 100)}%` : ''}` : 'ще немає відповідей цього тижня' },
     { key: 'time', en: 'Practice time', ua: 'Час практики', points: pts(time, 20), max: 20, detail: `${Math.round(minutes)} з ${WEEK_MINUTES} хв (завдання ${Math.round(tasks)} · картки ${Math.round(cards)} · ігри ${Math.round(gameMin)} · теорія ${theory})` },
     { key: 'days', en: 'Regularity', ua: 'Регулярність', points: pts(regular, 15), max: 15, detail: `${days} ${days === 1 ? 'день' : days < 5 ? 'дні' : 'днів'} із заняттями (повний бал — ${WEEK_DAYS})` },
   ]

@@ -63,8 +63,10 @@ export function buildWeekTodo(w: Week, ctx: { attempts: ItemAttempt[]; marks: Ma
     if (!t) return null
     used.add(id)
     const m = marks.get(t.id)
-    const state: RowState = m?.status === 'got' ? 'done' : m?.views ? 'doing' : 'todo'
-    return { key: t.id, title: `${t.kind === 'secret' ? '💡 Secret' : '📘 Theory'} · ${t.title}`, state, to: t.to, cta: state === 'done' ? 'Review' : state === 'doing' ? 'Mark' : 'Read', secret: true }
+    // worked through = any mark; ↻ / ? are done too, but go to “Підтягнути”
+    const state: RowState = m?.status ? 'done' : m?.views ? 'doing' : 'todo'
+    const tag = m?.status === 'review' ? '↻ підтягнути' : m?.status === 'lost' ? '? підтягнути' : undefined
+    return { key: t.id, title: `${t.kind === 'secret' ? '💡 Secret' : '📘 Theory'} · ${t.title}`, state, to: t.to, cta: state === 'done' ? 'Review' : state === 'doing' ? 'Mark' : 'Read', secret: true, tag }
   }
   const secretsFor = (types: string[]) => SECRETS.filter((x) => x.types.some((ty) => types.includes(ty))).map((x) => topicSub(`secret:${x.id}`)).filter((x): x is SubRow => !!x)
   const theoryMin = (subs: SubRow[]) => subs.filter((x) => x.secret && x.state !== 'done').length * NORM.theory
@@ -151,9 +153,10 @@ export function buildWeekTodo(w: Week, ctx: { attempts: ItemAttempt[]; marks: Ma
   // 8. the week's words workout: part of the programme, opens on the last day of the week
   const wpack = (ctx.packs ?? PACKS).find((p) => p.pack === hw.pack)
   if (wpack) {
-    const passed = new Set(attempts.filter((a) => a.item_id.startsWith('ww:') && a.correct).map((a) => a.item_id.slice(3)))
+    // done = finished to the end (every word tried); failed words go to “Підтягнути”
+    const tried = new Set(attempts.filter((a) => a.item_id.startsWith('ww:')).map((a) => a.item_id.slice(3)))
     const ws = ctx.progress ? workoutWords(wpack, ctx.progress) : wpack.words
-    const n = wpack.goal ? (ctx.perDay ?? 5) * 7 : ws.length, done = Math.min(n, ws.filter((x) => passed.has(x.id)).length)
+    const n = wpack.goal ? (ctx.perDay ?? 5) * 7 : ws.length, done = Math.min(n, ws.filter((x) => tried.has(x.id)).length)
     const open = !ctx.today || ctx.today >= w.end
     rows.push({ key: 'workout', title: `Words workout · ${n} words`, sub: open ? '5 вправ на кожне слово тижня' : `відкриється ${fmtEn(w.end)} — в останній день тижня`, n, done, to: open ? `/workout?pack=${wpack.pack}&scope=${done > 0 && done < n ? 'left' : 'all'}` : '', min: done >= n ? 0 : NORM.workoutWord * (n - done) })
   }
