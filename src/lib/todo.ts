@@ -1,5 +1,5 @@
 import { useSession } from '../app/session'
-import { weekTests, weekTestDone } from './mock'
+import { missedMocks, weekTests, weekTestDone } from './mock'
 import type { TestResult } from './types'
 import type { WordProgress } from './types'
 import { planOf } from './wordPlan'
@@ -227,5 +227,7 @@ export function useWeekTodo() {
 
   // what is left from weeks that are over: shown as one row in the to-do list
   const missed = week ? planStatus({ today, attempt1: settings.attempt1, attempt2: settings.attempt2, packs: planOf(settings).packs, perDay: perDayOf(settings), attempts, progress: map, marks, results: [] }).missed.filter((i) => i.week < week.n && (tests === 'both' || (tests === 'en' ? !i.key.includes('-gap-') : i.key.includes('-gap-') || i.key.endsWith('-theory')))) : []
+  // the mock tests of past weeks she has not done: in the same “from past weeks” list
+  if (week) missed.push(...missedMocks(week.n, results, attempts, tests))
   return { week, rows, next, missed, todayRows, gamesLeft, todayMin: todayRows.length || !wordsDone || gamesLeft ? round5(todayMin) : 0, words: { portion, reviews, done: wordsDone, newLeft: queue.filter((q) => q.kind === 'new').length }, sid, today }
 }

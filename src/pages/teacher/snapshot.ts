@@ -1,4 +1,6 @@
 import { addDays, daysBetween } from '../../lib/dates'
+import { readInfo } from '../../lib/info'
+import { missedMocks } from '../../lib/mock'
 import { perDayOf } from '../../lib/dailyWords'
 import { everLearned, planOf, wordsOf, workoutWords } from '../../lib/wordPlan'
 import { currentWeek } from '../../lib/program'
@@ -74,7 +76,7 @@ export function snapshot(data: StudentData, today: string) {
   const mocks = [...data.results].sort((a, b) => b.date.localeCompare(a.date))
 
   // unfinished items of weeks that are over (not the current one)
-  const missed = plan.missed.filter((i) => i.week !== week?.n)
+  const missed = [...plan.missed.filter((i) => i.week !== week?.n), ...(week ? missedMocks(week.n, data.results, data.attempts, readInfo(data.settings)?.tests ?? 'both') : [])]
   // for the word rows: exactly which words are still open, so the teacher sees what to work on
   const passedWw = new Set(data.attempts.filter((a) => a.item_id.startsWith('ww:') && a.correct).map((a) => a.item_id.slice(3)))
   // word workout (“all words”, the last day of the week): not started / paused at step N / finished

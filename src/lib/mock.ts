@@ -129,3 +129,23 @@ export function weekTestDone(wt: WeekTest, results: TestResult[], a: ItemAttempt
   if (wt.kind === 'app') return setUsed(wt.set, a)
   return results.some((r) => !r.deleted && (r.note.includes(`· ${wt.test.id}`) || r.note === `PDF · ${wt.test.title}`))
 }
+
+/** Mock tests of past weeks she has not done yet: they stay in “from past weeks” until done (not in the plan %). */
+export function missedMocks(weekN: number, results: TestResult[], attempts: ItemAttempt[], tests: 'en' | 'gap' | 'both' = 'both') {
+  const out: Array<{ key: string; week: number; en: string; ua: string; done: number; target: number; to: string }> = []
+  for (let n = 1; n < weekN; n++) {
+    for (const x of weekTests(n)) {
+      const exam = x.kind === 'app' ? x.set.exam : x.test.exam
+      if (tests !== 'both' && tests !== exam) continue
+      if (weekTestDone(x, results, attempts)) continue
+      const name = exam === 'en' ? 'English' : 'GAP'
+      out.push({
+        key: `${n}-mock-${exam}-${x.kind === 'app' ? 'app' : x.test.id}`, week: n,
+        en: x.kind === 'app' ? `${name} mock test · in the app` : `${name} mock test · ${x.test.title}`,
+        ua: 'пробний тест тижня', done: 0, target: 1,
+        to: x.kind === 'app' ? `/train/mock/${exam}` : `/train/pdf/${x.test.id}`,
+      })
+    }
+  }
+  return out
+}

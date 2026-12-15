@@ -144,7 +144,7 @@ export default function WeekTodo({ aside, growth = 0 }: { aside?: ReactNode; gro
                 // say plainly what is not done: words not learned yet → the workout fixes them
                 const words = i.key.endsWith('-words'), wo = i.key.endsWith('-workout')
                 const title = words ? `W${i.week} · ${i.target - i.done} ${i.target - i.done === 1 ? 'word' : 'words'} not learned yet (pack ${i.en.replace(/\D/g, '')})`
-                  : wo ? `W${i.week} · Words workout · ${i.done}/${i.target}` : `W${i.week} · ${i.en} · ${i.done}/${i.target}`
+                  : wo ? `W${i.week} · Words workout · ${i.done}/${i.target}` : i.key.includes('-mock-') ? `W${i.week} · ${i.en}` : `W${i.week} · ${i.en} · ${i.done}/${i.target}`
                 return { key: i.key, title, state: i.done > 0 ? 'doing' : 'todo', to: i.to, cta: words ? 'Fix 💪' : i.done > 0 ? 'Continue' : 'Start' }
               }),
             }} />
