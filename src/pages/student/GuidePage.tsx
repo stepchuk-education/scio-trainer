@@ -1,12 +1,13 @@
+import { useSearchParams } from 'react-router-dom'
 import { PageHead } from '../../ui/kit'
-import { GuideList, GuideFooter } from '../../ui/Guide'
+import { GuideTabs } from '../../ui/Guide'
 
 export default function GuidePage() {
+  const [q] = useSearchParams()
   return (
-    <div className="mx-auto max-w-xl">
-      <PageHead title={<>How it works<span className="text-orange">.</span></>} ua="Кольори й позначки платформи за хвилину." />
-      <div className="rounded-3xl border border-line bg-card px-5 py-2"><GuideList /></div>
-      <GuideFooter />
+    <div className="mx-auto max-w-3xl">
+      <PageHead title={<>How it works<span className="text-orange">.</span></>} ua="Як влаштована підготовка і що означають кольори й позначки — за хвилину." />
+      <GuideTabs initial={q.get('tab') === 'legend' ? 'legend' : 'about'} />
     </div>
   )
 }

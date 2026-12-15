@@ -8,7 +8,7 @@ import { useSyncState } from '../lib/hooks'
 import { useSession } from './session'
 import DictCatcher from '../ui/DictCatcher'
 import { SidebarDoodles } from '../ui/Ink'
-import { GuideModal } from '../ui/Guide'
+import { GuideModal, LegendButton } from '../ui/Guide'
 
 const STUDENT_NAV: Array<{ to: string; label: string; icon: string; short?: string; desktopOnly?: boolean; mobileOnly?: boolean }> = [
   { to: '/', label: 'Today', icon: '◐' },
@@ -67,12 +67,16 @@ export default function Layout({ role, children }: { role: 'student' | 'teacher'
         <div className="relative mt-auto self-start rounded-full bg-bg px-3 py-1.5"><SyncBadge /></div>
       </aside>
 
+      {/* computer: the “?” in the top-right corner of every page — what the marks mean */}
+      {!focus && role === 'student' && <div className="fixed right-5 top-4 z-30 hidden md:block"><LegendButton /></div>}
+
       {/* mobile top bar */}
       {!focus && (
         <div className="safe-top flex items-center justify-between px-5 pt-4 md:hidden">
           <NavLink to="/" className="h-display text-2xl">SCIO<span className="text-orange">.</span></NavLink>
           <div className="flex items-center gap-3">
             <SyncBadge compact />
+            {role === 'student' && <LegendButton />}
             {role === 'student' && <NavLink to="/settings" aria-label="Settings" className="text-xl">⚙</NavLink>}
           </div>
         </div>
