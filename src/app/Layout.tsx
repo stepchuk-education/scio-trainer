@@ -9,6 +9,7 @@ import { useSession } from './session'
 import DictCatcher from '../ui/DictCatcher'
 import { SidebarDoodles } from '../ui/Ink'
 import { GuideModal, LegendButton } from '../ui/Guide'
+import { applyUpdate, useUpdate } from '../lib/update'
 
 const STUDENT_NAV: Array<{ to: string; label: string; icon: string; short?: string; desktopOnly?: boolean; mobileOnly?: boolean }> = [
   { to: '/', label: 'Today', icon: '◐' },
@@ -67,6 +68,7 @@ export default function Layout({ role, children }: { role: 'student' | 'teacher'
         <div className="relative mt-auto self-start rounded-full bg-bg px-3 py-1.5"><SyncBadge /></div>
       </aside>
 
+      <UpdateBanner />
       {/* computer: the “?” in the top-right corner of every page — what the marks mean */}
       {!focus && role === 'student' && <div className="fixed right-5 top-4 z-30 hidden md:block"><LegendButton /></div>}
 
@@ -157,4 +159,18 @@ function usePendingCount(on: boolean) {
     return () => { alive = false; clearInterval(t) }
   }, [on])
   return n
+}
+
+/** A new version is ready: one tap to switch (shown on every page, students and the teacher). */
+function UpdateBanner() {
+  const { needRefresh } = useUpdate()
+  if (!needRefresh) return null
+  return (
+    <div className="safe-top fixed inset-x-0 top-0 z-[80] flex justify-center p-2" role="status">
+      <div className="pop flex items-center gap-3 rounded-full bg-orange px-4 py-2 text-sm font-bold text-ink shadow-xl" lang="uk">
+        <span>✨ Є нова версія застосунку</span>
+        <button onClick={applyUpdate} className="rounded-full bg-ink px-3 py-1 text-xs font-black text-orange">Оновити</button>
+      </div>
+    </div>
+  )
 }

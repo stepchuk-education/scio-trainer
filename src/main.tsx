@@ -1,7 +1,7 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
-import { registerSW } from 'virtual:pwa-register'
+import { startUpdates } from './lib/update'
 import './index.css'
 import { applyTheme } from './app/theme'
 import { SessionProvider } from './app/session'
@@ -10,7 +10,7 @@ import { loadCachedOverrides } from './lib/content'
 
 applyTheme()
 loadCachedOverrides()
-registerSW({ immediate: true })
+startUpdates()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

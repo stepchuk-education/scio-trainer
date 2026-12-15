@@ -11,6 +11,8 @@ const stamp = `${sha} · ${new Date().toISOString().slice(0, 16).replace('T', ' 
 export default defineConfig({
   define: { __BUILD__: JSON.stringify(stamp) },
   plugins: [
+    // /version.json: the build on the server — the app compares it with its own and offers “Оновити” (src/lib/update.ts)
+    { name: 'scio-version', apply: 'build', generateBundle() { this.emitFile({ type: 'asset', fileName: 'version.json', source: JSON.stringify({ build: stamp }) }) } },
     react(),
     tailwindcss(),
     VitePWA({
