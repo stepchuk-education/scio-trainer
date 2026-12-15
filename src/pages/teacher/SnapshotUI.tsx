@@ -296,9 +296,20 @@ function FlagDetail({ id, s, links }: { id: string; s: Snapshot; links: boolean 
   }
   if (id === 'growth') return (
     <div>
-      <p className="mb-1.5 text-xs text-muted">«Підтягнути» (помилки) — завдання, де остання відповідь була з помилкою або пропуском. Учень бачить їх у Library → Growth points; правильна відповідь прибирає завдання зі списку.</p>
+      <p className="mb-1.5 text-xs text-muted">«Підтягнути» (помилки) — завдання, де остання відповідь була з помилкою або пропуском. Учень бачить їх у Today → «Підтягнути» → Tasks; правильна відповідь прибирає завдання зі списку.</p>
       <ul className="flex flex-col gap-1">{s.growthBy.slice(0, 6).map((g) => <li key={g.key} className="flex justify-between gap-3"><Go to={typeLink(g.key)} links={links}>{g.label}</Go><span className="tabular-nums text-muted">{g.n}</span></li>)}</ul>
     </div>
   )
+  if (id === 'pullup') {
+    const ww = new Set(s.pull.workout.flatMap((x) => x.words.map((w) => w.id)))
+    const notYet = new Set(s.pull.words.map((w) => w.id))
+    return (
+      <div>
+        <p className="mb-1.5 text-xs text-muted">Слова, які ще не тримаються: «ще ні» / забуті на повторенні{ww.size ? ' і ті, що не пройшли воркаут' : ''}. Учень бачить їх у Today → «Підтягнути» → Words (картки й воркаут лише по них).</p>
+        <div className="flex flex-wrap gap-1">{s.pullWords.slice(0, 60).map((w) => <span key={w.id} className="rounded-full bg-matcha/40 px-2 py-0.5 text-xs font-semibold" title={notYet.has(w.id) ? '«ще ні» / забуте' : 'не пройшло воркаут'}>{w.en}{ww.has(w.id) && !notYet.has(w.id) ? ' ·W' : ''}</span>)}{s.pullWords.length > 60 && <span className="text-xs text-muted">+{s.pullWords.length - 60}</span>}</div>
+        {ww.size > 0 && <p className="mt-1.5 text-[11px] text-muted">·W — не вдалося у воркауті</p>}
+      </div>
+    )
+  }
   return null
 }
