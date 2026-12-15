@@ -236,7 +236,10 @@ export function useWeekTodo() {
   // official PDF tests: optional, suggested (all of them from week 9); the in-app mocks: how many of the programme are done
   const optional = week && week.n >= 9 ? optionalTests(week.n, results, attempts, tests) : []
   const mocks = { done: SEALED_SETS.filter((x) => (tests === 'both' || tests === x.exam) && setUsed(x, attempts)).length, total: SEALED_SETS.filter((x) => tests === 'both' || tests === x.exam).length }
-  return { week, rows, next, missed, optional, mocks, todayRows, gamesLeft, todayMin: todayRows.length || !wordsDone || gamesLeft ? round5(todayMin) : 0, words: { portion, reviews, done: wordsDone, newLeft: queue.filter((q) => q.kind === 'new').length }, sid, today }
+  // any week of the programme, for browsing back (and ahead): the same rows as she would see that week
+  const allWeeks = getWeeks(settings.attempt2).filter((x) => x.phase === 1 && x.n >= 1 && x.n <= 8)
+  const rowsFor = (wk: Week) => buildWeekTodo(wk, { attempts, marks, today, packs: planOf(settings).packs, perDay: perDayOf(settings), progress: map, results }).filter((r) => rowFitsTests(r.key, tests))
+  return { week, rows, next, missed, optional, mocks, allWeeks, rowsFor, isOpen: access.isOpen, todayRows, gamesLeft, todayMin: todayRows.length || !wordsDone || gamesLeft ? round5(todayMin) : 0, words: { portion, reviews, done: wordsDone, newLeft: queue.filter((q) => q.kind === 'new').length }, sid, today }
 }
 
 /** Official SCIO tests (PDF): optional. The ones of this week; from week 9 on, all of them not done yet. */

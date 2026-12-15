@@ -60,12 +60,13 @@ export default function ProgressPanel({ input, teacher = false, collapsible = fa
             {plan.rows.map((r) => {
               const now = r.expected > 0 && r.expected < 1
               return (
-                <div key={r.w.n} className="flex-1">
+                // a tap on a week opens its to-do below (what was done that week)
+                <button key={r.w.n} type="button" onClick={() => window.dispatchEvent(new CustomEvent('scio:week', { detail: r.w.n }))} className="flex-1" title={`Week ${r.w.n}`}>
                   <div className={`relative h-4 overflow-hidden rounded-full bg-bg/15 ${now ? 'ring-2 ring-orange ring-offset-2 ring-offset-fg' : ''}`}>
                     <div className="h-full rounded-full bg-matcha transition-all dark:bg-[#9aa53b]" style={{ width: `${r.ratio > 0 ? Math.max(8, Math.round(r.ratio * 100)) : 0}%` }} />
                   </div>
                   <div className={`mt-1.5 text-center text-[10px] font-bold ${now ? 'text-orange' : 'opacity-60'}`}>{now ? '● W' : 'W'}{r.w.n}</div>
-                </div>
+                </button>
               )
             })}
             <div className="w-6 shrink-0"><div className="grid h-4 place-items-center rounded-full bg-orange text-[9px] font-black text-ink">★</div><div className="mt-1.5 text-center text-[10px] font-bold opacity-60">exam</div></div>

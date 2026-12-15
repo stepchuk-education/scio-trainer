@@ -23,8 +23,8 @@ export function GuideList() {
         title="Matcha = all good" text="Зрозуміла, вивчила, йдеш за планом." />
       <Row sample={<span className="rounded-full bg-orange px-3 py-1 text-xs font-black text-ink">↻ To do</span>}
         title="Orange = work on it" text="Треба зробити, повторити або ще не починала." />
-      <Row sample={<span className="attn whitespace-nowrap rounded-full border-2 border-orange px-3 py-1 text-xs font-black">Start here</span>}
-        title="Pulsing = start here" text="Застосунок показує, з чого почати саме зараз." />
+      <Row sample={<span className="hand flex -rotate-2 items-center gap-1.5 whitespace-nowrap text-2xl leading-none text-accent"><span className="h-1.5 w-1.5 rounded-full bg-orange" />start here</span>}
+        title="start here = почни звідси" text="Рядок із цим рукописним написом і помаранчевим світінням — з чого почати саме зараз." />
       <Row sample={<span className="rounded-xl bg-fg px-3 py-2 text-xs font-black text-bg">💡 Secret</span>}
         title="Light block = theory" text="Секретики й правила: прочитай і постав позначку ✓ ↻ ?" />
       <Row sample={<span className="relative rounded-xl border border-line px-3 py-2 text-xs font-black"><span className="opacity-40 blur-[2px]">Week 5</span><span className="absolute inset-0 grid place-items-center">🔒</span></span>}
@@ -78,7 +78,7 @@ export function GuideTabs({ initial = 'about' }: { initial?: 'about' | 'legend' 
   return (
     <div>
       <div className="mb-3 inline-flex rounded-full border border-line p-1 text-sm font-bold">
-        {([['about', 'Як це працює'], ['legend', 'Позначки']] as const).map(([k, l]) => (
+        {([['about', 'Наш підхід'], ['legend', 'Позначки']] as const).map(([k, l]) => (
           <button key={k} onClick={() => setTab(k)} className={`rounded-full px-4 py-1.5 ${tab === k ? 'bg-fg text-bg' : ''}`}>{l}</button>
         ))}
       </div>

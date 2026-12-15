@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useSingleOpen } from './singleOpen'
 import { Link, useNavigate } from 'react-router-dom'
 import { rowState, type RowState, type SubRow, type TodoRow, useWeekTodo } from '../lib/todo'
@@ -76,6 +76,13 @@ export default function WeekTodo({ aside }: { aside?: ReactNode }) {
   const missedPdf = t.missed.filter((i) => i.key.includes('-pdf-'))
   const restMissed = t.missed.filter((i) => !i.key.includes('-mock-') && !i.key.includes('-pdf-'))
   const games = useGames(t.sid)
+  // browsing weeks: W1…W8 above the list (and a tap on a week of the path card opens it here)
+  const [viewN, setViewN] = useState<number | null>(null)
+  useEffect(() => {
+    const h = (e: Event) => { const n = (e as CustomEvent<number>).detail; setViewN(n); document.getElementById('todo')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }
+    window.addEventListener('scio:week', h)
+    return () => window.removeEventListener('scio:week', h)
+  }, [])
   if (!t.week) return null
   const w = t.week
   const rows = t.rows
@@ -162,7 +169,9 @@ export default function WeekTodo({ aside }: { aside?: ReactNode }) {
             }} />}
           </ul>
         </>)}
-        <div className="mt-2 flex items-center justify-between gap-3">
+        <WeekChips t={t} cur={w.n} view={viewN ?? w.n} set={(n) => setViewN(n === w.n ? null : n)} />
+        {viewN != null && viewN !== w.n ? <OtherWeek t={t} n={viewN} back={() => setViewN(null)} /> : <>
+        <div className="mt-1 flex items-center justify-between gap-3">
           <span className="text-[11px] font-black uppercase tracking-wider text-muted">This week · {fmtEn(w.start)}–{fmtEn(w.end)}</span>
         </div>
         <div className="flex h-2 gap-1" aria-hidden>
@@ -171,6 +180,7 @@ export default function WeekTodo({ aside }: { aside?: ReactNode }) {
         <ul className="flex flex-col gap-2">
           {rows.map((r) => <Row key={r.key} r={r} attn={r.key === attnKey} />)}
         </ul>
+        </>}
         {w.n >= 9 && <p className="text-xs text-muted" lang="uk">Пробних у застосунку пройдено: {t.mocks.done} з {t.mocks.total}.</p>}
       </section>
 
@@ -293,6 +303,47 @@ function MyNotes() {
 }
 
 /** “Done ✓ — next:” after finishing a task: the next unfinished item of the week. */
+
+type Todo = ReturnType<typeof useWeekTodo>
+
+/** W1…W8: look back at what was done (✓ all — matcha), the current week (orange), the weeks ahead (open by the programme). */
+function WeekChips({ t, cur, view, set }: { t: Todo; cur: number; view: number; set: (n: number) => void }) {
+  return (
+    <div className="mt-2 flex gap-1" role="tablist" aria-label="Weeks">
+      {t.allWeeks.map((x) => {
+        const rs = x.n === cur ? t.rows : t.rowsFor(x)
+        const full = rs.length > 0 && rs.every((r) => r.done >= r.n)
+        const open = x.n <= cur || t.isOpen(x.n)
+        return (
+          <button key={x.n} disabled={!open} onClick={() => set(x.n)} aria-pressed={x.n === view} title={open ? `Week ${x.n}` : 'Відкриється за програмою'}
+            className={`min-w-0 flex-1 rounded-full py-1 text-[11px] font-black transition disabled:opacity-30 ${x.n === view ? 'bg-fg text-bg' : full ? 'bg-matcha text-ink' : x.n === cur ? 'border-2 border-orange text-accent' : 'border border-line'}`}>
+            {full && x.n !== view ? '✓' : ''}W{x.n}
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
+/** Another week's list: done tasks crossed out — see how much is behind you. */
+function OtherWeek({ t, n, back }: { t: Todo; n: number; back: () => void }) {
+  const x = t.allWeeks.find((k) => k.n === n)
+  if (!x) return null
+  const rs = t.rowsFor(x)
+  const done = rs.filter((r) => r.done >= r.n).length
+  const past = x.end < t.today
+  return (
+    <>
+      <div className="mt-1 flex flex-wrap items-center justify-between gap-3">
+        <span className="text-[11px] font-black uppercase tracking-wider text-muted">Week {x.n} · {fmtEn(x.start)}–{fmtEn(x.end)} · {done}/{rs.length} {past ? 'done' : ''}</span>
+        <button onClick={back} className="text-xs font-bold underline">← this week</button>
+      </div>
+      {past && done === rs.length && rs.length > 0 && <div className="rounded-2xl bg-matcha px-4 py-2 text-sm font-bold text-ink" lang="uk">✓ Увесь тиждень зроблено — чудова робота!</div>}
+      <div className="flex h-2 gap-1" aria-hidden>{rs.map((r) => <span key={r.key} className={`flex-1 rounded-full ${r.done >= r.n ? 'bg-matcha' : 'bg-grey-200 dark:bg-ink-800'}`} />)}</div>
+      <ul className="flex flex-col gap-2">{rs.map((r) => <Row key={r.key} r={{ ...r, today: false }} attn={false} />)}</ul>
+    </>
+  )
+}
 
 export function NextUp({ exclude }: { exclude?: string }) {
   const t = useWeekTodo()
