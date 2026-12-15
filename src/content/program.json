@@ -100,8 +100,9 @@
         "wordBuilding": 25
       },
       "checkpoint": {
-        "en": "No mock test this week",
-        "ua": "Пробного тесту цього тижня немає"
+        "en": "Official SCIO GAP test (PDF): get to know the real format",
+        "ua": "Обов’язково ознайомитися: офіційний тест SCIO GAP (PDF)",
+        "link": "/train/pdf/GAP-T5-2024"
       }
     },
     {
@@ -236,8 +237,8 @@
         "wordBuilding": 25
       },
       "checkpoint": {
-        "en": "★ English mock test 2 in the app (mandatory) · official SCIO GAP (PDF); at the exam time of day",
-        "ua": "★ Англ. пробний 2 у застосунку (обов’язковий) · обов’язково ознайомитися: офіційний SCIO GAP (PDF); у той час доби, що й іспит",
+        "en": "★ English mock test 2 in the app (mandatory), at the exam time of day",
+        "ua": "★ Англ. пробний 2 у застосунку (обов’язковий), у той час доби, що й іспит",
         "mock": "en",
         "link": "/train/mock/en"
       }

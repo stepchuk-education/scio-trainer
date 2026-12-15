@@ -1,3 +1,4 @@
+import { readPdfStudy, REASON_LABELS } from '../student/train/PdfTest'
 import { OFFICIAL_KEYS, keyOf, unpackAnswers } from '../../content/officialKeys'
 import { OFFICIAL_TESTS } from '../../content/officialTests'
 import { useState } from 'react'
@@ -91,33 +92,36 @@ export default function Results({ data, sid, onSaved }: { data: StudentData; sid
   )
 }
 
-/** Official SCIO PDFs: getting to know them is a must; the score is shown, but not in the average (SCIO's PDFs show the answers). */
+/** Official SCIO PDFs: a study board (checklist + self-analysis). Status: seen / worked through; her note to the teacher. */
 function OfficialPdfs({ data }: { data: StudentData }) {
   return (
     <Card>
-      <div className="h-title text-xl">Офіційні тести SCIO (PDF) · ознайомлення</div>
-      <p className="mt-1 text-xs text-muted">Обов’язкові за програмою. У PDF відповіді вже позначені SCIO, тому бал — для орієнтиру, у середній бал пробних не йде.</p>
+      <div className="h-title text-xl">Офіційні тести SCIO (PDF) · розбір</div>
+      <p className="mt-1 text-xs text-muted">Обов’язкові за програмою. У PDF відповіді вже позначені SCIO, тому учень не розв’язує на бал, а проходить чек-лист і самоаналіз: «де б я помилився». У середній бал пробних не йде.</p>
       <ul className="mt-3 flex flex-col gap-2 text-sm">
         {OFFICIAL_TESTS.map((t) => {
           const a = data.attempts.filter((x) => x.item_id === `pdf:${t.id}`).sort((p, q) => q.created_at.localeCompare(p.created_at))[0]
-          const ans = a ? unpackAnswers(a.answer) : null
+          const st = a ? readPdfStudy(a.answer) : null
+          const nums = (v: 'm' | 'd') => Object.entries(st?.m ?? {}).filter(([, x]) => x === v).map(([n]) => Number(n)).sort((x, y) => x - y)
+          const miss = nums('m'), doubt = nums('d')
+          const bySec = TASK_TYPES.filter((x) => x.exam === t.exam).map((x) => ({ l: x.ua, n: miss.filter((k) => k >= x.range[0] && k <= x.range[1]).length })).filter((x) => x.n).sort((p, q) => q.n - p.n)
           return (
             <li key={t.id} className="rounded-2xl border border-line p-3">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <span className="font-bold">{t.title} <span className="text-xs font-semibold text-muted">· Week {t.week}</span></span>
-                <span className={`text-xs font-bold ${a ? '' : 'text-accent'}`}>{a ? `${fmtUa(a.day)} · ${a.answer.split(' · ans:')[0]} · ${Math.round((a.time_ms || 0) / 60000)} хв` : 'ще не ознайомилася'}</span>
+                {!a ? <span className="text-xs font-bold text-accent">ще не відкривала</span>
+                  : <span className={`rounded-full px-2.5 py-0.5 text-xs font-black ${st?.s === 'worked' ? 'bg-matcha text-ink' : 'bg-orange-100 text-ink'}`}>{st?.s === 'worked' ? 'Опрацьовано' : 'Ознайомлено'} · {fmtUa(a.day)} · {Math.round((a.time_ms || 0) / 60000)} хв</span>}
               </div>
-              {ans && (
-                <details className="mt-2 text-sm">
-                  <summary className="cursor-pointer text-xs font-bold">її відповіді і ключ</summary>
-                  <div className="mt-2 grid grid-cols-3 gap-x-4 gap-y-1 sm:grid-cols-5 lg:grid-cols-6">
-                    {Object.keys(ans).map(Number).sort((x, y) => x - y).map((n) => {
-                      const v = ans[n], k = keyOf(t.id, n), ok = v !== '' && v === k
-                      return <div key={n} className={`flex items-baseline gap-1.5 tabular-nums ${v === '' ? 'text-muted' : ok ? '' : 'font-bold text-orange-700'}`}><span className="w-6 text-right text-xs">{n}</span><span>{v || '—'}</span>{!ok && <span className="text-xs text-muted">→ {k}</span>}</div>
-                    })}
-                  </div>
-                </details>
+              {st && (
+                <div className="mt-2 flex flex-col gap-1 text-xs">
+                  <div className="text-muted">Чек-лист: {st.c.length} з {t.exam === 'en' ? 4 : 4}</div>
+                  {(miss.length > 0 || doubt.length > 0) && <div><b>Помилилась би: {miss.length}</b>{miss.length ? ` (${miss.join(', ')})` : ''} · сумнів: {doubt.length}{doubt.length ? ` (${doubt.join(', ')})` : ''}</div>}
+                  {bySec.length > 0 && <div className="text-muted">Найбільше: {bySec.slice(0, 3).map((x) => `${x.l} ${x.n}`).join(' · ')}</div>}
+                  {Object.keys(st.r ?? {}).length > 0 && <div className="text-muted">Чому: {Object.entries(st.r).map(([n, r]) => `${n} — ${REASON_LABELS[r]}`).join(' · ')}</div>}
+                  {st.note && <div className="mt-1 rounded-xl bg-matcha-100 px-3 py-2 text-sm text-ink">✉ {st.note}</div>}
+                </div>
               )}
+              {a && !st && <div className="mt-1 text-xs text-muted">{a.answer.split(' · ans:')[0]}</div>}
             </li>
           )
         })}

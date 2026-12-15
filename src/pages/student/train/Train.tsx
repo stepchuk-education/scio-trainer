@@ -156,7 +156,7 @@ function useUnits() {
   )
 
   for (const t of [...OFFICIAL_TESTS].sort((a, b) => a.week - b.week)) {
-    units.official.push({ key: t.id, week: Math.min(t.week, 9), eyebrow: 'Official test · обов’язково ознайомитися', title: t.title, ua: `${t.info ?? '60 хв · 60 завдань.'} Обов’язково ознайомитися: справжній формат і темп. У PDF правильні відповіді вже позначені SCIO, тож тест зараховується в план тижня, але не в середній бал пробних.`, links: [{ to: `/train/pdf/${t.id}`, label: 'PDF mode: timer + answer sheet' }, { to: t.url, label: 'Open PDF ↗', external: true }, ...(t.audio ? [{ to: t.audio, label: 'Audio ↗', external: true }] : [])] })
+    units.official.push({ key: t.id, week: Math.min(t.week, 9), eyebrow: 'Official test · обов’язково ознайомитися', title: t.title, ua: `${t.info ?? '60 хв · 60 завдань.'} Справжній тест SCIO: формат, інструкції, бланк. Відповіді в PDF уже позначені — тому це дошка розбору: чек-лист і самоаналіз «де б я помилився(лася)».`, links: [{ to: `/train/pdf/${t.id}`, label: 'Дошка розбору →' }] })
   }
   return { units, acc, attempts }
 }

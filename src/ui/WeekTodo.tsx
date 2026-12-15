@@ -147,7 +147,7 @@ export default function WeekTodo({ aside }: { aside?: ReactNode }) {
             ))}
             {/* a missed official SCIO test (PDF): also its own row — getting to know the real test is a must */}
             {missedPdf.map((i) => (
-              <Row key={i.key} attn={false} r={{ key: i.key, title: `📄 ${i.en.replace('Official SCIO test · ', '')}`, sub: `з Week ${i.week} · офіційний тест SCIO · обов’язково ознайомитися`, n: 1, done: 0, to: i.to, min: i.key.includes('-gap-') ? 80 : 60 }} />
+              <Row key={i.key} attn={false} r={{ key: i.key, title: `📄 ${i.en.replace('Official SCIO test · ', '')}`, sub: `з Week ${i.week} · офіційний тест SCIO · обов’язково ознайомитися`, n: 1, done: 0, to: i.to, min: 35 }} />
             ))}
             {restMissed.length > 0 && <Row attn={false} r={{
               key: 'missed', title: `Unfinished from past weeks · ${restMissed.length}`, sub: 'надолуж, коли буде час — без стресу', n: restMissed.reduce((m, i) => m + i.target, 0), done: restMissed.reduce((m, i) => m + i.done, 0),

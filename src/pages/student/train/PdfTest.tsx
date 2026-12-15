@@ -2,227 +2,257 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useSession } from '../../../app/session'
 import { OFFICIAL_TESTS, type OfficialTest } from '../../../content/officialTests'
-import { OFFICIAL_KEYS, isRight, keyOf, packAnswers } from '../../../content/officialKeys'
+import { keyOf } from '../../../content/officialKeys'
 import { PDF_MARK } from '../../../lib/mock'
 import { saveAttempt } from '../../../lib/repo'
 import { TASK_TYPES } from '../../../lib/taskTypes'
-import { saveOwnResult } from '../../../lib/repo'
-import { uid } from '../../../lib/db'
-import { isoDay } from '../../../lib/dates'
+import { useMediaQuery } from '../../../lib/hooks'
 import { BackLink } from '../../../ui/Back'
 import { Card } from '../../../ui/kit'
-import type { TestResult } from '../../../lib/types'
 
-/* PDF test mode: the official SCIO test stays on scio.cz (link only). The app gives the exam conditions —
-   a timer and an answer sheet — and then a self-check against the key: the student marks each answer
-   right or wrong herself and says why it went wrong. That is where the learning happens. */
+/* An official SCIO test (PDF + audio) is a study board, not a test for a score: SCIO publishes these tests
+   with the right answers already marked, so the student gets to know the real format (checklist) and
+   honestly marks where she would have gone wrong (self-analysis). The files stay on SCIO's server — linked,
+   embedded on a computer, never copied. Two statuses close the week's task: “seen” and “worked through”. */
 
-const L = ['A', 'B', 'C', 'D']
-type Reason = 'vocab' | 'grammar' | 'misread' | 'guess' | 'time'
-const REASONS: Record<Reason, string> = { vocab: 'не знала слово', grammar: 'граматика', misread: 'неуважно прочитала', guess: 'вгадувала', time: 'не вистачило часу' }
+export type PdfStatus = 'seen' | 'worked'
+type Mark = 'miss' | 'doubt'
+type Reason = 'vocab' | 'grammar' | 'misread' | 'trap' | 'time'
+const REASONS: Record<Reason, string> = { vocab: 'слово', grammar: 'граматика', misread: 'неуважність', trap: 'пастка', time: 'не встиг(ла) б' }
 
-interface PdfState {
-  id: string
-  noListening: boolean
-  startedAt: number | null
-  endsAt: number | null
-  answers: Record<number, string>
-  step: 'intro' | 'test' | 'check'
-  marks: Record<number, 'ok' | 'bad'>
+interface Study {
+  step: 'intro' | 'board'
+  checks: Record<string, boolean>
+  marks: Record<number, Mark>
   reasons: Record<number, Reason>
+  note: string
+  reviewed: boolean
+  startedAt: number | null
 }
 
-const KEY = (sid: string, id: string) => `scio.pdf.${sid}.${id}`
-const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.max(0, Math.floor(s % 60))).padStart(2, '0')}`
-
-function shape(t: OfficialTest) {
-  const total = t.exam === 'en' ? 60 : t.id === 'gapsampletest' ? 25 : 54
-  const minutes = t.exam === 'en' ? 60 : t.id === 'gapsampletest' ? 35 : 80
-  // sections by question number (the sample GAP test has its own short layout: no sections)
-  const sections = total === 25 ? [] : TASK_TYPES.filter((x) => x.exam === t.exam)
-  return { total, minutes, sections }
+/** What is worth doing with a real test whose answers are visible: the most useful things first. */
+const CHECKS: Record<'en' | 'gap', Array<{ id: string; t: string }>> = {
+  en: [
+    { id: 'pdf', t: 'Відкрий PDF і прочитай інструкції до кожної частини — на іспиті вони такі самі' },
+    { id: 'audio', t: 'Прослухай аудіо 1–12, дивлячись у завдання: темп, акценти, коли звучить відповідь' },
+    { id: 'text', t: 'Прочитай повністю довгий текст 13–23 і знайди в ньому рядок, що доводить кожну відповідь' },
+    { id: 'wf', t: 'Подивись словотвір 53–60: яке слово дано і яке вписано у відповідь' },
+  ],
+  gap: [
+    { id: 'pdf', t: 'Відкрий PDF і прочитай інструкції до кожного типу завдань — на іспиті вони такі самі' },
+    { id: 'verbal', t: 'Verbal 1–26: розбери по одному завданню кожного типу — чому правильна саме ця відповідь' },
+    { id: 'analytic', t: 'Analytical 27–54: розбери графік, порівняння і логічну задачу' },
+    { id: 'pace', t: 'Оціни темп: 80 хв на 54 завдання — це ≈ 1,5 хв на одне' },
+  ],
 }
-const sectionOf = (sections: ReturnType<typeof shape>['sections'], n: number) => sections.find((x) => n >= x.range[0] && n <= x.range[1])
+
+const KEY = (sid: string, id: string) => `scio.pdfStudy.${sid}.${id}`
+const fresh = (): Study => ({ step: 'intro', checks: {}, marks: {}, reasons: {}, note: '', reviewed: false, startedAt: null })
+
+/** The saved mark of a study: JSON in the attempt's answer (older ones were a plain score line). */
+export interface PdfStudy { s: PdfStatus; c: string[]; m: Record<number, 'm' | 'd'>; r: Record<number, Reason>; note: string }
+export function readPdfStudy(answer: string): PdfStudy | null {
+  try { const x = JSON.parse(answer) as PdfStudy; return x && x.s ? x : null } catch { return null }
+}
+export const REASON_LABELS = REASONS
 
 export default function PdfTest() {
   const { id = '' } = useParams()
   const t = OFFICIAL_TESTS.find((x) => x.id === id)
   if (!t) return <Card tone="line">Тест не знайдено. <Link to="/train" className="font-bold underline">Library</Link></Card>
-  return <PdfTestInner t={t} />
+  return <StudyBoard t={t} />
 }
 
-function PdfTestInner({ t }: { t: OfficialTest }) {
+function StudyBoard({ t }: { t: OfficialTest }) {
   const { profile } = useSession()
   const sid = profile!.id
   const nav = useNavigate()
-  const { total, minutes, sections } = shape(t)
-  const [s, setS] = useState<PdfState>(() => {
-    try { const x = JSON.parse(localStorage.getItem(KEY(sid, t.id)) ?? 'null') as PdfState | null; if (x) return x } catch { /* new */ }
-    return { id: t.id, noListening: t.exam === 'en' && !t.audio, startedAt: null, endsAt: null, answers: {}, step: 'intro', marks: {}, reasons: {} }
-  })
-  const [now, setNow] = useState(Date.now())
+  const wide = useMediaQuery('(min-width: 1024px)')
+  const [s, setS] = useState<Study>(() => { try { return { ...fresh(), ...JSON.parse(localStorage.getItem(KEY(sid, t.id)) ?? 'null') } } catch { return fresh() } })
+  const [tab, setTab] = useState<1 | 2>(1)
   const [saving, setSaving] = useState(false)
   useEffect(() => { localStorage.setItem(KEY(sid, t.id), JSON.stringify(s)) }, [s, sid, t.id])
-  useEffect(() => { if (s.step !== 'test') return; const i = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(i) }, [s.step])
 
-  const nums = useMemo(() => Array.from({ length: total }, (_, k) => k + 1).filter((n) => !(s.noListening && t.exam === 'en' && n <= 12)), [total, s.noListening, t.exam])
-  const isWf = (n: number) => t.exam === 'en' && n >= 53
-  const isPair = (n: number) => t.exam === 'gap' && total === 54 && n >= 7 && n <= 9
-  const left = s.endsAt ? (s.endsAt - now) / 1000 : minutes * 60
-  useEffect(() => { if (s.step === 'test' && left <= 0) setS((x) => ({ ...x, step: 'check' })) }, [left, s.step])
+  const checks = CHECKS[t.exam]
+  const total = t.exam === 'en' ? 60 : 54
+  const sections = useMemo(() => TASK_TYPES.filter((x) => x.exam === t.exam), [t.exam])
+  const allChecked = checks.every((c) => s.checks[c.id])
+  const status: PdfStatus | null = allChecked && s.reviewed ? 'worked' : Object.values(s.checks).some(Boolean) || s.note.trim() || Object.keys(s.marks).length ? 'seen' : null
+  const miss = Object.entries(s.marks).filter(([, v]) => v === 'miss').map(([n]) => Number(n))
+  const doubt = Object.entries(s.marks).filter(([, v]) => v === 'doubt').map(([n]) => Number(n))
+  const bySection = sections.map((x) => ({ x, n: miss.filter((n) => n >= x.range[0] && n <= x.range[1]).length })).filter((y) => y.n).sort((a, b) => b.n - a.n)
 
-  const set = (n: number, v: string) => setS((x) => ({ ...x, answers: { ...x.answers, [n]: x.answers[n] === v ? '' : v } }))
-  const answered = (n: number) => (s.answers[n] ?? '').trim() !== ''
+  const cycle = (n: number) => setS((x) => {
+    const cur = x.marks[n]
+    const marks = { ...x.marks }
+    if (!cur) marks[n] = 'miss'; else if (cur === 'miss') marks[n] = 'doubt'; else delete marks[n]
+    return { ...x, marks }
+  })
 
-  if (s.step === 'intro') {
-    return (
-      <div className="mx-auto max-w-2xl py-4">
-        <BackLink fallback="/train" />
-        <div className="eyebrow mt-6">Official test · PDF mode</div>
-        <h1 className="h-display mt-2 text-4xl md:text-5xl">{t.title}<span className="text-orange">.</span></h1>
-        <ol className="mt-6 flex flex-col gap-3 text-sm" lang="uk">
-          <li><b>1. Відкрий PDF</b> у новій вкладці (або роздрукуй).</li>
-          <li><b>2. Натисни «Start»</b> — запуститься таймер на {minutes} хв, як на іспиті. Відповіді познач тут, у бланку.</li>
-          <li><b>3. Після тесту</b> {OFFICIAL_KEYS[t.id] ? 'застосунок сам перевірить відповіді й покаже бал і помилки. «Готово» — і тест зараховано.' : 'перевір відповіді разом з викладачем і познач, де правильно, а де ні, і чому помилилася.'}</li>
-        </ol>
-        <div className="mt-5 rounded-2xl border border-orange bg-orange/10 p-4 text-sm" lang="uk">
-          <b>Важливо:</b> це опублікована версія тесту, і SCIO вже позначив у ній правильні відповіді ({t.exam === 'en' ? 'варіанти — жирним шрифтом, у словотворі 53–60 слова вписані в речення' : 'правильний варіант обведено синім колом'}). Розв’язуй у бланку, не вдивляючись у позначки, — так ти побачиш свій реальний рівень. Ознайомитися з офіційним тестом — обов’язкова частина програми: він зараховується в план тижня, але не в середній бал пробних.
-        </div>
-        {t.exam === 'en' && (
-          <label className="mt-5 flex items-start gap-3 rounded-2xl border border-line p-4 text-sm">
-            <input type="checkbox" className="mt-0.5 h-4 w-4 accent-[#FA841A]" checked={s.noListening} onChange={(e) => setS({ ...s, noListening: e.target.checked })} />
-            <span lang="uk"><b>Без аудіювання (1–12).</b> {t.audio ? 'До цього тесту SCIO дає офіційний запис — краще роби з ним. Без аудіювання тест — 48 завдань і 45 хв.' : 'До цього тесту SCIO не публікує запис. Тест — 48 завдань, час — 45 хв. Аудіювання тренуй у застосунку.'}</span>
-          </label>
-        )}
-        <div className="mt-6 flex flex-wrap gap-3">
-          <a href={t.url} target="_blank" rel="noreferrer" className="btn btn-ghost">Open PDF ↗</a>
-          {t.audio && !s.noListening && <a href={t.audio} target="_blank" rel="noreferrer" className="btn btn-ghost">Audio (1–12) ↗</a>}
-          <button className="btn btn-primary" onClick={() => { const n0 = Date.now(); const m = t.exam === 'en' && s.noListening ? 45 : minutes; setS({ ...s, step: 'test', startedAt: n0, endsAt: n0 + m * 60_000 }) }}>Start the timer</button>
-        </div>
-        <p className="mt-4 text-xs text-muted" lang="uk">Тест SCIO відкривається на сайті scio.cz — у застосунку лише бланк і таймер.</p>
-      </div>
-    )
-  }
-
-  if (s.step === 'test') {
-    return (
-      <div className="mx-auto max-w-4xl py-2">
-        <div className="top-bar sticky top-0 z-10 -mx-5 flex items-center gap-3 border-b border-line bg-bg/95 px-5 py-3 backdrop-blur md:mx-0 md:px-0">
-          <button onClick={() => nav('/train')} className="grid h-10 w-10 place-items-center rounded-full border border-line" title="Pause (the timer keeps running)">✕</button>
-          <div className="min-w-0 flex-1"><div className="truncate text-sm font-bold">{t.title} · answer sheet</div><div className="text-xs text-muted">{nums.filter(answered).length}/{nums.length} answered</div></div>
-          <a href={t.url} target="_blank" rel="noreferrer" className="hidden text-sm font-bold underline sm:inline">PDF ↗</a>
-          {t.audio && !s.noListening && <a href={t.audio} target="_blank" rel="noreferrer" className="hidden text-sm font-bold underline sm:inline">Audio ↗</a>}
-          <div className={`h-title rounded-xl px-3 py-1.5 text-xl tabular-nums ${left <= 300 ? 'bg-orange text-ink' : 'bg-fg text-bg'}`}>{fmt(left)}</div>
-          <button className="btn btn-dark !min-h-10 text-sm" onClick={() => setS({ ...s, step: 'check' })}>Finish</button>
-        </div>
-        <div className="mt-4 grid gap-x-6 gap-y-2 sm:grid-cols-2">
-          {nums.map((n) => (
-            <div key={n} className="flex items-center gap-3">
-              <span className="w-8 text-right font-black tabular-nums">{n}</span>
-              {isWf(n)
-                ? <input className="field !min-h-10 flex-1" value={s.answers[n] ?? ''} onChange={(e) => setS({ ...s, answers: { ...s.answers, [n]: e.target.value } })} placeholder="word" />
-                : <div className="flex gap-1.5">
-                    {L.map((l) => <button key={l} onClick={() => (isPair(n) ? setS({ ...s, answers: { ...s.answers, [n]: l + (s.answers[n]?.[1] ?? ' ') } }) : set(n, l))} className={`h-10 w-10 rounded-xl text-sm font-black ${(s.answers[n] ?? '')[0] === l ? 'bg-orange text-ink' : 'border border-line'}`}>{l}</button>)}
-                    {isPair(n) && <span className="mx-1 self-center text-muted">+</span>}
-                    {isPair(n) && ['E', 'F', 'G', 'H'].map((l) => <button key={l} onClick={() => setS({ ...s, answers: { ...s.answers, [n]: (s.answers[n]?.[0] ?? ' ') + l } })} className={`h-10 w-10 rounded-xl text-sm font-black ${(s.answers[n] ?? '')[1] === l ? 'bg-orange text-ink' : 'border border-line'}`}>{l}</button>)}
-                  </div>}
-            </div>
-          ))}
-        </div>
-      </div>
-    )
-  }
-
-  // ── self-check ──
-  const answeredNums = nums.filter(answered)
-  // with a key the app checks itself; without one she marks each answer
-  const hasKey = !!OFFICIAL_KEYS[t.id]
-  const mark = (n: number): 'ok' | 'bad' | undefined => (hasKey ? (isRight(t.id, n, s.answers[n] ?? '') ? 'ok' : 'bad') : s.marks[n])
-  const pending = answeredNums.filter((n) => !mark(n))
-  const correct = answeredNums.filter((n) => mark(n) === 'ok').length
-  const wrongNums = answeredNums.filter((n) => mark(n) === 'bad')
-  const skipped = nums.length - answeredNums.length
-  const penalised = wrongNums.filter((n) => !isWf(n)).length
-  const score = correct - penalised / 3
-  // official PDF: a mark “done” (synced: the teacher sees it, the week counts it) with the score and the time spent
-  const done = async () => {
+  const save = async () => {
+    if (!status) return
     setSaving(true)
     try {
       const min = s.startedAt ? Math.min(90, Math.round((Date.now() - s.startedAt) / 60_000)) : 0
-      await saveAttempt(sid, { item_id: PDF_MARK + t.id, answer: `${Math.round(score * 10) / 10}/${nums.length} · ✓${correct} ✗${wrongNums.length} · ${packAnswers(nums, s.answers)}`, correct: true, time_ms: min * 60_000, context: 'mock' })
-      localStorage.removeItem(KEY(sid, t.id))
+      const m: PdfStudy['m'] = {}
+      for (const [n, v] of Object.entries(s.marks)) m[Number(n)] = v === 'miss' ? 'm' : 'd'
+      const study: PdfStudy = { s: status, c: checks.filter((c) => s.checks[c.id]).map((c) => c.id), m, r: s.reasons, note: s.note.trim() }
+      await saveAttempt(sid, { item_id: PDF_MARK + t.id, answer: JSON.stringify(study), correct: true, time_ms: min * 60_000, context: 'mock' })
       nav('/', { replace: true })
     } finally { setSaving(false) }
   }
-  const save = async () => {
-    setSaving(true)
-    try {
-      const by: Record<string, [number, number, number]> = {}
-      for (const n of nums) {
-        const sec = sectionOf(sections, n); if (!sec) continue
-        const r = (by[sec.id] ??= [0, 0, 0])
-        if (!answered(n)) r[2]++; else if (mark(n) === 'ok') r[0]++; else r[1]++
-      }
-      const rc: Partial<Record<Reason, number>> = {}
-      for (const n of wrongNums) { const r = s.reasons[n]; if (r) rc[r] = (rc[r] ?? 0) + 1 }
-      const why = Object.entries(rc).map(([k, v]) => `${REASONS[k as Reason]} ${v}`).join(', ')
-      const row: TestResult = {
-        id: uid(), student_id: sid, exam: t.exam, kind: 'mock', date: isoDay(), correct, wrong: wrongNums.length, skipped,
-        wf_filled: t.exam === 'en' ? nums.filter((n) => isWf(n) && answered(n)).length : null, score: Math.round(score * 100) / 100, percentile: null,
-        by_section: Object.keys(by).length ? by : null,
-        note: `PDF · ${t.title}${s.noListening && t.exam === 'en' ? ' · без аудіювання (з 48)' : ''} · ${t.id}${wrongNums.length ? ` · помилки: ${wrongNums.join(', ')}` : ''}${why ? ` · чому: ${why}` : ''}${hasKey ? ` · ${packAnswers(nums, s.answers)}` : ''}`,
-        updated_at: '', deleted: false,
-      }
-      await saveOwnResult(row)
-      localStorage.removeItem(KEY(sid, t.id))
-      nav('/', { replace: true })
-    } finally { setSaving(false) }
+
+  /* ───────── intro: why, what, how ───────── */
+  if (s.step === 'intro') {
+    return (
+      <div className="mx-auto max-w-2xl py-4" lang="uk">
+        <BackLink fallback="/train" />
+        <div className="eyebrow mt-6">Official SCIO test · обов’язково ознайомитися</div>
+        <h1 className="h-display mt-2 text-4xl md:text-5xl">{t.title}<span className="text-orange">.</span></h1>
+
+        <div className="mt-6 grid gap-3 sm:grid-cols-3">
+          {[
+            ['🎯', 'Справжній іспит', 'Офіційний тест від самої SCIO: ті самі інструкції, порядок частин і бланк, що будуть на твоєму тесті.'],
+            ['🎧', t.audio ? 'Справжнє аудіо' : 'Справжній темп', t.audio ? 'Запис з реального іспиту: темп, акценти, паузи. Почути заздалегідь — менше стресу на тесті.' : '54 завдання за 80 хвилин: відчуй, скільки часу йде на одне.'],
+            ['🔎', 'Де ти втратив(ла) б бали', '10 хвилин чесного самоаналізу покажуть слабкі місця — і що тренувати далі.'],
+          ].map(([i, h, p]) => (
+            <div key={h} className="rounded-2xl border border-line bg-card p-4"><div className="text-2xl">{i}</div><div className="mt-1 font-black">{h}</div><p className="mt-1 text-xs font-semibold text-muted">{p}</p></div>
+          ))}
+        </div>
+
+        <div className="mt-4 rounded-2xl border border-orange bg-orange/10 p-4 text-sm">
+          <b>Важливо:</b> SCIO публікує цей тест уже з позначеними відповідями ({t.exam === 'en' ? 'правильний варіант — жирним, у 53–60 слова вписані в речення' : 'правильний варіант обведено синім колом'}). Тому тут ми не розв’язуємо на бал, а <b>розбираємо</b>: це самоконтроль і знайомство з форматом, у середній бал пробних не йде.
+        </div>
+
+        <div className="mt-4 rounded-2xl bg-matcha-100 p-4 text-sm text-ink">
+          <div className="font-black">Що зробити · ≈ 30–40 хв</div>
+          <ol className="mt-2 flex list-decimal flex-col gap-1 pl-5 font-semibold">
+            <li>Відкрий PDF{t.audio ? ' і аудіо' : ''} — вони поруч на дошці.</li>
+            <li>Пройди короткий чек-лист.</li>
+            <li>У бланку самоаналізу натисни номери, де ти помилився(лася) б <b>✗</b> або сумнівався(лася) б <b>?</b>.</li>
+            <li>За бажанням — нотатка викладачу: що здивувало, що незрозуміло.</li>
+          </ol>
+          <p className="mt-2 text-xs font-semibold">Завдання тижня закривають обидва статуси: <b>Ознайомлено</b> — відкрито й переглянуто; <b>Опрацьовано</b> — весь чек-лист + самоаналіз. Другий дає набагато більше.</p>
+        </div>
+
+        <button className="btn btn-primary mt-6" onClick={() => setS({ ...s, step: 'board', startedAt: s.startedAt ?? Date.now() })}>Почати →</button>
+        <p className="mt-4 text-xs text-muted">Файли — з офіційного сервера SCIO, їх публікує scio.sk для вступників у Словаччині. У застосунку їх не копіюємо.</p>
+      </div>
+    )
   }
-  return (
-    <div className="mx-auto max-w-3xl py-4">
-      <div className="eyebrow">Self-check · {t.title}</div>
-      <h1 className="h-display mt-2 text-4xl">{hasKey ? 'Your result' : 'Check with the key'}<span className="text-orange">.</span></h1>
-      <p className="mt-2 text-sm" lang="uk">{hasKey
-        ? 'Застосунок перевірив відповіді за ключем SCIO. Для помилок вибери, чому так сталося, — це найкорисніша частина. Натисни «Готово» — тест зарахується в план тижня, а викладач побачить твій результат. У середній бал пробних офіційні PDF не йдуть, бо відповіді в них видно.'
-        : 'Перевір відповіді з викладачем і познач кожну. Для помилок вибери, чому так сталося, — це найкорисніша частина. Пропуски рахуються самі.'}</p>
-      <a href={t.url} target="_blank" rel="noreferrer" className="mt-3 inline-block text-sm font-bold underline">Open PDF ↗</a>
-      <ul className="mt-5 divide-y divide-line">
-        {answeredNums.map((n) => (
-          <li key={n} className="flex flex-wrap items-center gap-3 py-2.5">
-            <span className="w-8 text-right font-black tabular-nums">{n}</span>
-            <span className="min-w-10 rounded-lg bg-card px-2 py-1 text-center font-black">{s.answers[n].trim() || '—'}</span>
-            {hasKey ? (
-              <span className={`rounded-full px-3 py-1 text-sm font-bold ${mark(n) === 'ok' ? 'bg-matcha text-ink' : 'bg-orange text-ink'}`}>{mark(n) === 'ok' ? '✓' : `✗ → ${keyOf(t.id, n)}`}</span>
-            ) : <div className="flex gap-1.5">
-              <button onClick={() => setS({ ...s, marks: { ...s.marks, [n]: 'ok' } })} className={`rounded-full px-3 py-1 text-sm font-bold ${s.marks[n] === 'ok' ? 'bg-matcha text-ink' : 'border border-line'}`}>✓ right</button>
-              <button onClick={() => setS({ ...s, marks: { ...s.marks, [n]: 'bad' } })} className={`rounded-full px-3 py-1 text-sm font-bold ${s.marks[n] === 'bad' ? 'bg-orange text-ink' : 'border border-line'}`}>✗ wrong</button>
-            </div>}
-            {mark(n) === 'bad' && (
-              <div className="flex w-full flex-wrap gap-1.5 pl-11 sm:w-auto sm:pl-0" lang="uk">
-                {(Object.keys(REASONS) as Reason[]).map((r) => <button key={r} onClick={() => setS({ ...s, reasons: { ...s.reasons, [n]: r } })} className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${s.reasons[n] === r ? 'bg-fg text-bg' : 'border border-line'}`}>{REASONS[r]}</button>)}
-              </div>
-            )}
+
+  /* ───────── the board ───────── */
+  const Files = (
+    <div className="flex flex-col gap-2">
+      {t.audio && (
+        <div className="rounded-2xl border border-line bg-card p-3">
+          <div className="text-[11px] font-black uppercase tracking-wider text-muted">Аудіо · Listening 1–12</div>
+          <audio controls preload="none" src={t.audio} className="mt-2 w-full" />
+        </div>
+      )}
+      <a href={t.url} target="_blank" rel="noreferrer" className="btn btn-ghost self-start">Відкрити PDF {wide ? 'в окремій вкладці' : ''} ↗</a>
+    </div>
+  )
+  const Checklist = (
+    <div className="rounded-2xl border border-line bg-card p-4">
+      <div className="flex items-baseline justify-between"><div className="font-black">Чек-лист</div><span className="text-xs font-bold text-muted tabular-nums">{checks.filter((c) => s.checks[c.id]).length}/{checks.length}</span></div>
+      <ul className="mt-2 flex flex-col gap-2">
+        {checks.map((c) => (
+          <li key={c.id}>
+            <label className="flex cursor-pointer items-start gap-3 text-sm font-semibold">
+              <input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0 accent-[#FA841A]" checked={!!s.checks[c.id]} onChange={(e) => setS({ ...s, checks: { ...s.checks, [c.id]: e.target.checked } })} />
+              <span className={s.checks[c.id] ? 'text-muted line-through decoration-matcha decoration-2' : ''}>{c.t}</span>
+            </label>
           </li>
         ))}
       </ul>
-      {answeredNums.length === 0 && <p className="text-sm text-muted">Немає відповідей у бланку.</p>}
-      {hasKey && skipped > 0 && <p className="mt-3 text-sm" lang="uk"><b>Пропущені:</b> {nums.filter((n) => !answered(n)).map((n) => `${n} → ${keyOf(t.id, n)}`).join(' · ')}</p>}
-      <Card className="mt-6 flex flex-wrap items-center justify-between gap-4">
-        <div className="text-sm"><b className="h-display text-3xl">{(Math.round(score * 10) / 10).toString().replace('.', ',')}</b> / {nums.length} · ✓ {correct} · ✗ {wrongNums.length} · пропуск {skipped}{pending.length ? <span className="text-accent"> · ще не позначено: {pending.length}</span> : ''}</div>
-        {hasKey ? (
-          // official PDFs have the answers marked: the score is for her only, nothing goes to the average
-          <div className="flex flex-wrap gap-2">
-            {answeredNums.length === 0 && <button className="btn btn-ghost" onClick={() => { localStorage.removeItem(KEY(sid, t.id)); nav('/', { replace: true }) }}>Вийти</button>}
-            <button className="btn btn-primary" disabled={answeredNums.length === 0 || saving} onClick={() => void done()}>{saving ? '…' : 'Готово ✓'}</button>
+    </div>
+  )
+  const Analysis = (
+    <div className="rounded-2xl border border-line bg-card p-4">
+      <div className="font-black">Бланк самоаналізу</div>
+      <p className="mt-1 text-xs font-semibold text-muted">Йди по тесту й чесно питай себе: «Я б тут відповів(ла) правильно?» Натисни номер: один раз — <b className="text-accent">✗ помилка</b>, двічі — <b>? сумнів</b>, тричі — зняти. Під номером — правильна відповідь з ключа (у словотворі — дивись у PDF).</p>
+      <div className="mt-3 flex flex-col gap-3">
+        {sections.map((x) => (
+          <div key={x.id}>
+            <div className="text-[11px] font-black uppercase tracking-wider text-muted">{x.ua}</div>
+            <div className="mt-1 flex flex-wrap gap-1">
+              {Array.from({ length: x.range[1] - x.range[0] + 1 }, (_, k) => x.range[0] + k).filter((n) => n <= total).map((n) => {
+                const mk = s.marks[n]
+                return (
+                  <button key={n} onClick={() => cycle(n)} aria-label={`Питання ${n}`}
+                    className={`flex h-11 w-10 flex-col items-center justify-center rounded-lg text-xs font-black leading-none tabular-nums transition ${mk === 'miss' ? 'bg-orange text-ink' : mk === 'doubt' ? 'bg-orange-100 text-ink' : 'border border-line'}`}>
+                    <span>{mk === 'miss' ? '✗' : mk === 'doubt' ? '?' : n}</span>
+                    <span className="mt-0.5 text-[9px] font-bold opacity-60">{mk ? n : (keyOf(t.id, n) ?? '').length <= 2 ? keyOf(t.id, n) : ''}</span>
+                  </button>
+                )
+              })}
+            </div>
           </div>
-        ) : (
-          <div className="flex flex-wrap gap-2">
-            <button className="btn btn-ghost" onClick={() => { if (confirm('Вийти без результату? Бланк очиститься, нічого не зарахується.')) { localStorage.removeItem(KEY(sid, t.id)); nav('/', { replace: true }) } }}>Вийти без результату</button>
-            <button className="btn btn-primary" disabled={answeredNums.length === 0 || pending.length > 0 || saving} onClick={() => void save()}>{saving ? '…' : 'Save result'}</button>
+        ))}
+      </div>
+      {miss.length > 0 && (
+        <details className="mt-3 text-sm">
+          <summary className="cursor-pointer text-xs font-bold">Чому помилка? (за бажанням)</summary>
+          <ul className="mt-2 flex flex-col gap-1.5">
+            {miss.sort((a, b) => a - b).map((n) => (
+              <li key={n} className="flex flex-wrap items-center gap-1.5"><span className="w-7 text-right text-xs font-black tabular-nums">{n}</span>
+                {(Object.keys(REASONS) as Reason[]).map((r) => <button key={r} onClick={() => setS({ ...s, reasons: { ...s.reasons, [n]: r } })} className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${s.reasons[n] === r ? 'bg-fg text-bg' : 'border border-line'}`}>{REASONS[r]}</button>)}
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+      <label className="mt-4 flex cursor-pointer items-start gap-3 rounded-xl bg-grey-200/50 p-3 text-sm font-bold dark:bg-ink-800">
+        <input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0 accent-[#FA841A]" checked={s.reviewed} onChange={(e) => setS({ ...s, reviewed: e.target.checked })} />
+        <span>Я пройшов(ла) всі {total} питань і позначив(ла), де помилився(лася) б {miss.length + doubt.length === 0 ? '— ніде' : ''}</span>
+      </label>
+    </div>
+  )
+  const Finish = (
+    <div className="rounded-2xl border border-line bg-card p-4">
+      <label className="flex flex-col gap-1 text-sm font-black">Нотатка викладачу <span className="text-xs font-semibold text-muted">за бажанням: що здивувало, що незрозуміло, про що поговорити на занятті</span>
+        <textarea className="field mt-1 min-h-20" value={s.note} onChange={(e) => setS({ ...s, note: e.target.value })} />
+      </label>
+      {(miss.length > 0 || doubt.length > 0) && (
+        <p className="mt-3 text-sm font-semibold">Помилка: <b>{miss.length}</b> · сумнів: <b>{doubt.length}</b>{bySection[0] ? <> · найбільше — <b>{bySection[0].x.ua}</b>. Це варто тренувати в Library.</> : null}</p>
+      )}
+      <div className="mt-3 flex flex-wrap items-center gap-3">
+        <button className="btn btn-primary" disabled={!status || saving} onClick={() => void save()}>{saving ? '…' : status === 'worked' ? 'Опрацьовано ✓' : 'Ознайомлено ✓'}</button>
+        <span className="text-xs font-semibold text-muted">{status === 'worked' ? 'Чек-лист і самоаналіз готові — найкращий результат.' : 'Для «Опрацьовано»: увесь чек-лист + позначка «я пройшов(ла) всі питання».'}</span>
+      </div>
+    </div>
+  )
+
+  return (
+    <div className="mx-auto max-w-7xl py-2" lang="uk">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <BackLink fallback="/train" />
+        <button className="text-xs font-bold underline" onClick={() => setS({ ...s, step: 'intro' })}>Що тут робити?</button>
+      </div>
+      <h1 className="h-title mt-3 text-2xl">{t.title} <span className="text-base font-semibold text-muted">· дошка розбору</span></h1>
+      {wide ? (
+        // computer: the PDF and the board on one screen
+        <div className="mt-4 grid grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] gap-4">
+          <div className="flex flex-col gap-2">
+            <div className="flex items-center justify-between gap-2 text-xs font-semibold text-muted"><span>Офіційний PDF SCIO</span><a href={t.url} target="_blank" rel="noreferrer" className="font-bold underline">Не бачиш PDF? Відкрий в окремій вкладці ↗</a></div>
+            <iframe title={t.title} src={t.url} className="h-[calc(100dvh-11rem)] w-full rounded-2xl border border-line bg-white" />
           </div>
-        )}
-      </Card>
-      {!hasKey && answeredNums.length === 0 && <p className="mt-2 text-xs text-muted" lang="uk">Порожній бланк не зберігається: якщо PDF не відкрився або тест не вдався — просто вийди, на бали це не вплине.</p>}
+          <div className="flex max-h-[calc(100dvh-9rem)] flex-col gap-3 overflow-y-auto pr-1">
+            {Files}{Checklist}{Analysis}{Finish}
+          </div>
+        </div>
+      ) : (
+        // phone: two steps
+        <>
+          <div className="mt-3 inline-flex rounded-full border border-line p-1 text-sm font-bold">
+            {([[1, '1 · Ознайомлення'], [2, '2 · Самоаналіз']] as const).map(([k, l]) => <button key={k} onClick={() => setTab(k)} className={`rounded-full px-4 py-1.5 ${tab === k ? 'bg-fg text-bg' : ''}`}>{l}</button>)}
+          </div>
+          <div className="mt-3 flex flex-col gap-3">
+            {tab === 1 ? <>{Files}{Checklist}<button className="btn btn-dark self-start" onClick={() => setTab(2)}>Далі: самоаналіз →</button></> : <>{Analysis}{Finish}</>}
+          </div>
+        </>
+      )}
     </div>
   )
 }

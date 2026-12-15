@@ -40,7 +40,7 @@ function unitMinutes(key: string): number {
   if (k === 'listening') return NORM.listening
   if (k === 'reading') return NORM.reading
   if (k === 'gaptexts') return NORM.gapText
-  if (k.startsWith('pdf-')) return 60
+  if (k.startsWith('pdf-')) return 35
   if (k.startsWith('gap-')) return NORM.gapTask
   return 1
 }

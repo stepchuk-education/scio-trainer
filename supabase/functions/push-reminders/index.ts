@@ -41,7 +41,7 @@ const MOCK_WEEKS = { en: [2, 7], gap: [5, 8] }
 const PDF_TESTS: Array<{ id: string; exam: 'en' | 'gap'; week: number; title: string }> = [
   { id: 'AJ_NSZ_2025_2026_T5', exam: 'en', week: 4, title: 'SCIO English · March 2026' },
   { id: 'AJ_NSZ_2025_2026_T6_6', exam: 'en', week: 6, title: 'SCIO English · April 2026' },
-  { id: 'GAP-T5-2024', exam: 'gap', week: 7, title: 'SCIO GAP' },
+  { id: 'GAP-T5-2024', exam: 'gap', week: 3, title: 'SCIO GAP' },
 ]
 
 interface Push { title: string; body: string; url: string; tag: string }

@@ -170,7 +170,7 @@ export function buildWeekTodo(w: Week, ctx: { attempts: ItemAttempt[]; marks: Ma
   // 10. the official SCIO test (PDF) of the week: getting to know the real test is part of the programme
   for (const t of OFFICIAL_TESTS.filter((x) => x.week === w.n)) {
     const ok = pdfDone(t.id, attempts)
-    rows.push({ key: `pdf-${t.exam}`, pdf: true, title: `📄 ${t.title}`, sub: `офіційний тест SCIO · обов’язково ознайомитися · ${t.audio ? 'PDF + аудіо' : 'PDF'}, таймер і бланк`, n: 1, done: ok ? 1 : 0, to: `/train/pdf/${t.id}`, min: ok ? 0 : t.exam === 'gap' ? 80 : 60 })
+    rows.push({ key: `pdf-${t.exam}`, pdf: true, title: `📄 ${t.title}`, sub: `офіційний тест SCIO · ${t.audio ? 'PDF + аудіо' : 'PDF'} · чек-лист і самоаналіз`, n: 1, done: ok ? 1 : 0, to: `/train/pdf/${t.id}`, min: ok ? 0 : 35 })
   }
   // any topic of the week not attached to a task yet (safety net): a quiet row at the end
   const rest = topics.filter((t) => !used.has(t.id)).map((t) => topicSub(t.id)!).filter(Boolean)
