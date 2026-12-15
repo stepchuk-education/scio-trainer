@@ -283,7 +283,7 @@ Deno.serve(async (req) => {
           ? { title: `SCIO · ★ ${examName(due.exam)} mock test чекає`, body: `Знайди ${due.exam === 'en' ? 60 : 80} хвилин на вихідних 💪 Пробний тест — обов’язкова частина тижня.`, url: `/train/mock/${due.exam}`, tag: 'mock' }
           : { title: `SCIO · ★ Сьогодні останній день тижня`, body: `Пробний тест ${examName(due.exam)} ще не пройдено. Якщо сьогодні ніяк — він залишиться в «From past weeks».`, url: `/train/mock/${due.exam}`, tag: 'mock' }
       } else if (pdfNow && (wd === 5 || wd === 0)) {
-        p = { title: `SCIO · 📄 ${pdfNow.title}`, body: 'Офіційний тест SCIO цього тижня ще чекає: реальний формат, таймер і бланк. Обов’язково ознайомся.', url: `/train/pdf/${pdfNow.id}`, tag: 'pdf' }
+        p = { title: `SCIO · 📄 ${pdfNow.title}`, body: 'Офіційний тест SCIO цього тижня ще чекає: справжній формат, чек-лист і самоаналіз. Обов’язково ознайомся.', url: `/train/pdf/${pdfNow.id}`, tag: 'pdf' }
       } else if (missed) {
         p = { title: `SCIO · Пробний тест з Week ${missed.week}`, body: `${examName(missed.exam)} mock test ще не пройдено. Він у Today → From past weeks — без стресу, але не відкладай.`, url: `/train/mock/${missed.exam}`, tag: 'mock' }
       } else if (pdfMissed) {
