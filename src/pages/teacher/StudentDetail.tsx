@@ -20,7 +20,7 @@ import WeekSummary from '../../ui/WeekSummary'
 import { weekSummary } from '../../lib/summary'
 import { preparation, mockAverages } from '../../lib/readiness'
 import { MockScores } from '../../ui/Readiness'
-import { readNotes } from '../../lib/notes'
+import { readNotes, writeNotesAsTeacher } from '../../lib/notes'
 import { theorySummary, theoryTopics, STATUS_UI, type TheoryTopic } from '../../lib/theory'
 import { Bar, Card, Pill, Stat } from '../../ui/kit'
 import { useStudentData, type StudentData } from './useStudentData'
@@ -81,7 +81,7 @@ export default function StudentDetail() {
           {MORE.map((t) => <button key={t} onClick={() => openTab(t)} className={`rounded-full px-3.5 py-1.5 text-sm font-bold ${tab === t ? 'bg-fg text-bg' : 'border border-dashed border-line'}`}>{t}</button>)}
         </div>
       )}
-      {tab === 'Огляд' && <Overview data={data} today={today} onTab={openTab} />}
+      {tab === 'Огляд' && <Overview data={data} today={today} onTab={openTab} onSaved={reload} />}
       {tab === 'Слова' && <WordsTab data={data} today={today} filter={wordFilter} setFilter={setWordFilter} snap={snap} />}
       {tab === 'Ігри' && <GamesTab data={data} />}
       {tab === 'Listening' && <AreaTab data={data} s={snap} today={today} area="listening" />}
@@ -138,7 +138,7 @@ const HeadStat = ({ value, label }: { value: React.ReactNode; label: string }) =
   </div>
 )
 
-function Overview({ data, today, onTab }: { data: StudentData; today: string; onTab: (t: Tab) => void }) {
+function Overview({ data, today, onTab, onSaved }: { data: StudentData; today: string; onTab: (t: Tab) => void; onSaved: () => void }) {
   const snap = snapshot(data, today)
   const prepInput = { today, attempt1: data.settings.attempt1, attempt2: data.settings.attempt2, packs: planOf(data.settings).packs, perDay: perDayOf(data.settings), attempts: data.attempts, progress: new Map(data.progress.map((p) => [p.word_id, p])), marks: new Map(data.marks.map((m) => [m.topic, m])), results: data.results }
   const [actOpen, setActOpen, actBox] = useSingleOpen(false)
@@ -174,7 +174,7 @@ function Overview({ data, today, onTab }: { data: StudentData; today: string; on
         {/* right strip: her week in short, her notes */}
         <div className="flex min-w-0 flex-col gap-4">
           <WeekSummary stack title="Your week in short" s={weekSummary(prepInput, { logs: data.logs, games: data.games, workout: data.workout, customCount: data.custom.length, gap: readInfo(data.settings)?.tests !== 'en' }, snap.plan, 'teacher')} />
-          <NotesCard data={data} />
+          <NotesCard data={data} onSaved={onSaved} />
         </div>
       </div>
       {/* activity right under the path — time and accuracy side by side, opened from the path card (as on her Today) */}
@@ -267,15 +267,28 @@ function AreaTab({ data, s, today, area }: { data: StudentData; s: Snapshot; tod
   )
 }
 
-function NotesCard({ data }: { data: StudentData }) {
-  const notes = [...readNotes(data.settings)].sort((a, b) => Number(a.d) - Number(b.d) || Number(!!b.p) - Number(!!a.p))
+function NotesCard({ data, onSaved }: { data: StudentData; onSaved: () => void }) {
+  const all = readNotes(data.settings)
+  const notes = [...all].sort((a, b) => Number(a.d) - Number(b.d) || Number(!!b.p) - Number(!!a.p))
+  const [busy, setBusy] = useState<string | null>(null)
+  // the teacher can close a note (answered in a lesson); the student can reopen it and ask again
+  const toggle = async (id: string) => {
+    setBusy(id)
+    try { await writeNotesAsTeacher(data.settings, all.map((n) => (n.id === id ? (n.d ? { ...n, d: false, by: undefined } : { ...n, d: true, p: false, by: 't' as const }) : n))); onSaved() } finally { setBusy(null) }
+  }
   return (
     <Card tone="matcha" className="flex scroll-mt-20 flex-col">
       <div id="notes" className="h-title text-xl">My notes <span className="text-sm font-semibold opacity-70">· нотатки учня</span> · {notes.filter((n) => !n.d).length}</div>
-      <p className="text-xs font-semibold opacity-70">Що учень записав собі в to-do: питання до вас, що перечитати.</p>
+      <p className="text-xs font-semibold opacity-70">Що учень записав собі в to-do: питання до вас, що перечитати. Відповіли на занятті — закрийте ✓ (учень може відкрити знову).</p>
       {notes.length === 0 ? <p className="mt-3 text-sm opacity-70">Поки немає нотаток.</p> : (
         <ul className="mt-3 flex flex-col gap-1.5 text-sm">
-          {notes.map((n) => <li key={n.id} className={n.d ? 'line-through opacity-50' : 'font-semibold'}>{n.d ? '✓' : n.p ? '🚩' : '•'} {n.t}</li>)}
+          {notes.map((n) => (
+            <li key={n.id} className="flex items-start gap-2">
+              <button onClick={() => void toggle(n.id)} disabled={busy === n.id} aria-label={n.d ? 'Відкрити знову' : 'Закрити'} title={n.d ? 'Відкрити знову' : 'Закрити — відповіли'}
+                className={`mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full border-2 border-ink text-[10px] font-black ${n.d ? 'bg-ink text-matcha' : 'hover:bg-ink/10'}`}>{busy === n.id ? '…' : n.d ? '✓' : ''}</button>
+              <span className={n.d ? 'line-through opacity-50' : 'font-semibold'}>{n.p && !n.d ? '🚩 ' : ''}{n.t}{n.d && n.by === 't' ? <span className="ml-1 text-[11px] no-underline opacity-80">· закрито викладачем</span> : null}</span>
+            </li>
+          ))}
         </ul>
       )}
     </Card>

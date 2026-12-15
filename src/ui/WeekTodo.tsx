@@ -288,9 +288,9 @@ function MyNotes() {
               className={`flex items-center gap-2 rounded-xl px-2 py-1.5 text-sm transition-colors ${n.p && !n.d ? 'bg-orange text-ink' : 'bg-white/40'} ${drag?.id === n.id ? 'shadow-lg ring-2 ring-ink/40' : ''}`}>
               <span onPointerDown={(e) => { e.preventDefault(); (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId); setDrag({ id: n.id, order: notes }) }}
                 className="cursor-grab touch-none select-none px-0.5 text-base font-black leading-none opacity-40 active:cursor-grabbing" aria-label="Drag to reorder" title="Drag to reorder">⋮⋮</span>
-              <button onClick={() => save(saved.map((x) => x.id === n.id ? { ...x, d: !x.d } : x))} aria-label={n.d ? 'Undo' : 'Done'}
+              <button onClick={() => save(saved.map((x) => x.id === n.id ? { ...x, d: !x.d, by: undefined } : x))} aria-label={n.d ? 'Undo' : 'Done'}
                 className={`grid h-5 w-5 shrink-0 place-items-center rounded-full border-2 border-ink text-[10px] font-black ${n.d ? 'bg-ink text-matcha' : ''}`}>{n.d ? '✓' : ''}</button>
-              <span className={`min-w-0 flex-1 font-semibold ${n.d ? 'line-through opacity-50' : ''}`}>{n.t}</span>
+              <span className={`min-w-0 flex-1 font-semibold ${n.d ? 'line-through opacity-50' : ''}`}>{n.t}{n.d && n.by === 't' && <span className="ml-1 text-[11px] font-bold">· закрила викладач</span>}</span>
               {!n.d && <button onClick={() => save(saved.map((x) => x.id === n.id ? { ...x, p: !x.p } : x))} aria-label={n.p ? 'Remove priority' : 'Mark as priority'} title={n.p ? 'Remove priority' : 'Priority'}
                 className={`text-sm leading-none ${n.p ? '' : 'opacity-30 grayscale hover:opacity-70'}`}>🚩</button>}
               <button onClick={() => save(saved.filter((x) => x.id !== n.id))} aria-label="Delete" className="text-xs font-bold opacity-50 hover:opacity-100">✕</button>
