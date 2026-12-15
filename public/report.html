@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#191919">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Звіт ABROAD">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<title>Звіт · підготовка до SCIO</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<script>
+/* ================================================================
+   Звіт для батьків. Сторінка не містить даних учня: усе приходить
+   з функції parent_report за секретним ключем у посиланні:
+   https://scio-abroad.pages.dev/report.html#<ключ>
+   anon key публічний (той самий, що в застосунку).
+   ================================================================ */
+const CONFIG = {
+  SUPABASE_URL: 'https://mdqaezioxaonkwesxndf.supabase.co',
+  SUPABASE_ANON_KEY: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1kcWFlemlveGFvbmt3ZXN4bmRmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYwNjY3NjIsImV4cCI6MjExMTY0Mjc2Mn0.AuJ5PDNIc-SDBtTHfHB47hhja-WhpJnSTuztBnFurx8',
+  REPORT_TOKEN: (location.hash.slice(1) || new URLSearchParams(location.search).get('t') || '').trim()
+};
+const DATA = {
+  student: '', instagram: 'english.abroad.ua', timezone: 'Europe/Prague',
+  rate: 0, schedule: { days: [], time: '00:00', hours: 0, from: '2100-01-01' }, start: '2026-01-01',
+  exams: [], history: [], weeks: [], payments: [],
+  skip_dates: [], moved_lessons: [], extra_lessons: [], lesson_topics: {},
+  readiness: null, readiness_start: null, daily_minutes: null, summary: null, mocks: [], wins: []
+};
+</script>
+<style>
+:root{
+  --ink:#191919; --ink8:#202020; --ink7:#2a2a2a; --ink6:#333; --line:#2f2f2f;
+  --orange:#FA841A; --orange7:#B85A00; --matcha:#D6DF9F; --grey:#CDCDCD; --paper:#F4F3EF; --mut:#8d8d8d;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{background:var(--ink);color:#fff;font-family:Montserrat,system-ui,sans-serif;font-size:14px;line-height:1.4;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+a{color:inherit}
+.wrap{max-width:560px;margin:0 auto;padding:0 14px calc(28px + env(safe-area-inset-bottom))}
+
+.top{display:flex;justify-content:space-between;align-items:center;padding:18px 2px 14px;gap:10px}
+.who{display:flex;align-items:center;gap:10px}
+.av{width:40px;height:40px;border-radius:14px;background:var(--orange);color:var(--ink);display:grid;place-items:center;font-weight:900;font-size:18px}
+.who b{display:block;font-weight:900;font-size:18px;line-height:1.1}
+.who span{font-size:12px;color:var(--mut);font-weight:600}
+.live{font-size:11px;color:var(--mut);display:flex;align-items:center;gap:6px;white-space:nowrap;background:var(--ink8);border:1px solid var(--line);border-radius:999px;padding:6px 10px}
+.live i{width:7px;height:7px;border-radius:50%;background:var(--mut)}
+.live.on i{background:var(--matcha);box-shadow:0 0 0 3px rgba(214,223,159,.2)}
+.live.off i{background:var(--orange)}
+
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.t{border-radius:22px;padding:16px;position:relative;overflow:hidden;min-width:0}
+.w2{grid-column:span 2}
+.t-or{background:var(--orange);color:var(--ink)}
+.t-pa{background:var(--paper);color:var(--ink)}
+.t-ma{background:var(--matcha);color:var(--ink)}
+.t-dk{background:var(--ink8);border:1px solid var(--line)}
+.t-gr{background:var(--ink7)}
+.lb{font-size:10.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;opacity:.6;margin-bottom:6px}
+.num{font-weight:900;font-size:40px;line-height:.95;letter-spacing:-.03em}
+.num small{font-size:15px;font-weight:700;letter-spacing:0;margin-left:4px}
+.num.s{font-size:26px}
+.sub{font-size:12.5px;font-weight:600;opacity:.75;margin-top:6px}
+.pill{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:700;border-radius:999px;padding:5px 10px}
+
+/* оплата */
+.pay{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:end}
+.due{background:var(--ink);color:#fff;border-radius:16px;padding:10px 12px;text-align:right}
+.due small{display:block;font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}
+.due b{font-size:17px;font-weight:800;white-space:nowrap}
+.dots{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:14px}
+.ls{background:var(--ink);color:#fff;border-radius:12px;padding:7px 8px;box-shadow:0 3px 0 rgba(0,0,0,.25)}
+.ls small{display:block;font-size:9.5px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--mut)}
+.ls b{font-size:14px;font-weight:800}
+.ls.tbd{background:rgba(25,25,25,.55)}
+.ls.tbd b:after{content:'?';color:var(--orange);margin-left:2px}
+.ls.no{background:transparent;color:var(--ink);border:1.5px dashed rgba(25,25,25,.6);box-shadow:none}
+.ls.no small{color:rgba(25,25,25,.65)}
+.note2{font-size:11.5px;font-weight:600;opacity:.7;margin-top:10px}
+.more{margin-top:12px;display:flex;justify-content:space-between;align-items:center;width:100%;font-size:13px;font-weight:700;background:rgba(25,25,25,.1);border-radius:14px;padding:10px 12px}
+
+/* готовність */
+.ring{position:absolute;right:12px;bottom:12px;width:54px;height:54px}
+.ring svg{transform:rotate(-90deg)}
+
+/* час */
+.seg{display:inline-flex;background:var(--ink6);border-radius:999px;padding:3px}
+.seg button{font-size:12px;font-weight:700;padding:6px 11px;border-radius:999px;color:var(--grey)}
+.seg button.on{background:var(--paper);color:var(--ink)}
+.th{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.tb{display:grid;grid-template-columns:1fr auto;gap:14px;align-items:end}
+.side{border-left:1px solid var(--line);padding-left:12px;font-size:11.5px;color:var(--mut);font-weight:600;max-width:140px}
+.side b{display:block;color:#fff;font-size:16px;font-weight:800;margin:2px 0}
+.delta{font-size:12px;font-weight:700;color:var(--matcha);margin-top:4px}
+.delta.dn{color:var(--orange)}
+.week{display:flex;gap:6px;align-items:flex-end;height:86px;margin-top:14px}
+.week div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:5px}
+.week i{width:100%;border-radius:7px;background:var(--matcha);min-height:4px}
+.week i.z{background:var(--ink6)}
+.week i.fut{background:transparent;border:1.5px dashed var(--ink6);height:14px!important}
+.week em{font-style:normal;font-size:10px;font-weight:700;color:var(--grey)}
+.week span{font-size:10px;color:var(--mut);font-weight:600}
+.week .td span{color:var(--orange)}
+.empty{font-size:12.5px;color:var(--mut);margin-top:10px}
+.wnav{display:flex;align-items:center;gap:6px}
+.wnav button{width:32px;height:32px;border-radius:50%;background:var(--ink6);font-size:15px;font-weight:800}
+.wnav button:disabled{opacity:.3;cursor:default}
+.wnav b{font-size:13px;font-weight:800;min-width:92px;text-align:center}
+.wnav b small{display:block;font-size:10.5px;font-weight:600;color:var(--mut)}
+/* пробні тести */
+.mk{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px}
+.mk div{background:rgba(25,25,25,.06);border-radius:16px;padding:12px}
+.mk small{display:block;font-size:11px;font-weight:700;opacity:.6}
+.mk b{display:block;font-weight:900;font-size:30px;line-height:1.1;letter-spacing:-.02em}
+.mk span{font-size:11.5px;font-weight:600;opacity:.7}
+/* коротко про тиждень */
+.sm{display:grid;grid-template-columns:1fr;gap:12px;margin-top:4px}
+.sm h4{font-size:10.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;margin-bottom:6px}
+.sm ul{list-style:none;display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:500}
+.sm li{display:flex;gap:8px}
+.sm li i{font-style:normal;font-weight:900;flex:none}
+.sm .g h4,.sm .g i{color:#4d5a10}
+.sm .w h4{color:var(--orange7)}
+.sm .w i{width:8px;height:8px;border-radius:50%;background:var(--orange);margin-top:.45em}
+.sm p{font-size:12.5px;opacity:.6}
+@media (min-width:520px){.sm{grid-template-columns:1fr 1fr}}
+.row.tbd{opacity:1}
+.row.tbd .dt b{color:var(--orange)}
+
+/* тести */
+.chart svg{width:100%;height:auto;display:block;margin-top:8px}
+.chart text{font-family:Montserrat,sans-serif;font-size:10px;font-weight:600;fill:#6b6b6b}
+.lg{display:flex;gap:12px;font-size:11.5px;font-weight:700;margin-top:4px}
+.lg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+
+/* картки «було → зараз» */
+.swipe{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -16px;padding:2px 16px 4px;scrollbar-width:none}
+.swipe::-webkit-scrollbar{display:none}
+.win{flex:0 0 84%;scroll-snap-align:center;background:var(--ink7);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:6px}
+.subt{background:#0f0f0f;border-radius:12px;padding:10px 12px;text-align:center;font-weight:700;font-size:14px}
+.subt small{display:block;color:var(--matcha);font-size:10.5px;font-weight:600;margin-bottom:2px}
+.subt.was{color:var(--mut);font-weight:600}
+.subt.was small{color:var(--mut)}
+.subt.was s{text-decoration-color:var(--orange);text-decoration-thickness:2px}
+.hl{background:var(--matcha);color:var(--ink);border-radius:5px;padding:0 4px}
+.win .why{font-size:12px;color:var(--grey)}
+
+footer{text-align:center;margin-top:26px;font-size:12px;color:var(--mut)}
+footer b{display:block;color:#fff;letter-spacing:.14em;font-weight:900;font-size:12px;margin-bottom:4px}
+footer b i{font-style:normal;color:var(--orange)}
+footer a{color:var(--grey);text-decoration:none;font-weight:600}
+
+/* аркуш із заняттями й оплатами */
+.sheet{position:fixed;inset:0;z-index:20;display:none}
+.sheet.open{display:block}
+.sheet .bg{position:absolute;inset:0;background:rgba(0,0,0,.6)}
+.sheet .pn{position:absolute;left:0;right:0;bottom:0;max-width:560px;margin:0 auto;max-height:86vh;overflow:auto;background:var(--ink8);border-radius:24px 24px 0 0;padding:8px 16px calc(24px + env(safe-area-inset-bottom));animation:up .25s ease}
+@keyframes up{from{transform:translateY(30px);opacity:0}}
+.grab{width:40px;height:4px;border-radius:4px;background:var(--ink6);margin:6px auto 10px}
+.sh{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.sh b{font-size:16px;font-weight:800}
+.x{width:32px;height:32px;border-radius:50%;background:var(--ink7);font-size:16px}
+.tabs{display:flex;gap:6px;margin:8px 0}
+.tabs button{font-size:12px;font-weight:700;padding:7px 14px;border-radius:999px;background:var(--ink7);color:var(--grey)}
+.tabs button.on{background:var(--paper);color:var(--ink)}
+.gh{font-size:10.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--mut);margin:14px 0 2px}
+.row{display:grid;grid-template-columns:48px 1fr auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0}
+.row .dt b{display:block;font-weight:800;font-size:15px;line-height:1}
+.row .dt span{font-size:10.5px;color:var(--mut);text-transform:uppercase}
+.row .tx{font-size:13px;font-weight:600}
+.row .tx small{display:block;font-weight:500;color:var(--mut);font-size:11.5px}
+.row .r{text-align:right;font-size:13px;font-weight:700}
+.row .r small{display:block;font-weight:500;font-size:10.5px;color:var(--mut)}
+.row.call{opacity:.6}
+.row.plan{opacity:.55}
+.row.today{opacity:1}
+.row.today .dt b{color:var(--orange)}
+.total{font-size:12px;color:var(--mut);padding:12px 0 2px;display:flex;justify-content:space-between}
+.tw{overflow-x:auto;margin:0 -4px}
+table.tt{width:100%;border-collapse:separate;border-spacing:0;font-size:12.5px}
+.tt th{font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--ink8)}
+.tt td{padding:9px 6px;border-bottom:1px solid var(--line);vertical-align:top;font-weight:600}
+.tt td.n,.tt th.n{text-align:right;white-space:nowrap}
+.tt td.d{white-space:nowrap;font-weight:800}
+.tt td.d small{display:block;font-size:10px;color:var(--mut);font-weight:600;text-transform:uppercase}
+.tt td.tp{font-weight:500;color:var(--grey);min-width:96px}
+.tt td.tp.e{color:var(--ink6)}
+.tt tr.fut td{color:var(--mut)}
+.tt tr.fut td.d{color:var(--grey)}
+.tt tr.now td{border-top:2px solid var(--orange)}
+.st{display:inline-block;font-size:10.5px;font-weight:700;border-radius:999px;padding:3px 8px;white-space:nowrap}
+.st.ok{background:var(--matcha);color:var(--ink)}
+.st.pd{background:var(--ink6);color:var(--grey)}
+.st.due{background:var(--orange);color:var(--ink)}
+.st.q{background:transparent;border:1px dashed var(--orange);color:var(--orange)}
+.tt tr.tot td{border-bottom:0;color:var(--mut);font-weight:700}
+.week em{line-height:1.05;text-align:center}
+
+#gate{position:fixed;inset:0;z-index:30;background:var(--ink);display:grid;place-items:center;padding:24px;text-align:center}
+#gate b{display:block;font-weight:900;letter-spacing:.14em;margin-bottom:10px}
+#gate b i{font-style:normal;color:var(--orange)}
+#gate p{color:var(--mut);font-size:14px;max-width:300px}
+#gate button{margin-top:16px;background:var(--orange);color:var(--ink);font-weight:800;border-radius:999px;padding:12px 22px}
+@media (min-width:720px){
+  .wrap{max-width:880px}
+  .grid{grid-template-columns:repeat(4,1fr);gap:12px}
+  .w2{grid-column:span 2}
+  .tall{grid-row:span 2}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="gate"><div><b>ENGLISH <i>ABROAD</i></b><p id="gateTxt">Завантажую звіт…</p><button type="button" id="gateBtn" hidden onclick="location.reload()">Спробувати ще раз</button></div></div>
+<div class="wrap">
+  <div class="top">
+    <div class="who"><div class="av" id="av"></div><div><b id="who"></b><span>English &amp; GAP</span></div></div>
+    <div class="live" id="live"><i></i><span>оновлюю…</span></div>
+  </div>
+
+  <div class="grid">
+    <!-- ОПЛАТА -->
+    <section class="t t-or w2 tall">
+      <div class="lb">Оплачено наперед</div>
+      <div class="pay">
+        <div><div class="num" id="paidN"></div><div class="sub" id="balTxt"></div></div>
+        <div class="due"><small>Наступна оплата</small><b id="dueD"></b></div>
+      </div>
+      <div class="dots" id="dots"></div>
+      <div class="note2" id="dueTxt"></div>
+      <button class="more" id="openSheet" type="button"><span>Усі заняття й оплати</span><span>→</span></button>
+    </section>
+
+    <!-- ДО ТЕСТУ -->
+    <section class="t t-pa">
+      <div class="lb" id="examLbl">До тесту</div>
+      <div class="num" id="days"></div>
+      <div class="sub" id="examSub"></div>
+    </section>
+
+    <!-- ГОТОВНІСТЬ -->
+    <section class="t t-ma">
+      <div class="lb">Готовність</div>
+      <div class="num" id="ready"></div>
+      <div class="sub" id="readySub"></div>
+      <div class="ring" id="ring"></div>
+    </section>
+
+    <!-- НАСТУПНЕ ЗАНЯТТЯ -->
+    <section class="t t-dk">
+      <div class="lb">Наступне заняття</div>
+      <div class="num s" id="nextD"></div>
+      <div class="sub" id="nextT"></div>
+    </section>
+
+    <!-- ПРОВЕДЕНО -->
+    <section class="t t-gr">
+      <div class="lb">Проведено занять</div>
+      <div class="num s" id="doneN"></div>
+      <div class="sub" id="doneH"></div>
+    </section>
+
+    <!-- ЧАС -->
+    <section class="t t-dk w2">
+      <div class="th"><div class="lb" style="margin:0">Час на платформі</div>
+        <div class="wnav"><button type="button" id="wPrev" aria-label="Попередній тиждень">‹</button><b id="wName"></b><button type="button" id="wNext" aria-label="Наступний тиждень">›</button></div></div>
+      <div class="tb">
+        <div><div class="num s" id="wkTot"></div><div class="delta" id="wkDelta"></div></div>
+        <div class="side">З викладачем<b id="tchH"></b><span id="tchTxt"></span></div>
+      </div>
+      <div class="week" id="week"></div>
+      <p class="empty" id="wkEmpty" hidden>Дані з платформи зʼявляться, коли буде інтернет.</p>
+    </section>
+
+    <!-- КОРОТКО ПРО ТИЖДЕНЬ -->
+    <section class="t t-ma w2" id="sumT">
+      <div class="lb">Коротко про поточний тиждень</div>
+      <div class="sm" id="sum"></div>
+    </section>
+
+    <!-- ПРОБНІ ТЕСТИ -->
+    <section class="t t-pa w2">
+      <div class="lb">Пробні тести · середній бал</div>
+      <div class="mk" id="mk"></div>
+      <div class="chart" id="chart"></div>
+    </section>
+
+    <!-- ЩО СТАЛО КРАЩЕ -->
+    <section class="t t-dk w2" id="winsT" hidden>
+      <div class="lb">Що стало краще</div>
+      <div class="swipe" id="wins"></div>
+    </section>
+  </div>
+
+  <footer><b>ENGLISH <i>ABROAD</i></b><a id="ig" target="_blank" rel="noopener"></a></footer>
+</div>
+
+<div class="sheet" id="sheet" aria-hidden="true">
+  <div class="bg" data-close></div>
+  <div class="pn" role="dialog" aria-label="Заняття та оплати">
+    <div class="grab"></div>
+    <div class="sh"><b>Заняття та оплати</b><button class="x" type="button" data-close aria-label="Закрити">✕</button></div>
+    <div class="tabs"><button class="on" data-t="l" type="button">Заняття</button><button data-t="p" type="button">Оплати</button></div>
+    <div id="listL"></div>
+    <div id="listP" hidden></div>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const P = s => { const [y,m,d] = s.slice(0,10).split('-').map(Number); return new Date(y, m-1, d); };
+const iso = d => d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const addDay = (d, n=1) => new Date(d.getFullYear(), d.getMonth(), d.getDate()+n);
+const MON = ['січ','лют','бер','кві','тра','чер','лип','сер','вер','жов','лис','гру'];
+const WD = ['нд','пн','вт','ср','чт','пт','сб'];
+const WDF = ['неділя','понеділок','вівторок','середа','четвер','пʼятниця','субота'];
+const fmt = s => { const d = P(s); return d.getDate()+' '+MON[d.getMonth()]; };
+const dm = s => { const d = P(s); return d.getDate()+'.'+String(d.getMonth()+1).padStart(2,'0'); };
+const num = n => (Math.round(n*10)/10).toLocaleString('uk-UA');
+const eur = n => num(n) + ' €';
+const pl = (n, a, b, c) => { n = Math.abs(Math.round(n))%100; const n1 = n%10; return n>10&&n<20 ? c : n1>1&&n1<5 ? b : n1===1 ? a : c; };
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const hm = m => { m = Math.round(m); const h = Math.floor(m/60), r = m%60; return h ? `${h}<small>год</small> ${r}<small>хв</small>` : `${r}<small>хв</small>`; };
+const hmT = m => { m = Math.round(Math.abs(m)); const h = Math.floor(m/60), r = m%60; return (h ? h+' год ' : '') + r + ' хв'; };
+
+let state = { R: DATA, live: false, wi: null };
+
+function render() {
+  const R = state.R;
+  const S = R.schedule, per = R.rate * S.hours;
+  // «зараз» за часовим поясом занять: заняття вважається проведеним, щойно воно закінчилось
+  const parts = new Intl.DateTimeFormat('en-CA', { timeZone: R.timezone || 'Europe/Prague', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date());
+  const pv = t => parts.find(x => x.type === t).value;
+  const todayIso = `${pv('year')}-${pv('month')}-${pv('day')}`, nowMin = +pv('hour')*60 + +pv('minute');
+  const today = P(todayIso);
+  const [sh, sm_] = S.time.split(':').map(Number);
+  const isDone = l => l.date < todayIso || (l.date === todayIso && nowMin >= sh*60 + sm_ + (l.hours||0)*60);
+
+  // заняття: історія + за розкладом + додаткові, без скасованих; перенесені лишаються оплаченими з «?»
+  const moved = new Map((R.moved_lessons||[]).map(m => [m.date, m.note || 'Перенесемо, дату уточнюємо']));
+  const sched = [];
+  for (let d = P(S.from); sched.length < 400; d = addDay(d)) {
+    const ds = iso(d);
+    if (S.days.includes(d.getDay()) && !R.skip_dates.includes(ds)) sched.push({ date: ds, hours: S.hours, type: 'lesson', ...(moved.has(ds) ? { tbd: true, note: moved.get(ds) } : {}) });
+    if (d > addDay(today, 240)) break;
+  }
+  (R.extra_lessons||[]).forEach(e => sched.push({ date: e.date, hours: e.hours ?? S.hours, type: 'lesson', note: e.note }));
+  sched.sort((a,b) => a.date.localeCompare(b.date));
+  const cost = l => l.type === 'call' ? 0 : (l.price ?? l.hours * R.rate);
+  const past = [...R.history, ...sched.filter(l => !l.tbd && isDone(l))].map(l => ({...l, c: cost(l)}));
+  const upcoming = sched.filter(l => l.tbd || !isDone(l));
+
+  const paid = R.payments.reduce((s,p) => s + Number(p.amount), 0);
+  const spent = past.reduce((s,l) => s + l.c, 0);
+  const bal = paid - spent;
+  let b = bal; const fut = upcoming.map(l => { const c = cost(l); const ok = b >= c - 1e-6; if (ok) b -= c; return {...l, c, covered: ok}; });
+  const firstUnpaid = fut.findIndex(f => !f.covered);
+  const covered = firstUnpaid < 0 ? fut : fut.slice(0, firstUnpaid);
+  const leftover = Math.max(0, bal - covered.reduce((s,l)=>s+l.c,0));
+  const unpaid = fut[firstUnpaid];
+
+  // ОПЛАТА
+  $('paidN').innerHTML = covered.length + '<small>' + pl(covered.length,'заняття','заняття','занять') + '</small>';
+  $('balTxt').innerHTML = `На балансі ${eur(bal)}<br>1 заняття (${num(S.hours)} год) = ${eur(per)}`;
+  $('dueD').textContent = unpaid ? 'до ' + fmt(unpaid.date) : 'не потрібна';
+  $('dots').innerHTML = covered.map(f => `<span class="ls${f.tbd ? ' tbd' : ''}"><small>${f.tbd ? 'уточнюємо' : WD[P(f.date).getDay()]}</small><b>${dm(f.date)}</b></span>`).join('')
+    + (unpaid ? `<span class="ls no"><small>оплатити</small><b>${dm(unpaid.date)}</b></span>` : '');
+  $('dueTxt').textContent = unpaid
+    ? (leftover > 0.01 ? `Станом на ${fmt(unpaid.date)} на балансі залишиться ${eur(leftover)}.` : '')
+    : 'Усі заплановані заняття оплачені.';
+
+  // ДО ТЕСТУ
+  const exam1 = R.exams.find(e => P(e.date) >= today) || R.exams[R.exams.length-1];
+  const days = Math.max(0, Math.round((P(exam1.date) - today)/864e5));
+  $('examLbl').textContent = 'До ' + (exam1.title || 'тесту');
+  $('days').innerHTML = days + '<small>' + pl(days,'день','дні','днів') + '</small>';
+  const left = upcoming.filter(l => P(l.date) < P(exam1.date)).length;
+  $('examSub').textContent = `${fmt(exam1.date)} · ще ≈ ${left} ${pl(left,'заняття','заняття','занять')}`;
+
+  // ГОТОВНІСТЬ
+  if (R.readiness != null) {
+    const r = Number(R.readiness);
+    $('ready').innerHTML = Math.round(r) + '<small>%</small>';
+    $('readySub').textContent = R.readiness_start != null ? `${r - R.readiness_start >= 0 ? '+' : ''}${Math.round(r - R.readiness_start)}% від початку` : 'за весь курс';
+    const rr = 22, C = 2*Math.PI*rr;
+    $('ring').innerHTML = `<svg width="54" height="54" viewBox="0 0 54 54"><circle cx="27" cy="27" r="${rr}" stroke="rgba(25,25,25,.15)" stroke-width="6" fill="none"/><circle cx="27" cy="27" r="${rr}" stroke="#191919" stroke-width="6" fill="none" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-Math.min(100,r)/100)}"/></svg>`;
+  } else {
+    $('ready').innerHTML = '—';
+    $('readySub').textContent = state.live ? 'зʼявиться, коли Саша відкриє платформу' : 'потрібен інтернет';
+    $('ring').innerHTML = '';
+  }
+
+  // НАСТУПНЕ ЗАНЯТТЯ
+  const nl = upcoming.find(l => !l.tbd);
+  $('nextD').textContent = nl ? (nl.date === todayIso ? 'Сьогодні' : WDF[P(nl.date).getDay()][0].toUpperCase() + WDF[P(nl.date).getDay()].slice(1)) : '—';
+  $('nextT').textContent = nl ? `${fmt(nl.date)} · ${S.time} · ${num(nl.hours)} год` : '';
+
+  // ПРОВЕДЕНО
+  const nLessons = past.filter(l => l.type !== 'call').length, hrs = past.reduce((s,l)=>s+l.hours,0);
+  $('doneN').innerHTML = nLessons + '<small>' + pl(nLessons,'заняття','заняття','занять') + '</small>';
+  $('doneH').textContent = `${num(hrs)} год з ${fmt(R.start)}`;
+
+  // ЧАС НА ПЛАТФОРМІ: тижні програми, від першого
+  const weeks = R.weeks.filter(w => w.start <= todayIso);
+  if (state.wi == null || state.wi >= weeks.length) state.wi = weeks.length - 1;
+  const Wk = weeks[state.wi], wd = [];
+  for (let d = P(Wk.start); iso(d) <= Wk.end; d = addDay(d)) wd.push(iso(d));
+  const isNow = todayIso <= Wk.end;
+  $('wName').innerHTML = `${Wk.label || 'Тиждень ' + Wk.n}<small>${fmt(Wk.start)} – ${fmt(Wk.end)}</small>`;
+  $('wPrev').disabled = state.wi === 0; $('wNext').disabled = state.wi === weeks.length - 1;
+  const tl = [...R.history, ...sched].filter(l => l.type !== 'call' && !l.tbd && wd.includes(l.date));
+  const held = tl.filter(isDone);
+  $('tchH').textContent = num(tl.reduce((s,l)=>s+l.hours,0)) + ' год';
+  $('tchTxt').textContent = !tl.length ? 'занять не було'
+    : isNow && held.length < tl.length ? `проведено ${held.length} з ${tl.length}`
+    : `${tl.length} ${pl(tl.length,'заняття','заняття','занять')}` + (tl.every(l => l.hours === tl[0].hours) ? ` по ${num(tl[0].hours)} год` : '');
+  const DM = R.daily_minutes;
+  $('wkEmpty').hidden = !!DM;
+  if (DM) {
+    const cur = wd.map(d => DM[d] || 0), upto = isNow ? wd.indexOf(todayIso) : wd.length - 1;
+    const sum = (a, k) => a.slice(0, k + 1).reduce((x,y)=>x+y,0);
+    $('wkTot').innerHTML = hm(sum(cur, upto));
+    const pw = weeks[state.wi - 1];
+    if (pw) { const pd = []; for (let d = P(pw.start); iso(d) <= pw.end; d = addDay(d)) pd.push(DM[iso(d)] || 0);
+      const dd = sum(cur, upto) - sum(pd, isNow ? upto : pd.length - 1);
+      $('wkDelta').className = 'delta' + (dd < 0 ? ' dn' : '');
+      $('wkDelta').textContent = (dd >= 0 ? '+' : '−') + hmT(dd) + (isNow && upto < wd.length - 1 ? ` до тих самих днів ${pw.label ? 'перед ним' : 'тижня ' + pw.n}` : ` до ${pw.label ? 'попереднього' : 'тижня ' + pw.n}`);
+    } else { $('wkDelta').className = 'delta'; $('wkDelta').textContent = 'перший тиждень на платформі'; }
+    const mx = Math.max(60, ...cur), H = 52;
+    $('week').innerHTML = wd.map((d,i) => { const m = cur[i], fu = d > todayIso, td = d === todayIso;
+      const lab = m < 60 ? m + ' хв' : `${Math.floor(m/60)} год${m%60 ? '<br>' + m%60 + ' хв' : ''}`;
+      return `<div class="${td?'td':''}"><em>${fu||!m ? '' : lab}</em><i class="${fu?'fut':m?'':'z'}" style="height:${Math.max(4, m/mx*H)}px"></i><span>${WD[P(d).getDay()]}</span></div>`; }).join('');
+  } else { $('wkTot').innerHTML = '—'; $('wkDelta').textContent = ''; $('week').innerHTML = ''; }
+
+  // КОРОТКО ПРО ПОТОЧНИЙ ТИЖДЕНЬ (той самий текст, що на платформі)
+  const Sm = R.summary, li = (l, mk) => `<li>${mk}<span><b>${esc(l.area)}:</b> ${esc(l.text)}</span></li>`;
+  $('sum').innerHTML = Sm
+    ? `<div class="g"><h4>Добре виходить</h4>${Sm.good?.length ? `<ul>${Sm.good.map(l => li(l, '<i>✓</i>')).join('')}</ul>` : `<p>${esc(Sm.emptyGood)}</p>`}</div>
+       <div class="w"><h4>Варто підтягнути</h4>${Sm.work?.length ? `<ul>${Sm.work.map(l => li(l, '<i></i>')).join('')}</ul>` : `<p>${esc(Sm.emptyWork)}</p>`}</div>`
+    : `<p style="font-size:13px;opacity:.7">${state.live ? 'Зʼявиться, коли Саша або викладач відкриють платформу.' : 'Потрібен інтернет.'}</p>`;
+
+  // ПРОБНІ ТЕСТИ: середній бал (% від максимуму), English і GAP окремо
+  const M = R.mocks || [];
+  const avg = e => { const xs = M.filter(m => m.exam === e); return xs.length ? { p: Math.round(xs.reduce((a,m)=>a+Number(m.pct),0)/xs.length), n: xs.length } : null; };
+  $('mk').innerHTML = [['en','English'],['gap','GAP']].map(([k, n]) => { const a = avg(k);
+    return `<div><small>${n}</small><b>${a ? a.p + '%' : '—'}</b><span>${a ? `середнє з ${a.n} ${pl(a.n,'тесту','тестів','тестів')}` : state.live ? 'ще не було' : 'потрібен інтернет'}</span></div>`; }).join('');
+  if (M.length >= 2) {
+    const dates = [...new Set(M.map(m => m.date))].sort();
+    const W = 320, H = 110, pl_ = 26, pr = 14, xs = d => dates.length === 1 ? W/2 : pl_ + dates.indexOf(d)*(W-pl_-pr)/(dates.length-1), ys = v => H - 20 - v/100*(H-34);
+    let s = `<svg viewBox="0 0 ${W} ${H}">`;
+    [0,50,100].forEach(g => s += `<line x1="${pl_}" x2="${W-pr}" y1="${ys(g)}" y2="${ys(g)}" stroke="rgba(25,25,25,.1)"/><text x="0" y="${ys(g)+3}">${g}%</text>`);
+    [dates[0], dates[dates.length-1]].forEach((d,i) => s += `<text x="${xs(d)}" y="${H-4}" text-anchor="${dates.length===1?'middle':i?'end':'start'}">${fmt(d)}</text>`);
+    [['en','#FA841A'],['gap','#191919']].forEach(([k,c]) => { const pts = M.filter(m => m.exam === k).map(m => [xs(m.date), ys(Number(m.pct))]);
+      if (pts.length > 1) s += `<path d="M${pts.map(p=>p.join(',')).join('L')}" stroke="${c}" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
+      pts.forEach(p => s += `<circle cx="${p[0]}" cy="${p[1]}" r="5" fill="${c}"/>`); });
+    $('chart').innerHTML = s + '</svg><div class="lg"><span><i style="background:#FA841A"></i>English</span><span><i style="background:#191919"></i>GAP</span></div>';
+  } else $('chart').innerHTML = '';
+
+  // ЩО СТАЛО КРАЩЕ
+  const mark = (t, h) => { t = esc(t); return h ? t.replace(esc(h), `<span class="hl">${esc(h)}</span>`) : t; };
+  $('winsT').hidden = !(R.wins||[]).length;
+  $('wins').innerHTML = (R.wins||[]).map(w => `<div class="win"><span class="pill" style="align-self:flex-start;background:var(--ink6);color:var(--grey)">${esc(w.tag)}</span>
+    <div class="subt was"><small>Було</small><s>${esc(w.was)}</s></div>
+    <div class="subt"><small>Зараз</small>${mark(w.now, w.highlight)}</div>${w.why ? `<p class="why">${esc(w.why)}</p>` : ''}</div>`).join('');
+
+  // АРКУШ: заняття й оплати таблицею
+  const TYPE = { trial: 'Пробне заняття', lesson: '', call: 'Дзвінок' };
+  const topicOf = l => R.lesson_topics?.[l.date] || l.note || TYPE[l.type] || '';
+  const shown = fut.slice(0, (firstUnpaid < 0 ? fut.length : firstUnpaid + 1));
+  const trow = (l, cls, st) => { const t = topicOf(l);
+    return `<tr class="${cls}"><td class="d">${dm(l.date)}${l.tbd ? '?' : ''}<small>${WD[P(l.date).getDay()]}</small></td>
+      <td class="tp${t ? '' : ' e'}">${t ? esc(t) : '—'}</td><td class="n">${l.hours ? num(l.hours) : '—'}</td>
+      <td class="n">${l.c ? eur(l.c) : '—'}</td><td>${st}</td></tr>`; };
+  const rowsPast = past.map(l => trow(l, '', l.type === 'call' ? '<span class="st pd">безкоштовно</span>' : '<span class="st ok">✓ проведено</span>')).join('');
+  const rowsFut = shown.map((f, i) => trow(f, 'fut' + (i === 0 ? ' now' : ''),
+    f.tbd ? '<span class="st q">? перенос</span>' : f.covered ? '<span class="st pd">оплачено</span>' : '<span class="st due">до оплати</span>')).join('');
+  $('listL').innerHTML = `<div class="tw"><table class="tt"><thead><tr><th>Дата</th><th>Тема</th><th class="n">Год</th><th class="n">Сума</th><th>Статус</th></tr></thead>
+    <tbody>${rowsPast}${rowsFut}<tr class="tot"><td colspan="2">Проведено ${nLessons} ${pl(nLessons,'заняття','заняття','занять')}</td><td class="n">${num(hrs)}</td><td class="n">${eur(spent)}</td><td></td></tr></tbody></table></div>`;
+  $('listP').innerHTML = `<div class="tw"><table class="tt"><thead><tr><th>Дата</th><th class="n">Сума</th><th>Спосіб</th><th>За що</th></tr></thead><tbody>`
+    + [...R.payments].sort((a,b)=>a.date.localeCompare(b.date)).map(p => `<tr><td class="d">${dm(p.date)}<small>${WD[P(p.date).getDay()]}</small></td><td class="n">${eur(Number(p.amount))}</td><td class="tp">${esc(p.method)}</td><td class="tp">${esc(p.covers)}</td></tr>`).join('')
+    + `<tr class="tot"><td>Усього</td><td class="n">${eur(paid)}</td><td colspan="2">на балансі ${eur(bal)}</td></tr></tbody></table></div>`;
+
+  $('av').textContent = (R.student || '·')[0]; $('who').textContent = (R.student || 'Учень') + ' → SCIO';
+  document.title = (R.student ? R.student + ' · ' : '') + 'підготовка до SCIO';
+  $('ig').href = 'https://instagram.com/' + R.instagram; $('ig').textContent = '@' + R.instagram;
+}
+
+// обробники
+$('wPrev').onclick = () => { state.wi--; render(); };
+$('wNext').onclick = () => { state.wi++; render(); };
+const sheet = $('sheet');
+$('openSheet').onclick = () => { sheet.classList.add('open'); sheet.setAttribute('aria-hidden','false'); document.body.style.overflow = 'hidden'; };
+sheet.addEventListener('click', e => { if (e.target.closest('[data-close]')) { sheet.classList.remove('open'); sheet.setAttribute('aria-hidden','true'); document.body.style.overflow = ''; } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && sheet.classList.contains('open')) sheet.querySelector('.x').click(); });
+document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x===b));
+  $('listL').hidden = b.dataset.t !== 'l'; $('listP').hidden = b.dataset.t !== 'p'; });
+
+function setLive(cls, txt) { $('live').className = 'live ' + cls; $('live').querySelector('span').textContent = txt; }
+
+// старт: дані з платформи за ключем із посилання
+const gate = (txt, retry) => { $('gateTxt').textContent = txt; $('gateBtn').hidden = !retry; };
+(async () => {
+  if (!/^[0-9a-f-]{36}$/i.test(CONFIG.REPORT_TOKEN)) { gate('Посилання неповне. Попросіть у викладача нове.'); return; }
+  try {
+    const res = await fetch(CONFIG.SUPABASE_URL.replace(/\/$/,'') + '/rest/v1/rpc/parent_report', {
+      method: 'POST',
+      headers: { apikey: CONFIG.SUPABASE_ANON_KEY, Authorization: 'Bearer ' + CONFIG.SUPABASE_ANON_KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ p_token: CONFIG.REPORT_TOKEN })
+    });
+    if (!res.ok) throw new Error(res.status);
+    const data = await res.json();
+    if (!data) { gate('Посилання більше не дійсне. Попросіть у викладача нове.'); return; }
+    const R = { ...DATA };
+    ['daily_minutes','readiness','readiness_start','summary'].forEach(k => R[k] = null);
+    Object.keys(data).forEach(k => { if (data[k] !== null && data[k] !== undefined) R[k] = data[k]; });
+    state = { ...state, R, live: true };
+    render();
+    $('gate').remove();
+    const t = new Date();
+    setLive('on', 'актуально · ' + String(t.getHours()).padStart(2,'0') + ':' + String(t.getMinutes()).padStart(2,'0'));
+  } catch (err) { console.warn('parent_report:', err); gate('Немає звʼязку з платформою. Перевірте інтернет.', true); }
+})();
+</script>
+</body>
+</html>

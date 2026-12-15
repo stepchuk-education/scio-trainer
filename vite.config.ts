@@ -32,9 +32,10 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        globIgnores: ['**/report.html'],
         importScripts: ['push-sw.js'], // push notifications: public/push-sw.js
         navigateFallback: '/index.html',
-        navigateFallbackDenylist: [/^\/audio\//],
+        navigateFallbackDenylist: [/^\/audio\//, /^\/report\.html/], // the parents' report is its own page
         runtimeCaching: [
           {
             // word pronunciations: small files, kept as she listens, so cards speak offline too
