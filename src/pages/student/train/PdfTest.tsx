@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useSession } from '../../../app/session'
 import { OFFICIAL_TESTS, type OfficialTest } from '../../../content/officialTests'
+import { OFFICIAL_KEYS, isRight, keyOf, packAnswers } from '../../../content/officialKeys'
 import { TASK_TYPES } from '../../../lib/taskTypes'
 import { saveOwnResult } from '../../../lib/repo'
 import { uid } from '../../../lib/db'
@@ -80,7 +81,7 @@ function PdfTestInner({ t }: { t: OfficialTest }) {
         <ol className="mt-6 flex flex-col gap-3 text-sm" lang="uk">
           <li><b>1. Відкрий PDF</b> у новій вкладці (або роздрукуй).</li>
           <li><b>2. Натисни «Start»</b> — запуститься таймер на {minutes} хв, як на іспиті. Відповіді познач тут, у бланку.</li>
-          <li><b>3. Після тесту</b> перевір відповіді разом з учителькою (SCIO не публікує ключі до цих PDF) і познач, де правильно, а де ні, і чому помилилася.</li>
+          <li><b>3. Після тесту</b> {OFFICIAL_KEYS[t.id] ? 'застосунок сам перевірить відповіді за ключем SCIO і порахує бал. Внести результат у середній бал пробних — за бажанням.' : 'перевір відповіді разом з учителькою і познач, де правильно, а де ні, і чому помилилася.'}</li>
         </ol>
         {t.exam === 'en' && (
           <label className="mt-5 flex items-start gap-3 rounded-2xl border border-line p-4 text-sm">
@@ -129,9 +130,12 @@ function PdfTestInner({ t }: { t: OfficialTest }) {
 
   // ── self-check ──
   const answeredNums = nums.filter(answered)
-  const pending = answeredNums.filter((n) => !s.marks[n])
-  const correct = answeredNums.filter((n) => s.marks[n] === 'ok').length
-  const wrongNums = answeredNums.filter((n) => s.marks[n] === 'bad')
+  // with a key the app checks itself; without one she marks each answer
+  const hasKey = !!OFFICIAL_KEYS[t.id]
+  const mark = (n: number): 'ok' | 'bad' | undefined => (hasKey ? (isRight(t.id, n, s.answers[n] ?? '') ? 'ok' : 'bad') : s.marks[n])
+  const pending = answeredNums.filter((n) => !mark(n))
+  const correct = answeredNums.filter((n) => mark(n) === 'ok').length
+  const wrongNums = answeredNums.filter((n) => mark(n) === 'bad')
   const skipped = nums.length - answeredNums.length
   const penalised = wrongNums.filter((n) => !isWf(n)).length
   const score = correct - penalised / 3
@@ -142,7 +146,7 @@ function PdfTestInner({ t }: { t: OfficialTest }) {
       for (const n of nums) {
         const sec = sectionOf(sections, n); if (!sec) continue
         const r = (by[sec.id] ??= [0, 0, 0])
-        if (!answered(n)) r[2]++; else if (s.marks[n] === 'ok') r[0]++; else r[1]++
+        if (!answered(n)) r[2]++; else if (mark(n) === 'ok') r[0]++; else r[1]++
       }
       const rc: Partial<Record<Reason, number>> = {}
       for (const n of wrongNums) { const r = s.reasons[n]; if (r) rc[r] = (rc[r] ?? 0) + 1 }
@@ -151,7 +155,7 @@ function PdfTestInner({ t }: { t: OfficialTest }) {
         id: uid(), student_id: sid, exam: t.exam, kind: 'mock', date: isoDay(), correct, wrong: wrongNums.length, skipped,
         wf_filled: t.exam === 'en' ? nums.filter((n) => isWf(n) && answered(n)).length : null, score: Math.round(score * 100) / 100, percentile: null,
         by_section: Object.keys(by).length ? by : null,
-        note: `PDF · ${t.title}${s.noListening && t.exam === 'en' ? ' · без аудіювання (з 48)' : ''} · ${t.id}${wrongNums.length ? ` · помилки: ${wrongNums.join(', ')}` : ''}${why ? ` · чому: ${why}` : ''}`,
+        note: `PDF · ${t.title}${s.noListening && t.exam === 'en' ? ' · без аудіювання (з 48)' : ''} · ${t.id}${wrongNums.length ? ` · помилки: ${wrongNums.join(', ')}` : ''}${why ? ` · чому: ${why}` : ''}${hasKey ? ` · ${packAnswers(nums, s.answers)}` : ''}`,
         updated_at: '', deleted: false,
       }
       await saveOwnResult(row)
@@ -162,19 +166,23 @@ function PdfTestInner({ t }: { t: OfficialTest }) {
   return (
     <div className="mx-auto max-w-3xl py-4">
       <div className="eyebrow">Self-check · {t.title}</div>
-      <h1 className="h-display mt-2 text-4xl">Check with the key<span className="text-orange">.</span></h1>
-      <p className="mt-2 text-sm" lang="uk">Перевір відповіді з учителькою і познач кожну. Для помилок вибери, чому так сталося, — це найкорисніша частина. Пропуски рахуються самі.</p>
+      <h1 className="h-display mt-2 text-4xl">{hasKey ? 'Your result' : 'Check with the key'}<span className="text-orange">.</span></h1>
+      <p className="mt-2 text-sm" lang="uk">{hasKey
+        ? 'Застосунок перевірив відповіді за ключем SCIO. Для помилок вибери, чому так сталося, — це найкорисніша частина. Якщо хочеш, щоб тест пішов у середній бал пробних, натисни «Внести результат».'
+        : 'Перевір відповіді з учителькою і познач кожну. Для помилок вибери, чому так сталося, — це найкорисніша частина. Пропуски рахуються самі.'}</p>
       <a href={t.url} target="_blank" rel="noreferrer" className="mt-3 inline-block text-sm font-bold underline">Open PDF ↗</a>
       <ul className="mt-5 divide-y divide-line">
         {answeredNums.map((n) => (
           <li key={n} className="flex flex-wrap items-center gap-3 py-2.5">
             <span className="w-8 text-right font-black tabular-nums">{n}</span>
             <span className="min-w-10 rounded-lg bg-card px-2 py-1 text-center font-black">{s.answers[n].trim() || '—'}</span>
-            <div className="flex gap-1.5">
+            {hasKey ? (
+              <span className={`rounded-full px-3 py-1 text-sm font-bold ${mark(n) === 'ok' ? 'bg-matcha text-ink' : 'bg-orange text-ink'}`}>{mark(n) === 'ok' ? '✓' : `✗ → ${keyOf(t.id, n)}`}</span>
+            ) : <div className="flex gap-1.5">
               <button onClick={() => setS({ ...s, marks: { ...s.marks, [n]: 'ok' } })} className={`rounded-full px-3 py-1 text-sm font-bold ${s.marks[n] === 'ok' ? 'bg-matcha text-ink' : 'border border-line'}`}>✓ right</button>
               <button onClick={() => setS({ ...s, marks: { ...s.marks, [n]: 'bad' } })} className={`rounded-full px-3 py-1 text-sm font-bold ${s.marks[n] === 'bad' ? 'bg-orange text-ink' : 'border border-line'}`}>✗ wrong</button>
-            </div>
-            {s.marks[n] === 'bad' && (
+            </div>}
+            {mark(n) === 'bad' && (
               <div className="flex w-full flex-wrap gap-1.5 pl-11 sm:w-auto sm:pl-0" lang="uk">
                 {(Object.keys(REASONS) as Reason[]).map((r) => <button key={r} onClick={() => setS({ ...s, reasons: { ...s.reasons, [n]: r } })} className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${s.reasons[n] === r ? 'bg-fg text-bg' : 'border border-line'}`}>{REASONS[r]}</button>)}
               </div>
@@ -183,11 +191,12 @@ function PdfTestInner({ t }: { t: OfficialTest }) {
         ))}
       </ul>
       {answeredNums.length === 0 && <p className="text-sm text-muted">Немає відповідей у бланку.</p>}
+      {hasKey && skipped > 0 && <p className="mt-3 text-sm" lang="uk"><b>Пропущені:</b> {nums.filter((n) => !answered(n)).map((n) => `${n} → ${keyOf(t.id, n)}`).join(' · ')}</p>}
       <Card className="mt-6 flex flex-wrap items-center justify-between gap-4">
         <div className="text-sm"><b className="h-display text-3xl">{(Math.round(score * 10) / 10).toString().replace('.', ',')}</b> / {nums.length} · ✓ {correct} · ✗ {wrongNums.length} · пропуск {skipped}{pending.length ? <span className="text-accent"> · ще не позначено: {pending.length}</span> : ''}</div>
         <div className="flex flex-wrap gap-2">
           <button className="btn btn-ghost" onClick={() => { if (confirm('Вийти без результату? Бланк очиститься, нічого не зарахується.')) { localStorage.removeItem(KEY(sid, t.id)); nav('/', { replace: true }) } }}>Вийти без результату</button>
-          <button className="btn btn-primary" disabled={answeredNums.length === 0 || pending.length > 0 || saving} onClick={() => void save()}>{saving ? '…' : 'Save result'}</button>
+          <button className="btn btn-primary" disabled={answeredNums.length === 0 || pending.length > 0 || saving} onClick={() => void save()}>{saving ? '…' : hasKey ? 'Внести результат' : 'Save result'}</button>
         </div>
       </Card>
       {answeredNums.length === 0 && <p className="mt-2 text-xs text-muted" lang="uk">Порожній бланк не зберігається: якщо PDF не відкрився або тест не вдався — просто вийди, на бали це не вплине.</p>}

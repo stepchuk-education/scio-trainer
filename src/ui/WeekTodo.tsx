@@ -175,7 +175,7 @@ export default function WeekTodo({ aside, growth = 0 }: { aside?: ReactNode; gro
         {t.optional.length > 0 && (
           <div className="rounded-2xl border border-dashed border-line p-3 text-sm" lang="uk">
             <div className="text-[11px] font-black uppercase tracking-wider text-muted">Опційно · офіційні тести SCIO (PDF)</div>
-            <p className="mt-1 text-xs text-muted">{w.n >= 9 ? `Пробних у застосунку пройдено: ${t.mocks.done} з ${t.mocks.total}. Поки повторюєш — ще кілька справжніх тестів:` : 'Рекомендовано, якщо є час: справжній тест SCIO з таймером і бланком. На бали тижня не впливає.'}</p>
+            <p className="mt-1 text-xs text-muted">{w.n >= 9 ? `Пробних у застосунку пройдено: ${t.mocks.done} з ${t.mocks.total}. Поки повторюєш — ще кілька справжніх тестів:` : 'Рекомендовано, якщо є час: справжній тест SCIO з офіційним аудіо, таймером і бланком. Застосунок перевірить відповіді сам; на бали тижня не впливає.'}</p>
             <div className="mt-2 flex flex-wrap gap-1.5">
               {t.optional.map((x) => x.done
                 ? <span key={x.id} className="rounded-full bg-matcha px-3 py-1 text-xs font-bold text-ink">✓ {x.title}</span>

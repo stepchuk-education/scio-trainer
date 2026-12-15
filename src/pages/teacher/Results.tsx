@@ -1,3 +1,5 @@
+import { OFFICIAL_KEYS, keyOf, unpackAnswers } from '../../content/officialKeys'
+import { OFFICIAL_TESTS } from '../../content/officialTests'
 import { useState } from 'react'
 import baseline from '../../content/baseline-results.json'
 import { saveResult } from '../../lib/repo'
@@ -73,6 +75,7 @@ export default function Results({ data, sid, onSaved }: { data: StudentData; sid
               </div>
             )}
             {rows.filter((r) => r.by_section).map((r) => <Sections key={r.id} r={r} />)}
+            {rows.filter((r) => unpackAnswers(r.note)).map((r) => <KeyCheck key={`k${r.id}`} r={r} />)}
           </Card>
         )
       })}
@@ -84,6 +87,28 @@ export default function Results({ data, sid, onSaved }: { data: StudentData; sid
       {adding && <AddResult sid={sid} onDone={() => { setAdding(false); onSaved() }} />}
       <p className="text-xs text-muted">Бал рахується автоматично: +1 за правильну, −⅓ за неправильну, 0 за пропуск; в англійській 53–60 без штрафу (якщо відома розбивка за розділами).</p>
     </div>
+  )
+}
+
+/** A PDF test checked by the app: her answers next to the key, so the teacher can confirm the key. */
+function KeyCheck({ r }: { r: TestResult }) {
+  const id = Object.keys(OFFICIAL_KEYS).find((k) => r.note.includes(`· ${k}`))
+  const ans = unpackAnswers(r.note)
+  if (!id || !ans) return null
+  const t = OFFICIAL_TESTS.find((x) => x.id === id)
+  const nums = Object.keys(ans).map(Number).sort((a, b) => a - b)
+  return (
+    <details className="mt-3 rounded-2xl border border-line p-3 text-sm">
+      <summary className="cursor-pointer font-bold">{t?.title ?? id} · {fmtUa(r.date)} · відповіді і ключ {OFFICIAL_KEYS[id].status === 'review' ? '(ключ ще на перевірці)' : ''}</summary>
+      <p className="mt-2 text-xs text-muted" lang="uk">Ключ узято з опублікованої версії тесту SCIO (там правильні варіанти виділені). Якщо не згодна з якоюсь відповіддю — напиши, я виправлю ключ і перерахую.</p>
+      <div className="mt-2 grid grid-cols-3 gap-x-4 gap-y-1 sm:grid-cols-5 lg:grid-cols-6">
+        {nums.map((n) => {
+          const a = ans[n], k = keyOf(id, n)
+          const ok = a !== '' && a === k
+          return <div key={n} className={`flex items-baseline gap-1.5 tabular-nums ${a === '' ? 'text-muted' : ok ? '' : 'font-bold text-orange-700'}`}><span className="w-6 text-right text-xs">{n}</span><span>{a || '—'}</span>{!ok && <span className="text-xs text-muted">→ {k}</span>}</div>
+        })}
+      </div>
+    </details>
   )
 }
 

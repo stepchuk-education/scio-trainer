@@ -15,7 +15,7 @@ import { opensOn } from '../../../lib/access'
 import { SECTIONS, shelfUnits, unitState } from '../../../lib/sections'
 import { Card, PageHead, Pill } from '../../../ui/kit'
 import { FAMILIES } from './Builder'
-import { OFFICIAL_TESTS } from '../../../content/officialTests'
+import { OFFICIAL_NOTE, OFFICIAL_TESTS } from '../../../content/officialTests'
 import { TRAP_SECTIONS } from '../../../content/trapCatalog'
 import type { ItemAttempt } from '../../../lib/types'
 
@@ -59,7 +59,7 @@ export const CATS: Array<{ id: Cat; title: string; ua: string; tone: Tone }> = [
   { id: 'gapv', title: 'GAP · Verbal', ua: 'Q1–26 · пропуски, аналогії, синонім + антонім, зайва частина, тексти', tone: 'card' },
   { id: 'gapa', title: 'GAP · Analytical', ua: 'Q27–54 · графіки, порівняння величин, достатність даних, математика, логіка', tone: 'card' },
   { id: 'strategy', title: 'Strategy & tests', ua: 'Стратегія штрафів і пробні тести, як на справжньому іспиті', tone: 'ink' },
-  { id: 'official', title: 'Official SCIO tests', ua: 'Справжні тести з архіву SCIO (PDF)', tone: 'matcha' },
+  { id: 'official', title: 'Official SCIO tests', ua: `Рекомендовано, за бажанням. ${OFFICIAL_NOTE}`, tone: 'matcha' },
 ]
 
 function mockMeta(exam: 'en' | 'gap') {
@@ -155,7 +155,7 @@ function useUnits() {
   )
 
   for (const t of [...OFFICIAL_TESTS].sort((a, b) => a.week - b.week)) {
-    units.official.push({ key: t.id, week: Math.min(t.week, 9), eyebrow: `Official test${t.note ? ` · ${t.note}` : ''}`, title: t.title, ua: t.info ?? '60 хв · 60 завдань. Аудіо в архіві немає — частину Listening тренуй у застосунку.', links: [{ to: `/train/pdf/${t.id}`, label: 'PDF mode: timer + answer sheet' }, { to: t.url, label: 'Open PDF ↗', external: true }] })
+    units.official.push({ key: t.id, week: Math.min(t.week, 9), eyebrow: 'Official test · рекомендовано', title: t.title, ua: `${t.info ?? '60 хв · 60 завдань.'} Відповіді перевіряються за ключем SCIO, внести результат — за бажанням.`, links: [{ to: `/train/pdf/${t.id}`, label: 'PDF mode: timer + answer sheet' }, { to: t.url, label: 'Open PDF ↗', external: true }, ...(t.audio ? [{ to: t.audio, label: 'Audio ↗', external: true }] : [])] })
   }
   return { units, acc, attempts }
 }

@@ -439,3 +439,24 @@ describe('pull up: worked through ≠ mastered', () => {
     expect(q.map((x) => x.word.id).sort()).toEqual([a.id, b.id].sort())
   })
 })
+
+import { OFFICIAL_KEYS, isRight, keyOf, packAnswers, unpackAnswers } from '../content/officialKeys'
+import { OFFICIAL_TESTS } from '../content/officialTests'
+describe('official PDF keys', () => {
+  it('every official test has a full key: 52 letters + 8 words', () => {
+    for (const t of OFFICIAL_TESTS) {
+      const k = OFFICIAL_KEYS[t.id]
+      expect(k, t.id).toBeTruthy()
+      expect(k.mcq).toMatch(/^[A-D]{52}$/)
+      expect(k.wf).toHaveLength(8)
+      expect(t.audio).toMatch(/\.mp3$/)
+    }
+  })
+  it('checks answers and keeps them for the teacher', () => {
+    expect(keyOf('AJ_NSZ_2025_2026_T5', 13)).toBe('B')
+    expect(isRight('AJ_NSZ_2025_2026_T5', 53, ' relief ')).toBe(true)
+    expect(isRight('AJ_NSZ_2025_2026_T6_6', 60, 'renegotiation')).toBe(false)
+    const note = `PDF · x · AJ_NSZ_2025_2026_T5 · ${packAnswers([1, 2, 53], { 1: 'c', 53: 'Relief' })}`
+    expect(unpackAnswers(note)).toEqual({ 1: 'C', 2: '', 53: 'RELIEF' })
+  })
+})
