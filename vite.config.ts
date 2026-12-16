@@ -34,9 +34,13 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
-        globIgnores: ['**/report.html'],
+        // the app page is kept as “/”, not “/index.html”: Cloudflare Pages answers /index.html with a 308 redirect to /,
+        // and Safari refuses a page that a service worker serves from a redirect (white screen from the Home Screen icon,
+        // and an update that never installs). So: no index.html in the precache, “/” added by hand with this build's stamp.
+        globIgnores: ['**/report.html', '**/index.html'],
+        additionalManifestEntries: [{ url: '/', revision: stamp }],
         importScripts: ['push-sw.js'], // push notifications: public/push-sw.js
-        navigateFallback: '/index.html',
+        navigateFallback: '/',
         navigateFallbackDenylist: [/^\/audio\//, /^\/report(\.html)?(\/|$)/], // the parents' report is its own page
         runtimeCaching: [
           {
