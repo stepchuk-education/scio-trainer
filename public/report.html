@@ -257,6 +257,8 @@ table.tt{width:100%;border-collapse:separate;border-spacing:0;font-size:12.5px}
 .sr em{font-style:normal;font-weight:800;text-align:right}
 .sr .now{color:var(--orange7)}
 .start p{font-size:12px;opacity:.65;margin-top:10px}
+.start h5{font-size:10.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;opacity:.55;margin-top:12px}
+.start h5.now{color:var(--orange7);opacity:1}
 #gate{position:fixed;inset:0;z-index:30;background:var(--ink);display:grid;place-items:center;padding:24px;text-align:center}
 #gate b{display:block;font-weight:900;letter-spacing:.14em;margin-bottom:10px}
 #gate b i{font-style:normal;color:var(--orange)}
@@ -347,7 +349,7 @@ table.tt{width:100%;border-collapse:separate;border-spacing:0;font-size:12.5px}
       <div class="lb">Пробні тести · середній бал</div>
       <div class="mk" id="mk"></div>
       <div class="chart" id="chart"></div>
-      <details class="start" id="start" hidden><summary>Звідки починали: реальні спроби SCIO</summary><div id="startL"></div></details>
+      <details class="start" id="start" hidden><summary>Звідки починали і де зараз</summary><div id="startL"></div></details>
     </section>
 
     </div>
@@ -549,11 +551,13 @@ function render() {
   if (RT.length) {
     const nm = n => String(n).replace('.', ',');
     const last = k => [...M].reverse().find(m => m.exam === k);
-    $('startL').innerHTML = [['en','English'],['gap','GAP']].map(([k, n]) => {
-      const rows = RT.filter(t => t.exam === k).map(t => `<b>${n}</b><span>${fmt(t.date)} · реальний тест</span><em>${nm(t.score)} / ${t.max} · ${t.pct}%</em>`).join('');
-      const l = last(k);
-      return rows + (rows && l ? `<b class="now">${n}</b><span class="now">${fmt(l.date)} · пробний тест</span><em class="now">${l.score != null ? `${nm(l.score)} / ${l.max} · ` : ''}${l.pct}%</em>` : '');
-    }).map(x => x ? `<div class="sr">${x}</div>` : '').join('') + '<p>Бали як на справжньому тесті: +1 за правильну відповідь, мінус ⅓ за помилку. Це результати до початку наших занять.</p>';
+    const EXS = [['en','English'],['gap','GAP']];
+    const before = EXS.map(([k, n]) => RT.filter(t => t.exam === k).map(t => `<b>${n}</b><span>${fmt(t.date)}</span><em>${nm(t.score)} / ${t.max} · ${t.pct}%</em>`).join('')).join('');
+    const now = EXS.map(([k, n]) => { const l = last(k);
+      return l ? `<b class="now">${n}</b><span>${fmt(l.date)}</span><em class="now">${nm(l.score)} / ${l.max} · ${l.pct}%</em>` : `<b>${n}</b><span>ще не було</span><em>—</em>`; }).join('');
+    $('startL').innerHTML = `<h5>До наших занять · реальні спроби SCIO</h5><div class="sr">${before}</div>`
+      + `<h5 class="now">Зараз · пробні тести на платформі</h5><div class="sr">${now}</div>`
+      + '<p>Бали рахуємо як на справжньому тесті: +1 за правильну відповідь, мінус ⅓ за помилку.</p>';
   }
 
   // ГОТОВНІСТЬ: пояснення
