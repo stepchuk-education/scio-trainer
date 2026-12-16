@@ -228,7 +228,13 @@ table.tt{width:100%;border-collapse:separate;border-spacing:0;font-size:12.5px}
 #gate b i{font-style:normal;color:var(--orange)}
 #gate p{color:var(--mut);font-size:14px;max-width:300px}
 #gate button{margin-top:16px;background:var(--orange);color:var(--ink);font-weight:800;border-radius:999px;padding:12px 22px}
+.col{display:contents}
+#sumT{order:1} #mkT{order:2} #winsT{order:3}
 @media (min-width:720px){
+  .col{display:flex;flex-direction:column;gap:12px;grid-column:span 2}
+  .col>.t{grid-column:auto}
+  #mkT{flex:1}
+  #sumT,#mkT{order:0}
   .wrap{max-width:880px}
   .grid{grid-template-columns:repeat(4,1fr);gap:12px}
   .w2{grid-column:span 2}
@@ -288,6 +294,8 @@ table.tt{width:100%;border-collapse:separate;border-spacing:0;font-size:12.5px}
       <div class="sub" id="doneH"></div>
     </section>
 
+    <!-- ліва колонка на компʼютері: час + тести; на телефоні просто по черзі -->
+    <div class="col">
     <!-- ЧАС -->
     <section class="t t-dk w2">
       <div class="th"><div class="lb" style="margin:0">Час на платформі</div>
@@ -300,19 +308,21 @@ table.tt{width:100%;border-collapse:separate;border-spacing:0;font-size:12.5px}
       <p class="empty" id="wkEmpty" hidden>Дані з платформи зʼявляться, коли буде інтернет.</p>
     </section>
 
+    <!-- ПРОБНІ ТЕСТИ -->
+    <section class="t t-pa w2" id="mkT">
+      <div class="lb">Пробні тести · середній бал</div>
+      <div class="mk" id="mk"></div>
+      <div class="chart" id="chart"></div>
+    </section>
+
+    </div>
+
     <!-- КОРОТКО ПРО ТИЖДЕНЬ -->
     <section class="t t-ma w2" id="sumT">
       <div class="lb">Коротко про поточний тиждень</div>
       <div id="stp"></div>
       <div id="mainW"></div>
       <div class="sm" id="sum"></div>
-    </section>
-
-    <!-- ПРОБНІ ТЕСТИ -->
-    <section class="t t-pa w2">
-      <div class="lb">Пробні тести · середній бал</div>
-      <div class="mk" id="mk"></div>
-      <div class="chart" id="chart"></div>
     </section>
 
     <!-- ЩО СТАЛО КРАЩЕ -->
