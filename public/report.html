@@ -32,7 +32,8 @@
 const CONFIG = {
   SUPABASE_URL: 'https://mdqaezioxaonkwesxndf.supabase.co',
   SUPABASE_ANON_KEY: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1kcWFlemlveGFvbmt3ZXN4bmRmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYwNjY3NjIsImV4cCI6MjExMTY0Mjc2Mn0.AuJ5PDNIc-SDBtTHfHB47hhja-WhpJnSTuztBnFurx8',
-  REPORT_TOKEN: (location.hash.slice(1) || new URLSearchParams(location.search).get('t') || '').trim()
+  REPORT_TOKEN: (location.hash.slice(1) || new URLSearchParams(location.search).get('t') || '').trim(),
+  REPORT_CODE: (location.pathname.match(/^\/r\/([A-Za-z0-9]{10,})\/?$/) || [])[1] || ''   // коротке посилання /r/<код>
 };
 const DATA = {
   student: '', instagram: 'english.abroad.ua', timezone: 'Europe/Prague',
@@ -680,12 +681,13 @@ function setLive(cls, txt) { $('live').className = 'live ' + cls; $('live').quer
 // старт: дані з платформи за ключем із посилання
 const gate = (txt, retry) => { $('gateTxt').textContent = txt; $('gateBtn').hidden = !retry; };
 (async () => {
-  if (!/^[0-9a-f-]{36}$/i.test(CONFIG.REPORT_TOKEN)) { gate('Посилання неповне. Попросіть у викладача нове.'); return; }
+  const byCode = !!CONFIG.REPORT_CODE;
+  if (!byCode && !/^[0-9a-f-]{36}$/i.test(CONFIG.REPORT_TOKEN)) { gate('Посилання неповне. Попросіть у викладача нове.'); return; }
   try {
-    const res = await fetch(CONFIG.SUPABASE_URL.replace(/\/$/,'') + '/rest/v1/rpc/parent_report', {
+    const res = await fetch(CONFIG.SUPABASE_URL.replace(/\/$/,'') + '/rest/v1/rpc/' + (byCode ? 'parent_report_by_code' : 'parent_report'), {
       method: 'POST',
       headers: { apikey: CONFIG.SUPABASE_ANON_KEY, Authorization: 'Bearer ' + CONFIG.SUPABASE_ANON_KEY, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ p_token: CONFIG.REPORT_TOKEN })
+      body: JSON.stringify(byCode ? { p_code: CONFIG.REPORT_CODE } : { p_token: CONFIG.REPORT_TOKEN })
     });
     if (!res.ok) throw new Error(res.status);
     const data = await res.json();

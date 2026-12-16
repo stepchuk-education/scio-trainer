@@ -2,3 +2,5 @@
   Cache-Control: no-cache
 /report.html
   Cache-Control: no-cache
+/r/*
+  Cache-Control: no-cache

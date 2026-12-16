@@ -41,7 +41,7 @@ export default defineConfig({
         additionalManifestEntries: [{ url: '/', revision: stamp }],
         importScripts: ['push-sw.js'], // push notifications: public/push-sw.js
         navigateFallback: '/',
-        navigateFallbackDenylist: [/^\/audio\//, /^\/report(\.html)?(\/|$)/], // the parents' report is its own page
+        navigateFallbackDenylist: [/^\/audio\//, /^\/report(\.html)?(\/|$)/, /^\/r\//], // the parents' report is its own page
         runtimeCaching: [
           {
             // word pronunciations: small files, kept as she listens, so cards speak offline too
