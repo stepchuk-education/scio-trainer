@@ -245,6 +245,18 @@ table.tt{width:100%;border-collapse:separate;border-spacing:0;font-size:12.5px}
 @keyframes glow{50%{border-color:rgba(250,132,26,.55)}}
 .t{transition:transform .25s cubic-bezier(.2,.8,.2,1),box-shadow .25s}
 @media (hover:hover){.t:hover{transform:translateY(-4px);box-shadow:0 12px 28px rgba(0,0,0,.35)}}
+/* стартові реальні спроби */
+.start{margin-top:12px;border-top:1px solid rgba(25,25,25,.12);padding-top:10px}
+.start summary{cursor:pointer;font-size:12.5px;font-weight:800;list-style:none;display:flex;justify-content:space-between;align-items:center}
+.start summary::-webkit-details-marker{display:none}
+.start summary:after{content:'▾';font-size:12px;transition:transform .2s}
+.start[open] summary:after{transform:rotate(180deg)}
+.sr{display:grid;grid-template-columns:auto 1fr auto;gap:6px 12px;align-items:baseline;margin-top:10px;font-size:13px}
+.sr b{font-weight:800}
+.sr span{opacity:.6;font-size:12px}
+.sr em{font-style:normal;font-weight:800;text-align:right}
+.sr .now{color:var(--orange7)}
+.start p{font-size:12px;opacity:.65;margin-top:10px}
 #gate{position:fixed;inset:0;z-index:30;background:var(--ink);display:grid;place-items:center;padding:24px;text-align:center}
 #gate b{display:block;font-weight:900;letter-spacing:.14em;margin-bottom:10px}
 #gate b i{font-style:normal;color:var(--orange)}
@@ -335,6 +347,7 @@ table.tt{width:100%;border-collapse:separate;border-spacing:0;font-size:12.5px}
       <div class="lb">Пробні тести · середній бал</div>
       <div class="mk" id="mk"></div>
       <div class="chart" id="chart"></div>
+      <details class="start" id="start" hidden><summary>Звідки починали: реальні спроби SCIO</summary><div id="startL"></div></details>
     </section>
 
     </div>
@@ -530,6 +543,19 @@ function render() {
     $('chart').innerHTML = s + '</svg><div class="lg"><span><i style="background:#FA841A"></i>English</span><span><i style="background:#191919"></i>GAP</span></div>';
   } else $('chart').innerHTML = '';
 
+  // ЗВІДКИ ПОЧИНАЛИ: реальні спроби SCIO до занять, і для порівняння останній пробний
+  const RT = R.real_tests || [];
+  $('start').hidden = !RT.length;
+  if (RT.length) {
+    const nm = n => String(n).replace('.', ',');
+    const last = k => [...M].reverse().find(m => m.exam === k);
+    $('startL').innerHTML = [['en','English'],['gap','GAP']].map(([k, n]) => {
+      const rows = RT.filter(t => t.exam === k).map(t => `<b>${n}</b><span>${fmt(t.date)} · реальний тест</span><em>${nm(t.score)} / ${t.max} · ${t.pct}%</em>`).join('');
+      const l = last(k);
+      return rows + (rows && l ? `<b class="now">${n}</b><span class="now">${fmt(l.date)} · пробний тест</span><em class="now">${l.score != null ? `${nm(l.score)} / ${l.max} · ` : ''}${l.pct}%</em>` : '');
+    }).map(x => x ? `<div class="sr">${x}</div>` : '').join('') + '<p>Бали як на справжньому тесті: +1 за правильну відповідь, мінус ⅓ за помилку. Це результати до початку наших занять.</p>';
+  }
+
   // ГОТОВНІСТЬ: пояснення
   TIPS.ready = `Готовність рахує платформа. Вона показує, яку частину підготовки до тесту Саша вже пройшла, і росте з кожним днем регулярної практики:`
     + (snap && snap.parts ? `<div class="pr">${snap.parts.map(x => `<span>${esc(({ plan: 'Пройдений матеріал програми', words: 'Вивчені слова', strategy: 'Стратегія тесту: секретики й пастки', mocks: 'Пробні тести', fix: 'Робота над помилками' })[x.key] || x.ua)} · ${x.weight}%</span><b>${Math.round(x.ratio*100)}%</b><i><u style="width:${Math.round(x.ratio*100)}%"></u></i>`).join('')}</div>`
@@ -601,7 +627,7 @@ function render() {
   const rowsPast = past.map(l => trow(l, '', l.type === 'call' ? '<span class="st pd">безкоштовно</span>' : '<span class="st ok">✓ проведено</span>')).join('');
   const rowsFut = shown.map((f, i) => trow(f, 'fut' + (i === 0 ? ' now' : ''),
     f.tbd ? '<span class="st q">? перенос</span>' : f.covered ? '<span class="st pd">оплачено</span>' : '<span class="st due">до оплати</span>')).join('');
-  $('listL').innerHTML = `<div class="tw"><table class="tt"><thead><tr><th>Дата</th><th>Тема</th><th class="n">Год</th><th class="n">Сума</th><th>Статус</th></tr></thead>
+  $('listL').innerHTML = `<div class="tw"><table class="tt"><thead><tr><th>Дата</th><th>Примітка</th><th class="n">Год</th><th class="n">Сума</th><th>Статус</th></tr></thead>
     <tbody>${rowsPast}${rowsFut}<tr class="tot"><td colspan="2">Проведено ${nLessons} ${pl(nLessons,'заняття','заняття','занять')}</td><td class="n">${num(hrs)}</td><td class="n">${eur(spent)}</td><td></td></tr></tbody></table></div>`;
   $('listP').innerHTML = `<div class="tw"><table class="tt"><thead><tr><th>Дата</th><th class="n">Сума</th><th>Спосіб</th><th>За що</th></tr></thead><tbody>`
     + [...R.payments].sort((a,b)=>a.date.localeCompare(b.date)).map(p => `<tr><td class="d">${dm(p.date)}<small>${WD[P(p.date).getDay()]}</small></td><td class="n">${eur(Number(p.amount))}</td><td class="tp">${esc(p.method)}</td><td class="tp">${esc(p.covers)}</td></tr>`).join('')
