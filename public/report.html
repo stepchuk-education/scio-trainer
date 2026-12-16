@@ -529,7 +529,7 @@ function render() {
     const nxt = next ? (curWk && next.week <= curWk.n ? 'цього тижня' : 'на ' + wkRange(next.week)) : '';
     if (!done.length) return `Пробних тестів ${EXN[k]} ще не було.` + (next ? ` Перший ${nxt}.` : '') + ' Щойно Саша його пройде, тут зʼявиться результат.';
     return `Саша пройшла ${done.length} ${pl(done.length,'пробний тест','пробні тести','пробних тестів')} ${EXN[k]}` + (plan.length ? ` з ${plan.length} запланованих` : '') + '.'
-      + (next ? ` Наступний ${nxt}.` : plan.length ? ' Усі заплановані пройдено.' : '') + ' Будемо стежити, як ростуть бали. Відсоток лише показує частку від максимуму: перцентиль, як на справжньому тесті, за пробним не порахуєш.';
+      + (next ? ` Наступний ${nxt}.` : plan.length ? ' Усі заплановані пройдено.' : '') + ' Будемо стежити, як ростуть бали. Перцентиль для пробного тесту не порахуєш, бо інших учасників немає, тому там прочерк.';
   };
   // бали головні; якщо всі тести з однаковим максимумом — середні бали, інакше останній тест
   const nm2 = n => String(Math.round(n*10)/10).replace('.', ',');
@@ -539,14 +539,14 @@ function render() {
                 : { sc: Number(lst.score), max: lst.max, p: lst.pct, n: xs.length, avg: false }; };
   $('mk').innerHTML = [['en','English'],['gap','GAP']].map(([k, n]) => { const a = avg(k);
     TIPS['mock-' + k] = esc(mockTip(k));
-    return `<div><small>${n}<span class="ib" role="button" tabindex="0" aria-label="Пояснення" data-t="mock-${k}">i</span></small><b>${a ? `${nm2(a.sc)}<small>/ ${a.max}</small>` : '—'}</b><span>${a ? `${a.p}% від максимуму · ${a.avg ? `середнє з\u00a0${a.n}\u00a0тестів` : a.n > 1 ? 'останній\u00a0тест' : '1\u00a0тест'}` : state.live ? 'ще не було' : 'потрібен інтернет'}</span></div>`; }).join('');
+    return `<div><small>${n}<span class="ib" role="button" tabindex="0" aria-label="Пояснення" data-t="mock-${k}">i</span></small><b>${a ? `${nm2(a.sc)}<small>/ ${a.max}</small>` : '—'}</b><span>${a ? `перцентиль: — · ${a.avg ? `середнє з\u00a0${a.n}\u00a0тестів` : a.n > 1 ? 'останній\u00a0тест' : '1\u00a0тест'}` : state.live ? 'ще не було' : 'потрібен інтернет'}</span></div>`; }).join('');
   if (M.length >= 2) {
     const dates = [...new Set(M.map(m => m.date))].sort();
-    const W = 320, H = 110, pl_ = 26, pr = 14, xs = d => dates.length === 1 ? W/2 : pl_ + dates.indexOf(d)*(W-pl_-pr)/(dates.length-1), ys = v => H - 20 - v/100*(H-34);
+    const W = 320, H = 110, pl_ = 26, pr = 14, xs = d => dates.length === 1 ? W/2 : pl_ + dates.indexOf(d)*(W-pl_-pr)/(dates.length-1), ys = v => H - 20 - v/60*(H-34);
     let s = `<svg viewBox="0 0 ${W} ${H}">`;
-    [0,50,100].forEach(g => s += `<line x1="${pl_}" x2="${W-pr}" y1="${ys(g)}" y2="${ys(g)}" stroke="rgba(25,25,25,.1)"/><text x="0" y="${ys(g)+3}">${g}%</text>`);
+    [0,30,60].forEach(g => s += `<line x1="${pl_}" x2="${W-pr}" y1="${ys(g)}" y2="${ys(g)}" stroke="rgba(25,25,25,.1)"/><text x="0" y="${ys(g)+3}">${g}</text>`);
     [dates[0], dates[dates.length-1]].forEach((d,i) => s += `<text x="${xs(d)}" y="${H-4}" text-anchor="${dates.length===1?'middle':i?'end':'start'}">${fmt(d)}</text>`);
-    [['en','#FA841A'],['gap','#191919']].forEach(([k,c]) => { const pts = M.filter(m => m.exam === k).map(m => [xs(m.date), ys(Number(m.pct))]);
+    [['en','#FA841A'],['gap','#191919']].forEach(([k,c]) => { const pts = M.filter(m => m.exam === k).map(m => [xs(m.date), ys(Math.max(0, Number(m.score)))]);
       if (pts.length > 1) s += `<path d="M${pts.map(p=>p.join(',')).join('L')}" stroke="${c}" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
       pts.forEach(p => s += `<circle cx="${p[0]}" cy="${p[1]}" r="5" fill="${c}"/>`); });
     $('chart').innerHTML = s + '</svg><div class="lg"><span><i style="background:#FA841A"></i>English</span><span><i style="background:#191919"></i>GAP</span></div>';
@@ -559,12 +559,12 @@ function render() {
     const nm = n => String(n).replace('.', ',');
     const last = k => [...M].reverse().find(m => m.exam === k);
     const EXS = [['en','English'],['gap','GAP']];
-    const before = EXS.map(([k, n]) => RT.filter(t => t.exam === k).map(t => `<b>${n}</b><span>${fmt(t.date)}</span><em>${nm(t.score)} / ${t.max}<small>${t.pct}%</small></em>`).join('')).join('');
+    const before = EXS.map(([k, n]) => RT.filter(t => t.exam === k).map(t => `<b>${n}</b><span>${fmt(t.date)}</span><em>${nm(t.score)} / ${t.max}${t.percentile != null ? `<small>перцентиль ${t.percentile}</small>` : ''}</em>`).join('')).join('');
     const now = EXS.map(([k, n]) => { const l = last(k);
-      return l ? `<b class="now">${n}</b><span>${fmt(l.date)}</span><em class="now">${nm(l.score)} / ${l.max}<small>${l.pct}%</small></em>` : `<b>${n}</b><span>ще не було</span><em>—</em>`; }).join('');
+      return l ? `<b class="now">${n}</b><span>${fmt(l.date)}</span><em class="now">${nm(l.score)} / ${l.max}<small>перцентиль —</small></em>` : `<b>${n}</b><span>ще не було</span><em>—</em>`; }).join('');
     $('startL').innerHTML = `<h5>До наших занять · реальні спроби SCIO</h5><div class="sr">${before}</div>`
       + `<h5 class="now">Зараз · пробні тести на платформі</h5><div class="sr">${now}</div>`
-      + '<p>Головне тут бали: +1 за правильну відповідь, мінус ⅓ за помилку. Відсоток показує частку від максимуму. На справжньому тесті важливий перцентиль, тобто порівняння з іншими учасниками, а за пробним тестом його не порахуєш.</p>';
+      + '<p>Бали за системою SCIO: +1 за правильну відповідь, мінус ⅓ за помилку. Перцентиль показує, скільки учасників справжнього тесту набрали менше. Для пробного тесту його не порахуєш, бо інших учасників немає, тому там стоїть прочерк.</p>';
   }
 
   // ГОТОВНІСТЬ: пояснення
@@ -610,7 +610,7 @@ function render() {
       const k = planM.filter(x => x.exam === m.exam).indexOf(m), name = `${(ordW[k] || '')[0]?.toUpperCase() + (ordW[k] || '').slice(1)} повний пробний тест ${EXN[m.exam]}`;
       const r = [...M].reverse().find(x => x.exam === m.exam && inWk(x.date));
       if (!m.done && m.week <= curWk.n) items.push({ done: false, text: name });
-      else if (m.done && r) items.push({ done: true, text: name, note: `${r.pct}%, розберемо на занятті` });
+      else if (m.done && r) items.push({ done: true, text: name, note: `${String(r.score).replace('.', ',')} / ${r.max} балів, розберемо на занятті` });
     });
     $('mainW').innerHTML = items.length ? `<div class="main"><div><small>Головне на цьому тижні</small><ul class="ck">${items.map(it =>
       `<li class="${it.done ? 'ok' : ''}"><i>${it.done ? '✓' : ''}</i><span>${esc(it.text)}${it.note ? `<em>${esc(it.note)}</em>` : ''}</span></li>`).join('')}</ul></div></div>` : '';
