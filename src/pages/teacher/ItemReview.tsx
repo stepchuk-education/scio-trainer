@@ -69,7 +69,8 @@ export default function ItemReview({ attempt, onClose }: { attempt: ItemAttempt;
             <div className="flex flex-col gap-4">
               <div className="text-lg font-semibold leading-snug">{renderStem(w.sentence)} <span className="font-black">({w.base.toUpperCase()})</span></div>
               <div className="grid gap-2 sm:grid-cols-2">
-                <div className="rounded-2xl border-2 border-orange p-3"><div className="text-xs font-bold uppercase text-muted">Її відповідь</div><div className="text-lg font-bold">{attempt.answer ? <s className="decoration-orange decoration-2">{attempt.answer}</s> : 'порожньо'}</div></div>
+                {/* a right answer is shown as right (green, not crossed out); only a wrong one is crossed out */}
+                <div className={`rounded-2xl border-2 p-3 ${attempt.correct ? 'border-matcha' : 'border-orange'}`}><div className="text-xs font-bold uppercase text-muted">Її відповідь{attempt.correct ? ' ✓' : ''}</div><div className="text-lg font-bold">{!attempt.answer ? 'порожньо' : attempt.correct ? attempt.answer : <s className="decoration-orange decoration-2">{attempt.answer}</s>}</div></div>
                 <div className="rounded-2xl border-2 border-matcha bg-matcha/15 p-3"><div className="text-xs font-bold uppercase text-muted">Правильно</div><div className="text-lg font-bold">{w.answers.join(' / ')}</div></div>
               </div>
               <div className="rounded-2xl bg-card p-4"><Explain text={w.explain} /></div>
