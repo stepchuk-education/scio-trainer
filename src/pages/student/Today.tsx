@@ -12,6 +12,7 @@ import { useAccess, useAllWords, useAttempts, useGames, useLocalResults, useLoca
 import ProgressPanel from '../../ui/ProgressPanel'
 import { preparation } from '../../lib/readiness'
 import { saveReportSnapshot } from '../../lib/reportSnapshot'
+import { parentSnapshot } from '../../lib/parentReport'
 import WeekTodo from '../../ui/WeekTodo'
 import ReminderNudge from '../../ui/ReminderNudge'
 import { readInfo } from '../../lib/info'
@@ -43,7 +44,7 @@ export default function Today() {
   const pin = { today, attempt1: settings.attempt1, attempt2: settings.attempt2, packs: planOf(settings).packs, perDay: perDayOf(settings), attempts, progress: map, marks, results }
   // the same readiness number goes to the parents' report (saved once the local data has settled)
   const prepTotal = preparation(pin).total
-  const parentSummary = JSON.stringify(weekSummary(pin, { logs, games, workout: workoutMarks, customCount: words.filter((w) => w.pack === 'mine').length, gap: readInfo(settings)?.tests !== 'en' }, planStatus(pin), 'parent'))
+  const parentSummary = JSON.stringify(parentSnapshot(pin, { logs, games, workout: workoutMarks, customCount: words.filter((w) => w.pack === 'mine').length, gap: readInfo(settings)?.tests !== 'en' }, readInfo(settings)?.tests ?? 'both'))
   useEffect(() => { const t = setTimeout(() => saveReportSnapshot(sid, prepTotal, JSON.parse(parentSummary)), 4000); return () => clearTimeout(t) }, [sid, prepTotal, parentSummary])
   const acc = useAccess(sid, profile!.role === 'teacher')
   const ps = planStatus({ today, attempt1: settings.attempt1, attempt2: settings.attempt2, packs: planOf(settings).packs, perDay: perDayOf(settings), attempts, progress: map, marks, results })

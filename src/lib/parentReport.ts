@@ -1,0 +1,32 @@
+import { planStatus, type ProgressInput } from './progress'
+import { preparation } from './readiness'
+import { weekSummary, type SummaryExtra } from './summary'
+import { theoryTopics, secretsTotal } from './theory'
+import { SEALED_SETS, setUsed } from './mock'
+
+/* What the parents' report (public/report.html) shows from the platform, worked out here so it is the same
+   as what the student sees: the plan status (the one on her path), readiness and its parts, this week's words,
+   grammar and secrets, the hard topics, and the in-app mock tests of the programme. Saved by reportSnapshot. */
+export function parentSnapshot(inp: ProgressInput, extra: SummaryExtra, tests: 'en' | 'gap' | 'both' = 'both') {
+  const plan = planStatus(inp)
+  const prep = preparation(inp)
+  const row = plan.rows.find((r) => inp.today >= r.w.start && inp.today <= r.w.end)
+  const item = (k: string) => row?.items.find((i) => i.key === `${row.w.n}-${k}`)
+  const mark = (id: string) => inp.marks.get(id)?.status ?? null
+  const now = row ? theoryTopics().filter((t) => t.week === row.w.n) : []
+  const words = item('words')
+  const sum = weekSummary(inp, extra, plan, 'parent')
+  return {
+    week: row ? { n: row.w.n, start: row.w.start, end: row.w.end } : null,
+    status: { status: plan.status, behindBy: plan.behindBy },
+    parts: prep.parts.map((p) => ({ key: p.key, ua: p.ua, weight: p.weight, ratio: Math.round(Math.min(1, p.ratio) * 100) / 100 })),
+    words: words ? { done: words.done, target: words.target } : null,
+    grammar: now.filter((t) => t.kind !== 'secret').map((t) => ({ ua: t.ua, status: mark(t.id) })),
+    secrets: now.filter((t) => t.kind === 'secret').map((t) => ({ ua: t.ua, status: mark(t.id) })),
+    secretsCourse: secretsTotal(inp.marks),
+    hard: row ? theoryTopics().filter((t) => t.week <= row.w.n && (mark(t.id) === 'review' || mark(t.id) === 'lost')).map((t) => t.ua) : [],
+    mocks: SEALED_SETS.filter((s) => tests === 'both' || s.exam === tests).map((s) => ({ id: s.id, exam: s.exam, week: s.week, done: setUsed(s, inp.attempts) })),
+    areas: [...sum.good, ...sum.work].filter((l) => l.area === 'Добре йде' || l.area === 'Найбільше помилок'),
+  }
+}
+export type ParentSnapshot = ReturnType<typeof parentSnapshot>

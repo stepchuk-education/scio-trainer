@@ -19,6 +19,7 @@ import type { StudentData } from './useStudentData'
 import { readInfo, MODE_UA, type WorkMode } from '../../lib/info'
 import { preparation } from '../../lib/readiness'
 import { saveReportSnapshot } from '../../lib/reportSnapshot'
+import { parentSnapshot } from '../../lib/parentReport'
 import { weekSummary } from '../../lib/summary'
 import { planStatus } from '../../lib/progress'
 import { tick } from '../../ui/tick'
@@ -170,7 +171,7 @@ function StudentRow({ row, onStatus, hidden, open, onToggle, pinned, onPin, drag
   // the parents' report: the same readiness and week in short as on the platform
   useEffect(() => {
     if (!data || !pin) return
-    saveReportSnapshot(row.id, prep, weekSummary(pin, { logs: data.logs, games: data.games, workout: data.workout, customCount: data.custom.length, gap: readInfo(data.settings)?.tests !== 'en' }, planStatus(pin), 'parent'))
+    saveReportSnapshot(row.id, prep, parentSnapshot(pin, { logs: data.logs, games: data.games, workout: data.workout, customCount: data.custom.length, gap: readInfo(data.settings)?.tests !== 'en' }, readInfo(data.settings)?.tests ?? 'both'))
   }, [data]) // eslint-disable-line react-hooks/exhaustive-deps
   const ws = pin && data ? weekScore(pin, data.logs, data.games, data.workout) : null
   // one status everywhere (lib/status): compared with the plan at the end of yesterday
