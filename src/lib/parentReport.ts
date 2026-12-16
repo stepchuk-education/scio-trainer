@@ -16,6 +16,8 @@ export function parentSnapshot(inp: ProgressInput, extra: SummaryExtra, tests: '
   const now = row ? theoryTopics().filter((t) => t.week === row.w.n) : []
   const words = item('words')
   const sum = weekSummary(inp, extra, plan, 'parent')
+  // “Your week in short” exactly as the student sees it on her Today: the parents see the same
+  const student = weekSummary(inp, extra, plan, 'student')
   return {
     week: row ? { n: row.w.n, start: row.w.start, end: row.w.end } : null,
     status: { status: plan.status, behindBy: plan.behindBy },
@@ -26,6 +28,7 @@ export function parentSnapshot(inp: ProgressInput, extra: SummaryExtra, tests: '
     secretsCourse: secretsTotal(inp.marks),
     hard: row ? theoryTopics().filter((t) => t.week <= row.w.n && (mark(t.id) === 'review' || mark(t.id) === 'lost')).map((t) => t.ua) : [],
     mocks: SEALED_SETS.filter((s) => tests === 'both' || s.exam === tests).map((s) => ({ id: s.id, exam: s.exam, week: s.week, done: setUsed(s, inp.attempts) })),
+    student: { good: student.good, work: student.work, emptyGood: student.emptyGood, emptyWork: student.emptyWork },
     areas: [...sum.good, ...sum.work].filter((l) => l.area === 'Добре йде' || l.area === 'Найбільше помилок'),
   }
 }
