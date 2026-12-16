@@ -13,6 +13,7 @@ import { studentStatus, STATUS_DOT, STATUS_LABEL } from '../../lib/status'
 import { FLAGS, useTeacherPrefs, type FlagKey } from '../../lib/teacherPrefs'
 import { weekScore } from '../../lib/weekScore'
 import { addDays, fmtUa } from '../../lib/dates'
+import { weekSoFar } from '../../lib/program'
 import { fmtMin } from './Activity'
 import { practiceMinutes } from '../../lib/weekScore'
 import type { StudentData } from './useStudentData'
@@ -210,7 +211,7 @@ function StudentRow({ row, onStatus, hidden, open, onToggle, pinned, onPin, drag
           {data && <TimeWeek data={data} today={today} />}
           <div className="grid grid-cols-3 gap-2 text-center">
             <Mini v={s.streak} l="днів поспіль" />
-            <Mini v={`${s.activeDays}/7`} l="активних днів" />
+            <Mini v={`${s.activeDays}/${s.dayN}`} l={`активних днів · ${s.dayN}-й день тижня`} />
             <Mini v={`${Math.round(prep * 100)}%`} l="готовність" />
           </div>
           <div className="flex items-center gap-1.5">
@@ -227,20 +228,20 @@ function StudentRow({ row, onStatus, hidden, open, onToggle, pinned, onPin, drag
   )
 }
 
-/** Active minutes on each of the last 7 days (same rules as the week score). */
+/** Active minutes on each day of the current programme week (same rules as the week score); days ahead stay empty. */
 function TimeWeek({ data, today }: { data: StudentData; today: string }) {
-  const days = Array.from({ length: 7 }, (_, k) => addDays(today, k - 6))
-  const mins = days.map((d) => Math.round(practiceMinutes([...data.attempts, ...data.workout], data.logs, data.games, data.marks, d, d).total))
+  const days = weekSoFar(today, data.settings.attempt2).all
+  const mins = days.map((d) => d > today ? 0 : Math.round(practiceMinutes([...data.attempts, ...data.workout], data.logs, data.games, data.marks, d, d).total))
   const top = Math.max(30, ...mins)
   return (
     <div>
       <div className="mb-1 flex items-baseline justify-between text-[11px] font-bold uppercase tracking-wider text-muted">
-        <span>Час на платформі</span><span className="normal-case tracking-normal">за 7 днів: <b className="text-fg">{fmtMin(mins.reduce((a, b) => a + b, 0))}</b></span>
+        <span>Час на платформі</span><span className="normal-case tracking-normal">цей тиждень: <b className="text-fg">{fmtMin(mins.reduce((a, b) => a + b, 0))}</b></span>
       </div>
       <div className="flex items-end gap-1">
         {days.map((d, k) => (
           <div key={d} className="flex min-w-0 flex-1 flex-col items-center" title={`${fmtUa(d)} · ${fmtMin(mins[k])}`}>
-            <span className={`min-h-6 text-center text-[10px] font-black leading-tight tabular-nums ${mins[k] ? '' : 'opacity-30'}`}>{mins[k] ? fmtMin(mins[k]) : '·'}</span>
+            <span className={`min-h-6 text-center text-[10px] font-black leading-tight tabular-nums ${mins[k] ? '' : 'opacity-30'}`}>{mins[k] ? fmtMin(mins[k]) : d > today ? '' : '·'}</span>
             <div className="flex h-8 w-full items-end"><div className={`w-full rounded-t ${mins[k] ? 'bg-matcha' : 'bg-grey-200 dark:bg-ink-800'}`} style={{ height: mins[k] ? `${Math.max(12, (mins[k] / top) * 100)}%` : '2px' }} /></div>
             <span className={`text-[10px] font-bold ${d === today ? 'text-accent' : 'text-muted'}`}>{['нд', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'][new Date(d + 'T12:00:00').getDay()]}</span>
           </div>

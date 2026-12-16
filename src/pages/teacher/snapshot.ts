@@ -3,7 +3,7 @@ import { readInfo } from '../../lib/info'
 import { missedMocks } from '../../lib/mock'
 import { perDayOf } from '../../lib/dailyWords'
 import { everLearned, planOf, wordsOf, workoutWords } from '../../lib/wordPlan'
-import { currentWeek } from '../../lib/program'
+import { currentWeek, weekSoFar } from '../../lib/program'
 import { planStatus } from '../../lib/progress'
 import { streakOf, newWordsOn, wordStats } from '../../lib/stats'
 import { latestByItem, growthPoints } from '../../lib/practice'
@@ -47,8 +47,10 @@ export function snapshot(data: StudentData, today: string) {
   const lastDay = days.length ? days.reduce((a, b) => (a > b ? a : b)) : null
   const idle = lastDay ? daysBetween(lastDay, today) : null
   const streak = streakOf(data.logs, data.games, today, [...data.attempts, ...data.workout])
-  const week7 = Array.from({ length: 7 }, (_, k) => addDays(today, k - 6))
-  const activeDays = week7.filter((d) => days.includes(d)).length
+  // active days of the current programme week (day N of 7), not of the last 7 days
+  const wk = weekSoFar(today, data.settings.attempt2)
+  const activeDays = wk.days.filter((d) => days.includes(d)).length
+  const dayN = wk.dayN
   const words = wordStats(wordsOf(packs, data.custom), map, today)
   const newToday = newWordsOn(data.logs, today)
 
@@ -124,7 +126,7 @@ export function snapshot(data: StudentData, today: string) {
   if (!flags.length) flags.push({ id: 'ok', text: plan.status === 'ahead' ? 'Випереджає план' : 'Все за планом', tone: 'ok' })
 
   return {
-    today, workoutOf, week, plan, nowRow, missed, missedWords, last, idle, streak, activeDays, words, newToday, wordsGoalMet: newToday >= perDayOf(data.settings),
+    today, workoutOf, week, plan, nowRow, missed, missedWords, last, idle, streak, activeDays, dayN, words, newToday, wordsGoalMet: newToday >= perDayOf(data.settings),
     openMistakes, growth, growthWeek, growthBy, weak, theory, notes, pull, pullWords, openNotes, flagged, mocks, flags,
     needsHelp: flags.some((f) => f.tone === 'alert'),
   }

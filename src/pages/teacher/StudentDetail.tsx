@@ -5,7 +5,7 @@ import { BackLink } from '../../ui/Back'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useToday } from '../../lib/hooks'
 import { addDays, fmtEn, fmtUa, daysBetween } from '../../lib/dates'
-import { currentWeek, getWeeks, nextExam, weekTitle } from '../../lib/program'
+import { currentWeek, getWeeks, nextExam, weekSoFar, weekTitle } from '../../lib/program'
 import { wordStats, streakOf } from '../../lib/stats'
 import { saveSettingsAsTeacher, saveWeekStatus, resetStudentAsTeacher, removeStudentAsTeacher } from '../../lib/repo'
 import { openWeeks, isWeekOpen } from '../../lib/access'
@@ -164,7 +164,7 @@ function Overview({ data, today, onTab, onSaved }: { data: StudentData; today: s
           {/* the same path as on her Today */}
           <Card tone="ink" className="scroll-mt-20">
             <div id="plan" className="text-[11px] font-bold uppercase tracking-wider opacity-60">{examPlan(data.settings).dateKnown ? `Path to ${fmtEn(data.settings.attempt1)}` : 'Path to the test'}</div>
-            <div className="mt-3"><WeekScoreView s={weekScore(prepInput, data.logs, data.games, data.workout)} tone="dark" teacher /></div>
+            <div className="mt-3"><WeekScoreView s={weekScore(prepInput, data.logs, data.games, data.workout)} tone="dark" teacher missed={snap.missed.length} /></div>
             <div className="mt-5 border-t border-bg/15 pt-4"><CoursePath s={snap} prep={preparation(prepInput)} missed={false} scoreOf={(w) => weekScore({ ...prepInput, today: w.end < today ? w.end : today }, data.logs, data.games, data.workout).total} /></div>
             {/* the same as on her Today: the week's time and accuracy open with a button */}
             <div className="mt-4 flex flex-wrap gap-2">
@@ -239,14 +239,15 @@ function UseOfEnglish({ data, s, today }: { data: StudentData; s: Snapshot; toda
 
 function AreaTab({ data, s, today, area }: { data: StudentData; s: Snapshot; today: string; area: AreaKey }) {
   const only = AREA_KEYS[area]
-  const t = timeSplit(data, addDays(today, -6), today)
+  const wStart = weekSoFar(today, data.settings.attempt2).start
+  const t = timeSplit(data, wStart, today)
   const at = data.attempts.filter((a) => only(statKey(a.item_id)))
   // texts and recordings she worked on: one line each, with the score; a tap opens it
   const sets = [...at.reduce((m, a) => { const it = mcqById(a.item_id); if (!it?.set) return m; const r = m.get(it.set) ?? { it, day: a.day, ok: 0, n: 0, ids: new Set<string>() }; if (!r.ids.has(a.item_id)) { r.ids.add(a.item_id); r.n++; if (a.correct) r.ok++ } if (a.day > r.day) r.day = a.day; m.set(it.set, r); return m }, new Map<string, { it: McqItem; day: string; ok: number; n: number; ids: Set<string> }>()).values()].sort((a, b) => b.day.localeCompare(a.day))
-  const minutes = area === 'reading' ? `${fmtMin(t.long.min + t.short.min)} · ${t.long.texts + t.short.texts} текстів` : `${at.filter((a) => a.day >= addDays(today, -6)).length} відповідей`
+  const minutes = area === 'reading' ? `${fmtMin(t.long.min + t.short.min)} · ${t.long.texts + t.short.texts} текстів` : `${at.filter((a) => a.day >= wStart).length} відповідей`
   return (
     <div className="flex flex-col gap-4">
-      <div className="text-sm font-semibold text-muted">За 7 днів: <b className="text-fg">{minutes}</b> · усього відповідей: {at.length}</div>
+      <div className="text-sm font-semibold text-muted">Цей тиждень: <b className="text-fg">{minutes}</b> · усього відповідей: {at.length}</div>
       <Card><HelpCard data={data} s={s} today={today} areas={area === 'gap' ? ['gap', 'strategy'] : area === 'grammar' ? ['grammar'] : area === 'wf' ? ['wf'] : [area, 'strategy']} plan={false} /></Card>
       {(area === 'listening' || area === 'reading') && <Card><TrapGrid attempts={at} all={data.attempts} /></Card>}
       {area === 'grammar' && <Card><TrapGrid attempts={at} all={data.attempts} section="uoe" /></Card>}

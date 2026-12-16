@@ -1,12 +1,16 @@
 import { Card } from '../../ui/kit'
 import { GAME_NAME, fmtMin } from './Activity'
 import type { StudentData } from './useStudentData'
+import { weekSoFar } from '../../lib/program'
+import { useToday } from '../../lib/hooks'
+import { NORM } from '../../lib/norms'
 
 /* Games: how often, how long, the favourite, where she does best and where weakest.
    “How well” = the score against the game's maximum, so different games compare. */
 
 export default function GamesTab({ data }: { data: StudentData }) {
   const games = data.games
+  const today = useToday()
   if (!games.length) return <Card><div className="h-title text-xl">Ігри</div><p className="mt-1 text-sm text-muted">Ще не грала.</p></Card>
   const by = new Map<string, typeof games>()
   for (const g of games) { const n = GAME_NAME[g.game] ?? g.game; by.set(n, [...(by.get(n) ?? []), g]) }
@@ -22,12 +26,16 @@ export default function GamesTab({ data }: { data: StudentData }) {
   const bestG = [...rated].sort((a, b) => b.avg! - a.avg!)[0]
   const weakG = [...rated].sort((a, b) => a.avg! - b.avg!)[0]
   const total = rows.reduce((m, r) => m + r.min, 0)
-  const week = games.filter((g) => g.day >= new Date(Date.now() - 6 * 864e5).toISOString().slice(0, 10))
+  // the current programme week, per day: good when the daily average reaches the norm
+  const wk = weekSoFar(today, data.settings.attempt2)
+  const weekMin = games.filter((g) => g.day >= wk.start && g.day <= today).reduce((m, g) => m + Math.min(10, (g.duration_s || 180) / 60), 0)
+  const perDay = weekMin / wk.dayN
+  const ok = perDay >= NORM.gamesDaily
   return (
     <div className="flex flex-col gap-4">
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <Tile v={fmtMin(total)} l={`усього · ${games.length} ігор`} />
-        <Tile v={fmtMin(week.reduce((m, g) => m + Math.min(10, (g.duration_s || 180) / 60), 0))} l="за 7 днів (норма ≈ 15 хв/день)" />
+        <Tile v={`${fmtMin(perDay)} / день`} l={`цей тиждень · ${wk.dayN}-й день з 7 · усього ${fmtMin(weekMin)} · рекомендовано ≥ ${NORM.gamesDaily} хв щодня`} tone={ok ? 'good' : 'bad'} />
         <Tile v={fav.name} l={`улюблена · ${fav.n} разів`} />
         <Tile v={bestG ? bestG.name : '—'} l={bestG ? `найкраще · ${Math.round(bestG.avg! * 100)}%` : 'мало даних'} />
       </div>
@@ -46,6 +54,6 @@ export default function GamesTab({ data }: { data: StudentData }) {
   )
 }
 
-const Tile = ({ v, l }: { v: string; l: string }) => (
-  <Card className="min-w-0"><div className="h-title truncate text-xl">{v}</div><div className="text-[11px] font-bold uppercase tracking-wider text-muted">{l}</div></Card>
+const Tile = ({ v, l, tone }: { v: string; l: string; tone?: 'good' | 'bad' }) => (
+  <Card className={`min-w-0 ${tone === 'good' ? 'ring-2 ring-matcha' : tone === 'bad' ? 'ring-2 ring-orange' : ''}`}><div className={`h-title truncate text-xl ${tone === 'good' ? 'text-[#6b7a2a] dark:text-matcha' : tone === 'bad' ? 'text-accent' : ''}`}>{tone === 'good' ? '✓ ' : tone === 'bad' ? '⚠ ' : ''}{v}</div><div className="text-[11px] font-bold uppercase tracking-wider text-muted">{l}</div></Card>
 )

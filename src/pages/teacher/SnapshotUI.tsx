@@ -254,7 +254,7 @@ function Go({ to, links, children }: { to: string; links: boolean; children: Rea
 }
 
 function FlagDetail({ id, s, links }: { id: string; s: Snapshot; links: boolean }) {
-  if (id === 'idle') return <p>Остання активність: <b>{lastSeen(s.last, s.today)}</b>. Активних днів за 7 днів: <b>{s.activeDays}</b>.</p>
+  if (id === 'idle') return <p>Остання активність: <b>{lastSeen(s.last, s.today)}</b>. Цього тижня активних днів: <b>{s.activeDays} з {s.dayN}</b>.</p>
   if (id === 'behind') {
     const left = (s.nowRow?.items ?? []).filter((i) => i.done < i.target)
     return (

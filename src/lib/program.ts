@@ -29,6 +29,16 @@ export function currentWeek(today: string, attempt2?: string): Week | null {
   return weeks.find((w) => today >= w.start && today <= w.end) ?? null
 }
 
+/** The current programme week so far: its start, the days up to today (1–7) and which day it is.
+    Outside the programme: the last 7 days. Everything “this week” counts from here, not from today − 6. */
+export function weekSoFar(today: string, attempt2?: string): { start: string; days: string[]; dayN: number; all: string[] } {
+  const w = currentWeek(today, attempt2)
+  const start = w ? w.start : addDays(today, -6)
+  const n = Math.min(7, Math.max(1, daysBetween(start, today) + 1))
+  const all = Array.from({ length: 7 }, (_, k) => addDays(start, k))
+  return { start, days: all.slice(0, n), dayN: n, all }
+}
+
 export function weekTitle(w: Week, lang: 'en' | 'ua'): string {
   if (w.label) return w.label[lang]
   return lang === 'en' ? `Week ${w.n}` : `Тиждень ${w.n}`
