@@ -11,6 +11,7 @@ import { uid } from '../../lib/db'
 import { Card, Pill } from '../../ui/kit'
 import type { StudentData } from './useStudentData'
 import type { TestResult } from '../../lib/types'
+import MockAnswers from './MockAnswers'
 
 const ATTEMPT_FROM = '2027-01-30'
 
@@ -77,6 +78,7 @@ export default function Results({ data, sid, onSaved }: { data: StudentData; sid
             )}
             {rows.filter((r) => r.by_section).map((r) => <Sections key={r.id} r={r} />)}
             {rows.filter((r) => unpackAnswers(r.note)).map((r) => <KeyCheck key={`k${r.id}`} r={r} />)}
+            <MockAnswers data={data} exam={exam} />
           </Card>
         )
       })}

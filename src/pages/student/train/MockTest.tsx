@@ -42,6 +42,9 @@ function MockTestInner() {
     try { const s = JSON.parse(localStorage.getItem(KEY(sid, exam)) ?? 'null') as MockState | null; return s && !s.finished ? s : null } catch { return null }
   })
   const [result, setResult] = useState<MockState | null>(null)
+  // one test is saved once, whatever path hands it in (time up, the button, the time-up screen)
+  const saved = useRef<number | null>(null)
+  const saveOnce = async (f: MockState) => { if (saved.current === f.startedAt) return; saved.current = f.startedAt; await saveMock(sid, f) }
   // time ran out while the test was not on screen (app closed, phone locked) or with no answers at all: she decides
   const [timeUp, setTimeUp] = useState(false)
   const [empty, setEmpty] = useState(false)
@@ -62,7 +65,7 @@ function MockTestInner() {
     const answered = state.qs.filter((q) => isAnswered(q, state.answers[q.n])).length
     return <TimeUp answered={answered} total={state.qs.length}
       restart={() => { const now = Date.now(); setTimeUp(false); setState({ ...state, answers: {}, crossed: {}, crossed2: {}, flags: [], plays: {}, startedAt: now, endsAt: now + MOCK_META[exam].minutes * 60_000, seenAt: now }) }}
-      finish={async () => { const final = { ...state, finished: true }; localStorage.removeItem(KEY(sid, exam)); await saveMock(sid, final); setTimeUp(false); setResult(final) }} />
+      finish={async () => { const final = { ...state, finished: true }; localStorage.removeItem(KEY(sid, exam)); await saveOnce(final); setTimeUp(false); setResult(final) }} />
   }
   if (!state) {
     const nm = nextMock(exam, attempts ?? [], acc.isOpen)
@@ -77,14 +80,14 @@ function MockTestInner() {
     onTimeUp={() => {
       const answered = state.qs.filter((q) => isAnswered(q, state.answers[q.n])).length
       const away = Date.now() - (state.seenAt ?? state.startedAt) > 90_000 || Date.now() - state.endsAt > 60_000
-      if (answered > 0 && !away) { const final = { ...state, finished: true }; localStorage.removeItem(KEY(sid, exam)); void saveMock(sid, final).then(() => setResult(final)) }
+      if (answered > 0 && !away) { const final = { ...state, finished: true }; localStorage.removeItem(KEY(sid, exam)); void saveOnce(final).then(() => setResult(final)) }
       else setTimeUp(true)
     }}
     onFinish={async (final) => {
       localStorage.removeItem(KEY(sid, exam))
       // an empty test is never saved as a result (it would count as a mock done with 0)
       if (!final.qs.some((q) => isAnswered(q, final.answers[q.n]))) { setState(null); setEmpty(true); return }
-      await saveMock(sid, final)
+      await saveOnce(final)
       setResult(final)
     }} />
 }
@@ -195,8 +198,10 @@ function Runner({ s, set, onFinish, onTimeUp }: { s: MockState; set: (f: (x: Moc
   const item = qItem(q) as McqItem | WfItem
   const answeredCount = s.qs.filter((x) => isAnswered(x, s.answers[x.n])).length
 
+  const upFired = useRef(false)
   const finish = useCallback(async () => {
-    if (saving) return
+    if (saving || upFired.current) return
+    upFired.current = true
     setSaving(true)
     await onFinish({ ...s, finished: true })
   }, [s, onFinish, saving])
@@ -219,7 +224,8 @@ function Runner({ s, set, onFinish, onTimeUp }: { s: MockState; set: (f: (x: Moc
       shown.current.add('end')
       setToast(s.exam === 'en' ? 'Останні 2 хвилини: жодних порожніх 53–60 і жодного вгадування навмання.' : 'Останні 2 хвилини: не вгадуй навмання — пропускай те, що не звузиш.')
     }
-    if (left <= 0 && !saving) onTimeUp()
+    // once only: this effect runs every second, and the save takes a moment (a second call saved the test twice)
+    if (left <= 0 && !saving && !upFired.current) { upFired.current = true; onTimeUp() }
   }, [now, left, meta, answeredCount, s, finish, saving]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const setAnswerQ = (qx: MockQ, a: Answer | undefined) => set((x) => x && ({ ...x, answers: { ...x.answers, [qx.n]: a as Answer } }))
