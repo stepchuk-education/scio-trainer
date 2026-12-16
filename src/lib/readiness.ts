@@ -62,6 +62,12 @@ export function mockRows(results: TestResult[]): MockRow[] {
 /** Average score (as % of the maximum) per exam, so tests with and without listening can be compared. */
 export function mockAverages(results: TestResult[]) {
   const rows = mockRows(results)
-  const avg = (e: 'en' | 'gap') => { const xs = rows.filter((x) => x.r.exam === e); return xs.length ? { pct: xs.reduce((m, x) => m + x.pct, 0) / xs.length, n: xs.length } : null }
+  // the score in SCIO points (as on the real result) when all tests have the same maximum; % of the maximum always
+  const avg = (e: 'en' | 'gap') => {
+    const xs = rows.filter((x) => x.r.exam === e)
+    if (!xs.length) return null
+    const same = xs.every((x) => x.max === xs[0].max)
+    return { pct: xs.reduce((m, x) => m + x.pct, 0) / xs.length, n: xs.length, pts: same ? xs.reduce((m, x) => m + x.r.score, 0) / xs.length : null, max: same ? xs[0].max : null }
+  }
   return { en: avg('en'), gap: avg('gap'), rows }
 }
