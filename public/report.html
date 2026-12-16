@@ -530,13 +530,12 @@ function render() {
     const avgM = counted.length ? Math.round(tot / Math.max(1, counted.length)) : 0;
     if (counted.length) (act === counted.length ? G : Wr)('Регулярність', act === counted.length ? 'щодня, без пропусків.' : `${act} з ${counted.length} днів.`, avgM ? esc(`у середньому ${hmT(avgM)} на день на платформі`) : '');
     const wPart = (snap.parts || []).find(x => x.key === 'words');
-    if (snap.words) (snap.words.done >= snap.words.target * frac * 0.8 ? G : Wr)('Слова', `вивчено ${snap.words.done}/${snap.words.target} на цьому тижні.`, wPart?.detail ? esc(`за весь курс ${wPart.detail}`) : '');
+    if (snap.words) (snap.words.done >= snap.words.target * frac * 0.8 ? G : Wr)('Слова', `вивчено ${snap.words.done}/${snap.words.target}.`, wPart?.detail ? esc(`за весь курс ${wPart.detail}`) : '');
     const short = t => t.replace(/^(Граматика|Словотвір):\s*/, '');
-    const topics = list => list.map(t => t.status ? `<b style="text-decoration:underline">✓ ${esc(short(t.ua))}</b>` : esc(short(t.ua))).join(' · ');
     const gr = snap.grammar || [], grD = gr.filter(t => t.status).length;
-    if (gr.length) (grD >= gr.length * frac * 0.8 ? G : Wr)('Граматика', `опрацьовано ${grD}/${gr.length} ${pl(gr.length,'теми','тем','тем')} тижня.`, topics(gr));
+    if (gr.length) (grD >= gr.length * frac * 0.8 ? G : Wr)('Граматика', `опрацьовано ${grD}/${gr.length} ${pl(gr.length,'теми','тем','тем')}.`, snap.grammarCourse ? esc(`за весь курс ${snap.grammarCourse.done}/${snap.grammarCourse.total}`) : '');
     const sc = snap.secrets || [], scD = sc.filter(t => t.status).length;
-    if (sc.length) (scD >= sc.length * frac * 0.8 ? G : Wr)('Стратегія тесту', `секретики й пастки: опрацьовано ${scD}/${sc.length}.`, topics(sc) + (snap.secretsCourse ? esc(` · за весь курс ${snap.secretsCourse.got}/${snap.secretsCourse.total}`) : ''));
+    if (sc.length) (scD >= sc.length * frac * 0.8 ? G : Wr)('Стратегія тесту', `секретики й пастки: опрацьовано ${scD}/${sc.length}.`, snap.secretsCourse ? esc(`за весь курс ${snap.secretsCourse.got}/${snap.secretsCourse.total}`) : '');
     if (snap.games) { const g = snap.games;
       if (g.avg >= g.norm) G('Ігри', `≈ ${g.avg} хв на день.`, esc(`щонайменше ${g.norm} хв щодня. Ігри закріплюють слова`));
       else Wr('Ігри', `≈ ${g.avg} хв на день, менше рекомендованого (щонайменше ${g.norm} хв щодня).`, esc('Ігри закріплюють слова')); }

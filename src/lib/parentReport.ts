@@ -27,6 +27,8 @@ export function parentSnapshot(inp: ProgressInput, extra: SummaryExtra, tests: '
     grammar: now.filter((t) => t.kind !== 'secret').map((t) => ({ ua: t.ua, status: mark(t.id) })),
     secrets: now.filter((t) => t.kind === 'secret').map((t) => ({ ua: t.ua, status: mark(t.id) })),
     secretsCourse: secretsTotal(inp.marks),
+    // grammar and word formation over the whole course: topics worked through (any mark) of all
+    grammarCourse: (() => { const all = theoryTopics().filter((t) => t.kind !== 'secret'); return { done: all.filter((t) => !!mark(t.id)).length, total: all.length } })(),
     hard: row ? theoryTopics().filter((t) => t.week <= row.w.n && (mark(t.id) === 'review' || mark(t.id) === 'lost')).map((t) => t.ua) : [],
     mocks: SEALED_SETS.filter((s) => tests === 'both' || s.exam === tests).map((s) => ({ id: s.id, exam: s.exam, week: s.week, done: setUsed(s, inp.attempts) })),
     // games: minutes a day this programme week, counted as in the week in short (lib/summary)
