@@ -203,6 +203,26 @@ table.tt{width:100%;border-collapse:separate;border-spacing:0;font-size:12.5px}
 .tt tr.tot td{border-bottom:0;color:var(--mut);font-weight:700}
 .week em{line-height:1.05;text-align:center}
 
+/* підказки (тап або наведення) */
+.ib{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:rgba(25,25,25,.14);font-size:12px;font-weight:900;margin-left:6px;vertical-align:1px;cursor:pointer;letter-spacing:0;opacity:1}
+.t-dk .ib,.t-gr .ib{background:var(--ink6)}
+.ib{text-transform:none}
+#tip{position:fixed;z-index:40;display:none;width:min(300px,calc(100vw - 24px));background:var(--ink);color:#fff;border:1px solid var(--line);border-radius:16px;padding:14px 16px;font-size:13px;font-weight:500;line-height:1.45;box-shadow:0 14px 40px rgba(0,0,0,.45)}
+#tip.on{display:block}
+#tip b{font-weight:800}
+.pr{display:grid;grid-template-columns:1fr auto;gap:2px 10px;margin-top:8px;font-size:12px}
+.pr i{grid-column:1/-1;height:5px;border-radius:5px;background:#333;overflow:hidden;margin-bottom:4px}
+.pr span{color:var(--grey)}
+.pr i u{display:block;height:100%;background:var(--matcha)}
+.mk>div{position:relative}
+.stp{display:inline-flex;font-size:12px;font-weight:800;border-radius:999px;padding:5px 11px;margin-bottom:10px}
+.stp.on,.stp.ahead{background:var(--ink);color:var(--matcha)}
+.stp.behind{background:var(--orange);color:var(--ink)}
+.stp.notStarted{border:1.5px solid rgba(25,25,25,.4)}
+.main{background:var(--ink);color:#fff;border-radius:16px;padding:12px 14px;margin-bottom:12px;display:flex;gap:10px;align-items:flex-start}
+.main small{display:block;font-size:10.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--orange);margin-bottom:2px}
+.main p{font-size:13.5px;font-weight:600;opacity:1}
+.sm .tp{font-size:11.5px;opacity:.65;display:block;margin-top:1px}
 #gate{position:fixed;inset:0;z-index:30;background:var(--ink);display:grid;place-items:center;padding:24px;text-align:center}
 #gate b{display:block;font-weight:900;letter-spacing:.14em;margin-bottom:10px}
 #gate b i{font-style:normal;color:var(--orange)}
@@ -218,6 +238,7 @@ table.tt{width:100%;border-collapse:separate;border-spacing:0;font-size:12.5px}
 </style>
 </head>
 <body>
+<div id="tip" role="tooltip"></div>
 <div id="gate"><div><b>ENGLISH <i>ABROAD</i></b><p id="gateTxt">Завантажую звіт…</p><button type="button" id="gateBtn" hidden onclick="location.reload()">Спробувати ще раз</button></div></div>
 <div class="wrap">
   <div class="top">
@@ -247,7 +268,7 @@ table.tt{width:100%;border-collapse:separate;border-spacing:0;font-size:12.5px}
 
     <!-- ГОТОВНІСТЬ -->
     <section class="t t-ma">
-      <div class="lb">Готовність</div>
+      <div class="lb" data-tip>Готовність<span class="ib" role="button" tabindex="0" aria-label="Як рахуємо готовність" data-t="ready">i</span></div>
       <div class="num" id="ready"></div>
       <div class="sub" id="readySub"></div>
       <div class="ring" id="ring"></div>
@@ -282,6 +303,8 @@ table.tt{width:100%;border-collapse:separate;border-spacing:0;font-size:12.5px}
     <!-- КОРОТКО ПРО ТИЖДЕНЬ -->
     <section class="t t-ma w2" id="sumT">
       <div class="lb">Коротко про поточний тиждень</div>
+      <div id="stp"></div>
+      <div id="mainW"></div>
       <div class="sm" id="sum"></div>
     </section>
 
@@ -321,7 +344,7 @@ const addDay = (d, n=1) => new Date(d.getFullYear(), d.getMonth(), d.getDate()+n
 const MON = ['січ','лют','бер','кві','тра','чер','лип','сер','вер','жов','лис','гру'];
 const WD = ['нд','пн','вт','ср','чт','пт','сб'];
 const WDF = ['неділя','понеділок','вівторок','середа','четвер','пʼятниця','субота'];
-const fmt = s => { const d = P(s); return d.getDate()+' '+MON[d.getMonth()]; };
+const fmt = s => dm(s);  // усі дати цифрами: 27.11
 const dm = s => { const d = P(s); return d.getDate()+'.'+String(d.getMonth()+1).padStart(2,'0'); };
 const num = n => (Math.round(n*10)/10).toLocaleString('uk-UA');
 const eur = n => num(n) + ' €';
@@ -331,6 +354,7 @@ const hm = m => { m = Math.round(m); const h = Math.floor(m/60), r = m%60; retur
 const hmT = m => { m = Math.round(Math.abs(m)); const h = Math.floor(m/60), r = m%60; return (h ? h+' год ' : '') + r + ' хв'; };
 
 let state = { R: DATA, live: false, wi: null };
+const TIPS = {};
 
 function render() {
   const R = state.R;
@@ -341,7 +365,7 @@ function render() {
   const todayIso = `${pv('year')}-${pv('month')}-${pv('day')}`, nowMin = +pv('hour')*60 + +pv('minute');
   const today = P(todayIso);
   const [sh, sm_] = S.time.split(':').map(Number);
-  const isDone = l => l.date < todayIso || (l.date === todayIso && nowMin >= sh*60 + sm_ + (l.hours||0)*60);
+  const isDone = l => l.date < todayIso || (l.date === todayIso && (l.type === 'call' || nowMin >= sh*60 + sm_ + (l.hours||0)*60)); // зідзвон вносимо, коли він уже відбувся
 
   // заняття: історія + за розкладом + додаткові, без скасованих; перенесені лишаються оплаченими з «?»
   const moved = new Map((R.moved_lessons||[]).map(m => [m.date, m.note || 'Перенесемо, дату уточнюємо']));
@@ -351,7 +375,7 @@ function render() {
     if (S.days.includes(d.getDay()) && !R.skip_dates.includes(ds)) sched.push({ date: ds, hours: S.hours, type: 'lesson', ...(moved.has(ds) ? { tbd: true, note: moved.get(ds) } : {}) });
     if (d > addDay(today, 240)) break;
   }
-  (R.extra_lessons||[]).forEach(e => sched.push({ date: e.date, hours: e.hours ?? S.hours, type: 'lesson', note: e.note }));
+  (R.extra_lessons||[]).forEach(e => sched.push({ date: e.date, hours: e.hours ?? S.hours, type: e.type || 'lesson', note: e.note }));
   sched.sort((a,b) => a.date.localeCompare(b.date));
   const cost = l => l.type === 'call' ? 0 : (l.price ?? l.hours * R.rate);
   const past = [...R.history, ...sched.filter(l => !l.tbd && isDone(l))].map(l => ({...l, c: cost(l)}));
@@ -397,8 +421,8 @@ function render() {
     $('ring').innerHTML = '';
   }
 
-  // НАСТУПНЕ ЗАНЯТТЯ
-  const nl = upcoming.find(l => !l.tbd);
+  // НАСТУПНЕ ЗАНЯТТЯ (зідзвони не рахуємо)
+  const nl = upcoming.find(l => !l.tbd && l.type !== 'call');
   $('nextD').textContent = nl ? (nl.date === todayIso ? 'Сьогодні' : WDF[P(nl.date).getDay()][0].toUpperCase() + WDF[P(nl.date).getDay()].slice(1)) : '—';
   $('nextT').textContent = nl ? `${fmt(nl.date)} · ${S.time} · ${num(nl.hours)} год` : '';
 
@@ -407,20 +431,26 @@ function render() {
   $('doneN').innerHTML = nLessons + '<small>' + pl(nLessons,'заняття','заняття','занять') + '</small>';
   $('doneH').textContent = `${num(hrs)} год з ${fmt(R.start)}`;
 
-  // ЧАС НА ПЛАТФОРМІ: тижні програми, від першого
+  // тижні програми (вт → пн), як на платформі
   const weeks = R.weeks.filter(w => w.start <= todayIso);
+  const curWk = R.weeks.find(w => w.start <= todayIso && todayIso <= w.end) || null;
+  const daysOf = w => { const out = []; for (let d = P(w.start); iso(d) <= w.end; d = addDay(d)) out.push(iso(d)); return out; };
+  const ord = n => n + '-м';
+  const wkByN = n => R.weeks.find(w => w.n === n);
+
+  // ЧАС НА ПЛАТФОРМІ
   if (state.wi == null || state.wi >= weeks.length) state.wi = weeks.length - 1;
-  const Wk = weeks[state.wi], wd = [];
-  for (let d = P(Wk.start); iso(d) <= Wk.end; d = addDay(d)) wd.push(iso(d));
+  const Wk = weeks[state.wi], wd = daysOf(Wk);
   const isNow = todayIso <= Wk.end;
   $('wName').innerHTML = `${Wk.label || 'Тиждень ' + Wk.n}<small>${fmt(Wk.start)} – ${fmt(Wk.end)}</small>`;
   $('wPrev').disabled = state.wi === 0; $('wNext').disabled = state.wi === weeks.length - 1;
-  const tl = [...R.history, ...sched].filter(l => l.type !== 'call' && !l.tbd && wd.includes(l.date));
-  const held = tl.filter(isDone);
+  const tl = [...R.history, ...sched].filter(l => !l.tbd && l.hours > 0 && wd.includes(l.date));
+  const held = tl.filter(isDone), calls = tl.filter(l => l.type === 'call').length, les = tl.length - calls;
   $('tchH').textContent = num(tl.reduce((s,l)=>s+l.hours,0)) + ' год';
+  const what = (les ? `${les} ${pl(les,'заняття','заняття','занять')}` : '') + (calls ? `${les ? ' + ' : ''}${calls} ${pl(calls,'зідзвон','зідзвони','зідзвонів')}` : '');
   $('tchTxt').textContent = !tl.length ? 'занять не було'
-    : isNow && held.length < tl.length ? `проведено ${held.length} з ${tl.length}`
-    : `${tl.length} ${pl(tl.length,'заняття','заняття','занять')}` + (tl.every(l => l.hours === tl[0].hours) ? ` по ${num(tl[0].hours)} год` : '');
+    : isNow && held.length < tl.length ? `${what}, проведено ${held.length} з ${tl.length}`
+    : what + (!calls && tl.every(l => l.hours === tl[0].hours) ? ` по ${num(tl[0].hours)} год` : '');
   const DM = R.daily_minutes;
   $('wkEmpty').hidden = !!DM;
   if (DM) {
@@ -428,10 +458,10 @@ function render() {
     const sum = (a, k) => a.slice(0, k + 1).reduce((x,y)=>x+y,0);
     $('wkTot').innerHTML = hm(sum(cur, upto));
     const pw = weeks[state.wi - 1];
-    if (pw) { const pd = []; for (let d = P(pw.start); iso(d) <= pw.end; d = addDay(d)) pd.push(DM[iso(d)] || 0);
-      const dd = sum(cur, upto) - sum(pd, isNow ? upto : pd.length - 1);
+    if (pw) { const pd = daysOf(pw).map(d => DM[d] || 0);
+      const part = isNow && upto < wd.length - 1, dd = sum(cur, upto) - sum(pd, part ? upto : pd.length - 1);
       $('wkDelta').className = 'delta' + (dd < 0 ? ' dn' : '');
-      $('wkDelta').textContent = (dd >= 0 ? '+' : '−') + hmT(dd) + (isNow && upto < wd.length - 1 ? ` до тих самих днів ${pw.label ? 'перед ним' : 'тижня ' + pw.n}` : ` до ${pw.label ? 'попереднього' : 'тижня ' + pw.n}`);
+      $('wkDelta').textContent = (dd >= 0 ? '+' : '−') + hmT(dd) + ' порівняно з ' + (pw.label ? 'попереднім тижнем' : ord(pw.n) + ' тижнем') + (part ? ` (за ті самі ${upto + 1} ${pl(upto + 1,'день','дні','днів')})` : '');
     } else { $('wkDelta').className = 'delta'; $('wkDelta').textContent = 'перший тиждень на платформі'; }
     const mx = Math.max(60, ...cur), H = 52;
     $('week').innerHTML = wd.map((d,i) => { const m = cur[i], fu = d > todayIso, td = d === todayIso;
@@ -439,18 +469,23 @@ function render() {
       return `<div class="${td?'td':''}"><em>${fu||!m ? '' : lab}</em><i class="${fu?'fut':m?'':'z'}" style="height:${Math.max(4, m/mx*H)}px"></i><span>${WD[P(d).getDay()]}</span></div>`; }).join('');
   } else { $('wkTot').innerHTML = '—'; $('wkDelta').textContent = ''; $('week').innerHTML = ''; }
 
-  // КОРОТКО ПРО ПОТОЧНИЙ ТИЖДЕНЬ (той самий текст, що на платформі)
-  const Sm = R.summary, li = (l, mk) => `<li>${mk}<span><b>${esc(l.area)}:</b> ${esc(l.text)}</span></li>`;
-  $('sum').innerHTML = Sm
-    ? `<div class="g"><h4>Добре виходить</h4>${Sm.good?.length ? `<ul>${Sm.good.map(l => li(l, '<i>✓</i>')).join('')}</ul>` : `<p>${esc(Sm.emptyGood)}</p>`}</div>
-       <div class="w"><h4>Варто підтягнути</h4>${Sm.work?.length ? `<ul>${Sm.work.map(l => li(l, '<i></i>')).join('')}</ul>` : `<p>${esc(Sm.emptyWork)}</p>`}</div>`
-    : `<p style="font-size:13px;opacity:.7">${state.live ? 'Зʼявиться, коли Саша або викладач відкриють платформу.' : 'Потрібен інтернет.'}</p>`;
-
-  // ПРОБНІ ТЕСТИ: середній бал (% від максимуму), English і GAP окремо
-  const M = R.mocks || [];
+  // ПРОБНІ ТЕСТИ: план (з платформи) і результати
+  const Sm = R.summary, snap = Sm && Sm.status ? Sm : null;
+  const M = R.mocks || [], EXN = { en: 'English', gap: 'GAP' };
+  const planM = snap ? snap.mocks : [];
+  const ordW = ['перший','другий','третій','четвертий'];
+  const wkRange = n => { const w = wkByN(n); return w ? `${ord(n)} тижні (${fmt(w.start)}–${fmt(w.end)})` : ''; };
+  const mockTip = k => {
+    const plan = planM.filter(m => m.exam === k), done = M.filter(m => m.exam === k), next = plan.find(m => !m.done);
+    const nxt = next ? (curWk && next.week <= curWk.n ? 'цього тижня' : 'на ' + wkRange(next.week)) : '';
+    if (!done.length) return `Пробних тестів ${EXN[k]} ще не було.` + (next ? ` Перший ${nxt}.` : '') + ' Щойно Саша його пройде, тут зʼявиться результат.';
+    return `Саша пройшла ${done.length} ${pl(done.length,'пробний тест','пробні тести','пробних тестів')} ${EXN[k]}` + (plan.length ? ` з ${plan.length} запланованих` : '') + '.'
+      + (next ? ` Наступний ${nxt}.` : plan.length ? ' Усі заплановані пройдено.' : '') + ' Будемо стежити, як росте результат.';
+  };
   const avg = e => { const xs = M.filter(m => m.exam === e); return xs.length ? { p: Math.round(xs.reduce((a,m)=>a+Number(m.pct),0)/xs.length), n: xs.length } : null; };
   $('mk').innerHTML = [['en','English'],['gap','GAP']].map(([k, n]) => { const a = avg(k);
-    return `<div><small>${n}</small><b>${a ? a.p + '%' : '—'}</b><span>${a ? `середнє з ${a.n} ${pl(a.n,'тесту','тестів','тестів')}` : state.live ? 'ще не було' : 'потрібен інтернет'}</span></div>`; }).join('');
+    TIPS['mock-' + k] = esc(mockTip(k));
+    return `<div><small>${n}<span class="ib" role="button" tabindex="0" aria-label="Пояснення" data-t="mock-${k}">i</span></small><b>${a ? a.p + '%' : '—'}</b><span>${a ? `середнє з ${a.n} ${pl(a.n,'тесту','тестів','тестів')}` : state.live ? 'ще не було' : 'потрібен інтернет'}</span></div>`; }).join('');
   if (M.length >= 2) {
     const dates = [...new Set(M.map(m => m.date))].sort();
     const W = 320, H = 110, pl_ = 26, pr = 14, xs = d => dates.length === 1 ? W/2 : pl_ + dates.indexOf(d)*(W-pl_-pr)/(dates.length-1), ys = v => H - 20 - v/100*(H-34);
@@ -462,6 +497,52 @@ function render() {
       pts.forEach(p => s += `<circle cx="${p[0]}" cy="${p[1]}" r="5" fill="${c}"/>`); });
     $('chart').innerHTML = s + '</svg><div class="lg"><span><i style="background:#FA841A"></i>English</span><span><i style="background:#191919"></i>GAP</span></div>';
   } else $('chart').innerHTML = '';
+
+  // ГОТОВНІСТЬ: пояснення
+  TIPS.ready = `Готовність рахує платформа. Вона показує, яку частину підготовки до тесту Саша вже пройшла, і росте з кожним днем регулярної практики:`
+    + (snap && snap.parts ? `<div class="pr">${snap.parts.map(x => `<span>${esc(({ plan: 'Пройдений матеріал програми', words: 'Вивчені слова', strategy: 'Стратегія тесту: секретики й пастки', mocks: 'Пробні тести', fix: 'Робота над помилками' })[x.key] || x.ua)} · ${x.weight}%</span><b>${Math.round(x.ratio*100)}%</b><i><u style="width:${Math.round(x.ratio*100)}%"></u></i>`).join('')}</div>`
+      : `<br>• пройдений матеріал програми (35%)<br>• вивчені слова (20%)<br>• стратегія тесту: секретики й пастки (15%)<br>• пробні тести (20%)<br>• робота над помилками (10%)`);
+
+  // КОРОТКО ПРО ПОТОЧНИЙ ТИЖДЕНЬ
+  const li = (l, mk) => `<li>${mk}<span><b>${esc(l.area)}:</b> ${esc(l.text)}${l.sub ? `<span class="tp">${esc(l.sub)}</span>` : ''}</span></li>`;
+  const cols = (good, work, eg, ew) => `<div class="g"><h4>Добре виходить</h4>${good.length ? `<ul>${good.map(l => li(l, '<i>✓</i>')).join('')}</ul>` : `<p>${esc(eg)}</p>`}</div>
+       <div class="w"><h4>Варто підтягнути</h4>${work.length ? `<ul>${work.map(l => li(l, '<i></i>')).join('')}</ul>` : `<p>${esc(ew)}</p>`}</div>`;
+  const ST = { notStarted: 'Ще не почалося', ahead: 'Випереджає план ↑', on: 'За планом ✓', behind: `Відставання · ${snap?.status?.behindBy ?? ''} завд.` };
+  $('stp').innerHTML = snap ? `<span class="stp ${snap.status.status}">${esc(ST[snap.status.status] || '')}</span>` : '';
+  if (snap && curWk) {
+    const good = [], work = [], G = (area, text, sub) => good.push({ area, text, sub }), Wr = (area, text, sub) => work.push({ area, text, sub });
+    const days = daysOf(curWk).filter(d => d <= todayIso), dmz = R.daily_minutes || {};
+    const counted = (dmz[todayIso] || 0) > 0 ? days : days.filter(d => d < todayIso);
+    const act = counted.filter(d => (dmz[d] || 0) > 0).length, tot = days.reduce((a,d) => a + (dmz[d] || 0), 0);
+    const frac = days.length / daysOf(curWk).length;
+    const avgM = counted.length ? Math.round(tot / Math.max(1, counted.length)) : 0;
+    if (counted.length) (act === counted.length ? G : Wr)('Регулярність', act === counted.length ? 'щодня, без пропусків.' : `${act} з ${counted.length} днів.`, avgM ? `у середньому ${hmT(avgM)} на день на платформі` : '');
+    if (snap.words) (snap.words.done >= snap.words.target * frac * 0.8 ? G : Wr)('Слова', `вивчено ${snap.words.done} з ${snap.words.target} на цьому тижні.`);
+    const short = t => t.replace(/^(Граматика|Словотвір):\s*/, '');
+    const gr = snap.grammar || [], grD = gr.filter(t => t.status).length;
+    if (gr.length) (grD >= gr.length * frac * 0.8 ? G : Wr)('Граматика', `опрацьовано ${grD} з ${gr.length} ${pl(gr.length,'теми','тем','тем')} тижня.`, gr.map(t => short(t.ua)).join(' · '));
+    const sc = snap.secrets || [], scD = sc.filter(t => t.status).length;
+    if (sc.length) (scD >= sc.length * frac * 0.8 ? G : Wr)('Стратегія тесту', `секретики й пастки тесту: опрацьовано ${scD} з ${sc.length} цього тижня.`, snap.secretsCourse ? `за весь курс засвоєно ${snap.secretsCourse.got} з ${snap.secretsCourse.total}` : '');
+    const due = planM.filter(m => m.week <= curWk.n && !m.done);
+    due.forEach(m => Wr('Пробний тест ' + EXN[m.exam], 'ще не пройдено.'));
+    planM.filter(m => m.week === curWk.n && m.done).forEach(m => G('Пробний тест ' + EXN[m.exam], 'пройдено ✓'));
+    (snap.areas || []).forEach(l => (l.area === 'Добре йде' ? G : Wr)(l.area === 'Добре йде' ? 'Добре йде' : 'Найбільше помилок', l.text));
+    if (snap.hard?.length) Wr('Теорія', `${snap.hard.length === 1 ? 'з однієї теми' : `з ${snap.hard.length} тем`} виникли труднощі, повернемося до ${snap.hard.length === 1 ? 'неї' : 'них'} на занятті.`);
+    $('sum').innerHTML = cols(good, work, 'Тиждень тільки почався.', 'Усе за планом.');
+    // ГОЛОВНЕ НА ЦЬОМУ ТИЖНІ
+    let main = '';
+    const firstDue = due[0];
+    if (firstDue) { const k = planM.filter(m => m.exam === firstDue.exam).indexOf(firstDue);
+      main = `${(ordW[k] || '')[0]?.toUpperCase() + (ordW[k] || '').slice(1)} пробний тест ${EXN[firstDue.exam]}. Чекаємо на результат: він покаже, де Саша зараз і над чим попрацювати далі.`; }
+    else { const doneNow = planM.filter(m => m.week === curWk.n && m.done)[0];
+      const r = doneNow && [...M].reverse().find(m => m.exam === doneNow.exam);
+      if (doneNow) main = `Саша пройшла пробний тест ${EXN[doneNow.exam]}${r ? `: ${r.pct}%` : ''}. Розберемо його на занятті.`; }
+    $('mainW').innerHTML = main ? `<div class="main"><div><small>Головне на цьому тижні</small><p>${esc(main)}</p></div></div>` : '';
+  } else {
+    $('mainW').innerHTML = '';
+    $('sum').innerHTML = Sm ? cols(Sm.good || [], Sm.work || [], Sm.emptyGood || '', Sm.emptyWork || '')
+      : `<p style="font-size:13px;opacity:.7">${state.live ? 'Зʼявиться, коли Саша або викладач відкриють платформу.' : 'Потрібен інтернет.'}</p>`;
+  }
 
   // ЩО СТАЛО КРАЩЕ
   const mark = (t, h) => { t = esc(t); return h ? t.replace(esc(h), `<span class="hl">${esc(h)}</span>`) : t; };
@@ -493,6 +574,21 @@ function render() {
 }
 
 // обробники
+// підказки: наведення мишкою або дотик
+const tip = $('tip'); let tipFor = null;
+const showTip = ib => { tipFor = ib; tip.innerHTML = TIPS[ib.dataset.t] || ''; tip.classList.add('on');
+  const r = ib.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
+  const x = Math.max(12, Math.min(innerWidth - w - 12, r.left + r.width/2 - w/2));
+  const y = r.bottom + 8 + h > innerHeight - 8 ? Math.max(8, r.top - h - 8) : r.bottom + 8;
+  tip.style.left = x + 'px'; tip.style.top = y + 'px'; };
+const hideTip = () => { tip.classList.remove('on'); tipFor = null; };
+document.addEventListener('click', e => { const ib = e.target.closest('.ib'); if (ib) { tipFor === ib ? hideTip() : showTip(ib); return; } if (!e.target.closest('#tip')) hideTip(); });
+document.addEventListener('keydown', e => { const ib = e.target.closest && e.target.closest('.ib'); if (ib && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); showTip(ib); } if (e.key === 'Escape') hideTip(); });
+if (matchMedia('(hover:hover)').matches) {
+  document.addEventListener('mouseover', e => { const ib = e.target.closest('.ib'); if (ib && ib !== tipFor) showTip(ib); });
+  document.addEventListener('mouseout', e => { const ib = e.target.closest('.ib'); if (ib && !(e.relatedTarget && (e.relatedTarget.closest('.ib') === ib || e.relatedTarget.closest('#tip')))) hideTip(); });
+}
+addEventListener('scroll', hideTip, { passive: true });
 $('wPrev').onclick = () => { state.wi--; render(); };
 $('wNext').onclick = () => { state.wi++; render(); };
 const sheet = $('sheet');
