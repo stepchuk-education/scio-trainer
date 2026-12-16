@@ -5,7 +5,7 @@ import type { WeekScore } from '../lib/weekScore'
 /* The main number of the week: 0–100 with the plan marker; a tap shows what it is made of. */
 export default function WeekScoreView({ s, tone = 'dark', teacher = false, big = true }: { s: WeekScore; tone?: 'dark' | 'light'; teacher?: boolean; big?: boolean }) {
   const [open, setOpen, box] = useSingleOpen(false)
-  const L = (en: string, ua: string) => (teacher ? ua : en)
+  void teacher // the same words for the student and the teacher (Ukrainian)
   // compared with the plan at the end of yesterday (a morning before practice is not “behind”)
   const behind = Math.max(0, s.expectedYesterday - s.total)
   const onTrack = behind < 15
@@ -16,12 +16,12 @@ export default function WeekScoreView({ s, tone = 'dark', teacher = false, big =
       <button onClick={() => setOpen(!open)} className="block w-full text-left" aria-expanded={open}>
         <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
           <span className={`h-display tabular-nums ${big ? 'text-5xl' : 'text-3xl'}`}>{s.total}</span>
-          <span className="text-sm font-bold opacity-70">/100 · {L('week score', 'бали тижня')}</span>
+          <span className="text-sm font-bold opacity-70" lang="uk">/100 · бали тижня</span>
           {onTrack
-            ? <span className="ml-auto rounded-full bg-matcha px-2.5 py-0.5 text-xs font-black text-ink">{L('on track ✓', 'за планом ✓')}</span>
+            ? <span className="ml-auto rounded-full bg-matcha px-2.5 py-0.5 text-xs font-black text-ink">за планом ✓</span>
             : behind <= 30
-              ? <span className="ml-auto text-xs font-bold opacity-60">{L('a bit behind', 'трохи відстає')}</span>
-              : <span className="ml-auto rounded-full bg-orange px-2.5 py-0.5 text-xs font-black text-ink">{L('far behind — catch up', 'сильно відстає')}</span>}
+              ? <span className="ml-auto text-xs font-bold opacity-60">трохи позаду</span>
+              : <span className="ml-auto rounded-full bg-orange px-2.5 py-0.5 text-xs font-black text-ink">сильно позаду — варто надолужити</span>}
         </div>
         <div className={`relative mt-3 h-3 rounded-full ${track}`}>
           <div className={`h-full rounded-full ${onTrack ? 'bg-matcha' : behind <= 30 ? 'bg-grey-300' : 'bg-orange'}`} style={{ width: `${Math.max(s.total ? 3 : 0, s.total)}%` }} />

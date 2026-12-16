@@ -3,15 +3,15 @@ import { typeById } from './taskTypes'
 import type { planStatus, ProgressInput } from './progress'
 import { NORM } from './norms'
 import { GRAMMAR } from '../content/grammar'
-import { weekTests, weekTestDone } from './mock'
+import { missedMocks, weekTests, weekTestDone } from './mock'
 import { theoryTopics } from './theory'
 
-/* “Your week in short”: a quick look at the last 7 days — regularity, words, the sections of the test,
+/* “Your week in short”: a quick look at the current programme week (Monday → today) — regularity, words, the sections of the test,
    the mock test, games, theory. Short lines: “going well” and “worth more attention”. The same facts for the
    student (as advice) and for the teacher (as a report). */
 
 export interface SummaryExtra {
-  logs: Array<{ day: string; action: string; created_at?: string }>
+  logs: Array<{ day: string; action: string; created_at?: string; word_id?: string }>
   games: Array<{ day: string; game?: string; duration_s?: number }>
   customCount: number
   /** word-workout progress marks: only their time counts */
@@ -48,7 +48,12 @@ export function weekSummary(input: ProgressInput, extra: SummaryExtra | undefine
   /* Short on purpose: one line per point, at most a handful. What she skipped goes in ONE line; only the weakest
      place is named; details live in Library and (for the teacher) in Activity. */
   const T = (s: string, t: string) => (who === 'student' ? s : t)
-  const weekAgo = minus(input.today, 6)
+  // the window is the CURRENT programme week (Monday → today), not the last 7 days: on Tuesday it is two days
+  const nowRow = plan.rows.find((r) => input.today >= r.w.start && input.today <= r.w.end)
+  const now = nowRow?.w
+  const weekAgo = now ? now.start : minus(input.today, 6)
+  const DAYS_UA = ['нд', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб']
+  const dayName = (d: string) => DAYS_UA[new Date(d + 'T12:00:00Z').getUTCDay()]
   const recent = input.attempts.filter((a) => a.day >= weekAgo && !a.item_id.startsWith('ww:'))
   const good: Line[] = [], work: Line[] = []
   const G = (area: string, text: string) => good.push({ area, text })
@@ -61,20 +66,28 @@ export function weekSummary(input: ProgressInput, extra: SummaryExtra | undefine
       ...input.attempts.map((a) => a.day), ...extra.logs.map((l) => l.day), ...extra.games.map((g) => g.day),
       ...(extra.workout ?? []).map((w) => w.day), ...[...input.marks.values()].map((m) => (m.last_seen ?? '').slice(0, 10)),
     ])
+    // the days of this week so far; today counts only once she has started
     const end = active.has(input.today) ? input.today : minus(input.today, 1)
-    const days = Array.from({ length: 7 }, (_, k) => minus(end, 6 - k))
-    const n = days.filter((d) => active.has(d)).length
-    if (n >= 6) G('Регулярність', `${n} з 7 днів.`)
-    else W('Регулярність', T(`${n} з 7 днів. Краще 15 хв щодня, ніж година раз на тиждень.`, `${n} з 7 днів.`))
+    const days: string[] = []
+    for (let d = weekAgo; d <= end; d = minus(d, -1)) days.push(d)
+    const missed = days.filter((d) => !active.has(d))
+    if (days.length) {
+      if (!missed.length) G('Регулярність', `без пропусків — ${days.length} з ${days.length} ${days.length === 1 ? 'дня' : 'днів'} тижня.`)
+      else W('Регулярність', T(`пропущено: ${missed.map(dayName).join(', ')} (${days.length - missed.length} з ${days.length}). Краще 15 хв щодня, ніж година раз на тиждень.`, `пропущено: ${missed.map(dayName).join(', ')} (${days.length - missed.length} з ${days.length} днів).`))
+    }
   }
 
   // words: new words this week against her pace
   if (extra) {
     const perDay = input.perDay ?? 5
-    const learned = extra.logs.filter((l) => l.day >= weekAgo && (l.action === 'learned' || l.action === 'know')).length
-    const norm = perDay * 7
-    if (learned >= norm * 0.8) G('Слова', `${learned} нових за тиждень.`)
-    else W('Слова', T(`${learned} нових — трохи менше норми (≈ ${norm} за тиждень).`, `${learned} нових із ≈ ${norm}.`))
+    // new = a word learned (or marked “I know it”) for the first time this week — not the same word learned again
+    const first = new Map<string, string>()
+    extra.logs.forEach((l, k) => { const id = l.word_id ?? `#${k}`; if ((l.action === 'learned' || l.action === 'know') && (!first.has(id) || l.day < first.get(id)!)) first.set(id, l.day) })
+    const learned = [...first.values()].filter((d) => d >= weekAgo && d <= input.today).length
+    const daysSoFar = Math.max(1, Math.round((Date.parse(input.today) - Date.parse(weekAgo)) / DAY) + 1)
+    const norm = perDay * Math.min(7, daysSoFar)
+    if (learned >= norm * 0.8) G('Слова', `${learned} нових цього тижня.`)
+    else W('Слова', T(`${learned} нових — трохи менше норми (≈ ${norm} на цей день тижня).`, `${learned} нових із ≈ ${norm} на цей день тижня.`))
   }
 
   // the sections of the test: skipped ones in one line; strong ones in one line; the weakest place named
@@ -102,22 +115,26 @@ export function weekSummary(input: ProgressInput, extra: SummaryExtra | undefine
   if (weakest) W('Найбільше помилок', T(`${weakest.area.toLowerCase()}${weakest.part ? ` · ${weakest.part}` : ''} (${pc(weakest.p)}). Повтори їх у «Підтягнути».`, `${weakest.area.toLowerCase()}${weakest.part ? ` · ${weakest.part}` : ''} (${pc(weakest.p)}).`))
   if (skipped.length) W('Майже не було', T(`${skipped.join(', ')}. Кожен розділ дає бали — не пропускай.`, `${skipped.join(', ')}.`))
 
-  // the mock test of the week
-  const nowRow = plan.rows.find((r) => input.today >= r.w.start && input.today <= r.w.end)
-  const now = nowRow?.w
+  // the mock test (in the app) and the official SCIO test (PDF) of the week; a missed mock of a past week too
   if (now) {
     const tests = weekTests(now.n).filter((x) => extra?.gap !== false || (x.kind === 'app' ? x.set.exam : x.test.exam) === 'en')
-    const left = tests.filter((x) => !weekTestDone(x, input.results, input.attempts)).length
-    if (left) W('Пробний тест', T(`цього тижня ще не пройдено${left > 1 ? ` (${left})` : ''}.`, `тижня не пройдено${left > 1 ? ` (${left})` : ''}.`))
-    else if (tests.length) G('Пробний тест', 'тижня пройдено ✓')
+    const app = tests.filter((x) => x.kind === 'app'), pdf = tests.filter((x) => x.kind === 'pdf')
+    const appLeft = app.filter((x) => !weekTestDone(x, input.results, input.attempts)).length
+    const pdfLeft = pdf.filter((x) => !weekTestDone(x, input.results, input.attempts)).length
+    const past = missedMocks(now.n, input.results, input.attempts, extra?.gap === false ? 'en' : 'both')
+    if (appLeft) W('Пробний тест', `ще не пройдено${appLeft > 1 ? ` (${appLeft})` : ''}.`)
+    else if (app.length) G('Пробний тест', 'пройдено ✓')
+    if (past.length) W('Пробний тест з минулого тижня', `ще не пройдено (${past.map((m) => `Week ${m.week}`).join(', ')}).`)
+    if (pdfLeft) W('Офіційний тест SCIO', 'ще не опрацьовано.')
+    else if (pdf.length) G('Офіційний тест SCIO', 'опрацьовано ✓')
   }
 
   // games
   if (extra) {
     const gm = Math.round(extra.games.filter((g) => g.day >= weekAgo).reduce((m, g) => m + Math.min(10, (g.duration_s || 180) / 60), 0))
-    const rec = NORM.gamesDaily * 7
+    const rec = NORM.gamesDaily * Math.min(7, Math.max(1, Math.round((Date.parse(input.today) - Date.parse(weekAgo)) / DAY) + 1))
     if (gm >= rec * 0.5) G('Ігри', `≈ ${gm} хв.`)
-    else W('Ігри', T(`≈ ${gm} хв за тиждень — замало (норма ${NORM.gamesDaily} хв на день).`, `≈ ${gm} хв із ${rec}.`))
+    else W('Ігри', T(`≈ ${gm} хв цього тижня — замало (норма ${NORM.gamesDaily} хв на день).`, `≈ ${gm} хв із ${rec}.`))
   }
 
   // theory of the current week
@@ -126,7 +143,7 @@ export function weekSummary(input: ProgressInput, extra: SummaryExtra | undefine
     if (theoryLeft?.target) (theoryLeft.done >= theoryLeft.target ? G : W)('Теорія тижня', `опрацьовано ${theoryLeft.done} з ${theoryLeft.target}.`)
     const hard = now ? theoryTopics().filter((t) => t.week <= now.n && ['review', 'lost'].includes(input.marks.get(t.id)?.status ?? '')).length : 0
     if (hard) W('Теорія', `${hard === 1 ? 'з однієї теми' : `з ${hard} тем`} виникли труднощі, повернемося до ${hard === 1 ? 'неї' : 'них'} на занятті.`)
-  } else if (theoryLeft && theoryLeft.done < theoryLeft.target) W('Теорія тижня', `${theoryLeft.done}/${theoryLeft.target} «Got it».`)
+  } else if (theoryLeft && theoryLeft.done < theoryLeft.target) W('Теорія тижня', `опрацьовано ${theoryLeft.done} з ${theoryLeft.target}.`)
 
   const tooEarly = recent.length < 4 && !(extra && extra.logs.some((l) => l.day >= weekAgo))
   const emptyGood = tooEarly
