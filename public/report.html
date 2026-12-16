@@ -224,6 +224,13 @@ table.tt{width:100%;border-collapse:separate;border-spacing:0;font-size:12.5px}
 .main p{font-size:13.5px;font-weight:600;opacity:1}
 .sm .tp{font-size:11px;opacity:.7;display:block;margin-top:2px}
 .sm .tp b{font-weight:800;opacity:1}
+/* жива сторінка: наступне заняття пульсує, плитки трохи піднімаються під мишкою */
+.pulse{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--orange);margin-left:8px;vertical-align:1px;animation:pl 1.8s ease-out infinite}
+@keyframes pl{0%{box-shadow:0 0 0 0 rgba(250,132,26,.6)}70%{box-shadow:0 0 0 9px rgba(250,132,26,0)}100%{box-shadow:0 0 0 0 rgba(250,132,26,0)}}
+.t:has(.pulse){animation:glow 2.6s ease-in-out infinite}
+@keyframes glow{50%{border-color:rgba(250,132,26,.55)}}
+.t{transition:transform .25s cubic-bezier(.2,.8,.2,1),box-shadow .25s}
+@media (hover:hover){.t:hover{transform:translateY(-4px);box-shadow:0 12px 28px rgba(0,0,0,.35)}}
 #gate{position:fixed;inset:0;z-index:30;background:var(--ink);display:grid;place-items:center;padding:24px;text-align:center}
 #gate b{display:block;font-weight:900;letter-spacing:.14em;margin-bottom:10px}
 #gate b i{font-style:normal;color:var(--orange)}
@@ -283,7 +290,7 @@ table.tt{width:100%;border-collapse:separate;border-spacing:0;font-size:12.5px}
 
     <!-- НАСТУПНЕ ЗАНЯТТЯ -->
     <section class="t t-dk">
-      <div class="lb">Наступне заняття</div>
+      <div class="lb">Наступне заняття<span class="pulse" aria-hidden="true"></span></div>
       <div class="num s" id="nextD"></div>
       <div class="sub" id="nextT"></div>
     </section>
