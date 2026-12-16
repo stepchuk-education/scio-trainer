@@ -3,6 +3,7 @@ import { preparation } from './readiness'
 import { weekSummary, type SummaryExtra } from './summary'
 import { theoryTopics, secretsTotal } from './theory'
 import { SEALED_SETS, setUsed } from './mock'
+import { NORM } from './norms'
 
 /* What the parents' report (public/report.html) shows from the platform, worked out here so it is the same
    as what the student sees: the plan status (the one on her path), readiness and its parts, this week's words,
@@ -28,6 +29,12 @@ export function parentSnapshot(inp: ProgressInput, extra: SummaryExtra, tests: '
     secretsCourse: secretsTotal(inp.marks),
     hard: row ? theoryTopics().filter((t) => t.week <= row.w.n && (mark(t.id) === 'review' || mark(t.id) === 'lost')).map((t) => t.ua) : [],
     mocks: SEALED_SETS.filter((s) => tests === 'both' || s.exam === tests).map((s) => ({ id: s.id, exam: s.exam, week: s.week, done: setUsed(s, inp.attempts) })),
+    // games: minutes a day this programme week, counted as in the week in short (lib/summary)
+    games: row ? (() => {
+      const days = Math.max(1, Math.round((Date.parse(inp.today) - Date.parse(row.w.start)) / 86_400_000) + 1)
+      const gm = extra.games.filter((g) => g.day >= row.w.start && g.day <= inp.today).reduce((m, g) => m + Math.min(10, (g.duration_s || 180) / 60), 0)
+      return { avg: Math.round(gm / days), norm: NORM.gamesDaily }
+    })() : null,
     student: { good: student.good, work: student.work, emptyGood: student.emptyGood, emptyWork: student.emptyWork },
     areas: [...sum.good, ...sum.work].filter((l) => l.area === 'Добре йде' || l.area === 'Найбільше помилок'),
   }

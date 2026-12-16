@@ -536,7 +536,10 @@ function render() {
     const gr = snap.grammar || [], grD = gr.filter(t => t.status).length;
     if (gr.length) (grD >= gr.length * frac * 0.8 ? G : Wr)('Граматика', `опрацьовано ${grD}/${gr.length} ${pl(gr.length,'теми','тем','тем')} тижня.`, topics(gr));
     const sc = snap.secrets || [], scD = sc.filter(t => t.status).length;
-    if (sc.length) (scD >= sc.length * frac * 0.8 ? G : Wr)('Стратегія тесту', `секретики й пастки: опрацьовано ${scD}/${sc.length} цього тижня.`, topics(sc) + (snap.secretsCourse ? esc(` · за весь курс ${snap.secretsCourse.got}/${snap.secretsCourse.total}`) : ''));
+    if (sc.length) (scD >= sc.length * frac * 0.8 ? G : Wr)('Стратегія тесту', `секретики й пастки: опрацьовано ${scD}/${sc.length}.`, topics(sc) + (snap.secretsCourse ? esc(` · за весь курс ${snap.secretsCourse.got}/${snap.secretsCourse.total}`) : ''));
+    if (snap.games) { const g = snap.games;
+      if (g.avg >= g.norm) G('Ігри', `≈ ${g.avg} хв на день.`, esc(`щонайменше ${g.norm} хв щодня. Ігри закріплюють слова`));
+      else Wr('Ігри', `≈ ${g.avg} хв на день, менше рекомендованого (щонайменше ${g.norm} хв щодня).`, esc('Ігри закріплюють слова')); }
     const dueM = planM.filter(m => m.week <= curWk.n && !m.done);
     dueM.forEach(m => Wr('Пробний тест ' + EXN[m.exam], 'ще не пройдено.'));
     planM.filter(m => m.week === curWk.n && m.done).forEach(m => G('Пробний тест ' + EXN[m.exam], 'пройдено ✓'));
