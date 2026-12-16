@@ -254,7 +254,9 @@ table.tt{width:100%;border-collapse:separate;border-spacing:0;font-size:12.5px}
 .sr{display:grid;grid-template-columns:auto 1fr auto;gap:6px 12px;align-items:baseline;margin-top:10px;font-size:13px}
 .sr b{font-weight:800}
 .sr span{opacity:.6;font-size:12px}
-.sr em{font-style:normal;font-weight:800;text-align:right}
+.sr em{font-style:normal;font-weight:800;text-align:right;white-space:nowrap}
+.sr em small{font-size:11px;font-weight:600;opacity:.55;margin-left:6px}
+.mk b small{display:inline;font-size:15px;font-weight:700;opacity:.55;margin-left:4px;letter-spacing:0}
 .sr .now{color:var(--orange7)}
 .start p{font-size:12px;opacity:.65;margin-top:10px}
 .start h5{font-size:10.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;opacity:.55;margin-top:12px}
@@ -346,7 +348,7 @@ table.tt{width:100%;border-collapse:separate;border-spacing:0;font-size:12.5px}
 
     <!-- ПРОБНІ ТЕСТИ -->
     <section class="t t-pa w2" id="mkT">
-      <div class="lb">Пробні тести · середній бал</div>
+      <div class="lb">Пробні тести · бали</div>
       <div class="mk" id="mk"></div>
       <div class="chart" id="chart"></div>
       <details class="start" id="start" hidden><summary>Звідки починали і де зараз</summary><div id="startL"></div></details>
@@ -527,12 +529,17 @@ function render() {
     const nxt = next ? (curWk && next.week <= curWk.n ? 'цього тижня' : 'на ' + wkRange(next.week)) : '';
     if (!done.length) return `Пробних тестів ${EXN[k]} ще не було.` + (next ? ` Перший ${nxt}.` : '') + ' Щойно Саша його пройде, тут зʼявиться результат.';
     return `Саша пройшла ${done.length} ${pl(done.length,'пробний тест','пробні тести','пробних тестів')} ${EXN[k]}` + (plan.length ? ` з ${plan.length} запланованих` : '') + '.'
-      + (next ? ` Наступний ${nxt}.` : plan.length ? ' Усі заплановані пройдено.' : '') + ' Будемо стежити, як росте результат.';
+      + (next ? ` Наступний ${nxt}.` : plan.length ? ' Усі заплановані пройдено.' : '') + ' Будемо стежити, як ростуть бали. Відсоток лише показує частку від максимуму: перцентиль, як на справжньому тесті, за пробним не порахуєш.';
   };
-  const avg = e => { const xs = M.filter(m => m.exam === e); return xs.length ? { p: Math.round(xs.reduce((a,m)=>a+Number(m.pct),0)/xs.length), n: xs.length } : null; };
+  // бали головні; якщо всі тести з однаковим максимумом — середні бали, інакше останній тест
+  const nm2 = n => String(Math.round(n*10)/10).replace('.', ',');
+  const avg = e => { const xs = M.filter(m => m.exam === e); if (!xs.length) return null;
+    const same = xs.every(m => m.max === xs[0].max), lst = xs[xs.length-1];
+    return same ? { sc: xs.reduce((a,m)=>a+Number(m.score),0)/xs.length, max: xs[0].max, p: Math.round(xs.reduce((a,m)=>a+Number(m.pct),0)/xs.length), n: xs.length, avg: xs.length > 1 }
+                : { sc: Number(lst.score), max: lst.max, p: lst.pct, n: xs.length, avg: false }; };
   $('mk').innerHTML = [['en','English'],['gap','GAP']].map(([k, n]) => { const a = avg(k);
     TIPS['mock-' + k] = esc(mockTip(k));
-    return `<div><small>${n}<span class="ib" role="button" tabindex="0" aria-label="Пояснення" data-t="mock-${k}">i</span></small><b>${a ? a.p + '%' : '—'}</b><span>${a ? `середнє з ${a.n} ${pl(a.n,'тесту','тестів','тестів')}` : state.live ? 'ще не було' : 'потрібен інтернет'}</span></div>`; }).join('');
+    return `<div><small>${n}<span class="ib" role="button" tabindex="0" aria-label="Пояснення" data-t="mock-${k}">i</span></small><b>${a ? `${nm2(a.sc)}<small>/ ${a.max}</small>` : '—'}</b><span>${a ? `${a.p}% від максимуму · ${a.avg ? `середнє з\u00a0${a.n}\u00a0тестів` : a.n > 1 ? 'останній\u00a0тест' : '1\u00a0тест'}` : state.live ? 'ще не було' : 'потрібен інтернет'}</span></div>`; }).join('');
   if (M.length >= 2) {
     const dates = [...new Set(M.map(m => m.date))].sort();
     const W = 320, H = 110, pl_ = 26, pr = 14, xs = d => dates.length === 1 ? W/2 : pl_ + dates.indexOf(d)*(W-pl_-pr)/(dates.length-1), ys = v => H - 20 - v/100*(H-34);
@@ -552,12 +559,12 @@ function render() {
     const nm = n => String(n).replace('.', ',');
     const last = k => [...M].reverse().find(m => m.exam === k);
     const EXS = [['en','English'],['gap','GAP']];
-    const before = EXS.map(([k, n]) => RT.filter(t => t.exam === k).map(t => `<b>${n}</b><span>${fmt(t.date)}</span><em>${nm(t.score)} / ${t.max} · ${t.pct}%</em>`).join('')).join('');
+    const before = EXS.map(([k, n]) => RT.filter(t => t.exam === k).map(t => `<b>${n}</b><span>${fmt(t.date)}</span><em>${nm(t.score)} / ${t.max}<small>${t.pct}%</small></em>`).join('')).join('');
     const now = EXS.map(([k, n]) => { const l = last(k);
-      return l ? `<b class="now">${n}</b><span>${fmt(l.date)}</span><em class="now">${nm(l.score)} / ${l.max} · ${l.pct}%</em>` : `<b>${n}</b><span>ще не було</span><em>—</em>`; }).join('');
+      return l ? `<b class="now">${n}</b><span>${fmt(l.date)}</span><em class="now">${nm(l.score)} / ${l.max}<small>${l.pct}%</small></em>` : `<b>${n}</b><span>ще не було</span><em>—</em>`; }).join('');
     $('startL').innerHTML = `<h5>До наших занять · реальні спроби SCIO</h5><div class="sr">${before}</div>`
       + `<h5 class="now">Зараз · пробні тести на платформі</h5><div class="sr">${now}</div>`
-      + '<p>Бали рахуємо як на справжньому тесті: +1 за правильну відповідь, мінус ⅓ за помилку.</p>';
+      + '<p>Головне тут бали: +1 за правильну відповідь, мінус ⅓ за помилку. Відсоток показує частку від максимуму. На справжньому тесті важливий перцентиль, тобто порівняння з іншими учасниками, а за пробним тестом його не порахуєш.</p>';
   }
 
   // ГОТОВНІСТЬ: пояснення
