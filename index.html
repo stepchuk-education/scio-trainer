@@ -13,6 +13,32 @@
   </head>
   <body>
     <div id="root"></div>
+    <!-- if the app has not started in 12 s (a broken saved copy, a file that did not load), offer a fresh copy instead of a white screen -->
+    <div id="boot-rescue" style="display:none;min-height:100dvh;place-items:center;padding:24px;background:#F4F3EF;color:#191919;font-family:system-ui,sans-serif;text-align:center" lang="uk">
+      <div style="max-width:420px">
+        <div style="font-size:44px">🛠</div>
+        <h1 style="font-size:24px;font-weight:900;margin:12px 0 8px">Застосунок не завантажився</h1>
+        <p style="font-weight:600;line-height:1.45">Натисни кнопку — завантажиться свіжа версія. Твої відповіді й слова нікуди не зникнуть.</p>
+        <button id="boot-fresh" style="margin-top:18px;padding:12px 26px;border-radius:999px;border:0;background:#FA841A;color:#191919;font-weight:800;font-size:16px">Оновити застосунок</button>
+        <p style="margin-top:14px;font-size:13px;opacity:.7">Перевір також інтернет. Не допомогло — надішли скріншот викладачу.</p>
+      </div>
+    </div>
+    <script>
+      setTimeout(function () {
+        var root = document.getElementById('root')
+        if (root && root.children.length) return
+        var box = document.getElementById('boot-rescue'); box.style.display = 'grid'
+        document.getElementById('boot-fresh').onclick = function () {
+          var done = function () { location.replace('/?fresh=' + Date.now()) }
+          try {
+            Promise.all([
+              navigator.serviceWorker ? navigator.serviceWorker.getRegistrations().then(function (rs) { return Promise.all(rs.map(function (r) { return r.unregister() })) }) : 0,
+              window.caches ? caches.keys().then(function (ks) { return Promise.all(ks.map(function (k) { return caches.delete(k) })) }) : 0,
+            ]).then(done, done)
+          } catch (e) { done() }
+        }
+      }, 12000)
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

@@ -22,6 +22,8 @@ export interface MockState {
   startedAt: number
   endsAt: number
   finished?: boolean
+  /** last moment the test was on screen (saved every few seconds): tells “time ran out while she was away” */
+  seenAt?: number
 }
 
 export const MOCK_META: Record<Exam, { minutes: number; items: number; half: number }> = {

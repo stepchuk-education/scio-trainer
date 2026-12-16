@@ -6,6 +6,7 @@ import './index.css'
 import { applyTheme } from './app/theme'
 import { SessionProvider } from './app/session'
 import App from './App'
+import { CrashGuard } from './ui/Crash'
 import { loadCachedOverrides } from './lib/content'
 
 applyTheme()
@@ -14,10 +15,12 @@ startUpdates()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <BrowserRouter>
-      <SessionProvider>
-        <App />
-      </SessionProvider>
-    </BrowserRouter>
+    <CrashGuard>
+      <BrowserRouter>
+        <SessionProvider>
+          <App />
+        </SessionProvider>
+      </BrowserRouter>
+    </CrashGuard>
   </StrictMode>,
 )

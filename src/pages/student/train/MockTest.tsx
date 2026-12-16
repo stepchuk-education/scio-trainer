@@ -42,6 +42,9 @@ function MockTestInner() {
     try { const s = JSON.parse(localStorage.getItem(KEY(sid, exam)) ?? 'null') as MockState | null; return s && !s.finished ? s : null } catch { return null }
   })
   const [result, setResult] = useState<MockState | null>(null)
+  // time ran out while the test was not on screen (app closed, phone locked) or with no answers at all: she decides
+  const [timeUp, setTimeUp] = useState(false)
+  const [empty, setEmpty] = useState(false)
 
   useEffect(() => { if (state) localStorage.setItem(KEY(sid, exam), JSON.stringify(state)) }, [state, sid, exam])
   // a small synced marker “started, N of M answered” (at most once a minute): the reminders know about an unfinished test
@@ -54,6 +57,13 @@ function MockTestInner() {
   }, [state, sid, exam, profile])
 
   if (result) return <Results s={result} />
+  if (empty) return <EmptyMock onBack={() => setEmpty(false)} />
+  if (state && timeUp) {
+    const answered = state.qs.filter((q) => isAnswered(q, state.answers[q.n])).length
+    return <TimeUp answered={answered} total={state.qs.length}
+      restart={() => { const now = Date.now(); setTimeUp(false); setState({ ...state, answers: {}, crossed: {}, crossed2: {}, flags: [], plays: {}, startedAt: now, endsAt: now + MOCK_META[exam].minutes * 60_000, seenAt: now }) }}
+      finish={async () => { const final = { ...state, finished: true }; localStorage.removeItem(KEY(sid, exam)); await saveMock(sid, final); setTimeUp(false); setResult(final) }} />
+  }
   if (!state) {
     const nm = nextMock(exam, attempts ?? [], acc.isOpen)
     return <Intro exam={exam} ready={!!attempts} next={nm} onStart={() => {
@@ -63,11 +73,50 @@ function MockTestInner() {
       setState({ exam, qs, answers: {}, crossed: {}, crossed2: {}, flags: [], plays: {}, startedAt: now, endsAt: now + MOCK_META[exam].minutes * 60_000 })
     }} />
   }
-  return <Runner s={state} set={setState} onFinish={async (final) => {
-    localStorage.removeItem(KEY(sid, exam))
-    await saveMock(sid, final)
-    setResult(final)
-  }} />
+  return <Runner s={state} set={setState}
+    onTimeUp={() => {
+      const answered = state.qs.filter((q) => isAnswered(q, state.answers[q.n])).length
+      const away = Date.now() - (state.seenAt ?? state.startedAt) > 90_000 || Date.now() - state.endsAt > 60_000
+      if (answered > 0 && !away) { const final = { ...state, finished: true }; localStorage.removeItem(KEY(sid, exam)); void saveMock(sid, final).then(() => setResult(final)) }
+      else setTimeUp(true)
+    }}
+    onFinish={async (final) => {
+      localStorage.removeItem(KEY(sid, exam))
+      // an empty test is never saved as a result (it would count as a mock done with 0)
+      if (!final.qs.some((q) => isAnswered(q, final.answers[q.n]))) { setState(null); setEmpty(true); return }
+      await saveMock(sid, final)
+      setResult(final)
+    }} />
+}
+
+/** Time ran out while she was away: start again (a fresh timer) or hand in what she has. Never handed in by itself. */
+function TimeUp({ answered, total, restart, finish }: { answered: number; total: number; restart: () => void; finish: () => Promise<void> }) {
+  const [busy, setBusy] = useState(false)
+  return (
+    <div className="mx-auto max-w-lg py-12 text-center" lang="uk">
+      <div className="text-5xl">⏱</div>
+      <h1 className="h-display mt-4 text-3xl">Час тесту вийшов<span className="text-orange">.</span></h1>
+      <p className="mt-3 font-semibold">{answered === 0 ? 'Поки тебе не було, таймер дійшов до кінця, а відповідей у тесті немає. Нічого не зараховано.' : `Поки тебе не було, таймер дійшов до кінця. Відповідей: ${answered} з ${total}.`}</p>
+      <p className="mt-1 text-sm text-muted">Почни заново, коли матимеш {total === 60 ? 60 : 80} хвилин без перерви — як на справжньому іспиті.</p>
+      <div className="mt-6 flex flex-wrap justify-center gap-3">
+        <button className="btn btn-primary" onClick={restart}>Почати заново</button>
+        {answered > 0 && <button className="btn btn-ghost" disabled={busy} onClick={async () => { setBusy(true); await finish() }}>{busy ? '…' : `Завершити з тим, що є (${answered})`}</button>}
+        <Link to="/" className="btn btn-ghost">Пізніше</Link>
+      </div>
+    </div>
+  )
+}
+
+/** “Finish” with not a single answer: nothing is saved. */
+function EmptyMock({ onBack }: { onBack: () => void }) {
+  return (
+    <div className="mx-auto max-w-lg py-12 text-center" lang="uk">
+      <div className="text-5xl">📝</div>
+      <h1 className="h-display mt-4 text-3xl">Тест не зараховано<span className="text-orange">.</span></h1>
+      <p className="mt-3 font-semibold">У тесті не було жодної відповіді, тож він не зберігся й нічого не зіпсував. Пробний тест і далі чекає на тебе.</p>
+      <div className="mt-6 flex justify-center gap-3"><button className="btn btn-primary" onClick={onBack}>Почати знову</button><Link to="/" className="btn btn-ghost">На Today</Link></div>
+    </div>
+  )
 }
 
 async function saveMock(sid: string, s: MockState) {
@@ -132,7 +181,7 @@ function Intro({ exam, ready, next, onStart }: { exam: Exam; ready: boolean; nex
   )
 }
 
-function Runner({ s, set, onFinish }: { s: MockState; set: (f: (x: MockState | null) => MockState | null) => void; onFinish: (s: MockState) => Promise<void> }) {
+function Runner({ s, set, onFinish, onTimeUp }: { s: MockState; set: (f: (x: MockState | null) => MockState | null) => void; onFinish: (s: MockState) => Promise<void>; onTimeUp: () => void }) {
   const nav = useNavigate()
   const [cur, setCur] = useState(1)
   const [now, setNow] = useState(Date.now())
@@ -153,6 +202,13 @@ function Runner({ s, set, onFinish }: { s: MockState; set: (f: (x: MockState | n
   }, [s, onFinish, saving])
 
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t) }, [])
+  // while the test is on screen, remember it (every 10 s): if time runs out while she is away, nothing is handed in by itself
+  useEffect(() => {
+    const tick = () => { if (document.visibilityState === 'visible') set((x) => (x && Date.now() < x.endsAt ? { ...x, seenAt: Date.now() } : x)) }
+    tick()
+    const t = setInterval(tick, 10_000)
+    return () => clearInterval(t)
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     const elapsedMin = (now - s.startedAt) / 60000
     if (elapsedMin >= meta.half && !shown.current.has('half')) {
@@ -163,8 +219,8 @@ function Runner({ s, set, onFinish }: { s: MockState; set: (f: (x: MockState | n
       shown.current.add('end')
       setToast(s.exam === 'en' ? 'Останні 2 хвилини: жодних порожніх 53–60 і жодного вгадування навмання.' : 'Останні 2 хвилини: не вгадуй навмання — пропускай те, що не звузиш.')
     }
-    if (left <= 0 && !saving) void finish()
-  }, [now, left, meta, answeredCount, s, finish, saving])
+    if (left <= 0 && !saving) onTimeUp()
+  }, [now, left, meta, answeredCount, s, finish, saving]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const setAnswerQ = (qx: MockQ, a: Answer | undefined) => set((x) => x && ({ ...x, answers: { ...x.answers, [qx.n]: a as Answer } }))
   const setAnswer = (a: Answer | undefined) => setAnswerQ(q, a)
