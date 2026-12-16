@@ -21,7 +21,7 @@ export function parentSnapshot(inp: ProgressInput, extra: SummaryExtra, tests: '
   return {
     week: row ? { n: row.w.n, start: row.w.start, end: row.w.end } : null,
     status: { status: plan.status, behindBy: plan.behindBy },
-    parts: prep.parts.map((p) => ({ key: p.key, ua: p.ua, weight: p.weight, ratio: Math.round(Math.min(1, p.ratio) * 100) / 100 })),
+    parts: prep.parts.map((p) => ({ key: p.key, ua: p.ua, weight: p.weight, ratio: Math.round(Math.min(1, p.ratio) * 100) / 100, detail: p.detail })),
     words: words ? { done: words.done, target: words.target } : null,
     grammar: now.filter((t) => t.kind !== 'secret').map((t) => ({ ua: t.ua, status: mark(t.id) })),
     secrets: now.filter((t) => t.kind === 'secret').map((t) => ({ ua: t.ua, status: mark(t.id) })),

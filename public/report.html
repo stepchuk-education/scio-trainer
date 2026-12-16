@@ -122,7 +122,7 @@ a{color:inherit}
 /* коротко про тиждень */
 .sm{display:grid;grid-template-columns:1fr;gap:12px;margin-top:4px}
 .sm h4{font-size:10.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;margin-bottom:6px}
-.sm ul{list-style:none;display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:500}
+.sm ul{list-style:none;display:flex;flex-direction:column;gap:7px;font-size:12.5px;font-weight:500;line-height:1.35}
 .sm li{display:flex;gap:8px}
 .sm li i{font-style:normal;font-weight:900;flex:none}
 .sm .g h4,.sm .g i{color:#4d5a10}
@@ -222,7 +222,8 @@ table.tt{width:100%;border-collapse:separate;border-spacing:0;font-size:12.5px}
 .main{background:var(--ink);color:#fff;border-radius:16px;padding:12px 14px;margin-bottom:12px;display:flex;gap:10px;align-items:flex-start}
 .main small{display:block;font-size:10.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--orange);margin-bottom:2px}
 .main p{font-size:13.5px;font-weight:600;opacity:1}
-.sm .tp{font-size:11.5px;opacity:.65;display:block;margin-top:1px}
+.sm .tp{font-size:11px;opacity:.7;display:block;margin-top:2px}
+.sm .tp b{font-weight:800;opacity:1}
 #gate{position:fixed;inset:0;z-index:30;background:var(--ink);display:grid;place-items:center;padding:24px;text-align:center}
 #gate b{display:block;font-weight:900;letter-spacing:.14em;margin-bottom:10px}
 #gate b i{font-style:normal;color:var(--orange)}
@@ -514,18 +515,37 @@ function render() {
       : `<br>• пройдений матеріал програми (35%)<br>• вивчені слова (20%)<br>• стратегія тесту: секретики й пастки (15%)<br>• пробні тести (20%)<br>• робота над помилками (10%)`);
 
   // КОРОТКО ПРО ПОТОЧНИЙ ТИЖДЕНЬ
-  const li = (l, mk) => `<li>${mk}<span><b>${esc(l.area)}:</b> ${esc(l.text)}${l.sub ? `<span class="tp">${esc(l.sub)}</span>` : ''}</span></li>`;
+  const li = (l, mk) => `<li>${mk}<span><b>${esc(l.area)}:</b> ${esc(l.text).replace(/ (\d)/g, '\u00a0$1')}${l.sub ? `<span class="tp">${l.sub}</span>` : ''}</span></li>`;
   const cols = (good, work, eg, ew) => `<div class="g"><h4>Добре виходить</h4>${good.length ? `<ul>${good.map(l => li(l, '<i>✓</i>')).join('')}</ul>` : `<p>${esc(eg)}</p>`}</div>
        <div class="w"><h4>Варто підтягнути</h4>${work.length ? `<ul>${work.map(l => li(l, '<i></i>')).join('')}</ul>` : `<p>${esc(ew)}</p>`}</div>`;
   const ST = { notStarted: 'Ще не почалося', ahead: 'Випереджає план ↑', on: 'За планом ✓', behind: `Відставання · ${snap?.status?.behindBy ?? ''} завд.` };
   $('stp').innerHTML = snap ? `<span class="stp ${snap.status.status}">${esc(ST[snap.status.status] || '')}</span>` : '';
   if (snap && curWk) {
-    const st = snap.student || { good: [], work: [], emptyGood: '', emptyWork: '' };  // те саме, що бачить Саша
-    $('sum').innerHTML = cols(st.good, st.work, st.emptyGood, st.emptyWork);
-    const due = planM.filter(m => m.week <= curWk.n && !m.done);
+    // ті самі факти, що на платформі, з подробицями для мами (sub — уже екранований HTML)
+    const good = [], work = [], G = (area, text, sub) => good.push({ area, text, sub }), Wr = (area, text, sub) => work.push({ area, text, sub });
+    const days = daysOf(curWk).filter(d => d <= todayIso), dmz = R.daily_minutes || {};
+    const counted = (dmz[todayIso] || 0) > 0 ? days : days.filter(d => d < todayIso);
+    const act = counted.filter(d => (dmz[d] || 0) > 0).length, tot = days.reduce((a,d) => a + (dmz[d] || 0), 0);
+    const frac = days.length / daysOf(curWk).length;
+    const avgM = counted.length ? Math.round(tot / Math.max(1, counted.length)) : 0;
+    if (counted.length) (act === counted.length ? G : Wr)('Регулярність', act === counted.length ? 'щодня, без пропусків.' : `${act} з ${counted.length} днів.`, avgM ? esc(`у середньому ${hmT(avgM)} на день на платформі`) : '');
+    const wPart = (snap.parts || []).find(x => x.key === 'words');
+    if (snap.words) (snap.words.done >= snap.words.target * frac * 0.8 ? G : Wr)('Слова', `вивчено ${snap.words.done}/${snap.words.target} на цьому тижні.`, wPart?.detail ? esc(`за весь курс ${wPart.detail}`) : '');
+    const short = t => t.replace(/^(Граматика|Словотвір):\s*/, '');
+    const topics = list => list.map(t => t.status ? `<b style="text-decoration:underline">✓ ${esc(short(t.ua))}</b>` : esc(short(t.ua))).join(' · ');
+    const gr = snap.grammar || [], grD = gr.filter(t => t.status).length;
+    if (gr.length) (grD >= gr.length * frac * 0.8 ? G : Wr)('Граматика', `опрацьовано ${grD}/${gr.length} ${pl(gr.length,'теми','тем','тем')} тижня.`, topics(gr));
+    const sc = snap.secrets || [], scD = sc.filter(t => t.status).length;
+    if (sc.length) (scD >= sc.length * frac * 0.8 ? G : Wr)('Стратегія тесту', `секретики й пастки: опрацьовано ${scD}/${sc.length} цього тижня.`, topics(sc) + (snap.secretsCourse ? esc(` · за весь курс ${snap.secretsCourse.got}/${snap.secretsCourse.total}`) : ''));
+    const dueM = planM.filter(m => m.week <= curWk.n && !m.done);
+    dueM.forEach(m => Wr('Пробний тест ' + EXN[m.exam], 'ще не пройдено.'));
+    planM.filter(m => m.week === curWk.n && m.done).forEach(m => G('Пробний тест ' + EXN[m.exam], 'пройдено ✓'));
+    (snap.areas || []).forEach(l => (l.area === 'Добре йде' ? G : Wr)(l.area, l.text));
+    if (snap.hard?.length) Wr('Теорія', `${snap.hard.length === 1 ? 'з однієї теми' : `з ${snap.hard.length} тем`} виникли труднощі, повернемося до ${snap.hard.length === 1 ? 'неї' : 'них'} на занятті.`);
+    $('sum').innerHTML = cols(good, work, 'Тиждень тільки почався.', 'Усе за планом.');
     // ГОЛОВНЕ НА ЦЬОМУ ТИЖНІ
     let main = '';
-    const firstDue = due[0];
+    const firstDue = dueM[0];
     if (firstDue) { const k = planM.filter(m => m.exam === firstDue.exam).indexOf(firstDue);
       main = `Пройти ${ordW[k] || ''} пробний тест ${EXN[firstDue.exam]}. Це найголовніше, що треба зробити цього тижня: результат покаже, де Саша зараз і над чим працювати далі.`; }
     else { const doneNow = planM.filter(m => m.week === curWk.n && m.done)[0];
