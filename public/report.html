@@ -365,7 +365,8 @@ function render() {
   const todayIso = `${pv('year')}-${pv('month')}-${pv('day')}`, nowMin = +pv('hour')*60 + +pv('minute');
   const today = P(todayIso);
   const [sh, sm_] = S.time.split(':').map(Number);
-  const isDone = l => l.date < todayIso || (l.date === todayIso && (l.type === 'call' || nowMin >= sh*60 + sm_ + (l.hours||0)*60)); // зідзвон вносимо, коли він уже відбувся
+  const startMin = l => { const [h, m] = (l.time || S.time).split(':').map(Number); return h*60 + m; };
+  const isDone = l => l.date < todayIso || (l.date === todayIso && (l.type === 'call' || nowMin >= startMin(l) + (l.hours||0)*60)); // зідзвон вносимо, коли він уже відбувся
 
   // заняття: історія + за розкладом + додаткові, без скасованих; перенесені лишаються оплаченими з «?»
   const moved = new Map((R.moved_lessons||[]).map(m => [m.date, m.note || 'Перенесемо, дату уточнюємо']));
@@ -375,7 +376,7 @@ function render() {
     if (S.days.includes(d.getDay()) && !R.skip_dates.includes(ds)) sched.push({ date: ds, hours: S.hours, type: 'lesson', ...(moved.has(ds) ? { tbd: true, note: moved.get(ds) } : {}) });
     if (d > addDay(today, 240)) break;
   }
-  (R.extra_lessons||[]).forEach(e => sched.push({ date: e.date, hours: e.hours ?? S.hours, type: e.type || 'lesson', note: e.note }));
+  (R.extra_lessons||[]).forEach(e => sched.push({ date: e.date, hours: e.hours ?? S.hours, type: e.type || 'lesson', note: e.note, time: e.time || undefined }));
   sched.sort((a,b) => a.date.localeCompare(b.date));
   const cost = l => l.type === 'call' ? 0 : (l.price ?? l.hours * R.rate);
   const past = [...R.history, ...sched.filter(l => !l.tbd && isDone(l))].map(l => ({...l, c: cost(l)}));
@@ -394,7 +395,7 @@ function render() {
   $('paidN').innerHTML = covered.length + '<small>' + pl(covered.length,'заняття','заняття','занять') + '</small>';
   $('balTxt').innerHTML = `На балансі ${eur(bal)}<br>1 заняття (${num(S.hours)} год) = ${eur(per)}`;
   $('dueD').textContent = unpaid ? 'до ' + fmt(unpaid.date) : 'не потрібна';
-  $('dots').innerHTML = covered.map(f => `<span class="ls${f.tbd ? ' tbd' : ''}"><small>${f.tbd ? 'уточнюємо' : WD[P(f.date).getDay()]}</small><b>${dm(f.date)}</b></span>`).join('')
+  $('dots').innerHTML = covered.filter(f => f.type !== 'call').map(f => `<span class="ls${f.tbd ? ' tbd' : ''}"><small>${f.tbd ? 'уточнюємо' : WD[P(f.date).getDay()]}</small><b>${dm(f.date)}</b></span>`).join('')
     + (unpaid ? `<span class="ls no"><small>оплатити</small><b>${dm(unpaid.date)}</b></span>` : '');
   $('dueTxt').textContent = unpaid
     ? (leftover > 0.01 ? `Станом на ${fmt(unpaid.date)} на балансі залишиться ${eur(leftover)}.` : '')
@@ -424,7 +425,7 @@ function render() {
   // НАСТУПНЕ ЗАНЯТТЯ (зідзвони не рахуємо)
   const nl = upcoming.find(l => !l.tbd && l.type !== 'call');
   $('nextD').textContent = nl ? (nl.date === todayIso ? 'Сьогодні' : WDF[P(nl.date).getDay()][0].toUpperCase() + WDF[P(nl.date).getDay()].slice(1)) : '—';
-  $('nextT').textContent = nl ? `${fmt(nl.date)} · ${S.time} · ${num(nl.hours)} год` : '';
+  $('nextT').textContent = nl ? `${fmt(nl.date)} · ${nl.time || S.time} · ${num(nl.hours)} год` : '';
 
   // ПРОВЕДЕНО
   const nLessons = past.filter(l => l.type !== 'call').length, hrs = past.reduce((s,l)=>s+l.hours,0);
@@ -444,13 +445,12 @@ function render() {
   const isNow = todayIso <= Wk.end;
   $('wName').innerHTML = `${Wk.label || 'Тиждень ' + Wk.n}<small>${fmt(Wk.start)} – ${fmt(Wk.end)}</small>`;
   $('wPrev').disabled = state.wi === 0; $('wNext').disabled = state.wi === weeks.length - 1;
-  const tl = [...R.history, ...sched].filter(l => !l.tbd && l.hours > 0 && wd.includes(l.date));
-  const held = tl.filter(isDone), calls = tl.filter(l => l.type === 'call').length, les = tl.length - calls;
+  // з викладачем: лише заняття (зідзвони безкоштовні й заняттями не рахуємо)
+  const tl = [...R.history, ...sched].filter(l => l.type !== 'call' && !l.tbd && l.hours > 0 && wd.includes(l.date));
+  const held = tl.filter(isDone);
   $('tchH').textContent = num(tl.reduce((s,l)=>s+l.hours,0)) + ' год';
-  const what = (les ? `${les} ${pl(les,'заняття','заняття','занять')}` : '') + (calls ? `${les ? ' + ' : ''}${calls} ${pl(calls,'зідзвон','зідзвони','зідзвонів')}` : '');
   $('tchTxt').textContent = !tl.length ? 'занять не було'
-    : isNow && held.length < tl.length ? `${what}, проведено ${held.length} з ${tl.length}`
-    : what + (!calls && tl.every(l => l.hours === tl[0].hours) ? ` по ${num(tl[0].hours)} год` : '');
+    : `${tl.length} ${pl(tl.length,'заняття','заняття','занять')}` + (tl.every(l => l.hours === tl[0].hours) ? ` по ${num(tl[0].hours)} год` : '') + (isNow && held.length && held.length < tl.length ? `, проведено ${held.length} з ${tl.length}` : '');
   const DM = R.daily_minutes;
   $('wkEmpty').hidden = !!DM;
   if (DM) {
@@ -510,30 +510,14 @@ function render() {
   const ST = { notStarted: 'Ще не почалося', ahead: 'Випереджає план ↑', on: 'За планом ✓', behind: `Відставання · ${snap?.status?.behindBy ?? ''} завд.` };
   $('stp').innerHTML = snap ? `<span class="stp ${snap.status.status}">${esc(ST[snap.status.status] || '')}</span>` : '';
   if (snap && curWk) {
-    const good = [], work = [], G = (area, text, sub) => good.push({ area, text, sub }), Wr = (area, text, sub) => work.push({ area, text, sub });
-    const days = daysOf(curWk).filter(d => d <= todayIso), dmz = R.daily_minutes || {};
-    const counted = (dmz[todayIso] || 0) > 0 ? days : days.filter(d => d < todayIso);
-    const act = counted.filter(d => (dmz[d] || 0) > 0).length, tot = days.reduce((a,d) => a + (dmz[d] || 0), 0);
-    const frac = days.length / daysOf(curWk).length;
-    const avgM = counted.length ? Math.round(tot / Math.max(1, counted.length)) : 0;
-    if (counted.length) (act === counted.length ? G : Wr)('Регулярність', act === counted.length ? 'щодня, без пропусків.' : `${act} з ${counted.length} днів.`, avgM ? `у середньому ${hmT(avgM)} на день на платформі` : '');
-    if (snap.words) (snap.words.done >= snap.words.target * frac * 0.8 ? G : Wr)('Слова', `вивчено ${snap.words.done} з ${snap.words.target} на цьому тижні.`);
-    const short = t => t.replace(/^(Граматика|Словотвір):\s*/, '');
-    const gr = snap.grammar || [], grD = gr.filter(t => t.status).length;
-    if (gr.length) (grD >= gr.length * frac * 0.8 ? G : Wr)('Граматика', `опрацьовано ${grD} з ${gr.length} ${pl(gr.length,'теми','тем','тем')} тижня.`, gr.map(t => short(t.ua)).join(' · '));
-    const sc = snap.secrets || [], scD = sc.filter(t => t.status).length;
-    if (sc.length) (scD >= sc.length * frac * 0.8 ? G : Wr)('Стратегія тесту', `секретики й пастки тесту: опрацьовано ${scD} з ${sc.length} цього тижня.`, snap.secretsCourse ? `за весь курс засвоєно ${snap.secretsCourse.got} з ${snap.secretsCourse.total}` : '');
+    const st = snap.student || { good: [], work: [], emptyGood: '', emptyWork: '' };  // те саме, що бачить Саша
+    $('sum').innerHTML = cols(st.good, st.work, st.emptyGood, st.emptyWork);
     const due = planM.filter(m => m.week <= curWk.n && !m.done);
-    due.forEach(m => Wr('Пробний тест ' + EXN[m.exam], 'ще не пройдено.'));
-    planM.filter(m => m.week === curWk.n && m.done).forEach(m => G('Пробний тест ' + EXN[m.exam], 'пройдено ✓'));
-    (snap.areas || []).forEach(l => (l.area === 'Добре йде' ? G : Wr)(l.area === 'Добре йде' ? 'Добре йде' : 'Найбільше помилок', l.text));
-    if (snap.hard?.length) Wr('Теорія', `${snap.hard.length === 1 ? 'з однієї теми' : `з ${snap.hard.length} тем`} виникли труднощі, повернемося до ${snap.hard.length === 1 ? 'неї' : 'них'} на занятті.`);
-    $('sum').innerHTML = cols(good, work, 'Тиждень тільки почався.', 'Усе за планом.');
     // ГОЛОВНЕ НА ЦЬОМУ ТИЖНІ
     let main = '';
     const firstDue = due[0];
     if (firstDue) { const k = planM.filter(m => m.exam === firstDue.exam).indexOf(firstDue);
-      main = `${(ordW[k] || '')[0]?.toUpperCase() + (ordW[k] || '').slice(1)} пробний тест ${EXN[firstDue.exam]}. Чекаємо на результат: він покаже, де Саша зараз і над чим попрацювати далі.`; }
+      main = `Пройти ${ordW[k] || ''} пробний тест ${EXN[firstDue.exam]}. Це найголовніше, що треба зробити цього тижня: результат покаже, де Саша зараз і над чим працювати далі.`; }
     else { const doneNow = planM.filter(m => m.week === curWk.n && m.done)[0];
       const r = doneNow && [...M].reverse().find(m => m.exam === doneNow.exam);
       if (doneNow) main = `Саша пройшла пробний тест ${EXN[doneNow.exam]}${r ? `: ${r.pct}%` : ''}. Розберемо його на занятті.`; }
