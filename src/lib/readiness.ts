@@ -67,7 +67,10 @@ export function mockAverages(results: TestResult[]) {
     const xs = rows.filter((x) => x.r.exam === e)
     if (!xs.length) return null
     const same = xs.every((x) => x.max === xs[0].max)
-    return { pct: xs.reduce((m, x) => m + x.pct, 0) / xs.length, n: xs.length, pts: same ? xs.reduce((m, x) => m + x.r.score, 0) / xs.length : null, max: same ? xs[0].max : null }
+    const pct = xs.reduce((m, x) => m + x.pct, 0) / xs.length
+    // tests of different length (e.g. without listening): the average brought to the full test's maximum
+    const full = e === 'en' ? 60 : 54
+    return { pct, n: xs.length, pts: same ? xs.reduce((m, x) => m + x.r.score, 0) / xs.length : pct * full, max: same ? xs[0].max : full, approx: !same }
   }
   return { en: avg('en'), gap: avg('gap'), rows }
 }
