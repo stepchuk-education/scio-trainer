@@ -23,7 +23,9 @@ export function applyTodoPlan(rows: TodoRow[], plans: TodoPlan[], weekN: number)
   const out = rows.map((r) => { const a = mine.get(r.key); return a ? { ...r, teacher: a } : r })
   const pos = (r: TodoRow, i: number) => { const k = order ? order.indexOf(r.key) : -1; return k >= 0 ? k : 1000 + i }
   const rank = (r: TodoRow) => (r.teacher === 'start' ? 0 : r.teacher === 'down' ? 2 : 1)
-  return out.map((r, i) => ({ r, i })).sort((a, b) => (order ? pos(a.r, a.i) - pos(b.r, b.i) : rank(a.r) - rank(b.r) || a.i - b.i)).map((x) => x.r)
+  // what she has finished sinks to the bottom by itself
+  const fin = (r: TodoRow) => (r.n > 0 && r.done >= r.n ? 1 : 0)
+  return out.map((r, i) => ({ r, i })).sort((a, b) => fin(a.r) - fin(b.r) || (order ? pos(a.r, a.i) - pos(b.r, b.i) : rank(a.r) - rank(b.r) || a.i - b.i)).map((x) => x.r)
 }
 
 /** A new order of the week's rows: the dragged one moved to a place; “start here” / “down” become plain positions. */

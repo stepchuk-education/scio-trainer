@@ -79,7 +79,7 @@ export default function PlanCard({ data, today }: { data: StudentData; today: st
           )
         })}
       </div>
-      {w && <div className="text-xs font-semibold text-muted">{fmtUa(w.start)}–{fmtUa(w.end)}{w.n === now?.n ? ' · зараз' : w.end < today ? ' · минув' : ' · ще попереду'} · натисніть на завдання, щоб відкрити саму вправу. Порядок можна міняти: перетягніть завдання мишкою за ⠿ або посуньте стрілками ↑ ↓. «📍 start here» — з чого почати (стане першим і пульсуватиме), «↓ вниз» — на потім. Учень бачить це одразу.</div>}
+      {w && <div className="text-xs font-semibold text-muted">{fmtUa(w.start)}–{fmtUa(w.end)}{w.n === now?.n ? ' · зараз' : w.end < today ? ' · минув' : ' · ще попереду'} · натисніть на завдання, щоб відкрити саму вправу. Ліворуч від завдання: ⠿ — перетягніть мишкою, ↑ ↓ — на крок, 📍 — start here (з чого почати), ⤓ — вниз, на потім. Виконане само йде вниз. Учень бачить це одразу.</div>}
       <ul className="flex flex-col gap-2">{rows.map((r, i) => (
         // an official SCIO test: her checklist and self-analysis are below, in “Офіційні тести SCIO”
         <div key={r.key}
@@ -90,17 +90,20 @@ export default function PlanCard({ data, today }: { data: StudentData; today: st
           onDrop={(e) => { e.preventDefault(); if (drag) void move(drag, i); setDrag(null); setOver(null) }}
           className={`relative flex items-start gap-1.5 rounded-2xl ${drag === r.key ? 'opacity-40' : ''} ${over === i && drag && drag !== r.key ? 'outline-2 outline-dashed outline-orange' : ''}`}>
           {canPlan && (
-            <div className="flex shrink-0 flex-col items-center pt-2 text-muted">
-              <button disabled={busy || i === 0} onClick={() => void move(r.key, i - 1)} className="px-1 text-xs leading-none hover:text-fg disabled:opacity-20" aria-label="Вище">↑</button>
-              <span className="cursor-grab select-none px-1 text-base leading-tight active:cursor-grabbing" title="Перетягніть, щоб змінити порядок">⠿</span>
-              <button disabled={busy || i === rows.length - 1} onClick={() => void move(r.key, i + 1)} className="px-1 text-xs leading-none hover:text-fg disabled:opacity-20" aria-label="Нижче">↓</button>
+            <div className="flex shrink-0 items-center gap-0.5 self-center text-muted">
+              {/* move: ↑ ⠿ ↓ in one column; the teacher's marks 📍 ⤓ in a second one — never taller than the row */}
+              <div className="flex flex-col items-center">
+                <button disabled={busy || i === 0} onClick={() => void move(r.key, i - 1)} className="px-1 text-xs leading-none hover:text-fg disabled:opacity-20" aria-label="Вище">↑</button>
+                <span className="cursor-grab select-none px-1 text-base leading-tight active:cursor-grabbing" title="Перетягніть, щоб змінити порядок">⠿</span>
+                <button disabled={busy || i === rows.length - 1} onClick={() => void move(r.key, i + 1)} className="px-1 text-xs leading-none hover:text-fg disabled:opacity-20" aria-label="Нижче">↓</button>
+              </div>
+              <div className="flex w-6 flex-col items-center gap-1">{r.done < r.n && <PlanControls r={r} busy={busy} set={(p) => void setPlan(r.key, p)} />}</div>
             </div>
           )}
           <div className="min-w-0 flex-1" onClick={r.key.startsWith('pdf-') ? () => document.getElementById('pdfs')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) : undefined}>
             <div className={r.key.startsWith('pdf-') ? 'cursor-pointer [&_button]:pointer-events-none' : ''}>
               <Row r={r.key.startsWith('pdf-') ? { ...r, to: '', sub: r.done ? 'розбір учня — нижче, у «Офіційні тести SCIO» ↓' : 'ще не відкривала · розбір з’явиться нижче' } : r} attn={r.key === start} />
             </div>
-            {r.done < r.n && canPlan && <PlanControls r={r} busy={busy} set={(p) => void setPlan(r.key, p)} />}
           </div>
         </div>
       ))}</ul>
@@ -108,13 +111,15 @@ export default function PlanCard({ data, today }: { data: StudentData; today: st
   )
 }
 
-/** Under a row of the student's to-do: move the pulsing “start here” to it, or leave it for later (to the bottom). */
+/** In the row's gutter: 📍 move the pulsing “start here” to it, ⤓ leave it for later (to the bottom). */
 function PlanControls({ r, busy, set }: { r: TodoRow; busy: boolean; set: (p: Omit<TodoPlan, 'k' | 'w'> | null) => void }) {
-  const chip = 'rounded-full border px-2.5 py-0.5 text-[11px] font-bold disabled:opacity-50'
+  const btn = 'grid h-6 w-6 place-items-center rounded-full text-[11px] disabled:opacity-40'
   return (
-    <div className="-mt-1 flex justify-end gap-1.5 pr-2" onClick={(e) => e.stopPropagation()}>
-      <button disabled={busy} className={`${chip} ${r.teacher === 'start' ? 'border-orange bg-orange text-ink' : 'border-line text-muted hover:text-fg'}`} onClick={() => set(r.teacher === 'start' ? null : { a: 'start' })}>{r.teacher === 'start' ? '📍 start here ✓' : '📍 start here'}</button>
-      <button disabled={busy} className={`${chip} ${r.teacher === 'down' ? 'border-fg bg-fg text-bg' : 'border-line text-muted hover:text-fg'}`} onClick={() => set(r.teacher === 'down' ? null : { a: 'down' })}>{r.teacher === 'down' ? '↓ внизу ✓' : '↓ вниз'}</button>
-    </div>
+    <>
+      <button disabled={busy} title={r.teacher === 'start' ? 'Start here ✓ — натисніть, щоб зняти' : 'Start here — почати з цього'} aria-pressed={r.teacher === 'start'}
+        className={`${btn} ${r.teacher === 'start' ? 'bg-orange text-ink' : 'hover:bg-grey-200 dark:hover:bg-ink-800'}`} onClick={() => set(r.teacher === 'start' ? null : { a: 'start' })}>📍</button>
+      <button disabled={busy} title={r.teacher === 'down' ? 'Внизу ✓ — натисніть, щоб повернути' : 'Вниз — на потім'} aria-pressed={r.teacher === 'down'}
+        className={`${btn} font-black ${r.teacher === 'down' ? 'bg-fg text-bg' : 'hover:bg-grey-200 dark:hover:bg-ink-800'}`} onClick={() => set(r.teacher === 'down' ? null : { a: 'down' })}>⤓</button>
+    </>
   )
 }

@@ -42,6 +42,7 @@ import { pullUpBlocks } from '../../lib/pullUp'
 import { typeById } from '../../lib/taskTypes'
 import { NORM } from '../../lib/norms'
 import ItemReview from './ItemReview'
+import { OFFICIAL_TESTS } from '../../content/officialTests'
 import type { Snapshot } from './snapshot'
 import { useSingleOpen } from '../../ui/singleOpen'
 import type { WordProgress } from '../../lib/types'
@@ -161,36 +162,44 @@ function Overview({ data, today, onTab, onSaved }: { data: StudentData; today: s
     if (g) setTimeout(() => go(g), 300)
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
+  const pdfDone = OFFICIAL_TESTS.filter((t) => data.attempts.some((x) => x.item_id === `pdf:${t.id}`)).length
   return (
     <div className="flex flex-col gap-4">
-      {/* as on her Today: on the left her path and her to-do; on the right what to help with, her week in short, her notes.
-          Two independent columns (no gaps between cards). */}
-      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_24rem]">
-        <div className="flex min-w-0 flex-col gap-4">
-          <Card tone="ink" className="scroll-mt-20">
-            <div id="plan" className="text-[11px] font-bold uppercase tracking-wider opacity-60">{examPlan(data.settings).dateKnown ? `Path to ${fmtEn(data.settings.attempt1)}` : 'Path to the test'}</div>
-            <div className="mt-3"><WeekScoreView s={weekScore(prepInput, data.logs, data.games, data.workout)} tone="dark" teacher status={snap.status} /></div>
-            <div className="mt-5 border-t border-bg/15 pt-4"><CoursePath s={snap} prep={preparation(prepInput)} missed={false} scoreOf={(w) => weekScore({ ...prepInput, today: w.end < today ? w.end : today }, data.logs, data.games, data.workout).total} /></div>
-          </Card>
-          <PlanCard data={data} today={today} />
-          <WeekSummary title="Your week in short" s={weekSummary(prepInput, { logs: data.logs, games: data.games, workout: data.workout, customCount: data.custom.length, gap: readInfo(data.settings)?.tests !== 'en' }, snap.plan, 'teacher')} />
-        </div>
-        <div className="flex min-w-0 flex-col gap-4">
-          <Card className={snap.needsHelp ? 'border-orange' : ''}><HelpCard data={data} s={snap} today={today} /></Card>
-          <PullUpCard s={snap} data={data} />
+      {/* 1 · as on her Today: the path across the whole width */}
+      <Card tone="ink" className="scroll-mt-20">
+        <div id="plan" className="text-[11px] font-bold uppercase tracking-wider opacity-60">{examPlan(data.settings).dateKnown ? `Path to ${fmtEn(data.settings.attempt1)}` : 'Path to the test'}</div>
+        <div className="mt-3"><WeekScoreView s={weekScore(prepInput, data.logs, data.games, data.workout)} tone="dark" teacher status={snap.status} /></div>
+        <div className="mt-5 border-t border-bg/15 pt-4"><CoursePath s={snap} prep={preparation(prepInput)} missed={false} scoreOf={(w) => weekScore({ ...prepInput, today: w.end < today ? w.end : today }, data.logs, data.games, data.workout).total} /></div>
+      </Card>
+      {/* 2 · her to-do; on the right her notes and her week in short (as on her Today) */}
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
+        <PlanCard data={data} today={today} />
+        <div className="flex min-w-0 flex-col gap-4 lg:sticky lg:top-4">
           <NotesCard data={data} onSaved={onSaved} />
+          <WeekSummary stack title="Your week in short" s={weekSummary(prepInput, { logs: data.logs, games: data.games, workout: data.workout, customCount: data.custom.length, gap: readInfo(data.settings)?.tests !== 'en' }, snap.plan, 'teacher')} />
         </div>
       </div>
-      {/* time and accuracy: always open, full width (no hidden button) */}
+      {/* 3 · for the teacher */}
+      <div className="mt-4 text-[11px] font-black uppercase tracking-wider text-muted">Для викладача</div>
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
+        <Card className={snap.needsHelp ? 'border-orange' : ''}><HelpCard data={data} s={snap} today={today} /></Card>
+        <div className="flex min-w-0 flex-col gap-4">
+          <PullUpCard s={snap} data={data} />
+          <MockScores m={mockAverages(data.results)} who="teacher" />
+          <details id="pdfs" className="scroll-mt-20 rounded-3xl border border-line bg-card">
+            <summary className="flex cursor-pointer items-center justify-between gap-2 px-5 py-4 font-bold">
+              <span>📄 Офіційні тести SCIO · розбір</span>
+              <span className="text-xs font-semibold text-muted">відкрито {pdfDone} з {OFFICIAL_TESTS.length} ▾</span>
+            </summary>
+            <div className="px-2 pb-2"><OfficialPdfs data={data} /></div>
+          </details>
+          <button onClick={() => onTab('Результати тестів')} className="self-end text-xs font-bold underline">Усі результати тестів →</button>
+        </div>
+      </div>
       <section id="activity" className="scroll-mt-20">
         <div className="mb-2 text-[11px] font-black uppercase tracking-wider text-muted">Активність і точність</div>
         <Activity data={data} today={today} />
       </section>
-      <div className="flex flex-col gap-2">
-        <MockScores m={mockAverages(data.results)} who="teacher" />
-        <div id="pdfs" className="scroll-mt-20"><OfficialPdfs data={data} /></div>
-        <button onClick={() => onTab('Результати тестів')} className="self-end text-xs font-bold underline">Внести результат або змінити →</button>
-      </div>
     </div>
   )
 }
