@@ -13,7 +13,8 @@ import { GRAMMAR } from '../../content/grammar'
 import { readNotes } from '../../lib/notes'
 import { openWeeks, isWeekOpen } from '../../lib/access'
 import { theorySummary } from '../../lib/theory'
-import { WW_PROGRESS } from '../../lib/weekScore'
+import { WW_PROGRESS, weekScore } from '../../lib/weekScore'
+import { studentStatus } from '../../lib/status'
 import type { StudentData } from './useStudentData'
 import { pullUp } from '../../lib/pullUp'
 import { withDict } from '../../lib/dictionary'
@@ -37,10 +38,11 @@ export function snapshot(data: StudentData, today: string) {
   const week = currentWeek(today, data.settings.attempt2)
   const map = new Map(data.progress.map((p) => [p.word_id, p]))
   const packs = planOf(data.settings).packs
-  const plan = planStatus({
+  const pin = {
     today, attempt1: data.settings.attempt1, attempt2: data.settings.attempt2, packs: planOf(data.settings).packs, perDay: perDayOf(data.settings), attempts: data.attempts,
     progress: map, marks: new Map(data.marks.map((m) => [m.topic, m])), results: data.results,
-  })
+  }
+  const plan = planStatus(pin)
   const nowRow = plan.rows.find((r) => r.expected > 0 && r.expected < 1) ?? plan.rows.find((r) => r.w.n === week?.n)
   const days = [...data.logs, ...data.games, ...data.attempts, ...data.workout].map((x) => x.day)
   const last = [...data.logs.map((l) => l.created_at), ...data.games.map((g) => g.created_at), ...data.attempts.map((a) => a.created_at), ...data.workout.map((a) => a.created_at)].sort().pop() ?? null
@@ -115,7 +117,9 @@ export function snapshot(data: StudentData, today: string) {
   const flags: Flag[] = []
   if (idle == null) flags.push({ id: 'idle', text: 'Ще не займалася', tone: 'alert', go: 'activity' })
   else if (idle >= 2) flags.push({ id: 'idle', text: `Не займалася ${idle} дн.`, tone: 'alert', go: 'activity' })
-  if (plan.status === 'behind') flags.push({ id: 'behind', text: `Відстає від плану · ${plan.behindBy} завд.`, tone: 'alert', go: 'plan' })
+  // the one status (the same words the student sees on her bar); the task count is only a detail for the teacher
+  const status = studentStatus({ ws: weekScore(pin, data.logs, data.games, data.workout), lastActive: last, today, missed: missed.length })
+  if (status.key === 'help' || status.key === 'slight') flags.push({ id: 'behind', text: `${status.ua}${status.reason ? ` · ${status.reason}` : ''}`, tone: status.key === 'help' ? 'alert' : 'warn', go: 'plan' })
   if (missed.length) flags.push({ id: 'missed', text: `${missed.length} незавершених з минулих тижнів`, tone: 'warn', go: 'missed' })
   if (flagged.length) flags.push({ id: 'notes', text: `🚩 ${flagged.length} ${flagged.length === 1 ? 'важливе питання' : 'важливих питань'} у нотатках`, tone: 'alert', go: 'notes' })
   if (theory.lost.length) flags.push({ id: 'lost', text: `Не розуміє теорію: ${theory.lost.map((t) => t.title).join(', ')}`, tone: 'alert', go: 'theory' })
@@ -123,10 +127,10 @@ export function snapshot(data: StudentData, today: string) {
   for (const w of weak.slice(0, 2)) flags.push({ id: `weak:${w.key}`, text: `Слабко: ${w.label} · ${Math.round(w.acc * 100)}%`, tone: 'warn', go: 'mistakes' })
   if (pullWords.length >= 5) flags.push({ id: 'pullup', text: `Підтягнути слова · ${pullWords.length}`, tone: 'warn', go: 'pullup' })
   if (growth.length >= 5) flags.push({ id: 'growth', text: `Підтягнути · помилки ${growth.length}${growthWeek ? ` (${growthWeek} цього тижня)` : ''}`, tone: 'warn', go: 'mistakes' })
-  if (!flags.length) flags.push({ id: 'ok', text: plan.status === 'ahead' ? 'Випереджає план' : 'Все за планом', tone: 'ok' })
+  if (!flags.length) flags.push({ id: 'ok', text: status.ua, tone: 'ok' })
 
   return {
-    today, workoutOf, week, plan, nowRow, missed, missedWords, last, idle, streak, activeDays, dayN, words, newToday, wordsGoalMet: newToday >= perDayOf(data.settings),
+    today, workoutOf, week, plan, status, nowRow, missed, missedWords, last, idle, streak, activeDays, dayN, words, newToday, wordsGoalMet: newToday >= perDayOf(data.settings),
     openMistakes, growth, growthWeek, growthBy, weak, theory, notes, pull, pullWords, openNotes, flagged, mocks, flags,
     needsHelp: flags.some((f) => f.tone === 'alert'),
   }

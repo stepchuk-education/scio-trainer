@@ -58,7 +58,9 @@ function weekPlan(w: Week, inp: ProgressInput, seen: Set<string>): PlanItem[] {
   // theory of the week first: read before practice
   const th = theoryTopics().filter((t) => t.week === w.n)
   // worked through = she marked it (✓ / ↻ / ?): ↻ and ? go to “Підтягнути”, not to debts
-  P('theory', 'Theory & secrets · marked', 'теорія і секретики з будь-якою позначкою', th.filter((t) => !!inp.marks.get(t.id)?.status).length, th.length, '/train/c/theory')
+  // the link opens the first unmarked topic itself (the list page made her search for it); its name goes into the title
+  const left = th.filter((t) => !inp.marks.get(t.id)?.status)
+  P('theory', left.length === 1 ? `Theory · ${left[0].title} · mark it` : 'Theory & secrets · marked', left.length === 1 ? `${left[0].ua} — відкрити й поставити позначку` : 'теорія і секретики з будь-якою позначкою', th.length - left.length, th.length, left[0]?.to ?? '/train/c/theory')
 
   if (hw.pack) {
     const pack = (inp.packs ?? PACKS).find((p) => p.pack === hw.pack)

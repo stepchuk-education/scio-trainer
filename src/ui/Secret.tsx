@@ -56,11 +56,12 @@ export function SelfMark({ topic, onMarked, track = true }: { topic: string; onM
     <div className="rounded-3xl border border-line p-4">
       <div className="text-sm font-bold">How is this topic for you? <span className="font-semibold text-muted" lang="uk">· Як тобі ця тема? Викладач бачить твою відмітку.</span></div>
       <div className="mt-3 grid grid-cols-3 gap-2">
+        {/* a second tap on the chosen mark keeps it (it used to clear it: a double tap left the topic unmarked) */}
         {(Object.keys(STATUS_UI) as TheoryStatus[]).map((s) => {
           const u = STATUS_UI[s]
           const on = cur === s
           return (
-            <button key={s} onClick={() => { void markTheory(sid, topic, on ? null : s); if (!on) onMarked?.(s) }}
+            <button key={s} onClick={() => { if (on) return; void markTheory(sid, topic, s); onMarked?.(s) }}
               className={`flex flex-col items-center gap-0.5 rounded-2xl px-2 py-2.5 text-center transition ${on ? `${u.cls} ring-2 ring-fg` : 'border border-line hover:bg-grey-200 dark:hover:bg-ink-800'}`}>
               <span className="text-lg font-black leading-none">{u.icon}</span>
               <span className="text-xs font-black leading-tight">{u.en}</span>

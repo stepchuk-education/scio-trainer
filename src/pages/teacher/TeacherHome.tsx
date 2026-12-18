@@ -175,8 +175,8 @@ function StudentRow({ row, onStatus, hidden, open, onToggle, pinned, onPin, drag
     saveReportSnapshot(row.id, prep, parentSnapshot(pin, { logs: data.logs, games: data.games, workout: data.workout, customCount: data.custom.length, gap: readInfo(data.settings)?.tests !== 'en' }, readInfo(data.settings)?.tests ?? 'both'))
   }, [data]) // eslint-disable-line react-hooks/exhaustive-deps
   const ws = pin && data ? weekScore(pin, data.logs, data.games, data.workout) : null
-  // one status everywhere (lib/status): compared with the plan at the end of yesterday
-  const st = s ? studentStatus({ ws, lastActive: s.last, today, missed: s.missed.length }) : null
+  // one status everywhere (lib/status, computed in the snapshot)
+  const st = s ? s.status : null
   const status: Status | null = st ? (st.key === 'help' ? 'help' : st.key === 'ok' ? 'ok' : 'slight') : null
   const mode = data ? readInfo(data.settings)?.mode : undefined
   useEffect(() => { if (status) onStatus(row.id, { status, mode }) }, [status, mode, row.id, onStatus])
