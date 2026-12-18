@@ -203,71 +203,46 @@ function Overview({ data, today, onTab, onSaved }: { data: StudentData; today: s
 /** “Підтягнути”: what the platform has put together for her right now — the same page she sees, as ready exercises
     with the time each takes. Every group opens: the words, or the tasks themselves (a tap shows her answer and the key). */
 function PullUpCard({ s, data }: { s: Snapshot; data: StudentData }) {
-  const { pull, pullWords } = s
+  const { pull } = s
   const [open, setOpen] = useState<string | null>(null)
   const [review, setReview] = useState<ItemAttempt | null>(null)
   const last = useMemo(() => latestByItem(data.attempts), [data.attempts])
   const weekN = s.week?.n ?? 99
-  // tasks whose last answer was wrong or skipped, of the weeks open so far, by task type
-  const groups = useMemo(() => {
-    const m = new Map<string, Array<{ id: string; a: ItemAttempt }>>()
-    for (const g of s.growth.filter((x) => x.week <= weekN)) { const a = last.get(g.id); if (!a) continue; const k = statKey(g.id); m.set(k, [...(m.get(k) ?? []), { id: g.id, a }]) }
-    // one group per kind of task (all grammar topics together)
-    const by = new Map<string, { k: string; label: string; xs: Array<{ id: string; a: ItemAttempt }>; min: number }>()
-    for (const [k, xs] of m) {
-      const label = k.startsWith('grammar') ? 'Граматика' : typeById(k)?.ua.replace(/\s\d.*$/, '') ?? k
-      const g = by.get(label) ?? { k: label, label, xs: [], min: 0 }
-      g.xs.push(...xs); g.min += xs.length * (k === 'en_word_formation' ? NORM.wfSentence : 1.5)
-      by.set(label, g)
-    }
-    return [...by.values()].map((g) => ({ ...g, min: Math.round(g.min) })).sort((a, b) => b.xs.length - a.xs.length)
-  }, [s.growth, last, weekN])
-  const wordsMin = Math.round(pullWords.length * 0.6)
-  const theoryMin = pull.theory.length * 5
-  // the same blocks (and minutes) as on her page
-  const total = pullUpBlocks(pull, data.attempts, (w) => w <= weekN).reduce((m, b) => m + b.min, 0)
-  if (!pullWords.length && !pull.theory.length && !groups.length) return null
-  const Head = ({ id, title, n, min }: { id: string; title: string; n: number; min: number }) => (
-    <button onClick={() => setOpen(open === id ? null : id)} aria-expanded={open === id} className="flex w-full items-center gap-2 py-2 text-left text-sm">
-      <span className="min-w-0 flex-1 font-bold">{title} <span className="font-semibold text-muted">· {n}</span></span>
-      <span className="shrink-0 text-xs font-semibold text-muted">≈ {Math.max(1, min)} хв</span>
-      <span className="shrink-0 text-muted">{open === id ? '▴' : '▾'}</span>
-    </button>
-  )
+  // exactly the blocks she sees (lib/pullUp): the same names, counts and minutes
+  const blocks = useMemo(() => pullUpBlocks(pull, data.attempts, (w) => w <= weekN), [pull, data.attempts, weekN])
+  const total = blocks.reduce((m, b) => m + b.min, 0)
+  if (!blocks.length) return null
   return (
-    <Card className="scroll-mt-20 border-2 border-dashed border-matcha">
+    <Card className="scroll-mt-20 border border-matcha !bg-matcha/20">
       <div id="pullup" className="flex items-baseline justify-between gap-2">
         <div className="text-[11px] font-black uppercase tracking-wider text-muted">Підтягнути · сформовано для учня</div>
         <div className="text-sm font-black">≈ {total} хв</div>
       </div>
-      <p className="mt-1 text-xs text-muted" lang="uk">Що вже пройдено, але не засвоєно. Учень бачить це на сторінці «Підтягнути» як готові вправи; до 5 слів звідси щодня додаються в картки, а після карток — 3 речення словотвору.</p>
+      <p className="mt-1 text-xs text-muted" lang="uk">Що вже пройдено, але не засвоєно — ті самі блоки, що бачить учень (назви, кількість, час). Це на вибір учня, у бали тижня не йде. До 5 слів звідси щодня додаються в картки, а після карток — 3 речення словотвору.</p>
       <ul className="mt-2 divide-y divide-line">
-        {pullWords.length > 0 && (
-          <li>
-            <Head id="words" title="Слова — картки в 3 кола" n={pullWords.length} min={wordsMin} />
-            {open === 'words' && <div className="flex flex-wrap gap-1 pb-2">{pullWords.map((w) => <span key={w.id} className="rounded-full bg-matcha/40 px-2 py-0.5 text-xs font-semibold">{w.en}</span>)}</div>}
-          </li>
-        )}
-        {groups.map((g) => (
-          <li key={g.k}>
-            <Head id={g.k} title={`${g.label} — помилка або пропуск`} n={g.xs.length} min={g.min} />
-            {open === g.k && (
+        {blocks.map((b) => (
+          <li key={b.key}>
+            <button onClick={() => setOpen(open === b.key ? null : b.key)} aria-expanded={open === b.key} className="flex w-full items-center gap-2 py-2 text-left text-sm">
+              <span className="shrink-0">{b.icon}</span>
+              <span className="min-w-0 flex-1 font-bold">{b.title} <span className="font-semibold text-muted">· {b.n} {b.unit}{b.rounds ? ' · по 10 за раз' : ''}{b.sets ? ` · ${b.sets.length} ${b.sets.length === 1 ? 'частина' : 'частини'}` : ''}</span></span>
+              <span className="shrink-0 text-xs font-semibold text-muted">≈ {b.min} хв</span>
+              <span className="shrink-0 text-muted">{open === b.key ? '▴' : '▾'}</span>
+            </button>
+            {open === b.key && b.words && <div className="flex flex-wrap gap-1 pb-2">{b.words.map((w) => <span key={w.id} className="rounded-full bg-matcha/40 px-2 py-0.5 text-xs font-semibold">{w.en}</span>)}</div>}
+            {open === b.key && b.ids && (
               <div className="flex flex-wrap gap-1.5 pb-2">
-                {g.xs.map(({ id, a }) => {
+                {b.ids.map((id) => {
+                  const a = last.get(id)
+                  if (!a) return null
                   const m = mcqById(id)
                   const label = m ? (m.passage?.title || m.audio?.title || m.stem.replace(/\*\*/g, '').split('\n')[0]).slice(0, 40) : id.replace(/^.*?-/, '')
                   return <button key={id} onClick={() => setReview(a)} className={`max-w-full truncate rounded-full px-2.5 py-1 text-xs font-semibold ${a.skipped ? 'border border-line' : 'bg-orange/25'}`} title="Відкрити: її відповідь і ключ">{label}</button>
                 })}
               </div>
             )}
+            {open === b.key && b.key === 'theory' && <ul className="flex flex-col gap-0.5 pb-2 text-xs">{pull.theory.map((t) => <li key={t.id}><span className={`mr-1.5 inline-grid h-5 w-5 place-items-center rounded-full text-[10px] font-black ${STATUS_UI[t.status].cls}`}>{STATUS_UI[t.status].icon}</span>W{t.week} · {t.title}</li>)}</ul>}
           </li>
         ))}
-        {pull.theory.length > 0 && (
-          <li>
-            <Head id="theory" title="Теорія з ↻ / ?" n={pull.theory.length} min={theoryMin} />
-            {open === 'theory' && <ul className="flex flex-col gap-0.5 pb-2 text-xs">{pull.theory.map((t) => <li key={t.id}><span className={`mr-1.5 inline-grid h-5 w-5 place-items-center rounded-full text-[10px] font-black ${STATUS_UI[t.status].cls}`}>{STATUS_UI[t.status].icon}</span>W{t.week} · {t.title}</li>)}</ul>}
-          </li>
-        )}
       </ul>
       {review && <ItemReview attempt={review} onClose={() => setReview(null)} />}
     </Card>
