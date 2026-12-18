@@ -597,7 +597,10 @@ function render() {
     const avgM = counted.length ? Math.round(tot / Math.max(1, counted.length)) : 0;
     if (counted.length) (act === counted.length ? G : Wr)('Регулярність', act === counted.length ? 'щодня, без пропусків.' : `${act} з ${counted.length} днів.`, avgM ? esc(`у середньому ${hmT(avgM)} на день на платформі`) : '');
     const wPart = (snap.parts || []).find(x => x.key === 'words');
-    if (snap.words) (snap.words.done >= snap.words.target * frac * 0.8 ? G : Wr)('Слова', `вивчено ${snap.words.done}/${snap.words.target}.`, wPart?.detail ? esc(`за весь курс ${wPart.detail}`) : '');
+    // слова: те саме число, що в Саші у «коротко про тиждень» (нові за тиждень), і як там: добре / варто підтягнути
+    const stW = [...(snap.student?.good || []).map(l => ({ ...l, ok: true })), ...(snap.student?.work || []).map(l => ({ ...l, ok: false }))].find(l => l.area === 'Words');
+    if (stW) (stW.ok ? G : Wr)('Слова', stW.text, wPart?.detail ? esc(`за весь курс ${wPart.detail}`) : '');
+    else if (snap.words) (snap.words.done >= snap.words.target * frac * 0.8 ? G : Wr)('Слова', `вивчено ${snap.words.done}/${snap.words.target}.`, wPart?.detail ? esc(`за весь курс ${wPart.detail}`) : '');
     const short = t => t.replace(/^(Граматика|Словотвір):\s*/, '');
     const gr = snap.grammar || [], grD = gr.filter(t => t.status).length;
     if (gr.length) (grD >= gr.length * frac * 0.8 ? G : Wr)('Граматика', `опрацьовано ${grD}/${gr.length} ${pl(gr.length,'теми','тем','тем')}.`, snap.grammarCourse ? esc(`за весь курс ${snap.grammarCourse.done}/${snap.grammarCourse.total}`) : '');
