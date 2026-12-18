@@ -20,10 +20,10 @@ export function studentStatus(o: { ws: WeekScore | null; lastActive: string | nu
   const idle = Math.max(0, Math.round((Date.parse(today) - Date.parse(lastActive.slice(0, 10))) / DAY))
   if (idle >= 7) return { key: 'pause', ua: `Пауза · ${idle} дн. без занять`, en: `Paused · ${idle} days` }
   const behind = ws ? Math.max(0, (idle === 0 ? ws.expected : ws.expectedYesterday) - ws.total) : 0
-  if (behind > 30) return { key: 'help', ua: 'Сильно відстає — треба надолужити', en: 'Far behind', reason: `${behind} балів тижня позаду плану` }
+  if (behind > 30) return { key: 'help', ua: 'Сильно відстає — треба надолужити', en: 'Far behind' }
   if (idle >= 3) return { key: 'help', ua: `Не займається ${idle} дні`, en: `${idle} days without practice` }
   if (missed >= 3) return { key: 'help', ua: 'Багато незавершеного з минулих тижнів', en: 'A lot left from past weeks', reason: `${missed} пунктів` }
-  if (behind >= 15) return { key: 'slight', ua: 'Трохи відстає', en: 'A bit behind', reason: `${behind} балів позаду` }
+  if (behind >= 15) return { key: 'slight', ua: 'Трохи відстає', en: 'A bit behind' }
   if (idle === 2) return { key: 'slight', ua: '2 дні без занять', en: '2 days without practice' }
   if (missed > 0) return { key: 'slight', ua: 'Є незавершене з минулих тижнів', en: 'Something left from past weeks', reason: `${missed}` }
   return { key: 'ok', ua: 'За планом ✓', en: 'On track ✓' }
