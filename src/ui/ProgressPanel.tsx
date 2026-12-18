@@ -1,6 +1,6 @@
 import WeekScoreView from './WeekScore'
 import { useSingleOpen } from './singleOpen'
-import { MyTimeLine, MyActivity, MyAccuracy, StatsSource } from './MyStats'
+import { MyTimeLine, MyWeekStats, StatsSource } from './MyStats'
 import { weekScore } from '../lib/weekScore'
 import { studentStatus } from '../lib/status'
 import { useState, type ReactNode } from 'react'
@@ -25,7 +25,6 @@ export default function ProgressPanel({ input, teacher = false, collapsible = fa
   const [open, setOpen] = useState<Panel | null>(null)
   const [expanded, setExpanded, box] = useSingleOpen(false, !collapsible)
   const [prev, setPrev] = useState(false)
-  const [pop, setPop] = useState<'activity' | 'accuracy' | null>(null)
   const tl = timeline(input.today, input.attempt1, input.attempt2)
   const plan = planStatus(input)
   const en = readiness(input, 'en')
@@ -76,19 +75,14 @@ export default function ProgressPanel({ input, teacher = false, collapsible = fa
           </div>
           <div className="mt-4 flex items-center justify-between gap-3">
             <div className="flex flex-wrap gap-2">
-              {/* three windows, the same for the student and the teacher: tests, time, accuracy by section */}
-              <button onClick={() => setPop('activity')} className="rounded-full border border-bg/30 px-3 py-1 text-xs font-bold hover:bg-bg/10" lang="uk">⏱ Активність</button>
-              <button onClick={() => setPop('accuracy')} className="rounded-full border border-bg/30 px-3 py-1 text-xs font-bold hover:bg-bg/10" lang="uk">🎯 Точність за розділами</button>
-              <button onClick={() => setPrev(true)} className="rounded-full border border-bg/30 px-3 py-1 text-xs font-bold hover:bg-bg/10" lang="uk">📋 Результати тестів</button>
+              <button onClick={() => setPrev(true)} className="rounded-full border border-bg/30 px-3 py-1 text-xs font-bold hover:bg-bg/10">My results</button>
+              {/* her time and accuracy open on a tap, like My results */}
+              <button onClick={() => setExpanded(!expanded)} aria-expanded={expanded} className={`rounded-full px-3 py-1 text-xs font-bold transition ${expanded ? 'bg-orange text-ink' : 'border border-bg/30 hover:bg-bg/10'}`}>My week {expanded ? '▴' : '▾'}</button>
             </div>
           </div>
           {prev && <PreviousResults results={input.results} onClose={() => setPrev(false)} teacherExtra={teacherView?.results} />}
-          {pop && (
-            <Modal title={pop === 'activity' ? 'Активність' : 'Точність за розділами'} onClose={() => setPop(null)}>
-              {pop === 'activity' ? <MyActivity scoreOf={(w) => weekScore({ ...input, today: w.end < input.today ? w.end : input.today }, extra?.logs ?? [], extra?.games ?? [], extra?.workout ?? []).total} bare /> : <MyAccuracy bare />}
-            </Modal>
-          )}
         </div>
+        {expanded && <div className="pop"><MyWeekStats scoreOf={(w) => weekScore({ ...input, today: w.end < input.today ? w.end : input.today }, extra?.logs ?? [], extra?.games ?? [], extra?.workout ?? []).total} /></div>}
       </section>
       </StatsSource.Provider>
     )
@@ -381,7 +375,7 @@ function PreviousResults({ results, onClose, teacherExtra }: { results: Progress
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-ink/30 p-3 text-fg backdrop-blur-md md:items-center" onClick={(e) => { e.stopPropagation(); onClose() }}>
       <div className={`pop max-h-[90dvh] w-full ${teacherExtra ? 'max-w-3xl' : 'max-w-lg'} overflow-y-auto rounded-3xl bg-bg shadow-2xl`} onClick={(e) => e.stopPropagation()} role="dialog">
-        <div className="sticky top-0 z-10 flex items-center justify-between bg-fg px-5 py-3 text-bg"><div className="h-title text-xl" lang="uk">Результати тестів <span className="text-sm font-semibold opacity-70">· пробні й реальні</span></div><button onClick={onClose} aria-label="Close" className="grid h-9 w-9 place-items-center rounded-full bg-bg/15">✕</button></div>
+        <div className="sticky top-0 z-10 flex items-center justify-between bg-fg px-5 py-3 text-bg"><div className="h-title text-xl">My results</div><button onClick={onClose} aria-label="Close" className="grid h-9 w-9 place-items-center rounded-full bg-bg/15">✕</button></div>
         <div className="flex flex-col gap-4 px-5 py-4">
           <MockScores m={mockAverages(results)} who="student" />
           <div>
@@ -398,18 +392,6 @@ function PreviousResults({ results, onClose, teacherExtra }: { results: Progress
           {!teacherExtra && <p className="text-xs text-muted" lang="uk">Бал SCIO: +1 правильна, −⅓ неправильна, 0 пропуск (у 53–60 штрафу немає). Пробні в застосунку додаються самі; результат офіційного PDF-тесту чи справжньої спроби внеси тут.</p>}
           {teacherExtra ?? <AddResult />}
         </div>
-      </div>
-    </div>
-  )
-}
-
-/** A window over the page (the same look as “Результати тестів”). */
-function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
-  return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-ink/30 p-3 text-fg backdrop-blur-md md:items-center" onClick={(e) => { e.stopPropagation(); onClose() }}>
-      <div className="pop max-h-[90dvh] w-full max-w-xl overflow-y-auto rounded-3xl bg-bg shadow-2xl" onClick={(e) => e.stopPropagation()} role="dialog">
-        <div className="sticky top-0 z-10 flex items-center justify-between bg-fg px-5 py-3 text-bg"><div className="h-title text-xl" lang="uk">{title}</div><button onClick={onClose} aria-label="Close" className="grid h-9 w-9 place-items-center rounded-full bg-bg/15">✕</button></div>
-        <div className="p-3">{children}</div>
       </div>
     </div>
   )

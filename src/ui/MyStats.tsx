@@ -81,61 +81,21 @@ function why(now: ItemAttempt[], before: ItemAttempt[], diff: number): string {
   return `Найбільше помилок — «${part}» (${r.w} з ${r.n}). Це місце, яке варто підтягнути цього тижня.`
 }
 
-/** The weeks so far and the chosen one (each card has its own ‹ week ›). */
-function useWeekNav() {
-  const { settings, today } = useMyTime()
+/** In the path card's details: time day by day, and accuracy this week vs the last one. */
+export function MyWeekStats({ scoreOf }: { scoreOf?: (w: Week) => number } = {}) {
+  const { data, attempts, settings, today, teacher } = useMyTime()
+  const tests = readInfo(settings)?.tests ?? 'both'
   const weeks = useMemo(() => { const ws = getWeeks(settings.attempt2).filter((w) => w.start <= today); return ws.length ? ws : getWeeks(settings.attempt2).slice(0, 1) }, [settings.attempt2, today])
   const [wi, setWi] = useState(weeks.length - 1)
-  const i = Math.min(wi, weeks.length - 1)
-  const nav = (
-    <div className="flex items-center gap-1 text-xs font-bold">
-      <button onClick={() => setWi(Math.max(0, i - 1))} disabled={i <= 0} aria-label="Попередній тиждень" className="grid h-7 w-7 place-items-center rounded-full border border-line disabled:opacity-30">‹</button>
-      <span className="rounded-full bg-fg px-3 py-1 text-bg">Week {weeks[i].n}</span>
-      <button onClick={() => setWi(Math.min(weeks.length - 1, i + 1))} disabled={i >= weeks.length - 1} aria-label="Наступний тиждень" className="grid h-7 w-7 place-items-center rounded-full border border-line disabled:opacity-30">›</button>
-    </div>
-  )
-  return { w: weeks[i], prev: i > 0 ? weeks[i - 1] : null, nav }
-}
-
-/** Активність: time day by day, by kind (tasks, words, theory, games), and the week's score. */
-export function MyActivity({ scoreOf, bare = false }: { scoreOf?: (w: Week) => number; bare?: boolean } = {}) {
-  const { data, today } = useMyTime()
-  const { w, prev, nav } = useWeekNav()
+  const w = weeks[Math.min(wi, weeks.length - 1)]
+  const prev = wi > 0 ? weeks[wi - 1] : null
   const days: string[] = []
   for (let d = w.start; d <= w.end; d = addDays(d, 1)) days.push(d)
   const per = days.map((d) => { const t = timeSplit(data, d, d); return { d, t, future: d > today } })
   const total = per.reduce((m, p) => m + p.t.total, 0)
   const max = Math.max(45, ...per.map((p) => p.t.total))
   const wd = (d: string) => ['нд', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'][new Date(d + 'T12:00:00').getDay()]
-  const sum = (k: string) => per.reduce((m, p) => m + (k === 'tasks' ? p.t.long.min + p.t.short.min + p.t.rest.min : k === 'words' ? p.t.words.min : k === 'theory' ? p.t.theory.min : p.t.games.min), 0)
-  return (
-    <div className="rounded-3xl border border-line bg-card p-5" lang="uk">
-      <div className="flex flex-wrap items-center justify-between gap-2">{bare ? <span /> : <div className="h-title text-xl">Активність</div>}{nav}</div>
-      <div className="mt-2 flex flex-wrap items-baseline gap-x-3 text-sm font-semibold"><span>За тиждень: <b className="tabular-nums">{fmtMin(total)}</b></span>{scoreOf && <span>Бали тижня: <b className="tabular-nums">{scoreOf(w)}/100</b>{prev ? <span className="text-xs text-muted"> · week {prev.n}: {scoreOf(prev)}</span> : null}</span>}</div>
-      <div className="mt-2 flex items-end gap-1">
-        {per.map((p) => (
-          <div key={p.d} className={`flex min-w-0 flex-1 flex-col items-center gap-1 ${p.future ? 'opacity-30' : ''}`} title={fmtMin(p.t.total)}>
-            <span className={`min-h-7 text-center text-[10px] font-black leading-tight tabular-nums ${p.t.total ? '' : 'opacity-0'}`}>{fmtMin(p.t.total)}</span>
-            <div className="flex h-28 w-full flex-col-reverse overflow-hidden rounded-t-md">
-              {p.t.total < 0.5 ? <div className="h-1 w-full rounded bg-grey-200 dark:bg-ink-800" />
-                : KINDS.map((k) => { const v = k.id === 'tasks' ? p.t.long.min + p.t.short.min + p.t.rest.min : k.id === 'words' ? p.t.words.min : k.id === 'theory' ? p.t.theory.min : p.t.games.min; return v > 0.3 ? <div key={k.id} style={{ height: `${Math.max(4, (v / max) * 100)}%`, background: k.color }} /> : null })}
-            </div>
-            <span className={`text-[10px] font-bold ${p.d === today ? 'text-accent' : 'text-muted'}`}>{wd(p.d)}</span>
-          </div>
-        ))}
-      </div>
-      <ul className="mt-3 grid grid-cols-2 gap-1.5 text-xs">
-        {KINDS.map((k) => <li key={k.id} className="flex items-center justify-between gap-2 rounded-xl bg-grey-200/50 px-2.5 py-1.5 dark:bg-ink-800"><span className="flex items-center font-bold"><span className="mr-1.5 inline-block h-2 w-2 rounded-full" style={{ background: k.color }} />{k.label}</span><b className="tabular-nums">{fmtMin(sum(k.id))}</b></li>)}
-      </ul>
-    </div>
-  )
-}
 
-/** Точність: % right by section this week vs the last one; a tap — why it changed. The teacher also sees the mistakes. */
-export function MyAccuracy({ bare = false }: { bare?: boolean } = {}) {
-  const { attempts, settings, teacher } = useMyTime()
-  const tests = readInfo(settings)?.tests ?? 'both'
-  const { w, prev, nav } = useWeekNav()
   const answered = attempts.filter((a) => !a.item_id.startsWith('ww:') && !a.skipped)
   const inW = (x: Week | null) => (a: ItemAttempt) => !!x && a.day >= x.start && a.day <= x.end
   const nowA = answered.filter(inW(w)), beforeA = prev ? answered.filter(inW(prev)) : []
@@ -146,24 +106,51 @@ export function MyAccuracy({ bare = false }: { bare?: boolean } = {}) {
     const diff = p != null && was != null && now.length >= 5 ? Math.round((p - was) * 100) : null
     const rv = now.filter((a) => a.context === 'review').length
     return { ...s, n: now.length, rv, p, diff, note: diff != null ? why(now, before, diff) : null, wrong: teacher ? now.filter((a) => !a.correct) : [] }
-  }).filter((t) => t.n > 0).sort((a, b) => (a.p ?? 1) - (b.p ?? 1)) // the weakest first
+  }).filter((t) => t.n > 0)
+
   return (
-    <div className="rounded-3xl border border-line bg-card p-5" lang="uk">
-      <div className="flex flex-wrap items-center justify-between gap-2">{bare ? <span /> : <div className="h-title text-xl">Точність</div>}{nav}</div>
-      <p className="mt-1 text-xs text-muted">Частка правильних відповідей за розділами тесту{prev ? `, ▲▼ — проти week ${prev.n}` : ''}. Найслабше — зверху.</p>
-      {tiles.length === 0 ? <p className="mt-2 text-sm text-muted">Цього тижня ще не було відповідей.</p> : (
-        <ul className="mt-3 flex flex-col gap-1.5">
-          {tiles.map((t) => <AccRow key={t.id + w.n} t={t} />)}
-        </ul>
-      )}
-      <p className="mt-2 text-[11px] text-muted">{teacher ? 'Натисніть на розділ — що змінилося і самі помилки (відкриваються з її відповіддю і ключем).' : 'Натисни на розділ — коротко, що змінилося.'}</p>
+    <div className="grid gap-3 md:grid-cols-2" lang="uk">
+      <div className="rounded-3xl border border-line bg-card p-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="h-title text-xl">Мій час</div>
+          <div className="flex items-center gap-1 text-xs font-bold">
+            <button onClick={() => setWi(Math.max(0, wi - 1))} disabled={wi <= 0} aria-label="Попередній тиждень" className="grid h-7 w-7 place-items-center rounded-full border border-line disabled:opacity-30">‹</button>
+            <span className="rounded-full bg-fg px-3 py-1 text-bg">Week {w.n}</span>
+            <button onClick={() => setWi(Math.min(weeks.length - 1, wi + 1))} disabled={wi >= weeks.length - 1} aria-label="Наступний тиждень" className="grid h-7 w-7 place-items-center rounded-full border border-line disabled:opacity-30">›</button>
+          </div>
+        </div>
+        <div className="mt-2 flex flex-wrap items-baseline gap-x-3 text-sm font-semibold"><span>За тиждень: <b className="tabular-nums">{fmtMin(total)}</b></span>{scoreOf && <span>Бали тижня: <b className="tabular-nums">{scoreOf(w)}/100</b>{prev ? <span className="text-xs text-muted"> · week {prev.n}: {scoreOf(prev)}</span> : null}</span>}</div>
+        <div className="mt-2 flex items-end gap-1">
+          {per.map((p) => (
+            <div key={p.d} className={`flex min-w-0 flex-1 flex-col items-center gap-1 ${p.future ? 'opacity-30' : ''}`} title={fmtMin(p.t.total)}>
+              <span className={`min-h-7 text-center text-[10px] font-black leading-tight tabular-nums ${p.t.total ? '' : 'opacity-0'}`}>{fmtMin(p.t.total)}</span>
+              <div className="flex h-24 w-full flex-col-reverse overflow-hidden rounded-t-md">
+                {p.t.total < 0.5 ? <div className="h-1 w-full rounded bg-grey-200 dark:bg-ink-800" />
+                  : KINDS.map((k) => { const v = k.id === 'tasks' ? p.t.long.min + p.t.short.min + p.t.rest.min : k.id === 'words' ? p.t.words.min : k.id === 'theory' ? p.t.theory.min : p.t.games.min; return v > 0.3 ? <div key={k.id} style={{ height: `${Math.max(4, (v / max) * 100)}%`, background: k.color }} /> : null })}
+              </div>
+              <span className={`text-[10px] font-bold ${p.d === today ? 'text-accent' : 'text-muted'}`}>{wd(p.d)}</span>
+            </div>
+          ))}
+        </div>
+        <div className="mt-1 flex flex-wrap gap-x-3 text-[10px] font-semibold text-muted">
+          {KINDS.map((k) => <span key={k.id} className="flex items-center"><span className="mr-1 inline-block h-2 w-2 rounded-full" style={{ background: k.color }} />{k.label}</span>)}
+        </div>
+      </div>
+
+      <div className="rounded-3xl border border-line bg-card p-5">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <div className="h-title text-xl">Точність</div>
+          <span className="text-xs font-semibold text-muted">Week {w.n}{prev ? ` · проти week ${prev.n}` : ''}</span>
+        </div>
+        {tiles.length === 0 ? <p className="mt-2 text-sm text-muted">Цього тижня ще не було відповідей.</p> : (
+          <ul className="mt-3 flex flex-col gap-1.5">
+            {tiles.map((t) => <AccRow key={t.id + w.n} t={t} />)}
+          </ul>
+        )}
+        {(tiles.some((t) => t.note) || teacher) && <p className="mt-2 text-[11px] text-muted">{teacher ? 'Натисніть на розділ — що змінилося і самі помилки (з її відповіддю і ключем).' : 'Натисни на розділ — коротко, що змінилося.'}</p>}
+      </div>
     </div>
   )
-}
-
-/** Both cards side by side (kept for older callers). */
-export function MyWeekStats({ scoreOf }: { scoreOf?: (w: Week) => number } = {}) {
-  return <div className="grid gap-3 md:grid-cols-2"><MyActivity scoreOf={scoreOf} /><MyAccuracy /></div>
 }
 
 /** One section: % and the change; a tap opens one short line on why (and, for the teacher, the mistakes themselves). */
@@ -171,9 +158,8 @@ function AccRow({ t }: { t: { label: string; n: number; rv: number; p: number | 
   const [open, setOpen, box] = useSingleOpen(false)
   const [review, setReview] = useState<ItemAttempt | null>(null)
   const can = !!t.note || t.wrong.length > 0
-  const tone = t.p == null ? '' : t.p >= 0.75 ? 'bg-matcha/40' : t.p >= 0.5 ? 'bg-orange-100/60 dark:bg-ink-800' : 'bg-orange/30'
   return (
-    <li ref={box} className={`rounded-2xl ${tone || 'bg-grey-200/50 dark:bg-ink-800'}`}>
+    <li ref={box} className="rounded-2xl bg-grey-200/50 dark:bg-ink-800">
       <button onClick={() => can && setOpen(!open)} className="flex w-full items-baseline justify-between gap-2 px-3 py-2 text-left" aria-expanded={open}>
         <span className="text-sm font-black">{t.label}<span className="ml-1.5 text-[11px] font-semibold text-muted">{t.n} відп.{t.rv ? (t.rv === t.n ? ' · «Підтягнути»' : ` · ${t.rv} з «Підтягнути»`) : ''}</span>{can ? <span className="ml-1 text-xs text-muted">{open ? '▴' : '▾'}</span> : null}</span>
         <span className="tabular-nums"><b className="text-lg">{t.p == null ? '—' : `${Math.round(t.p * 100)}%`}</b>{t.diff != null && t.diff !== 0 && <span className={`ml-1.5 text-xs font-black ${t.diff > 0 ? 'text-[#6b7a2a] dark:text-matcha' : 'text-accent'}`}>{t.diff > 0 ? `▲ ${t.diff}` : `▼ ${-t.diff}`}</span>}</span>
