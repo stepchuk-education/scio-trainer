@@ -182,7 +182,7 @@ function StudentRow({ row, onStatus, hidden, open, onToggle, pinned, onPin, drag
   useEffect(() => { if (status) onStatus(row.id, { status, mode }) }, [status, mode, row.id, onStatus])
   if (hidden) return null
   return (
-    <li data-sid={row.id} onMouseEnter={() => tick(status === 'help' ? 740 : 980)} className={`overflow-hidden rounded-3xl border bg-card transition duration-150 ${dragging ? 'z-10 scale-[1.02] opacity-90 shadow-2xl' : ''} hover:-translate-y-0.5 hover:shadow-lg ${open ? (status === 'help' ? 'ring-2 ring-orange/70' : status === 'ok' ? 'ring-2 ring-matcha' : 'ring-2 ring-grey-300') : ''} ${status === 'help' ? 'border-orange' : status === 'ok' && open ? 'border-matcha' : 'border-line hover:border-fg/40'}`}>
+    <li data-sid={row.id} onMouseEnter={() => tick(status === 'help' ? 740 : 980)} className={`overflow-hidden rounded-3xl border bg-card transition duration-150 ${dragging ? 'z-10 scale-[1.02] opacity-90 shadow-2xl' : ''} hover:-translate-y-0.5 hover:shadow-lg ${open ? (status === 'help' ? 'ring-2 ring-orange/70' : status === 'ok' ? 'ring-2 ring-matcha' : 'ring-2 ring-grey-300') : ''} ${status === 'help' ? 'border-orange' : status === 'ok' ? 'border-2 border-matcha' : status === 'slight' ? 'border-orange/60' : 'border-line hover:border-fg/40'}`}>
       <div className="flex items-stretch">
       <button onPointerDown={onDown} onClick={() => { if (press.current?.dragging) return; tick(1200); onToggle() }} title="Натисніть, щоб відкрити · потягніть, щоб пересунути"
         className={`flex w-full select-none items-center gap-3 px-5 py-4 text-left transition-colors hover:bg-grey-200/40 dark:hover:bg-ink-800/60 ${dragging ? 'md:cursor-grabbing' : 'md:cursor-grab'}`} aria-expanded={open}>

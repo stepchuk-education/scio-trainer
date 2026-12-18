@@ -59,7 +59,7 @@ export default function ProgressPanel({ input, teacher = false, collapsible = fa
             <span className="text-xs font-semibold opacity-60">· за весь курс</span>
           </div>
           <div className="mt-2"><MyTimeLine week={ws.week} /></div>
-          <div className="mt-4 flex gap-1.5">
+          <div className="mt-4 flex items-start gap-1.5">
             {plan.rows.map((r) => {
               const now = r.expected > 0 && r.expected < 1
               return (
@@ -69,8 +69,8 @@ export default function ProgressPanel({ input, teacher = false, collapsible = fa
                     <div className="h-full rounded-full bg-matcha transition-all dark:bg-[#9aa53b]" style={{ width: `${r.ratio > 0 ? Math.max(8, Math.round(r.ratio * 100)) : 0}%` }} />
                   </div>
                   <div className={`mt-1.5 text-center text-[10px] font-bold ${now ? 'text-orange' : 'opacity-60'}`}>{now ? '● W' : 'W'}{r.w.n}</div>
-                  {/* the week's score (0–100): past weeks and this one */}
-                  {r.w.start <= input.today && <div className={`text-center text-[11px] font-black tabular-nums ${now ? 'text-orange' : ''}`} title="бали тижня">{weekScore({ ...input, today: r.w.end < input.today ? r.w.end : input.today }, extra?.logs ?? [], extra?.games ?? [], extra?.workout ?? []).total}</div>}
+                  {/* the week's score (0–100): past weeks and this one; an empty line for the weeks ahead keeps all bars in one row */}
+                  <div className={`h-4 text-center text-[11px] font-black tabular-nums ${now ? 'text-orange' : ''}`} title="бали тижня">{r.w.start <= input.today ? weekScore({ ...input, today: r.w.end < input.today ? r.w.end : input.today }, extra?.logs ?? [], extra?.games ?? [], extra?.workout ?? []).total : ''}</div>
                 </button>
               )
             })}
