@@ -78,6 +78,17 @@ export function weekSummary(input: ProgressInput, extra: SummaryExtra | undefine
   }
   const daysSoFar = Math.max(1, counted.length || dayN)
 
+  // the week before (7 days before this week's start): to say whether things go up or down
+  const prevStart = minus(weekStart, 7), prevEnd = minus(weekStart, 1)
+  const hadPrev = !!extra && [...extra.logs, ...extra.games, ...input.attempts].some((x) => x.day >= prevStart && x.day <= prevEnd)
+  /** “more than last week (≈ 7) ↗ — keep it up” / “less than last week (≈ 14) ↘” / “as last week”; nothing without a last week */
+  const trend = (cur: number, prev: number, fmt: (x: number) => string) => {
+    if (!hadPrev || (cur < 0.5 && prev < 0.5)) return ''
+    if (cur > prev * 1.15 && cur - prev >= 1) return `більше, ніж минулого тижня (${fmt(prev)}) ↗`
+    if (cur < prev * 0.85 && prev - cur >= 1) return `менше, ніж минулого тижня (${fmt(prev)}) ↘`
+    return `приблизно як минулого тижня (${fmt(prev)})`
+  }
+
   // words: new this week (first time learned or “I know it”) against the pace; the whole course in grey
   if (extra) {
     const perDay = input.perDay ?? 5
@@ -88,9 +99,12 @@ export function weekSummary(input: ProgressInput, extra: SummaryExtra | undefine
     const packs = input.packs ?? []
     const total = packs.reduce((n, p) => n + (p.goal ?? p.words.length), 0)
     const ever = [...input.progress.values()].filter((p) => everLearned(p)).length
-    const sub = total ? `усього за курс вивчено ${Math.min(ever, total)} з ${total}` : undefined
+    const prevLearned = [...first.values()].filter((d) => d >= prevStart && d <= prevEnd).length
+    const perDayNow = learned / daysSoFar, perDayPrev = prevLearned / 7
+    const tr = trend(perDayNow, perDayPrev, (x) => `≈ ${Math.round(x * 10) / 10} на день`)
+    const sub = [total ? `усього за курс вивчено ${Math.min(ever, total)} з ${total}` : '', tr ? `у середньому ≈ ${Math.round(perDayNow * 10) / 10} на день — ${tr}` : ''].filter(Boolean).join(' · ') || undefined
     if (learned >= norm * 0.8) G('Слова', `${learned} нових цього тижня.`, sub)
-    else W('Слова', `${learned} нових цього тижня, а за планом на цей день ≈ ${norm} (по ${perDay} на день).`, sub)
+    else W('Слова', `${learned} нових цього тижня, а за планом на цей день ≈ ${norm} (по ${perDay} на день)${tr.endsWith('↗') ? ' — але темп росте ↗' : ''}.`, sub)
   }
 
   // the sections of the test: strong ones in one line, the weakest place named, the ones not done yet in one line
@@ -136,9 +150,12 @@ export function weekSummary(input: ProgressInput, extra: SummaryExtra | undefine
   if (extra) {
     const gm = extra.games.filter((g) => g.day >= weekStart && g.day <= input.today).reduce((m, g) => m + Math.min(10, (g.duration_s || 180) / 60), 0)
     const avg = Math.round(gm / daysSoFar)
+    const gp = extra.games.filter((g) => g.day >= prevStart && g.day <= prevEnd).reduce((m, g) => m + Math.min(10, (g.duration_s || 180) / 60), 0)
+    const tr = trend(avg, Math.round(gp / 7), (x) => `≈ ${x} хв`)
     const sub = `рекомендовано щонайменше ${NORM.gamesDaily} хв щодня — ігри закріплюють слова`
-    if (avg >= NORM.gamesDaily) G('Ігри', `≈ ${avg} хв на день.`, sub)
-    else W('Ігри', `≈ ${avg} хв на день — менше рекомендованого.`, sub)
+    // the trend is said in the line itself: better — praise it, worse — say so
+    if (avg >= NORM.gamesDaily) G('Ігри', `≈ ${avg} хв на день ✓${tr ? ` — ${tr}` : ''}.`, sub)
+    else W('Ігри', `≈ ${avg} хв на день — менше рекомендованого${tr.endsWith('↗') ? `, але ${tr}. Так тримати!` : tr ? `, і ${tr}.` : '.'}`, sub)
   }
 
   // theory of the week: test strategy (secrets & traps) and grammar / word formation; topics to go over in a lesson

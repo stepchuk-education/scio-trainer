@@ -250,7 +250,9 @@ function MyNotes() {
   const listRef = useRef<HTMLUListElement>(null)
   // flagged first, then the rest; done ones sink to the bottom of their group
   const ordered = (ns: Note[]) => [...ns.filter((n) => n.p && !n.d), ...ns.filter((n) => !n.p && !n.d), ...ns.filter((n) => n.d)]
-  const notes = drag ? drag.order : ordered(saved)
+  // the teacher's notes are shown apart, on top: she can tick them (read / done), not change or delete them
+  const fromT = saved.filter((n) => n.from === 't').sort((a, b) => Number(a.d) - Number(b.d))
+  const notes = (drag ? drag.order : ordered(saved)).filter((n) => n.from !== 't')
   const save = (n: Note[]) => void writeNotes(settings, ordered(n))
 
   const onMove = (e: React.PointerEvent) => {
@@ -275,7 +277,7 @@ function MyNotes() {
     const above = order[i - 1]
     const p = me.d ? me.p : !!((below && below.p && !below.d) || (above && above.p && !above.d && (!below || below.p)))
     setDrag(null)
-    void writeNotes(settings, order.map((n) => (n.id === me.id ? { ...n, p } : n)))
+    void writeNotes(settings, [...saved.filter((n) => n.from === 't'), ...order.map((n) => (n.id === me.id ? { ...n, p } : n))]) // the teacher's notes stay
   }
 
   return (
@@ -286,6 +288,20 @@ function MyNotes() {
         <input value={text} onChange={(e) => setText(e.target.value)} placeholder="e.g. Ask about since vs for" className="min-w-0 flex-1 rounded-full border border-ink/20 bg-white/60 px-3 py-1.5 text-sm text-ink placeholder:text-ink/50" />
         <button className="shrink-0 rounded-full bg-ink px-3 py-1.5 text-sm font-bold text-white">+ Add</button>
       </form>
+      {fromT.length > 0 && (
+        <ul className="mt-3 flex flex-col gap-1.5">
+          {fromT.map((n) => (
+            <li key={n.id} className={`rounded-xl bg-white/80 px-3 py-2 text-sm ${n.d ? 'opacity-60' : 'ring-2 ring-ink/20'}`}>
+              <div className="text-[10px] font-black uppercase tracking-wider opacity-60" lang="uk">👩‍🏫 Від викладача</div>
+              <div className="mt-0.5 flex items-start gap-2">
+                <button onClick={() => save(saved.map((x) => x.id === n.id ? { ...x, d: !x.d } : x))} aria-label={n.d ? 'Undo' : 'Done'}
+                  className={`mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full border-2 border-ink text-[10px] font-black ${n.d ? 'bg-ink text-matcha' : ''}`}>{n.d ? '✓' : ''}</button>
+                <span className={`min-w-0 flex-1 font-semibold ${n.d ? 'line-through' : ''}`}>{n.t}</span>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
       {notes.length > 0 && (
         <ul ref={listRef} className="mt-3 flex flex-col gap-1.5" onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}>
           {notes.map((n) => (

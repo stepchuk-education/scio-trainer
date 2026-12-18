@@ -332,8 +332,17 @@ function AreaTab({ data, s, today, area }: { data: StudentData; s: Snapshot; tod
 
 function NotesCard({ data, onSaved }: { data: StudentData; onSaved: () => void }) {
   const all = readNotes(data.settings)
-  const notes = [...all].sort((a, b) => Number(a.d) - Number(b.d) || Number(!!b.p) - Number(!!a.p))
+  const notes = [...all].filter((n) => n.from !== 't').sort((a, b) => Number(a.d) - Number(b.d) || Number(!!b.p) - Number(!!a.p))
+  const mine = all.filter((n) => n.from === 't')
   const [busy, setBusy] = useState<string | null>(null)
+  const [text, setText] = useState('')
+  // a note from the teacher: the student sees it on her Today, marked “від викладача”
+  const add = async () => {
+    const t = text.trim(); if (!t) return
+    setBusy('new')
+    try { await writeNotesAsTeacher(data.settings, [{ id: crypto.randomUUID(), t, d: false, from: 't' }, ...all]); setText(''); onSaved() } finally { setBusy(null) }
+  }
+  const remove = async (id: string) => { setBusy(id); try { await writeNotesAsTeacher(data.settings, all.filter((n) => n.id !== id)); onSaved() } finally { setBusy(null) } }
   // the teacher can close a note (answered in a lesson); the student can reopen it and ask again
   const toggle = async (id: string) => {
     setBusy(id)
@@ -342,8 +351,23 @@ function NotesCard({ data, onSaved }: { data: StudentData; onSaved: () => void }
   return (
     <Card tone="matcha" className="flex scroll-mt-20 flex-col">
       <div id="notes" className="h-title text-xl">My notes <span className="text-sm font-semibold opacity-70">· нотатки учня</span> · {notes.filter((n) => !n.d).length}</div>
-      <p className="text-xs font-semibold opacity-70">Що учень записав собі в to-do: питання до вас, що перечитати. Відповіли на занятті — закрийте ✓ (учень може відкрити знову).</p>
-      {notes.length === 0 ? <p className="mt-3 text-sm opacity-70">Поки немає нотаток.</p> : (
+      <p className="text-xs font-semibold opacity-70">Що учень записав собі: питання до вас, що перечитати. Відповіли на занятті — закрийте ✓ (учень може відкрити знову). Нижче можна залишити й свою нотатку — учень побачить її з позначкою «від викладача».</p>
+      <form className="mt-3 flex gap-2" onSubmit={(e) => { e.preventDefault(); void add() }}>
+        <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Нотатка для учня від вас…" className="min-w-0 flex-1 rounded-full border border-ink/20 bg-white/70 px-3 py-1.5 text-sm text-ink placeholder:text-ink/50" />
+        <button disabled={busy === 'new'} className="shrink-0 rounded-full bg-ink px-3 py-1.5 text-sm font-bold text-white">{busy === 'new' ? '…' : '+ Додати'}</button>
+      </form>
+      {mine.length > 0 && (
+        <ul className="mt-2 flex flex-col gap-1.5 text-sm">
+          {mine.map((n) => (
+            <li key={n.id} className="flex items-start gap-2 rounded-xl bg-white/60 px-2.5 py-1.5">
+              <span className="shrink-0 text-[10px] font-black uppercase tracking-wider opacity-60">від вас</span>
+              <span className={`min-w-0 flex-1 font-semibold ${n.d ? 'line-through opacity-60' : ''}`}>{n.t}{n.d && <span className="ml-1 text-[11px] font-bold no-underline">· відмічено учнем ✓</span>}</span>
+              <button onClick={() => void remove(n.id)} disabled={busy === n.id} aria-label="Видалити" className="text-xs font-bold opacity-50 hover:opacity-100">✕</button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {notes.length === 0 ? <p className="mt-3 text-sm opacity-70">Учень поки не записав нотаток.</p> : (
         <ul className="mt-3 flex flex-col gap-1.5 text-sm">
           {notes.map((n) => (
             <li key={n.id} className="flex items-start gap-2">

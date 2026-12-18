@@ -5,8 +5,8 @@ import { isTagged, isInfo } from './info'
 /* The student's own to-do notes (“ask the teacher about…”). Kept in student_settings.rules after
    her three rules, so they sync between laptop and phone and the teacher sees them — no new table. */
 
-/** t = text · d = done · p = priority (flag) · by = 't' when the teacher closed it (she can reopen it) */
-export interface Note { id: string; t: string; d: boolean; p?: boolean; by?: 't' }
+/** t = text · d = done · p = priority (flag) · by = 't' when the teacher closed it (she can reopen it) · from = 't' a note the teacher wrote for her */
+export interface Note { id: string; t: string; d: boolean; p?: boolean; by?: 't'; from?: 't' }
 const PREFIX = 'note:'
 
 export const isNote = (x: string) => typeof x === 'string' && x.startsWith(PREFIX)
