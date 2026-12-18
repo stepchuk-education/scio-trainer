@@ -1,5 +1,5 @@
 import { useContext, useMemo, useState } from 'react'
-import { applyTodoPlan, readTodoPlan, startKey, withTodoPlan, type TodoPlan } from '../../lib/teacherPlan'
+import { applyTodoPlan, readTodoPlan, reorder, startKey, withTodoPlan, type TodoPlan } from '../../lib/teacherPlan'
 import { saveSettingsAsTeacher } from '../../lib/repo'
 import { ReloadStudent } from './HelpCard'
 import type { TodoRow } from '../../lib/todo'
@@ -38,10 +38,29 @@ export default function PlanCard({ data, today }: { data: StudentData; today: st
       // one “start here” per week; old weeks' entries drop out
       const next = plans.filter((x) => !(x.w === w.n && (x.k === k || (p?.a === 'start' && x.a === 'start'))) && x.w >= w.n - 1)
       if (p) next.push({ k, w: w.n, ...p })
+      // with a dragged order: “start here” goes to the top of it, “down” to the bottom
+      const ord = next.find((x) => x.w === w.n && x.a === 'order')
+      if (ord?.o && p) ord.o = p.a === 'start' ? reorder(ord.o, k, 0) : reorder(ord.o, k, ord.o.length)
       await saveSettingsAsTeacher(withTodoPlan(data.settings, next))
       reload?.()
     } finally { setBusy(false) }
   }
+  // drag (or ↑ ↓): the whole week's order is kept as the teacher left it; “down” marks become plain positions
+  const move = async (k: string, to: number) => {
+    if (!w) return
+    const keys = rows.map((r) => r.key)
+    if (keys.indexOf(k) === to) return
+    setBusy(true)
+    try {
+      const next = plans.filter((x) => x.w >= w.n - 1 && !(x.w === w.n && (x.a === 'order' || x.a === 'down')))
+      next.push({ k: '*order', w: w.n, a: 'order', o: reorder(keys, k, to) })
+      await saveSettingsAsTeacher(withTodoPlan(data.settings, next))
+      reload?.()
+    } finally { setBusy(false) }
+  }
+  const [drag, setDrag] = useState<string | null>(null)
+  const [over, setOver] = useState<number | null>(null)
+  const canPlan = !!w && w.end >= today
   const done = rows.filter((r) => r.done >= r.n).length
   return (
     <Card className="flex flex-col gap-3">
@@ -60,12 +79,29 @@ export default function PlanCard({ data, today }: { data: StudentData; today: st
           )
         })}
       </div>
-      {w && <div className="text-xs font-semibold text-muted">{fmtUa(w.start)}–{fmtUa(w.end)}{w.n === now?.n ? ' · зараз' : w.end < today ? ' · минув' : ' · ще попереду'} · натисніть на завдання, щоб відкрити саму вправу. «📍 start here» — з чого учню почати (завдання стане першим і пульсуватиме), «↓ вниз» — лишити на потім. Учень бачить це одразу.</div>}
-      <ul className="flex flex-col gap-2">{rows.map((r) => (
+      {w && <div className="text-xs font-semibold text-muted">{fmtUa(w.start)}–{fmtUa(w.end)}{w.n === now?.n ? ' · зараз' : w.end < today ? ' · минув' : ' · ще попереду'} · натисніть на завдання, щоб відкрити саму вправу. Порядок можна міняти: перетягніть завдання мишкою за ⠿ або посуньте стрілками ↑ ↓. «📍 start here» — з чого почати (стане першим і пульсуватиме), «↓ вниз» — на потім. Учень бачить це одразу.</div>}
+      <ul className="flex flex-col gap-2">{rows.map((r, i) => (
         // an official SCIO test: her checklist and self-analysis are below, in “Офіційні тести SCIO”
-        <div key={r.key} onClick={r.key.startsWith('pdf-') ? () => document.getElementById('pdfs')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) : undefined} className={r.key.startsWith('pdf-') ? 'cursor-pointer [&_button]:pointer-events-none' : ''}>
-          <Row r={r.key.startsWith('pdf-') ? { ...r, to: '', sub: r.done ? 'розбір учня — нижче, у «Офіційні тести SCIO» ↓' : 'ще не відкривала · розбір з’явиться нижче' } : r} attn={r.key === start} />
-          {r.done < r.n && w && w.end >= today && <PlanControls r={r} busy={busy} set={(p) => void setPlan(r.key, p)} />}
+        <div key={r.key}
+          draggable={canPlan && !busy}
+          onDragStart={(e) => { setDrag(r.key); e.dataTransfer.effectAllowed = 'move' }}
+          onDragEnd={() => { setDrag(null); setOver(null) }}
+          onDragOver={(e) => { if (!drag) return; e.preventDefault(); setOver(i) }}
+          onDrop={(e) => { e.preventDefault(); if (drag) void move(drag, i); setDrag(null); setOver(null) }}
+          className={`relative flex items-start gap-1.5 rounded-2xl ${drag === r.key ? 'opacity-40' : ''} ${over === i && drag && drag !== r.key ? 'outline-2 outline-dashed outline-orange' : ''}`}>
+          {canPlan && (
+            <div className="flex shrink-0 flex-col items-center pt-2 text-muted">
+              <button disabled={busy || i === 0} onClick={() => void move(r.key, i - 1)} className="px-1 text-xs leading-none hover:text-fg disabled:opacity-20" aria-label="Вище">↑</button>
+              <span className="cursor-grab select-none px-1 text-base leading-tight active:cursor-grabbing" title="Перетягніть, щоб змінити порядок">⠿</span>
+              <button disabled={busy || i === rows.length - 1} onClick={() => void move(r.key, i + 1)} className="px-1 text-xs leading-none hover:text-fg disabled:opacity-20" aria-label="Нижче">↓</button>
+            </div>
+          )}
+          <div className="min-w-0 flex-1" onClick={r.key.startsWith('pdf-') ? () => document.getElementById('pdfs')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) : undefined}>
+            <div className={r.key.startsWith('pdf-') ? 'cursor-pointer [&_button]:pointer-events-none' : ''}>
+              <Row r={r.key.startsWith('pdf-') ? { ...r, to: '', sub: r.done ? 'розбір учня — нижче, у «Офіційні тести SCIO» ↓' : 'ще не відкривала · розбір з’явиться нижче' } : r} attn={r.key === start} />
+            </div>
+            {r.done < r.n && canPlan && <PlanControls r={r} busy={busy} set={(p) => void setPlan(r.key, p)} />}
+          </div>
         </div>
       ))}</ul>
     </Card>
