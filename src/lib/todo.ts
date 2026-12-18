@@ -221,7 +221,7 @@ export function useWeekTodo() {
 
   // today's suggestion: the rest of the week spread over the days left (what was done today counts)
   const daysLeft = week ? Math.max(1, daysBetween(today > week.start ? today : week.start, week.end) + 1) : 1
-  const doneTodayMin = attempts.filter((a) => a.day === today).length * 1.5 + [...marks.values()].filter((m) => m.last_seen?.slice(0, 10) === today).length * 5
+  const doneTodayMin = attempts.filter((a) => a.day === today).length * 1.5 + [...marks.values()].filter((m) => !m.topic.startsWith('~t:') && m.last_seen?.slice(0, 10) === today).length * 5
   const leftMin = rows.reduce((m, r) => m + r.min, 0)
   // tasks for today: the rest of the week spread over the days left, 20–45 min (plus words and games below)
   const daily = Math.min(45, Math.max(20, (leftMin + doneTodayMin) / daysLeft))

@@ -7,6 +7,7 @@ import { answerCap } from './norms'
 import { cardMinutes, isWorkoutProgress, type ScoreGame, type ScoreLog } from './weekScore'
 import { GRAMMAR } from '../content/grammar'
 import { typeById } from './taskTypes'
+import { isTimeMark, TIME_PREFIX } from './activeTime'
 
 const LONG = new Set(['en_long_text', 'gap_long_text'])
 const SHORT = new Set(['en_short_texts', 'gap_short_texts'])
@@ -21,7 +22,8 @@ export interface TimeSplit {
   rest: { min: number; counts: Array<{ label: string; n: number }> }
 }
 
-export function timeSplit(
+/** The old way, from what she did (answers, swipes, games, theory seconds) — used where no active time was measured. */
+function estimateSplit(
   d: { attempts: ItemAttempt[]; workout: ItemAttempt[]; logs: ScoreLog[]; games: Array<ScoreGame & { game?: string }>; marks: Array<{ topic?: string; last_seen?: string | null; seconds?: number | null }> },
   from: string, to: string,
 ): TimeSplit {
@@ -53,7 +55,7 @@ export function timeSplit(
   const games = gm.filter((g) => g.game !== 'builder')
 
   // theory and secrets: measured active seconds
-  const th = d.marks.filter((m) => m.last_seen && inR(m.last_seen.slice(0, 10)))
+  const th = d.marks.filter((m) => m.last_seen && inR(m.last_seen.slice(0, 10)) && !isTimeMark(m.topic))
   const tmin = (m: { seconds?: number | null }) => (m.seconds ? Math.min(m.seconds / 60, 25) : 5)
   const secrets = th.filter((m) => m.topic?.startsWith('secret:')).reduce((s, m) => s + tmin(m), 0)
   const other = th.filter((m) => !m.topic?.startsWith('secret:')).reduce((s, m) => s + tmin(m), 0)
@@ -82,4 +84,48 @@ function restLabel(k: string): string {
   if (k === 'en_sentence_gap') return 'Пропуск у реченні'
   if (k.startsWith('gap_')) return `GAP · ${typeById(k)?.ua ?? k}`
   return GRAMMAR.find((g) => g.id === k)?.title ?? 'Інше'
+}
+
+type SplitData = Parameters<typeof estimateSplit>[0]
+
+/**
+ * Time on the platform: the ACTIVE time measured on the learning pages (lib/activeTime), day by day and by kind.
+ * For days (or kinds) where nothing was measured — before it existed, or on an old app — the old estimate is used;
+ * where both exist, the larger one (the estimate can only miss time, never invent it).
+ */
+export function timeSplit(d: SplitData, from: string, to: string): TimeSplit {
+  const measured = new Map<string, Record<string, number>>()
+  for (const m of d.marks) {
+    if (!m.topic || !m.topic.startsWith(TIME_PREFIX)) continue
+    const [day, kind] = m.topic.slice(TIME_PREFIX.length).split(':')
+    if (day < from || day > to) continue
+    const r = measured.get(day) ?? {}
+    r[kind] = (r[kind] ?? 0) + (m.seconds ?? 0) / 60
+    measured.set(day, r)
+  }
+  if (!measured.size) return estimateSplit(d, from, to)
+  const notMeasured = (day: string) => !measured.has(day)
+  const rest = estimateSplit({ ...d, attempts: d.attempts.filter((a) => notMeasured(a.day)), workout: d.workout.filter((a) => notMeasured(a.day)), logs: d.logs.filter((l) => notMeasured(l.day)), games: d.games.filter((g) => notMeasured(g.day)), marks: d.marks.filter((m) => !m.last_seen || notMeasured(m.last_seen.slice(0, 10))) }, from, to)
+  const out = rest
+  for (const [day, r] of measured) {
+    const e = estimateSplit(d, day, day)
+    const tasksE = e.long.min + e.short.min + e.rest.min
+    const tasks = Math.max(tasksE, r.tasks ?? 0)
+    const f = tasksE > 0 ? tasks / tasksE : 0
+    const words = Math.max(e.words.min, r.words ?? 0), wf = e.words.min > 0 ? words / e.words.min : 0
+    const theory = Math.max(e.theory.min, r.theory ?? 0), tf = e.theory.min > 0 ? theory / e.theory.min : 0
+    const games = Math.max(e.games.min, r.games ?? 0)
+    out.long.min += e.long.min * f; out.long.texts += e.long.texts
+    out.short.min += e.short.min * f; out.short.texts += e.short.texts
+    out.rest.min += tasksE > 0 ? e.rest.min * f : tasks
+    for (const c of e.rest.counts) { const x = out.rest.counts.find((y) => y.label === c.label); if (x) x.n += c.n; else out.rest.counts.push({ ...c }) }
+    out.words.min += words
+    out.words.cards += e.words.min > 0 ? e.words.cards * wf : words; out.words.workout += e.words.workout * wf; out.words.builder += e.words.builder * wf
+    out.theory.min += theory
+    out.theory.secrets += e.theory.secrets * tf; out.theory.other += e.theory.min > 0 ? e.theory.other * tf : theory
+    out.games.min += games; out.games.n += e.games.n
+  }
+  out.total = out.long.min + out.short.min + out.rest.min + out.words.min + out.theory.min + out.games.min
+  out.rest.counts.sort((a, b) => b.n - a.n)
+  return out
 }

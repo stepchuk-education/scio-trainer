@@ -1,3 +1,4 @@
+import { useActiveTimeTracker } from '../lib/activeTime'
 import { useEffect, useState, type ReactNode } from 'react'
 import { supabase } from '../lib/supabase'
 import Pending from '../pages/student/Pending'
@@ -35,6 +36,8 @@ export default function Layout({ role, children }: { role: 'student' | 'teacher'
   const [guide, setGuide] = useState(() => role === 'student' && !localStorage.getItem('scio.guideSeen'))
   const closeGuide = () => { localStorage.setItem('scio.guideSeen', '1'); setGuide(false) }
   const requests = usePendingCount(role === 'teacher' && profile?.role === 'teacher')
+  // the student's active time on learning pages (lib/activeTime) — not in the teacher's “view as student”
+  useActiveTimeTracker(role === 'student' && profile?.role === 'student' ? profile.id : null)
   if (role === 'student' && profile?.role === 'student' && (profile.status === 'pending' || profile.status === 'blocked')) {
     return <><OnboardingGate /><Pending /></>
   }
