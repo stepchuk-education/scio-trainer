@@ -169,7 +169,8 @@ function Overview({ data, today, onTab, onSaved }: { data: StudentData; today: s
       <div id="plan" className="scroll-mt-20">
         <ProgressPanel collapsible teacher input={prepInput} exam={examPlan(data.settings)} extra={{ logs: data.logs, games: data.games, workout: data.workout, customCount: data.custom.length, gap: readInfo(data.settings)?.tests !== 'en' }}
           teacherView={{
-            week: <div id="activity" className="scroll-mt-20"><Activity data={data} today={today} /></div>,
+            // her numbers in the same cards she sees (the teacher's accuracy also opens the mistakes)
+            source: { data: { attempts: data.attempts, workout: data.workout, logs: data.logs, games: data.games, marks: data.marks }, settings: data.settings, today, teacher: true },
             results: (
               <div className="flex flex-col gap-3">
                 <OfficialPdfs data={data} />
