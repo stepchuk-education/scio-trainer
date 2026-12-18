@@ -117,7 +117,7 @@ export function MyActivity({ scoreOf, bare = false }: { scoreOf?: (w: Week) => n
   return (
     <div className="rounded-3xl border border-line bg-card p-5" lang="uk">
       <div className="flex flex-wrap items-center justify-between gap-2">{bare ? <span /> : <div className="h-title text-xl">Активність</div>}{nav}</div>
-      <div className="mt-2 flex flex-wrap items-baseline gap-x-3 text-sm font-semibold"><span>За тиждень: <b className="tabular-nums">{fmtMin(total)}</b></span>{scoreOf && <span>Бали тижня: <b className="tabular-nums">{scoreOf(w)}/100</b>{prev ? <span className="text-xs text-muted"> · week {prev.n}: {scoreOf(prev)}</span> : null}</span>}</div>
+      <div className="mt-2 flex flex-wrap items-baseline gap-x-3 text-sm font-semibold"><span>За тиждень: <b className="tabular-nums">{fmtMin(total)}</b></span></div>
       <div className="relative mt-2 flex items-end gap-1">
         {/* the dashed line: her average on the days she practised */}
         {avg > 0 && <div className="pointer-events-none absolute inset-x-0 z-10 border-t-2 border-dashed border-fg/40" style={{ bottom: `calc(${(avg / max) * 7}rem + 1.25rem)` }} title={`в середньому ${fmtMin(avg)}`} />}

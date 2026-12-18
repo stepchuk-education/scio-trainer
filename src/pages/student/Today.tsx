@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { planOf } from '../../lib/wordPlan'
 import { withDict } from '../../lib/dictionary'
-import { examPlan } from '../../lib/info'
+import { examPlan, MODE_UA, TESTS_UA } from '../../lib/info'
 import WeekSummary from '../../ui/WeekSummary'
 import { weekSummary } from '../../lib/summary'
 import { growthPoints } from '../../lib/practice'
@@ -25,7 +25,7 @@ import { currentWeek, getWeeks, nextExam, weekTitle } from '../../lib/program'
 import { fmtEn } from '../../lib/dates'
 import { wordStats, streakOf, newWordsOn } from '../../lib/stats'
 import { buildQueue } from '../../lib/queue'
-import { Card } from '../../ui/kit'
+import { Card, Pill } from '../../ui/kit'
 
 export default function Today() {
   const { profile } = useSession()
@@ -74,8 +74,10 @@ export default function Today() {
         <div>
           <div className="eyebrow mb-3">{fmtEn(today)} · {upcoming ? (week ? weekTitle(upcoming, 'en') : `Starts ${fmtEn(upcoming.start)}`) : 'Program'}</div>
           <h1 className="h-display text-5xl md:text-7xl">Hi, {profile!.name}<span className="text-orange">.</span></h1>
+          {/* the same pills as on her page in the teacher's account */}
+          {(() => { const i = readInfo(settings); return i?.mode || i?.tests ? <div className="mt-2 flex flex-wrap gap-1.5" lang="uk">{i.mode && <Pill tone={i.mode === 'teacher' ? 'matcha' : 'line'}>{MODE_UA[i.mode]}</Pill>}{i.tests && <Pill tone="line">{TESTS_UA[i.tests]}</Pill>}</div> : null })()}
           <p className="mt-3 max-w-xl text-lg font-semibold">{todo.todayMin ? <>Today ≈ {todo.todayMin} min: {[todo.words.done ? '' : `${portion.allowance} words`, todo.todayRows.length ? `${todo.todayRows.length} ${todo.todayRows.length === 1 ? 'task' : 'tasks'}` : '', todo.gamesLeft ? 'games' : ''].filter(Boolean).join(' + ')}. Everything else is a bonus.</> : <>Today’s portion is done ✓ Everything else is a bonus.</>}</p>
-          <p className="hand mt-2 text-2xl leading-tight text-accent" lang="uk">{greeting(streak, goalDone)}{ps.status === 'ahead' ? ' Ти випереджаєш план — так тримати!' : ps.status === 'on' ? ' Все за планом ✓' : ''}</p>
+          <p className="hand mt-2 text-2xl leading-tight text-accent" lang="uk">{greeting(streak, goalDone)}</p>
         </div>
         <div className="grid grid-cols-3 gap-3">
           <Card tone="matcha" className="text-center"><div className="h-display text-3xl">{streak}</div><div className="text-[11px] font-bold uppercase">day streak</div></Card>

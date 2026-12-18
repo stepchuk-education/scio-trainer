@@ -121,12 +121,7 @@ function Header({ data, today }: { data: StudentData; today: string }) {
         <div className="eyebrow mb-2">{week ? weekTitle(week, 'en') : 'Program'} · {fmtUa(today)}</div>
         <h1 className="h-display text-4xl md:text-6xl">{data.name || 'Учень'}<span className="text-orange">.</span></h1>
         {(() => { const i = readInfo(data.settings); return i?.mode || i?.tests ? <div className="mt-2 flex flex-wrap gap-1.5">{i.mode && <Pill tone={i.mode === 'teacher' ? 'matcha' : 'line'}>{MODE_UA[i.mode]}</Pill>}{i.tests && <Pill tone="line">{TESTS_UA[i.tests]}</Pill>}</div> : null })()}
-        {(() => {
-          // the same status as in the list of students
-          const sn = snapshot(data, today)
-          const st = sn.status
-          return <div className="mt-2 flex items-center gap-2"><span className={`h-2.5 w-2.5 rounded-full ${STATUS_DOT[st.key]}`} /><span className={STATUS_LABEL[st.key]}>{st.ua}</span>{st.reason && <span className="text-xs text-muted">· {st.reason}</span>}</div>
-        })()}
+        {/* the status is on her path card below (the same one she sees) */}
         <p className="mt-2 text-sm text-muted">{last ? `Остання активність: ${new Date(last).toLocaleString('uk-UA', { dateStyle: 'medium', timeStyle: 'short' })}` : 'Ще не займалася'}</p>
       </div>
       <div className="grid grid-cols-3 gap-3 md:gap-8">

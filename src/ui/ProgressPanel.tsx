@@ -69,6 +69,8 @@ export default function ProgressPanel({ input, teacher = false, collapsible = fa
                     <div className="h-full rounded-full bg-matcha transition-all dark:bg-[#9aa53b]" style={{ width: `${r.ratio > 0 ? Math.max(8, Math.round(r.ratio * 100)) : 0}%` }} />
                   </div>
                   <div className={`mt-1.5 text-center text-[10px] font-bold ${now ? 'text-orange' : 'opacity-60'}`}>{now ? '● W' : 'W'}{r.w.n}</div>
+                  {/* the week's score (0–100): past weeks and this one */}
+                  {r.w.start <= input.today && <div className={`text-center text-[11px] font-black tabular-nums ${now ? 'text-orange' : ''}`} title="бали тижня">{weekScore({ ...input, today: r.w.end < input.today ? r.w.end : input.today }, extra?.logs ?? [], extra?.games ?? [], extra?.workout ?? []).total}</div>}
                 </button>
               )
             })}
