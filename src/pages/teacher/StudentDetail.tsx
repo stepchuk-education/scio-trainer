@@ -25,7 +25,7 @@ import { theorySummary, theoryTopics, STATUS_UI, type TheoryTopic } from '../../
 import { Bar, Card, Pill, Stat } from '../../ui/kit'
 import { useStudentData, type StudentData } from './useStudentData'
 import Results from './Results'
-import HelpCard from './HelpCard'
+import HelpCard, { ReloadStudent } from './HelpCard'
 import TrapGrid from './TrapGrid'
 import DictCard from './DictCard'
 import { withDict } from '../../lib/dictionary'
@@ -62,6 +62,7 @@ export default function StudentDetail() {
   const snap = snapshot(data, today)
 
   return (
+    <ReloadStudent.Provider value={() => void reload()}>
     <div>
       <div className="mb-2 flex items-center justify-between">
         <BackLink fallback="/" />
@@ -94,6 +95,7 @@ export default function StudentDetail() {
       {tab === 'Анкета' && <InfoCard data={data} onSaved={reload} />}
       {tab === 'Результати тестів' && <Results data={data} sid={id} onSaved={reload} />}
     </div>
+    </ReloadStudent.Provider>
   )
 }
 

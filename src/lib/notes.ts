@@ -16,8 +16,9 @@ export function readNotes(s: StudentSettings): Note[] {
 function withNotes(s: StudentSettings, notes: Note[]): StudentSettings {
   const rules = (s.rules ?? []).filter((x) => !isTagged(x))
   while (rules.length < 3) rules.push('')
-  const info = (s.rules ?? []).filter(isInfo)
-  return { ...s, rules: [...rules.slice(0, 3), ...notes.map((n) => PREFIX + JSON.stringify(n)), ...info] }
+  // the other tagged entries (questionnaire, the teacher's lesson marks and to-do moves) stay as they are
+  const others = (s.rules ?? []).filter((x) => isTagged(x) && !isNote(x))
+  return { ...s, rules: [...rules.slice(0, 3), ...notes.map((n) => PREFIX + JSON.stringify(n)), ...others] }
 }
 export async function writeNotes(s: StudentSettings, notes: Note[]) {
   await saveSettings(withNotes(s, notes))

@@ -29,8 +29,22 @@ export interface StudentInfo {
 
 const PREFIX = 'info:'
 export const isInfo = (x: string) => typeof x === 'string' && x.startsWith(PREFIX)
-/** note: and info: entries live after the three rules */
-export const isTagged = (x: string) => typeof x === 'string' && (x.startsWith('note:') || x.startsWith(PREFIX))
+/** tagged entries live after the three rules: note: (her notes), info: (questionnaire),
+    help: (teacher: “worked on in a lesson”), todo: (teacher: a task moved to a day / recommended next) */
+const TAGS = ['note:', PREFIX, 'help:', 'todo:']
+export const isTagged = (x: string) => typeof x === 'string' && TAGS.some((t) => x.startsWith(t))
+
+/** Read the JSON entries of one tag. */
+export function readTag<T>(s: StudentSettings, tag: string): T[] {
+  return (s.rules ?? []).filter((x) => typeof x === 'string' && x.startsWith(tag)).flatMap((x) => { try { return [JSON.parse(x.slice(tag.length)) as T] } catch { return [] } })
+}
+/** Replace the entries of one tag, keep everything else (the rules and the other tags). */
+export function withTag<T>(s: StudentSettings, tag: string, items: T[]): StudentSettings {
+  const rules = (s.rules ?? []).filter((x) => !isTagged(x))
+  while (rules.length < 3) rules.push('')
+  const others = (s.rules ?? []).filter((x) => isTagged(x) && !x.startsWith(tag))
+  return { ...s, rules: [...rules.slice(0, 3), ...others, ...items.map((i) => tag + JSON.stringify(i))] }
+}
 
 export function readInfo(s: StudentSettings): StudentInfo | null {
   const raw = (s.rules ?? []).find(isInfo)
