@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useSingleOpen } from './singleOpen'
-import { planNote } from '../lib/teacherPlan'
+import { startKey } from '../lib/teacherPlan'
 import { Link, useNavigate } from 'react-router-dom'
 import { rowState, type RowState, type SubRow, type TodoRow, useWeekTodo } from '../lib/todo'
 import { getWeeks, type Week } from '../lib/program'
@@ -43,7 +43,7 @@ export function Row({ r, attn }: { r: TodoRow; attn: boolean }) {
         <div className="min-w-0 flex-1">
           <div className={`text-sm font-bold ${st === 'done' ? 'line-through decoration-2' : ''}`}>{r.title}</div>
           {sub && <div className="truncate text-xs font-semibold text-muted">{st === 'doing' ? `${r.done} of ${r.n} · ` : ''}{sub}</div>}
-          {r.teacher && st !== 'done' && <div className={`mt-0.5 text-xs font-bold ${r.teacher.waiting ? 'text-muted' : 'text-accent'}`} lang="uk">{planNote(r.teacher)}</div>}
+          {r.teacher === 'down' && st !== 'done' && <div className="mt-0.5 text-xs font-bold text-muted" lang="uk">👩‍🏫 пізніше — разом з викладачем</div>}
         </div>
         {attn && <span className="hand flex shrink-0 -rotate-2 items-center gap-1.5 text-xl leading-none text-accent"><span className="h-1.5 w-1.5 rounded-full bg-orange" />start here</span>}
         {r.today && !attn && st !== 'done' && <TodayPill />}
@@ -89,7 +89,7 @@ export default function WeekTodo({ aside }: { aside?: ReactNode }) {
   const w = t.week
   const rows = t.rows
   const doneN = rows.filter((r) => r.done >= r.n).length
-  const attnKey = rows.find((r) => r.done < r.n && !r.teacher?.waiting)?.key
+  const attnKey = startKey(rows) // the teacher can move it (lib/teacherPlan)
   const daysLeft = Math.max(0, daysBetween(t.today, w.end) + 1)
   const wd = t.words
   // games fix words and rules in memory: after 2 days without them the row lights up

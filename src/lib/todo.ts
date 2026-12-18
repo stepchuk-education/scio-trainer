@@ -26,7 +26,7 @@ import { PACKS, type Pack } from './words'
 import { workoutWords } from './wordPlan'
 import { fmtEn } from './dates'
 import type { ItemAttempt, TheoryMark } from './types'
-import { applyTodoPlan, readTodoPlan } from './teacherPlan'
+import { applyTodoPlan, readTodoPlan, startKey } from './teacherPlan'
 
 /* The week as a to-do list: every task of the week once, in the recommended order
    (theory first, then practice), plus a daily “5 words”. Each row knows how far it is,
@@ -35,7 +35,7 @@ import { applyTodoPlan, readTodoPlan } from './teacherPlan'
 
 export type RowState = 'todo' | 'doing' | 'done'
 export interface SubRow { key: string; title: string; state: RowState; to: string; cta: string; tag?: string; secret?: boolean }
-export interface TodoRow { key: string; title: string; sub: string; n: number; done: number; to: string; min: number; subs?: SubRow[]; today?: boolean; /** a must-do of the programme (the in-app mock test): highlighted */ star?: boolean; /** an official SCIO test (PDF) */ pdf?: boolean; /** the teacher's plan for this row (lib/teacherPlan) */ teacher?: { a: 'first' | 'later'; d?: string; n?: string; waiting: boolean } }
+export interface TodoRow { key: string; title: string; sub: string; n: number; done: number; to: string; min: number; subs?: SubRow[]; today?: boolean; /** a must-do of the programme (the in-app mock test): highlighted */ star?: boolean; /** an official SCIO test (PDF) */ pdf?: boolean; /** the teacher's plan for this row (lib/teacherPlan) */ teacher?: 'start' | 'down' }
 
 const STRATEGY = [
   { key: 's-bet', week: 1, label: 'Bet or pass', to: '/train/bet', ctx: 'bet' },
@@ -203,7 +203,7 @@ export function useWeekTodo() {
   const week = currentWeek(today, settings.attempt2) ?? getWeeks(settings.attempt2).find((w) => w.start > today) ?? null
   const tests = readInfo(settings)?.tests ?? 'both'
   const plans = readTodoPlan(settings)
-  const rows = applyTodoPlan((week ? buildWeekTodo(week, { attempts, marks, today, packs: planOf(settings).packs, perDay: perDayOf(settings), progress: map, results }) : []).filter((r) => rowFitsTests(r.key, tests)), plans, week?.n ?? 0, today)
+  const rows = applyTodoPlan((week ? buildWeekTodo(week, { attempts, marks, today, packs: planOf(settings).packs, perDay: perDayOf(settings), progress: map, results }) : []).filter((r) => rowFitsTests(r.key, tests)), plans, week?.n ?? 0)
 
   // daily words
   const portion = dailyPortion(sid, today, logs, perDayOf(settings))
@@ -219,8 +219,8 @@ export function useWeekTodo() {
   const daily = Math.min(45, Math.max(20, (leftMin + doneTodayMin) / daysLeft))
   let budget = daily - doneTodayMin
   for (const r of rows) {
-    if (r.done >= r.n || !r.to || r.teacher?.waiting) continue // moved by the teacher to a later day: not today
-    if (r.teacher) { r.today = true; budget -= Math.max(10, r.min); continue } // the teacher's “first” / today's agreed task
+    if (r.done >= r.n || !r.to || r.teacher === 'down') continue // left for later by the teacher: not today
+    if (r.teacher === 'start') { r.today = true; budget -= Math.max(10, r.min); continue } // the teacher's “start here”
     if (budget <= 0 || r.key.startsWith('mock-') || r.key.startsWith('pdf-')) continue // mock tests are planned separately; locked rows (e.g. the workout before the last day) are not suggested
     r.today = true
     budget -= Math.max(10, r.min)
@@ -231,7 +231,7 @@ export function useWeekTodo() {
   const gamesLeft = Math.max(0, Math.round(NORM.gamesDaily - playedToday))
   // tasks part = today's share of the week (not the whole of the two biggest rows)
   const todayMin = Math.min(Math.max(0, daily - doneTodayMin), todayRows.reduce((m, r) => m + r.min, 0)) + (wordsDone ? 0 : NORM.wordsDaily) + gamesLeft
-  const next = rows.find((r) => r.done < r.n && !r.teacher?.waiting) ?? null
+  const next = rows.find((r) => r.key === startKey(rows)) ?? null
 
   // what is left from weeks that are over: shown as one row in the to-do list
   const missed = week ? planStatus({ today, attempt1: settings.attempt1, attempt2: settings.attempt2, packs: planOf(settings).packs, perDay: perDayOf(settings), attempts, progress: map, marks, results: [] }).missed.filter((i) => i.week < week.n && (tests === 'both' || (tests === 'en' ? !i.key.includes('-gap-') : i.key.includes('-gap-') || i.key.endsWith('-theory')))) : []
@@ -242,7 +242,7 @@ export function useWeekTodo() {
   const mocks = { done: SEALED_SETS.filter((x) => (tests === 'both' || tests === x.exam) && setUsed(x, attempts)).length, total: SEALED_SETS.filter((x) => tests === 'both' || tests === x.exam).length }
   // any week of the programme, for browsing back (and ahead): the same rows as she would see that week
   const allWeeks = getWeeks(settings.attempt2).filter((x) => x.phase === 1 && x.n >= 1 && x.n <= 8)
-  const rowsFor = (wk: Week) => applyTodoPlan(buildWeekTodo(wk, { attempts, marks, today, packs: planOf(settings).packs, perDay: perDayOf(settings), progress: map, results }).filter((r) => rowFitsTests(r.key, tests)), plans, wk.n, today)
+  const rowsFor = (wk: Week) => applyTodoPlan(buildWeekTodo(wk, { attempts, marks, today, packs: planOf(settings).packs, perDay: perDayOf(settings), progress: map, results }).filter((r) => rowFitsTests(r.key, tests)), plans, wk.n)
   return { week, rows, next, missed, optional, mocks, allWeeks, rowsFor, isOpen: access.isOpen, todayRows, gamesLeft, todayMin: todayRows.length || !wordsDone || gamesLeft ? round5(todayMin) : 0, words: { portion, reviews, done: wordsDone, newLeft: queue.filter((q) => q.kind === 'new').length }, sid, today }
 }
 
