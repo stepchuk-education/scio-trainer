@@ -465,7 +465,7 @@ function render() {
   $('examLbl').textContent = 'До ' + (exam1.title || 'тесту');
   $('days').innerHTML = days + '<small>' + pl(days,'день','дні','днів') + '</small>';
   const left = upcoming.filter(l => P(l.date) < P(exam1.date)).length;
-  $('examSub').textContent = `${fmt(exam1.date)} · ще ≈ ${left} ${pl(left,'заняття','заняття','занять')}`;
+  $('examSub').textContent = S.until && S.until < exam1.date ? fmt(exam1.date) : `${fmt(exam1.date)} · ще ≈ ${left} ${pl(left,'заняття','заняття','занять')}`;  // поки розклад не до тесту, не рахуємо
 
   // ГОТОВНІСТЬ
   if (R.readiness != null) {
@@ -660,8 +660,12 @@ function render() {
     f.tbd ? '<span class="st q">? перенос</span>' : f.covered ? '<span class="st pd">оплачено</span>' : f === unpaid ? '<span class="st due">до оплати</span>' : '<span class="st pln">заплановано</span>')).join('');
   const nM = pastM.filter(l => l.type !== 'call').length, hM = pastM.reduce((s,l)=>s+l.hours,0), cM = pastM.reduce((s,l)=>s+l.c,0);
   $('listL').innerHTML = (rowsPast || rowsFut) ? `<div class="tw"><table class="tt"><thead><tr><th>Дата</th><th>Примітка</th><th class="n">Год</th><th class="n">Сума</th><th>Статус</th></tr></thead>
-    <tbody>${rowsPast}${rowsFut}<tr class="tot"><td colspan="5">Проведено ${nM} ${pl(nM,'заняття','заняття','занять')} (${num(hM)} год) на ${eur(cM)}${futM.length ? ` · заплановано ще ${futM.filter(f => f.type !== 'call').length}` : ''}</td></tr></tbody></table></div>`
+    <tbody>${rowsPast}${rowsFut}<tr class="tot"><td colspan="5">${[nM ? `Проведено ${nM} ${pl(nM,'заняття','заняття','занять')} (${num(hM)} год) на ${eur(cM)}` : '', futM.length ? `заплановано ${nM ? 'ще ' : ''}${futM.filter(f => f.type !== 'call').length}` : ''].filter(Boolean).join(' · ').replace(/^з/, 'З')}</td></tr></tbody></table></div>`
     : '<p class="empty" style="padding:16px 4px">У цьому місяці занять ще немає.</p>';
+  // розклад закінчився (schedule.until): кажемо, що наступні заняття ще не заплановані
+  const lastM = state.mo === 'all' ? months[months.length - 1] : state.mo;
+  if (S.until && lastM >= mk(S.until) && (rowsPast || rowsFut)) $('listL').insertAdjacentHTML('beforeend', '<p class="empty" style="padding:12px 4px 0">Наступні заняття ще не заплановані.</p>');
+  if (S.until && lastM > mk(S.until) && !(rowsPast || rowsFut)) $('listL').innerHTML = '<p class="empty" style="padding:16px 4px">Заняття ще не заплановані.</p>';
   $('listP').innerHTML = `<div class="tw"><table class="tt"><thead><tr><th>Дата</th><th class="n">Сума</th><th>Спосіб</th><th>За що</th></tr></thead><tbody>`
     + [...R.payments].sort((a,b)=>a.date.localeCompare(b.date)).map(p => `<tr><td class="d">${dm(p.date)}<small>${WD[P(p.date).getDay()]}</small></td><td class="n">${eur(Number(p.amount))}</td><td class="tp">${esc(p.method)}</td><td class="tp">${esc(p.covers)}</td></tr>`).join('')
     + `<tr class="tot"><td>Усього</td><td class="n">${eur(paid)}</td><td colspan="2">на балансі ${eur(bal)}</td></tr></tbody></table></div>`;
