@@ -51,7 +51,8 @@ function useWeeks(data: StudentData, today: string) {
 }
 const weekName = (w: Week) => (w.n === 0 ? 'Exam' : `Week ${w.n}`)
 
-export default function Activity({ data, today }: { data: StudentData; today: string; days?: number }) {
+/** only='activity': just the time card (in the path card's “Активність” window) */
+export default function Activity({ data, today, only }: { data: StudentData; today: string; days?: number; only?: 'activity' }) {
   const weeks = useWeeks(data, today)
   const [wi, setWi] = useState(weeks.length - 1)
   const w = weeks[Math.min(wi, weeks.length - 1)]
@@ -71,7 +72,7 @@ export default function Activity({ data, today }: { data: StudentData; today: st
   const wd = (d: string) => ['нд', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'][new Date(d + 'T12:00:00').getDay()]
 
   return (
-    <div ref={box} className="grid grid-cols-1 items-start gap-4 xl:grid-cols-2">
+    <div ref={box} className={only ? '' : 'grid grid-cols-1 items-start gap-4 xl:grid-cols-2'}>
     <Card className="flex flex-col gap-5">
       <div id="activity" className="flex flex-wrap items-center justify-between gap-3">
         <div className="h-title text-xl">Активність</div>
@@ -123,7 +124,7 @@ export default function Activity({ data, today }: { data: StudentData; today: st
 
     </Card>
     {/* how well: sections of the test, coloured; by week or the whole course — next to the time, as on her Today */}
-    <Card><Sections data={data} weeks={weeks} /></Card>
+    {!only && <Card><Sections data={data} weeks={weeks} /></Card>}
     </div>
   )
 }
