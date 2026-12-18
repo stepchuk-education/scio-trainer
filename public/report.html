@@ -202,6 +202,7 @@ table.tt{width:100%;border-collapse:separate;border-spacing:0;font-size:12.5px}
 .tt td.d small{display:block;font-size:10px;color:var(--mut);font-weight:600;text-transform:uppercase}
 .tt td.tp{font-weight:500;color:var(--grey);min-width:96px}
 .tt td.tp.e{color:var(--ink6)}
+.tt td.tp s{text-decoration-color:var(--orange);text-decoration-thickness:2px;opacity:.7}
 .tt tr.fut td{color:var(--mut)}
 .tt tr.fut td.d{color:var(--grey)}
 .tt tr.now td{border-top:2px solid var(--orange)}
@@ -634,7 +635,7 @@ function render() {
   const shown = fut.slice(0, (firstUnpaid < 0 ? fut.length : firstUnpaid + 1));
   const trow = (l, cls, st) => { const t = topicOf(l);
     return `<tr class="${cls}"><td class="d">${dm(l.date)}${l.tbd ? '?' : ''}<small>${WD[P(l.date).getDay()]}</small></td>
-      <td class="tp${t ? '' : ' e'}">${t ? esc(t) : '—'}</td><td class="n">${l.hours ? num(l.hours) : '—'}</td>
+      <td class="tp${t ? '' : ' e'}">${t ? esc(t).replace(/~~(.+?)~~/g, '<s>$1</s>') : '—'}</td><td class="n">${l.hours ? num(l.hours) : '—'}</td>
       <td class="n">${l.c ? eur(l.c) : '—'}</td><td>${st}</td></tr>`; };
   const rowsPast = past.map(l => trow(l, '', l.type === 'call' ? '<span class="st pd">безкоштовно</span>' : '<span class="st ok">✓ проведено</span>')).join('');
   const rowsFut = shown.map((f, i) => trow(f, 'fut' + (i === 0 ? ' now' : ''),
