@@ -104,3 +104,10 @@ export function troubleIds(p: PullUp, logs: Array<{ word_id: string; action: str
   for (const l of logs) if ((l.action === 'review_ok' || l.action === 'learned') && (!ok.has(l.word_id) || l.created_at > ok.get(l.word_id)!)) ok.set(l.word_id, l.created_at)
   return [...at.entries()].filter(([id, ts]) => fix.has(id) || !ok.has(id) || ok.get(id)! < ts).sort((a, b) => b[1].localeCompare(a[1])).map(([id]) => id)
 }
+
+/** Minutes the whole “Підтягнути” takes — one formula for the student's row and the teacher's card:
+    a word ≈ 0.6 min (cards, 3 rounds), a word-formation sentence ≈ 0.8, another task ≈ 1.5, a theory topic ≈ 5 (re-read). */
+export function pullUpMinutes(p: PullUp): number {
+  const words = new Set([...p.words, ...p.workout.flatMap((x) => x.words)].map((w) => w.id)).size
+  return Math.round(words * 0.6 + p.tasks.wf * 0.8 + p.tasks.mcq * 1.5 + p.theory.length * 5)
+}

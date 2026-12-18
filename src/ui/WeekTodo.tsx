@@ -12,7 +12,7 @@ import { useGames, useSettings } from '../lib/hooks'
 import { daysSinceGame } from '../lib/summary'
 import { NORM } from '../lib/norms'
 import { readNotes, writeNotes, type Note } from '../lib/notes'
-import { usePullUp } from '../lib/pullUp'
+import { usePullUp, pullUpMinutes } from '../lib/pullUp'
 
 const Ring = ({ st, r = 0 }: { st: RowState; r?: number }) => {
   if (st === 'done') return <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-matcha text-xs font-black text-ink">✓</span>
@@ -127,7 +127,7 @@ export default function WeekTodo({ aside }: { aside?: ReactNode }) {
                   <div className="text-sm font-bold">Підтягнути · {pu.total}</div>
                   <div className="truncate text-xs font-semibold text-muted">{[(() => { const n = new Set([...pu.words, ...pu.workout.flatMap((x) => x.words)].map((x) => x.id)).size; return n ? `${n} ${n === 1 ? 'слово' : n < 5 ? 'слова' : 'слів'}` : '' })(), pu.tasks.total ? `${pu.tasks.total} завд. з помилкою` : '', pu.theory.length ? `теорія ${pu.theory.length}` : ''].filter(Boolean).join(' · ')} — не борг, а шлях до 100%</div>
                 </div>
-                <span className="shrink-0 text-[11px] font-semibold text-muted">≈ {Math.max(5, Math.min(30, Math.round(pu.total * 1.5)))} min</span>
+                <span className="shrink-0 text-[11px] font-semibold text-muted">≈ {Math.max(5, pullUpMinutes(pu))} min</span>
                 <span className="text-muted">→</span>
               </Link>
             </li>
