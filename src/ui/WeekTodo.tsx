@@ -28,7 +28,8 @@ const Ring = ({ st, r = 0 }: { st: RowState; r?: number }) => {
 const TodayPill = () => <span className="shrink-0 rounded-full bg-orange px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-ink">today</span>
 const minLabel = (m: number) => `≈ ${Math.max(2, Math.round(m))} min`
 
-export function Row({ r, attn }: { r: TodoRow; attn: boolean }) {
+/** attn: the “start here” task (orange frame + handwritten label, no pulse); pulse: must-do now (words of today, games, past weeks) */
+export function Row({ r, attn, pulse = false }: { r: TodoRow; attn: boolean; pulse?: boolean }) {
   const st = rowState(r)
   const [open, setOpen, box] = useSingleOpen(false)
   const nav = useNavigate()
@@ -38,7 +39,7 @@ export function Row({ r, attn }: { r: TodoRow; attn: boolean }) {
   const base = r.sub || tasks.map((x) => (x.tag ? `${x.tag}: ` : '') + x.title).slice(0, 2).join(' · ') + (tasks.length > 2 ? ' …' : '')
   const sub = base + (secrets.length ? ` · 💡 ${secrets.filter((x) => x.state === 'done').length}/${secrets.length}` : '')
   return (
-    <li ref={box} className={`rounded-2xl border bg-card transition ${st === 'done' ? 'border-line opacity-70' : r.star ? 'border-2 border-orange bg-orange/10' : attn ? 'attn border-orange' : st === 'doing' ? 'border-orange/60' : 'border-line'}`}>
+    <li ref={box} className={`rounded-2xl border bg-card transition ${st === 'done' ? 'border-line opacity-70' : r.star ? 'border-2 border-orange bg-orange/10' : pulse ? 'border-orange' : attn ? 'border-2 border-orange' : st === 'doing' ? 'border-orange/60' : 'border-line'}${pulse && st !== 'done' ? ' attn' : ''}`}>
       <button onClick={() => (expandable ? setOpen(!open) : r.to && nav(r.to))} disabled={!expandable && !r.to} className="flex w-full items-center gap-3 px-4 py-3 text-left">
         <Ring st={st} r={r.n ? r.done / r.n : 0} />
         <div className="min-w-0 flex-1">
@@ -135,7 +136,7 @@ export default function WeekTodo({ aside }: { aside?: ReactNode }) {
             </li>
           )}
           {(t.gamesLeft > 0 || noGames >= 2) && (
-            <li className={`rounded-2xl border bg-card ${noGames >= 2 ? 'attn border-orange' : 'border-line'}`}>
+            <li className={`rounded-2xl border bg-card ${t.gamesLeft > 0 ? 'attn border-orange' : 'border-line'}`}>
               <Link to="/play" className="flex items-center gap-3 px-4 py-3">
                 <span className="grid h-6 w-6 shrink-0 place-items-center text-lg">▶</span>
                 <div className="min-w-0 flex-1">
@@ -154,13 +155,13 @@ export default function WeekTodo({ aside }: { aside?: ReactNode }) {
           <ul className="flex flex-col gap-2">
             {/* a missed in-app mock test: its own row, it must not get lost in the list */}
             {missedMocks.map((i) => (
-              <Row key={i.key} attn={false} r={{ key: i.key, star: true, title: `★ ${i.key.includes('-gap-') ? 'GAP' : 'English'} mock test`, sub: `з Week ${i.week} · обов’язковий · знайди ${i.key.includes('-gap-') ? 80 : 60} хв без перерви`, n: 1, done: 0, to: i.to, min: i.key.includes('-gap-') ? 80 : 60 }} />
+              <Row key={i.key} attn={false} pulse r={{ key: i.key, star: true, title: `★ ${i.key.includes('-gap-') ? 'GAP' : 'English'} mock test`, sub: `з Week ${i.week} · обов’язковий · знайди ${i.key.includes('-gap-') ? 80 : 60} хв без перерви`, n: 1, done: 0, to: i.to, min: i.key.includes('-gap-') ? 80 : 60 }} />
             ))}
             {/* a missed official SCIO test (PDF): also its own row — getting to know the real test is a must */}
             {missedPdf.map((i) => (
-              <Row key={i.key} attn={false} r={{ key: i.key, title: `📄 ${i.en.replace('Official SCIO test · ', '')}`, sub: `з Week ${i.week} · офіційний тест SCIO · обов’язково ознайомитися`, n: 1, done: 0, to: i.to, min: 35 }} />
+              <Row key={i.key} attn={false} pulse r={{ key: i.key, title: `📄 ${i.en.replace('Official SCIO test · ', '')}`, sub: `з Week ${i.week} · офіційний тест SCIO · обов’язково ознайомитися`, n: 1, done: 0, to: i.to, min: 35 }} />
             ))}
-            {restMissed.length > 0 && <Row attn={false} r={{
+            {restMissed.length > 0 && <Row attn={false} pulse r={{
               key: 'missed', title: `Unfinished from past weeks · ${restMissed.length}`, sub: 'надолуж, коли буде час — без стресу', n: restMissed.reduce((m, i) => m + i.target, 0), done: restMissed.reduce((m, i) => m + i.done, 0),
               to: restMissed[0].to, min: Math.round(restMissed.reduce((m, i) => m + (i.target - i.done), 0) * 1),
               subs: restMissed.map((i) => {
