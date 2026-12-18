@@ -132,17 +132,18 @@ export interface PullBlock {
   ids?: string[]
 }
 
-const typeLabel = (k: string) => (k.startsWith('grammar') ? 'Граматика' : (() => { const t = TASK_TYPES.find((x) => x.id === k); return t ? `${t.exam === 'gap' ? 'GAP · ' : ''}${t.ua.replace(/\s\d.*$/, '')}` : k })())
+// the names of the test's tasks in English — the same words as in the to-do, for the student and the teacher
+const typeLabel = (k: string) => (k.startsWith('grammar') ? 'Grammar' : (() => { const t = TASK_TYPES.find((x) => x.id === k); return t ? `${t.exam === 'gap' ? 'GAP · ' : ''}${t.en}` : k })())
 
 /** “Підтягнути” as blocks — the same for the student's page and the teacher's card. */
 export function pullUpBlocks(p: PullUp, attempts: ItemAttempt[], isOpen: (week: number) => boolean): PullBlock[] {
   const out: PullBlock[] = []
   const words = new Set([...p.words, ...p.workout.flatMap((x) => x.words)].map((w) => w.id)).size
-  if (p.words.length) out.push({ key: 'words', icon: '🃏', title: 'Слова — картки в 3 кола', n: p.words.length, unit: 'слів', min: Math.max(2, Math.round(p.words.length * 0.6)), to: '/study?set=fix', words: p.words })
-  for (const x of p.workout) out.push({ key: `ww${x.pack}`, icon: '💪', title: `Воркаут · pack ${x.pack}`, n: x.words.length, unit: 'слів', min: Math.max(2, Math.round(x.words.length * 1.5)), to: `/workout?pack=${x.pack}&scope=left`, words: x.words })
+  if (p.words.length) out.push({ key: 'words', icon: '🃏', title: 'Words — cards, 3 rounds', n: p.words.length, unit: 'слів', min: Math.max(2, Math.round(p.words.length * 0.6)), to: '/study?set=fix', words: p.words })
+  for (const x of p.workout) out.push({ key: `ww${x.pack}`, icon: '💪', title: `Words workout · pack ${x.pack}`, n: x.words.length, unit: 'слів', min: Math.max(2, Math.round(x.words.length * 1.5)), to: `/workout?pack=${x.pack}&scope=left`, words: x.words })
   const at = attempts.filter((a) => !a.item_id.startsWith('ww:'))
   const wf = growthPoints(reviewWf().filter((i) => isOpen(i.week)), at)
-  if (wf.length) out.push({ key: 'wf', icon: '🧩', title: 'Словотвір', n: wf.length, unit: 'речень', min: Math.max(2, Math.round(wf.length * 0.8)), to: '/train/review/go?kind=wf', rounds: wf.length > 10, ids: wf.map((i) => i.id) })
+  if (wf.length) out.push({ key: 'wf', icon: '🧩', title: 'Word formation', n: wf.length, unit: 'речень', min: Math.max(2, Math.round(wf.length * 0.8)), to: '/train/review/go?kind=wf', rounds: wf.length > 10, ids: wf.map((i) => i.id) })
   const mcq = growthPoints(reviewMcq().filter((i) => isOpen(i.week)), at)
   // single questions by kind (all grammar topics together); texts and recordings — one entry per text inside their kind
   const kinds = new Map<string, { single: typeof mcq; sets: Map<string, typeof mcq> }>()
@@ -163,6 +164,6 @@ export function pullUpBlocks(p: PullUp, attempts: ItemAttempt[], isOpen: (week: 
     if (single && sets.length) sets.unshift({ key: `${label}-single`, title: 'Окремі питання', n: g.single.length, to: single })
     out.push({ key: label, icon, title: label, n, unit: 'питань', min: Math.max(2, Math.round(n * 1.5)), to: sets.length ? undefined : single, sets: sets.length ? sets : undefined, rounds: !sets.length && n > 10, ids: [...g.single, ...[...g.sets.values()].flat()].map((i) => i.id) })
   }
-  if (p.theory.length) out.push({ key: 'theory', icon: '📘', title: 'Теорія з ↻ / ?', n: p.theory.length, unit: p.theory.length === 1 ? 'тема' : 'тем', min: p.theory.length * 5 })
+  if (p.theory.length) out.push({ key: 'theory', icon: '📘', title: 'Theory & secrets ↻ / ?', n: p.theory.length, unit: p.theory.length === 1 ? 'тема' : 'тем', min: p.theory.length * 5 })
   return out
 }

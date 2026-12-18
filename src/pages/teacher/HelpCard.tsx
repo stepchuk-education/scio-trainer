@@ -22,7 +22,7 @@ interface LessonMark { id: string; d: string }
 /* “What to help with”: first the one weakest thing, then the plan (behind / unfinished / idle),
    then what her answers show — each line opens with examples. Area tabs show only their own lines. */
 
-export const AREA_UA: Record<Area, string> = { words: 'Слова', wf: 'Словотвір', listening: 'Аудіювання', reading: 'Читання', gap: 'GAP', grammar: 'Граматика', strategy: 'Стратегія', theory: 'Секретики' }
+export const AREA_UA: Record<Area, string> = { words: 'Words', wf: 'Word formation', listening: 'Listening', reading: 'Reading', gap: 'GAP', grammar: 'Grammar', strategy: 'Стратегія', theory: 'Секретики' }
 const LEVEL_CLS = { 3: 'bg-orange text-ink', 2: 'border-2 border-orange', 1: 'border border-line' } as const
 
 export function useInsights(data: StudentData, today: string, days = 28) {

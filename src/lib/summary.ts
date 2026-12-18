@@ -32,11 +32,11 @@ const WD = ['нд', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб']
 
 /** Areas of the test and which task types belong to them. */
 const AREAS: Array<{ area: string; match: (k: string) => boolean; tip: string }> = [
-  { area: 'Аудіювання', match: (k) => k === 'en_listening', tip: 'Library → Listening' },
-  { area: 'Читання', match: (k) => k === 'en_long_text' || k === 'en_short_texts', tip: 'Library → Reading' },
-  { area: 'Тексти й речення з пропусками', match: (k) => k === 'en_gap_text' || k === 'en_sentence_gap', tip: 'Library → Gap texts' },
-  { area: 'Граматика', match: (k) => k.startsWith('grammar:'), tip: 'Library → Grammar' },
-  { area: 'Словотвір', match: (k) => k === 'en_word_formation', tip: 'Library → Word formation' },
+  { area: 'Listening', match: (k) => k === 'en_listening', tip: 'Library → Listening' },
+  { area: 'Reading', match: (k) => k === 'en_long_text' || k === 'en_short_texts', tip: 'Library → Reading' },
+  { area: 'Gap texts & sentence gap', match: (k) => k === 'en_gap_text' || k === 'en_sentence_gap', tip: 'Library → Gap texts' },
+  { area: 'Grammar', match: (k) => k.startsWith('grammar:'), tip: 'Library → Grammar' },
+  { area: 'Word formation', match: (k) => k === 'en_word_formation', tip: 'Library → Word formation' },
   { area: 'GAP', match: (k) => k.startsWith('gap_'), tip: 'Library → GAP' },
 ]
 
@@ -103,8 +103,8 @@ export function weekSummary(input: ProgressInput, extra: SummaryExtra | undefine
     const perDayNow = learned / daysSoFar, perDayPrev = prevLearned / 7
     const tr = trend(perDayNow, perDayPrev, (x) => `≈ ${Math.round(x * 10) / 10} на день`)
     const sub = [total ? `усього за курс вивчено ${Math.min(ever, total)} з ${total}` : '', tr ? `у середньому ≈ ${Math.round(perDayNow * 10) / 10} на день — ${tr}` : ''].filter(Boolean).join(' · ') || undefined
-    if (learned >= norm * 0.8) G('Слова', `${learned} нових цього тижня.`, sub)
-    else W('Слова', `${learned} нових цього тижня, а за планом на цей день ≈ ${norm} (по ${perDay} на день)${tr.endsWith('↗') ? ' — але темп росте ↗' : ''}.`, sub)
+    if (learned >= norm * 0.8) G('Words', `${learned} нових цього тижня.`, sub)
+    else W('Words', `${learned} нових цього тижня, а за планом на цей день ≈ ${norm} (по ${perDay} на день)${tr.endsWith('↗') ? ' — але темп росте ↗' : ''}.`, sub)
   }
 
   // the sections of the test: strong ones in one line, the weakest place named, the ones not done yet in one line
@@ -121,15 +121,15 @@ export function weekSummary(input: ProgressInput, extra: SummaryExtra | undefine
     if (ar.area === 'GAP' && extra && extra.gap === false) continue
     const keys = [...byKey.entries()].filter(([k]) => ar.match(k))
     const c = keys.reduce((n, [, r]) => n + r.c, 0), w = keys.reduce((n, [, r]) => n + r.w, 0)
-    if (c + w < 3) { skipped.push(ar.area.toLowerCase()); continue }
+    if (c + w < 3) { skipped.push(ar.area); continue }
     const p = c / (c + w)
-    if (p >= 0.7) { strong.push(`${ar.area.toLowerCase()} ${pc(p)}`); continue }
+    if (p >= 0.7) { strong.push(`${ar.area} ${pc(p)}`); continue }
     const wk = keys.filter(([, r]) => r.c + r.w >= 2).map(([k, r]) => ({ k, p: r.c / (r.c + r.w) })).sort((x, y) => x.p - y.p)[0]
     const part = wk && keys.length > 1 ? (wk.k.startsWith('grammar:') ? GRAMMAR.find((g) => g.id === wk.k.slice(8))?.title ?? '' : typeById(wk.k)?.ua.replace(/\s\d.*$/, '') ?? '') : ''
     if (!weakest || p < weakest.p) weakest = { area: ar.area, p, part }
   }
   if (strong.length) G('Добре йде', strong.join(', ') + '.', 'частка правильних відповідей цього тижня')
-  if (weakest) W('Найбільше помилок', `${weakest.area.toLowerCase()}${weakest.part ? ` · ${weakest.part}` : ''} (${pc(weakest.p)} правильних).`, 'ці завдання чекають у «Підтягнути»')
+  if (weakest) W('Найбільше помилок', `${weakest.area}${weakest.part ? ` · ${weakest.part}` : ''} (${pc(weakest.p)} правильних).`, 'ці завдання чекають у «Підтягнути»')
   if (skipped.length) W(early ? 'Поки що не було' : 'Майже не було', `${skipped.join(', ')}.`, early ? `попереду ще ${7 - dayN} ${7 - dayN === 1 ? 'день' : 7 - dayN < 5 ? 'дні' : 'днів'} тижня` : 'кожен розділ тесту дає бали')
 
   // the mock test (in the app), a missed mock of a past week, and the official SCIO test (PDF) of the week
@@ -154,8 +154,8 @@ export function weekSummary(input: ProgressInput, extra: SummaryExtra | undefine
     const tr = trend(avg, Math.round(gp / 7), (x) => `≈ ${x} хв`)
     const sub = `рекомендовано щонайменше ${NORM.gamesDaily} хв щодня — ігри закріплюють слова`
     // the trend is said in the line itself: better — praise it, worse — say so
-    if (avg >= NORM.gamesDaily) G('Ігри', `≈ ${avg} хв на день ✓${tr ? ` — ${tr}` : ''}.`, sub)
-    else W('Ігри', `≈ ${avg} хв на день — менше рекомендованого${tr.endsWith('↗') ? `, але ${tr}. Так тримати!` : tr ? `, і ${tr}.` : '.'}`, sub)
+    if (avg >= NORM.gamesDaily) G('Games', `≈ ${avg} хв на день ✓${tr ? ` — ${tr}` : ''}.`, sub)
+    else W('Games', `≈ ${avg} хв на день — менше рекомендованого${tr.endsWith('↗') ? `, але ${tr}. Так тримати!` : tr ? `, і ${tr}.` : '.'}`, sub)
   }
 
   // theory of the week: test strategy (secrets & traps) and grammar / word formation; topics to go over in a lesson
@@ -171,7 +171,7 @@ export function weekSummary(input: ProgressInput, extra: SummaryExtra | undefine
       ;(done.length >= list.length * frac * 0.8 ? G : W)(area, `${what} — опрацьовано ${done.length} з ${list.length} цього тижня.`, sub)
     }
     part(topics.filter((t) => t.kind === 'secret'), 'Стратегія тесту', 'секретики й пастки')
-    part(topics.filter((t) => t.kind !== 'secret'), 'Граматика і словотвір', 'теми тижня')
+    part(topics.filter((t) => t.kind !== 'secret'), 'Grammar & word formation', 'теми тижня')
     const hard = theoryTopics().filter((t) => t.week <= now.n && (mark(t.id) === 'review' || mark(t.id) === 'lost'))
     if (hard.length) W('Розібрати на занятті', hard.length === 1 ? 'одна тема ще не до кінця зрозуміла.' : `${hard.length} ${hard.length < 5 ? 'теми' : 'тем'} ще не до кінця зрозумілі.`, hard.map((t) => `${t.title} (${mark(t.id) === 'lost' ? '«не розумію»' : '«треба повторити»'})`).join(' · '))
   }
