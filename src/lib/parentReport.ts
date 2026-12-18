@@ -4,6 +4,8 @@ import { weekSummary, type SummaryExtra } from './summary'
 import { theoryTopics, secretsTotal } from './theory'
 import { SEALED_SETS, setUsed } from './mock'
 import { NORM } from './norms'
+import { timeSplit } from './timeSplit'
+import { addDays } from './dates'
 
 /* What the parents' report (public/report.html) shows from the platform, worked out here so it is the same
    as what the student sees: the plan status (the one on her path), readiness and its parts, this week's words,
@@ -19,7 +21,12 @@ export function parentSnapshot(inp: ProgressInput, extra: SummaryExtra, tests: '
   const sum = weekSummary(inp, extra, plan, 'parent')
   // “Your week in short” exactly as the student sees it on her Today: the parents see the same
   const student = weekSummary(inp, extra, plan, 'student')
+  // her active minutes day by day, counted exactly as on the platform (the report shows these, not its own estimate)
+  const tdata = { attempts: inp.attempts, workout: (extra.workout ?? []) as never, logs: extra.logs as never, games: extra.games as never, marks: [...inp.marks.values()] }
+  const daily: Record<string, number> = {}
+  for (let d = addDays(inp.today, -70); d <= inp.today; d = addDays(d, 1)) { const m = Math.round(timeSplit(tdata, d, d).total); if (m > 0) daily[d] = m }
   return {
+    daily_minutes: daily,
     week: row ? { n: row.w.n, start: row.w.start, end: row.w.end } : null,
     status: { status: plan.status, behindBy: plan.behindBy },
     parts: prep.parts.map((p) => ({ key: p.key, ua: p.ua, weight: p.weight, ratio: Math.round(Math.min(1, p.ratio) * 100) / 100, detail: p.detail })),

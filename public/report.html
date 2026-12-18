@@ -509,7 +509,8 @@ function render() {
   $('tchH').textContent = num(tl.reduce((s,l)=>s+l.hours,0)) + ' год';
   $('tchTxt').textContent = !tl.length ? 'занять не було'
     : `${tl.length} ${pl(tl.length,'заняття','заняття','занять')}` + (tl.every(l => l.hours === tl[0].hours) ? ` по ${num(tl[0].hours)} год` : '') + (isNow && held.length && held.length < tl.length ? `, проведено ${held.length} з ${tl.length}` : '');
-  const DM = R.daily_minutes;
+  // minutes as the platform counts them (saved with the snapshot); the server's own estimate only as a fallback
+  const DM = (R.summary && R.summary.daily_minutes) || R.daily_minutes;
   $('wkEmpty').hidden = !!DM;
   if (DM) {
     const cur = wd.map(d => DM[d] || 0), upto = isNow ? wd.indexOf(todayIso) : wd.length - 1;
@@ -590,7 +591,7 @@ function render() {
   if (snap && curWk) {
     // ті самі факти, що на платформі, з подробицями для мами (sub — уже екранований HTML)
     const good = [], work = [], G = (area, text, sub) => good.push({ area, text, sub }), Wr = (area, text, sub) => work.push({ area, text, sub });
-    const days = daysOf(curWk).filter(d => d <= todayIso), dmz = R.daily_minutes || {};
+    const days = daysOf(curWk).filter(d => d <= todayIso), dmz = (R.summary && R.summary.daily_minutes) || R.daily_minutes || {};
     const counted = (dmz[todayIso] || 0) > 0 ? days : days.filter(d => d < todayIso);
     const act = counted.filter(d => (dmz[d] || 0) > 0).length, tot = days.reduce((a,d) => a + (dmz[d] || 0), 0);
     const frac = days.length / daysOf(curWk).length;
