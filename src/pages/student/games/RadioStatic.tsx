@@ -14,7 +14,7 @@ import { ComboBadge, Result, ScoreCounter, requeue, useCombo, useScore, type Esc
    of the whole sentence tells you which one fits. The text stays hidden until you answer.
    10 broadcasts; the voice gets a little faster as you go. Early catch (before the sentence ends) +5. */
 
-const N = 10
+const N = 6 // short: ≈ 1.5 min
 const RATES = [0.88, 0.96, 1.04] // by level (device voice)
 const PLAY_RATES = [1, 1.07, 1.14] // by level (recorded broadcasts)
 

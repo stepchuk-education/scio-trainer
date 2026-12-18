@@ -41,13 +41,13 @@ export default function Play() {
   const pb = (g: string, fresh: string) => (best(g) ? `PB ${best(g)}` : fresh)
   const list: Game[] = [
     { id: 'rush', to: '/play/match', title: 'Match Rush', ua: 'пари слово–переклад на час', meta: pb('rush', '6 пар × 3 раунди'), tone: 'orange' },
-    { id: 'snow', to: '/play/snow', title: 'Word Snow', ua: 'лови правильний переклад, поки не розтанув', meta: pb('snow', '3 життя'), tone: 'snow', ribbon: winter ? 'seasonal special' : undefined },
+    { id: 'snow', to: '/play/snow', title: 'Word Snow', ua: 'лови правильний переклад, поки не розтанув', meta: pb('snow', '2 хв · 3 життя'), tone: 'snow', ribbon: winter ? 'seasonal special' : undefined },
     { id: 'panic', to: '/play/speed', title: '60-Second Panic', ua: '60 секунд — скільки встигнеш', meta: pb('panic', '60 секунд'), tone: 'ink' },
     { id: 'swipe', to: '/train/sorter', title: 'Swipe Sort', ua: 'свайпни слово до його частини мови', meta: pb('swipe', '60 секунд'), tone: 'grey', how: 'swipe it 👆', locked: sorterOpen ? undefined : fmtEn(opensOn(2, acc.attempt2) ?? '') },
-    { id: 'radio', to: '/play/radio', title: 'Radio Static', ua: 'одне слово в реченні заглушене шумом — почуй, яке', meta: pb('radio', '10 речень'), tone: 'radio', how: 'headphones on 🎧' },
-    { id: 'spell', to: '/play/type', title: 'Spell Check', ua: 'впиши англійське слово за перекладом — як у 53–60', meta: pb('spell', '10 слів'), tone: 'matcha' },
+    { id: 'radio', to: '/play/radio', title: 'Radio Static', ua: 'одне слово в реченні заглушене шумом — почуй, яке', meta: pb('radio', '6 речень'), tone: 'radio', how: 'headphones on 🎧' },
+    { id: 'spell', to: '/play/type', title: 'Spell Check', ua: 'впиши англійське слово за перекладом — як у 53–60', meta: pb('spell', '6 слів'), tone: 'matcha' },
     { id: 'shuffle', to: '/play/shuffle', title: 'Suffix Shuffle', ua: 'перетягни суфікс на корінь', meta: pb('shuffle', '5 дошок'), tone: 'dashed', how: 'drag & drop 🖱' },
-    { id: 'builder', to: `/train/builder?group=${group}`, title: 'Word builder', ua: `корінь + суфікс: збери слово · ${WF_GROUPS[group].ua.toLowerCase()}`, meta: best('builder') ? `PB ${best('builder')}` : '12 слів', tone: 'card' },
+    { id: 'builder', to: `/train/builder?group=${group}`, title: 'Word builder', ua: `корінь + суфікс: збери слово · ${WF_GROUPS[group].ua.toLowerCase()}`, meta: best('builder') ? `PB ${best('builder')}` : '8 слів', tone: 'card' },
   ]
   // one sticker per card, and they differ: your fave, where you shine, the game you keep skipping, new ones
   const open = list.filter((g) => !g.locked)
@@ -65,7 +65,7 @@ export default function Play() {
   const touch = typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches
   const top = (
     <div>
-      <div className="eyebrow mb-1">2–5 minutes · just for fun</div>
+      <div className="eyebrow mb-1">1–2 minutes a game · 15 min a day = 6–8 different games</div>
       <h1 className="h-display text-5xl md:text-7xl">Play<span className="text-orange">.</span></h1>
       <p className="mt-1 text-sm text-muted" lang="uk">{touch ? 'Тапни картку — або потруси телефон, і гра обере себе сама.' : 'Наведи на картку — вона зупиниться. Клік — і граєш.'}</p>
       {playedToday > 0 && <span className="hand mt-1 inline-block -rotate-2 text-2xl text-accent">{playedToday} {playedToday === 1 ? 'game' : 'games'} today ✓</span>}

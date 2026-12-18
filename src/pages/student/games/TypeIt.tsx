@@ -13,7 +13,7 @@ import { ComboBadge, Result, ScoreCounter, forgiveEscaped, rememberEscaped, sfx,
    Points: 10 × combo + a speed bonus from what’s left of the fuse. A hint opens the next tile (half points).
    The fuse burning out counts as a miss. Missed words come back once at the end. */
 
-const N = 10
+const N = 6 // short: ≈ 2 min — 15 min a day is several different games, not one long one
 const FUSE = 20 // seconds per word
 
 export default function TypeIt() {

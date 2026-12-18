@@ -13,6 +13,7 @@ import { ComboBadge, Result, ScoreCounter, useScore, buzz, forgiveEscaped, isTou
    3 lives (a life goes when the right flake melts); the snow gets faster every 5 catches. */
 
 const LIVES = 3
+const LIMIT = 120 // seconds
 const FLAKES = 4
 
 export default function WordSnow() {
@@ -71,7 +72,14 @@ function Snow({ words, sid, onAgain }: { words: Word[]; sid: string; onAgain: ()
   const busy = useRef(false)
   const saved = useRef(false)
   const input = useRef<HTMLInputElement>(null)
-  const over = started && lives <= 0
+  // at most 2 minutes (or 3 lives): a short round, then another game
+  const [secLeft, setSecLeft] = useState(LIMIT)
+  useEffect(() => {
+    if (!started) return
+    const t = setInterval(() => setSecLeft(Math.max(0, LIMIT - Math.round((Date.now() - Date.parse(startedAt)) / 1000))), 500)
+    return () => clearInterval(t)
+  }, [started, startedAt])
+  const over = started && (lives <= 0 || secLeft <= 0)
   const level = Math.floor(caught / 5)
   const fallS = Math.max(3.2, 7.5 * Math.pow(0.88, level)) // seconds from top to bottom
 
@@ -154,7 +162,7 @@ function Snow({ words, sid, onAgain }: { words: Word[]; sid: string; onAgain: ()
   }
 
   return (
-    <GameShell title="Word Snow" right={<span className="flex items-center gap-3"><ComboBadge streak={combo.streak} /><span className="text-base">{'❄'.repeat(lives)}<span className="opacity-25">{'❄'.repeat(LIVES - lives)}</span></span><ScoreCounter value={shown.value} k={shown.k} tone="snow" /></span>}>
+    <GameShell title="Word Snow" right={<span className="flex items-center gap-3"><span className="text-xs font-black tabular-nums opacity-70">⏱ {Math.floor(secLeft / 60)}:{String(secLeft % 60).padStart(2, '0')}</span><ComboBadge streak={combo.streak} /><span className="text-base">{'❄'.repeat(lives)}<span className="opacity-25">{'❄'.repeat(LIVES - lives)}</span></span><ScoreCounter value={shown.value} k={shown.k} tone="snow" /></span>}>
       <div className="mt-3 flex items-center justify-center gap-3">
         <div className={`rounded-2xl px-5 py-2 text-center transition-colors ${banner ? (banner.ok ? 'bg-matcha text-ink' : 'bg-orange text-ink') : 'bg-fg text-bg'}`}>
           {banner && !banner.ok ? <span className="h-title text-2xl md:text-3xl">it was: {banner.text}</span>

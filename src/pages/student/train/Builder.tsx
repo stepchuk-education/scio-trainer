@@ -39,7 +39,7 @@ function optionsFor(item: WfItem): string[] {
 /** Display root + affix: “assess + -ment”. */
 const glue = (item: WfItem, affix: string) => (affix.endsWith('-') ? `${affix.slice(0, -1)}${item.base.toLowerCase()}` : `${item.base.toLowerCase()}${affix.slice(1)}`)
 
-const N = 12
+const N = 8 // short: ≈ 1.5–2 min
 
 export default function Builder() {
   const [params0] = useSearchParams()
