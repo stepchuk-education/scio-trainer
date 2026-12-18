@@ -660,7 +660,7 @@ function render() {
     f.tbd ? '<span class="st q">? перенос</span>' : f.covered ? '<span class="st pd">оплачено</span>' : f === unpaid ? '<span class="st due">до оплати</span>' : '<span class="st pln">заплановано</span>')).join('');
   const nM = pastM.filter(l => l.type !== 'call').length, hM = pastM.reduce((s,l)=>s+l.hours,0), cM = pastM.reduce((s,l)=>s+l.c,0);
   $('listL').innerHTML = (rowsPast || rowsFut) ? `<div class="tw"><table class="tt"><thead><tr><th>Дата</th><th>Примітка</th><th class="n">Год</th><th class="n">Сума</th><th>Статус</th></tr></thead>
-    <tbody>${rowsPast}${rowsFut}<tr class="tot"><td colspan="2">Проведено ${nM} ${pl(nM,'заняття','заняття','занять')}${futM.length ? ` · заплановано ${futM.filter(f => f.type !== 'call').length}` : ''}</td><td class="n">${num(hM)}</td><td class="n">${eur(cM)}</td><td></td></tr></tbody></table></div>`
+    <tbody>${rowsPast}${rowsFut}<tr class="tot"><td colspan="5">Проведено ${nM} ${pl(nM,'заняття','заняття','занять')} (${num(hM)} год) на ${eur(cM)}${futM.length ? ` · заплановано ще ${futM.filter(f => f.type !== 'call').length}` : ''}</td></tr></tbody></table></div>`
     : '<p class="empty" style="padding:16px 4px">У цьому місяці занять ще немає.</p>';
   $('listP').innerHTML = `<div class="tw"><table class="tt"><thead><tr><th>Дата</th><th class="n">Сума</th><th>Спосіб</th><th>За що</th></tr></thead><tbody>`
     + [...R.payments].sort((a,b)=>a.date.localeCompare(b.date)).map(p => `<tr><td class="d">${dm(p.date)}<small>${WD[P(p.date).getDay()]}</small></td><td class="n">${eur(Number(p.amount))}</td><td class="tp">${esc(p.method)}</td><td class="tp">${esc(p.covers)}</td></tr>`).join('')
