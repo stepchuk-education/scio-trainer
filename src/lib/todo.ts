@@ -161,6 +161,14 @@ export function buildWeekTodo(w: Week, ctx: { attempts: ItemAttempt[]; marks: Ma
     const open = !ctx.today || ctx.today >= w.end
     rows.push({ key: 'workout', title: `Words workout · ${n} words`, sub: open ? '5 вправ на кожне слово тижня' : `відкриється ${fmtEn(w.end)} — в останній день тижня`, n, done, to: open ? `/workout?pack=${wpack.pack}&scope=${done > 0 && done < n ? 'left' : 'all'}` : '', min: done >= n ? 0 : NORM.workoutWord * (n - done) })
   }
+  // 8b. the week's review of theory & secrets: every topic of the week once more, each marked ✓ / ↻ / ? —
+  // opens on the last day of the week (or earlier, once every other task of the week is done); counts in the plan
+  if (topics.length) {
+    const done = topics.filter((t) => !!marks.get(t.id)?.status).length
+    const others = rows.filter((r) => !r.key.startsWith('mock-') && !r.key.startsWith('pdf-'))
+    const open = !ctx.today || ctx.today >= w.end || others.every((r) => r.done >= r.n) || done >= topics.length
+    rows.push({ key: 'theory-review', title: `Week review · theory & secrets · ${topics.length}`, sub: open ? 'кожна тема ще раз — і чесна позначка ✓ / ↻ / ?' : `відкриється ${fmtEn(w.end)} — в останній день тижня (або коли все інше зроблено)`, n: topics.length, done, to: open ? `/review-week?w=${w.n}` : '', min: (topics.length - done) * 3 })
+  }
   // 9. the mock test of the week in the app: a must-do, highlighted (official PDF tests are optional — see optionalTests)
   for (const x of weekTests(w.n)) {
     if (x.kind !== 'app') continue
