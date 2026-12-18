@@ -73,7 +73,8 @@ const Sub = ({ x }: { x: SubRow }) => (
 )
 
 /** Today's main block: a narrow to-do list on the left; the week's program and her own notes on the right. */
-export default function WeekTodo({ aside }: { aside?: ReactNode }) {
+/** onPlan: her status is “on plan” (lib/status) — then, with nothing urgent, “Підтягнути” is what pulses */
+export default function WeekTodo({ aside, onPlan = false }: { aside?: ReactNode; onPlan?: boolean }) {
   const t = useWeekTodo()
   const pu = usePullUp(t.sid)
   // “Підтягнути” in short blocks (a few minutes each), not one big hour — the page lists them
@@ -90,6 +91,9 @@ export default function WeekTodo({ aside }: { aside?: ReactNode }) {
     return () => window.removeEventListener('scio:week', h)
   }, [])
   if (!t.week) return null
+  /* exactly one block pulses — the most urgent: unfinished from past weeks → today's words →
+     (on plan) “Підтягнути” → otherwise the “start here” task */
+  const pulseAt: 'missed' | 'words' | 'pullup' | 'start' = t.missed.length ? 'missed' : !t.words.done ? 'words' : onPlan && blocks.length ? 'pullup' : 'start'
   const w = t.week
   const rows = t.rows
   const doneN = rows.filter((r) => r.done >= r.n).length
@@ -110,7 +114,7 @@ export default function WeekTodo({ aside }: { aside?: ReactNode }) {
 
         <div className="text-[11px] font-black uppercase tracking-wider text-muted">Every day</div>
         <ul className="flex flex-col gap-2">
-          <li className={`rounded-2xl border bg-card ${wd.done ? 'border-line opacity-70' : 'attn border-orange'}`}>
+          <li className={`rounded-2xl border bg-card ${wd.done ? 'border-line opacity-70' : `border-orange ${pulseAt === 'words' ? 'attn' : ''}`}`}>
             <Link to="/study?set=today" className="flex items-center gap-3 px-4 py-3">
               <Ring st={wd.done ? 'done' : wd.portion.done > 0 ? 'doing' : 'todo'} r={wd.portion.done / Math.max(1, wd.portion.allowance)} />
               <div className="min-w-0 flex-1">
@@ -124,7 +128,7 @@ export default function WeekTodo({ aside }: { aside?: ReactNode }) {
             {wd.done && <div className="px-4 pb-3 pl-12"><MoreWords sid={t.sid} day={t.today} canAddMore={wd.portion.canAddMore} /></div>}
           </li>
           {blocks.length > 0 && (
-            <li className="rounded-2xl border border-matcha bg-matcha/20">
+            <li className={`rounded-2xl border border-matcha bg-matcha/20 ${pulseAt === 'pullup' ? 'attn' : ''}`}>
               <Link to="/pullup" className="flex items-center gap-3 px-4 py-3" lang="uk">
                 <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-matcha text-sm font-black text-ink">↑</span>
                 <div className="min-w-0 flex-1">
@@ -135,15 +139,16 @@ export default function WeekTodo({ aside }: { aside?: ReactNode }) {
               </Link>
             </li>
           )}
-          {(t.gamesLeft > 0 || noGames >= 2) && (
-            <li className={`rounded-2xl border bg-card ${t.gamesLeft > 0 ? 'attn border-orange' : 'border-line'}`}>
+          {/* games: always here — done (✓) once today's 15 minutes are played */}
+          {(
+            <li className={`rounded-2xl border bg-card ${t.gamesLeft > 0 ? 'border-orange/60' : 'border-line opacity-70'}`}>
               <Link to="/play" className="flex items-center gap-3 px-4 py-3">
                 <span className="grid h-6 w-6 shrink-0 place-items-center text-lg">▶</span>
                 <div className="min-w-0 flex-1">
-                  <div className="text-sm font-bold">Games · {NORM.gamesDaily} min a day{noGames >= 2 ? ` · ${noGames === Infinity ? 'no games yet' : `${noGames} days without games`}` : ''}</div>
-                  <div className="truncate text-xs font-semibold text-muted" lang="uk">{t.gamesLeft < NORM.gamesDaily ? `сьогодні лишилось ≈ ${t.gamesLeft} хв · ` : ''}кожна гра — ще одне коло тих самих слів</div>
+                  <div className={`text-sm font-bold ${t.gamesLeft ? '' : 'line-through decoration-2'}`}>Games · {NORM.gamesDaily} min a day{noGames >= 2 ? ` · ${noGames === Infinity ? 'no games yet' : `${noGames} days without games`}` : ''}</div>
+                  <div className="truncate text-xs font-semibold text-muted" lang="uk">{t.gamesLeft === 0 ? `сьогодні ${t.gamesPlayed} хв ✓ — норма є` : `сьогодні ${t.gamesPlayed} з ${NORM.gamesDaily} хв · `}{t.gamesLeft ? 'кожна гра — ще одне коло тих самих слів' : ''}</div>
                 </div>
-                <span className="shrink-0 text-[11px] font-semibold text-muted">≈ {t.gamesLeft || NORM.gamesDaily} min</span>
+                {t.gamesLeft > 0 && <span className="shrink-0 text-[11px] font-semibold text-muted">≈ {t.gamesLeft} min</span>}
                 <span className="text-muted">→</span>
               </Link>
             </li>
@@ -154,14 +159,14 @@ export default function WeekTodo({ aside }: { aside?: ReactNode }) {
           <div className="mt-2 text-[11px] font-black uppercase tracking-wider text-muted">From past weeks</div>
           <ul className="flex flex-col gap-2">
             {/* a missed in-app mock test: its own row, it must not get lost in the list */}
-            {missedMocks.map((i) => (
-              <Row key={i.key} attn={false} pulse r={{ key: i.key, star: true, title: `★ ${i.key.includes('-gap-') ? 'GAP' : 'English'} mock test`, sub: `з Week ${i.week} · обов’язковий · знайди ${i.key.includes('-gap-') ? 80 : 60} хв без перерви`, n: 1, done: 0, to: i.to, min: i.key.includes('-gap-') ? 80 : 60 }} />
+            {missedMocks.map((i, k) => (
+              <Row key={i.key} attn={false} pulse={pulseAt === 'missed' && k === 0} r={{ key: i.key, star: true, title: `★ ${i.key.includes('-gap-') ? 'GAP' : 'English'} mock test`, sub: `з Week ${i.week} · обов’язковий · знайди ${i.key.includes('-gap-') ? 80 : 60} хв без перерви`, n: 1, done: 0, to: i.to, min: i.key.includes('-gap-') ? 80 : 60 }} />
             ))}
             {/* a missed official SCIO test (PDF): also its own row — getting to know the real test is a must */}
-            {missedPdf.map((i) => (
-              <Row key={i.key} attn={false} pulse r={{ key: i.key, title: `📄 ${i.en.replace('Official SCIO test · ', '')}`, sub: `з Week ${i.week} · офіційний тест SCIO · обов’язково ознайомитися`, n: 1, done: 0, to: i.to, min: 35 }} />
+            {missedPdf.map((i, k) => (
+              <Row key={i.key} attn={false} pulse={pulseAt === 'missed' && !missedMocks.length && k === 0} r={{ key: i.key, title: `📄 ${i.en.replace('Official SCIO test · ', '')}`, sub: `з Week ${i.week} · офіційний тест SCIO · обов’язково ознайомитися`, n: 1, done: 0, to: i.to, min: 35 }} />
             ))}
-            {restMissed.length > 0 && <Row attn={false} pulse r={{
+            {restMissed.length > 0 && <Row attn={false} pulse={pulseAt === 'missed' && !missedMocks.length && !missedPdf.length} r={{
               key: 'missed', title: `Unfinished from past weeks · ${restMissed.length}`, sub: 'надолуж, коли буде час — без стресу', n: restMissed.reduce((m, i) => m + i.target, 0), done: restMissed.reduce((m, i) => m + i.done, 0),
               to: restMissed[0].to, min: Math.round(restMissed.reduce((m, i) => m + (i.target - i.done), 0) * 1),
               subs: restMissed.map((i) => {
@@ -183,7 +188,7 @@ export default function WeekTodo({ aside }: { aside?: ReactNode }) {
           {rows.map((r) => <span key={r.key} className={`flex-1 rounded-full ${r.done >= r.n ? 'bg-matcha' : r.today ? 'bg-orange' : 'bg-grey-200 dark:bg-ink-800'}`} />)}
         </div>
         <ul className="flex flex-col gap-2">
-          {rows.map((r) => <Row key={r.key} r={r} attn={r.key === attnKey} />)}
+          {rows.map((r) => <Row key={r.key} r={r} attn={r.key === attnKey} pulse={pulseAt === 'start' && r.key === attnKey} />)}
         </ul>
         </>}
         {w.n >= 9 && <p className="text-xs text-muted" lang="uk">Пробних у застосунку пройдено: {t.mocks.done} з {t.mocks.total}.</p>}

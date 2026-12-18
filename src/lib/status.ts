@@ -1,4 +1,5 @@
-import type { WeekScore } from './weekScore'
+import { weekScore, type WeekScore } from './weekScore'
+import { planStatus, type ProgressInput } from './progress'
 
 /* One status for a student, the same in the teacher's list, on the student's page and on the student's Today.
    Compared with the plan at the END OF YESTERDAY until she has practised today (a morning before practice is never
@@ -35,4 +36,14 @@ export const STATUS_LABEL: Record<StatusKey, string> = {
   ok: 'rounded-full bg-matcha px-3 py-1 text-xs font-black text-ink',
   help: 'rounded-full bg-orange px-3 py-1 text-xs font-black text-ink',
   slight: 'rounded-full border-2 border-orange px-3 py-0.5 text-xs font-black', new: 'text-xs font-bold text-muted', pause: 'text-xs font-bold text-muted',
+}
+
+/** The student's status from her own data (the path card and the to-do use the same one). */
+export function statusOf(input: ProgressInput, extra: { logs: Array<{ day: string }>; games: Array<{ day: string }>; workout: Array<{ day: string }> }): Status {
+  const plan = planStatus(input)
+  const nowRow = plan.rows.find((r) => r.expected > 0 && r.expected < 1)
+  const missed = plan.missed.filter((i) => !nowRow || i.week !== nowRow.w.n)
+  const ws = weekScore(input, extra.logs as never, extra.games as never, extra.workout as never)
+  const lastActive = [...input.attempts, ...extra.logs, ...extra.games, ...extra.workout].map((x) => x.day).sort().pop() ?? null
+  return studentStatus({ ws, lastActive, today: input.today, missed: missed.length })
 }

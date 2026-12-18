@@ -228,7 +228,8 @@ export function useWeekTodo() {
   const todayRows = rows.filter((r) => r.today)
   // games: the recommended 15 minutes a day, minus what was already played today
   const playedToday = games.filter((g) => g.day === today).reduce((m, g) => m + Math.min(10, (g.duration_s || 180) / 60), 0)
-  const gamesLeft = Math.max(0, Math.round(NORM.gamesDaily - playedToday))
+  // left until the daily 15 min (rounded up: 14.9 min is not “done”)
+  const gamesLeft = playedToday >= NORM.gamesDaily ? 0 : Math.max(1, Math.ceil(NORM.gamesDaily - playedToday))
   // tasks part = today's share of the week (not the whole of the two biggest rows)
   const todayMin = Math.min(Math.max(0, daily - doneTodayMin), todayRows.reduce((m, r) => m + r.min, 0)) + (wordsDone ? 0 : NORM.wordsDaily) + gamesLeft
   const next = rows.find((r) => r.key === startKey(rows)) ?? null
@@ -243,7 +244,7 @@ export function useWeekTodo() {
   // any week of the programme, for browsing back (and ahead): the same rows as she would see that week
   const allWeeks = getWeeks(settings.attempt2).filter((x) => x.phase === 1 && x.n >= 1 && x.n <= 8)
   const rowsFor = (wk: Week) => applyTodoPlan(buildWeekTodo(wk, { attempts, marks, today, packs: planOf(settings).packs, perDay: perDayOf(settings), progress: map, results }).filter((r) => rowFitsTests(r.key, tests)), plans, wk.n)
-  return { week, rows, next, missed, optional, mocks, allWeeks, rowsFor, isOpen: access.isOpen, todayRows, gamesLeft, todayMin: todayRows.length || !wordsDone || gamesLeft ? round5(todayMin) : 0, words: { portion, reviews, done: wordsDone, newLeft: queue.filter((q) => q.kind === 'new').length }, sid, today }
+  return { week, rows, next, missed, optional, mocks, allWeeks, rowsFor, isOpen: access.isOpen, todayRows, gamesLeft, gamesPlayed: Math.floor(playedToday), todayMin: todayRows.length || !wordsDone || gamesLeft ? round5(todayMin) : 0, words: { portion, reviews, done: wordsDone, newLeft: queue.filter((q) => q.kind === 'new').length }, sid, today }
 }
 
 /** Official SCIO tests (PDF): optional. The ones of this week; from week 9 on, all of them not done yet. */

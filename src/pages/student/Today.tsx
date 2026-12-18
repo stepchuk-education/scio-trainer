@@ -13,6 +13,7 @@ import ProgressPanel from '../../ui/ProgressPanel'
 import { preparation } from '../../lib/readiness'
 import { saveReportSnapshot } from '../../lib/reportSnapshot'
 import { parentSnapshot } from '../../lib/parentReport'
+import { statusOf } from '../../lib/status'
 import WeekTodo from '../../ui/WeekTodo'
 import ReminderNudge from '../../ui/ReminderNudge'
 import { readInfo } from '../../lib/info'
@@ -94,7 +95,7 @@ export default function Today() {
       )}
 
       <ReminderNudge userId={sid} />
-      <WeekTodo aside={<>
+      <WeekTodo onPlan={statusOf(pin, { logs, games, workout: workoutMarks }).key === 'ok'} aside={<>
         <WeekSummary stack s={weekSummary(pin, { logs, games, workout: workoutMarks, customCount: words.filter((w) => w.pack === 'mine').length, gap: readInfo(settings)?.tests !== 'en' }, planStatus(pin), 'student')} />
       </>} />
     </div>
