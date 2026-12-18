@@ -42,6 +42,7 @@ import { pullUpBlocks } from '../../lib/pullUp'
 import { typeById } from '../../lib/taskTypes'
 import { NORM } from '../../lib/norms'
 import ItemReview from './ItemReview'
+import ProgressPanel from '../../ui/ProgressPanel'
 import { OFFICIAL_TESTS } from '../../content/officialTests'
 import type { Snapshot } from './snapshot'
 import { useSingleOpen } from '../../ui/singleOpen'
@@ -151,7 +152,7 @@ function Overview({ data, today, onTab, onSaved }: { data: StudentData; today: s
   const snap = snapshot(data, today)
   const prepInput = { today, attempt1: data.settings.attempt1, attempt2: data.settings.attempt2, packs: planOf(data.settings).packs, perDay: perDayOf(data.settings), attempts: data.attempts, progress: new Map(data.progress.map((p) => [p.word_id, p])), marks: new Map(data.marks.map((m) => [m.topic, m])), results: data.results }
   const go = (g: FlagGo) => {
-    const el = document.getElementById(g)
+    const el = document.getElementById(g) ?? document.getElementById('plan') // activity and tests are inside the path card now
     if (!el) return
     el.scrollIntoView({ behavior: 'smooth', block: 'start' })
     el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash')
@@ -162,15 +163,21 @@ function Overview({ data, today, onTab, onSaved }: { data: StudentData; today: s
     if (g) setTimeout(() => go(g), 300)
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const pdfDone = OFFICIAL_TESTS.filter((t) => data.attempts.some((x) => x.item_id === `pdf:${t.id}`)).length
   return (
     <div className="flex flex-col gap-4">
-      {/* 1 · as on her Today: the path across the whole width */}
-      <Card tone="ink" className="scroll-mt-20">
-        <div id="plan" className="text-[11px] font-bold uppercase tracking-wider opacity-60">{examPlan(data.settings).dateKnown ? `Path to ${fmtEn(data.settings.attempt1)}` : 'Path to the test'}</div>
-        <div className="mt-3"><WeekScoreView s={weekScore(prepInput, data.logs, data.games, data.workout)} tone="dark" teacher status={snap.status} /></div>
-        <div className="mt-5 border-t border-bg/15 pt-4"><CoursePath s={snap} prep={preparation(prepInput)} missed={false} scoreOf={(w) => weekScore({ ...prepInput, today: w.end < today ? w.end : today }, data.logs, data.games, data.workout).total} /></div>
-      </Card>
+      {/* 1 · exactly her path card: weeks open on a tap; “My results” and “My week” open the tests and her time/accuracy */}
+      <div id="plan" className="scroll-mt-20">
+        <ProgressPanel collapsible teacher input={prepInput} exam={examPlan(data.settings)} extra={{ logs: data.logs, games: data.games, workout: data.workout, customCount: data.custom.length, gap: readInfo(data.settings)?.tests !== 'en' }}
+          teacherView={{
+            week: <div id="activity" className="scroll-mt-20"><Activity data={data} today={today} /></div>,
+            results: (
+              <div className="flex flex-col gap-3">
+                <OfficialPdfs data={data} />
+                <button onClick={() => onTab('Результати тестів')} className="self-end text-xs font-bold underline">Усі результати тестів, внести результат →</button>
+              </div>
+            ),
+          }} />
+      </div>
       {/* 2 · her to-do; on the right her notes and her week in short (as on her Today) */}
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
         <PlanCard data={data} today={today} />
@@ -185,21 +192,8 @@ function Overview({ data, today, onTab, onSaved }: { data: StudentData; today: s
         <Card className={snap.needsHelp ? 'border-orange' : ''}><HelpCard data={data} s={snap} today={today} /></Card>
         <div className="flex min-w-0 flex-col gap-4">
           <PullUpCard s={snap} data={data} />
-          <MockScores m={mockAverages(data.results)} who="teacher" />
-          <details id="pdfs" className="scroll-mt-20 rounded-3xl border border-line bg-card">
-            <summary className="flex cursor-pointer items-center justify-between gap-2 px-5 py-4 font-bold">
-              <span>📄 Офіційні тести SCIO · розбір</span>
-              <span className="text-xs font-semibold text-muted">відкрито {pdfDone} з {OFFICIAL_TESTS.length} ▾</span>
-            </summary>
-            <div className="px-2 pb-2"><OfficialPdfs data={data} /></div>
-          </details>
-          <button onClick={() => onTab('Результати тестів')} className="self-end text-xs font-bold underline">Усі результати тестів →</button>
         </div>
       </div>
-      <section id="activity" className="scroll-mt-20">
-        <div className="mb-2 text-[11px] font-black uppercase tracking-wider text-muted">Активність і точність</div>
-        <Activity data={data} today={today} />
-      </section>
     </div>
   )
 }

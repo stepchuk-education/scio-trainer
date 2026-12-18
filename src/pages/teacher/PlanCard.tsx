@@ -1,4 +1,4 @@
-import { useContext, useMemo, useState } from 'react'
+import { useContext, useEffect, useMemo, useState } from 'react'
 import { applyTodoPlan, readTodoPlan, reorder, startKey, withTodoPlan, type TodoPlan } from '../../lib/teacherPlan'
 import { saveSettingsAsTeacher } from '../../lib/repo'
 import { ReloadStudent } from './HelpCard'
@@ -20,6 +20,12 @@ export default function PlanCard({ data, today }: { data: StudentData; today: st
   const weeks = getWeeks(data.settings.attempt2).filter((w) => w.phase === 1 && w.n >= 1 && w.n <= 8)
   const now = weeks.find((w) => today >= w.start && today <= w.end) ?? weeks.find((w) => w.start > today) ?? weeks[weeks.length - 1]
   const [n, setN] = useState(now?.n ?? 1)
+  // a tap on a week in the path card opens that week here (as on her Today)
+  useEffect(() => {
+    const h = (e: Event) => { setN((e as CustomEvent<number>).detail); document.getElementById('todo-t')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }
+    window.addEventListener('scio:week', h)
+    return () => window.removeEventListener('scio:week', h)
+  }, [])
   const marks = useMemo(() => new Map(data.marks.map((m) => [m.topic, m])), [data.marks])
   const tests = readInfo(data.settings)?.tests ?? 'both'
   const packs = planOf(data.settings).packs
@@ -63,8 +69,8 @@ export default function PlanCard({ data, today }: { data: StudentData; today: st
   const canPlan = !!w && w.end >= today
   const done = rows.filter((r) => r.done >= r.n).length
   return (
-    <Card className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
+    <Card className="flex scroll-mt-20 flex-col gap-3">
+      <div id="todo-t" className="flex flex-wrap items-baseline justify-between gap-2">
         <div className="h-title text-xl">Програма · to-do учня</div>
         <div className="text-sm font-bold">{done}/{rows.length} закрито</div>
       </div>

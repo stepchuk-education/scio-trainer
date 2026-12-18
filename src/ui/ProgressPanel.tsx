@@ -20,7 +20,8 @@ import { ReadinessInfo, MockScores } from './Readiness'
 type Panel = 'time' | 'plan' | 'ready'
 const pctS = (x: number) => `${Math.round(x * 100)}%`
 
-export default function ProgressPanel({ input, teacher = false, collapsible = false, extra, exam = { attempts: 2, dateKnown: true } }: { input: ProgressInput; teacher?: boolean; collapsible?: boolean; extra?: SummaryExtra; exam?: { attempts: 1 | 2; dateKnown: boolean } }) {
+/** teacherView: the same path card on the teacher's page of a student — her week (time, accuracy) and her results come from the teacher's data */
+export default function ProgressPanel({ input, teacher = false, collapsible = false, extra, exam = { attempts: 2, dateKnown: true }, teacherView }: { input: ProgressInput; teacher?: boolean; collapsible?: boolean; extra?: SummaryExtra; exam?: { attempts: 1 | 2; dateKnown: boolean }; teacherView?: { week: ReactNode; results: ReactNode } }) {
   const [open, setOpen] = useState<Panel | null>(null)
   const [expanded, setExpanded, box] = useSingleOpen(false, !collapsible)
   const [prev, setPrev] = useState(false)
@@ -55,7 +56,7 @@ export default function ProgressPanel({ input, teacher = false, collapsible = fa
             <ReadinessInfo p={prep} />
             <span className="text-xs font-semibold opacity-60">· за весь курс</span>
           </div>
-          <div className="mt-2"><MyTimeLine week={ws.week} /></div>
+          {!teacherView && <div className="mt-2"><MyTimeLine week={ws.week} /></div>}
           <div className="mt-4 flex gap-1.5">
             {plan.rows.map((r) => {
               const now = r.expected > 0 && r.expected < 1
@@ -78,9 +79,10 @@ export default function ProgressPanel({ input, teacher = false, collapsible = fa
               <button onClick={() => setExpanded(!expanded)} aria-expanded={expanded} className={`rounded-full px-3 py-1 text-xs font-bold transition ${expanded ? 'bg-orange text-ink' : 'border border-bg/30 hover:bg-bg/10'}`}>My week {expanded ? '▴' : '▾'}</button>
             </div>
           </div>
-          {prev && <PreviousResults results={input.results} onClose={() => setPrev(false)} />}
+          {prev && <PreviousResults results={input.results} onClose={() => setPrev(false)} teacherExtra={teacherView?.results} />}
         </div>
-        {expanded && <div className="pop"><MyWeekStats scoreOf={(w) => weekScore({ ...input, today: w.end < input.today ? w.end : input.today }, extra?.logs ?? [], extra?.games ?? [], extra?.workout ?? []).total} /></div>}
+        {expanded && teacherView && <div className="pop">{teacherView.week}</div>}
+        {expanded && !teacherView && <div className="pop"><MyWeekStats scoreOf={(w) => weekScore({ ...input, today: w.end < input.today ? w.end : input.today }, extra?.logs ?? [], extra?.games ?? [], extra?.workout ?? []).total} /></div>}
       </section>
     )
   }
@@ -366,12 +368,12 @@ function ReadinessDetails({ en, gap, input, teacher }: { en: R; gap: R; input: P
 }
 
 /** The student's earlier test results, as they were — no estimate, no “starting point”. */
-function PreviousResults({ results, onClose }: { results: ProgressInput['results']; onClose: () => void }) {
+function PreviousResults({ results, onClose, teacherExtra }: { results: ProgressInput['results']; onClose: () => void; teacherExtra?: ReactNode }) {
   // real attempts and diagnostics (entered by the student or the teacher); mock tests are summarised above them
   const past = results.filter((r) => r.kind !== 'mock' && !r.deleted).sort((a, b) => b.date.localeCompare(a.date))
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-ink/30 p-3 text-fg backdrop-blur-md md:items-center" onClick={(e) => { e.stopPropagation(); onClose() }}>
-      <div className="pop max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-3xl bg-bg shadow-2xl" onClick={(e) => e.stopPropagation()} role="dialog">
+      <div className={`pop max-h-[90dvh] w-full ${teacherExtra ? 'max-w-3xl' : 'max-w-lg'} overflow-y-auto rounded-3xl bg-bg shadow-2xl`} onClick={(e) => e.stopPropagation()} role="dialog">
         <div className="sticky top-0 z-10 flex items-center justify-between bg-fg px-5 py-3 text-bg"><div className="h-title text-xl">My results</div><button onClick={onClose} aria-label="Close" className="grid h-9 w-9 place-items-center rounded-full bg-bg/15">✕</button></div>
         <div className="flex flex-col gap-4 px-5 py-4">
           <MockScores m={mockAverages(results)} who="student" />
@@ -386,8 +388,8 @@ function PreviousResults({ results, onClose }: { results: ProgressInput['results
               </table>
             )}
           </div>
-          <p className="text-xs text-muted" lang="uk">Бал SCIO: +1 правильна, −⅓ неправильна, 0 пропуск (у 53–60 штрафу немає). Пробні в застосунку додаються самі; результат офіційного PDF-тесту чи справжньої спроби внеси тут.</p>
-          <AddResult />
+          {!teacherExtra && <p className="text-xs text-muted" lang="uk">Бал SCIO: +1 правильна, −⅓ неправильна, 0 пропуск (у 53–60 штрафу немає). Пробні в застосунку додаються самі; результат офіційного PDF-тесту чи справжньої спроби внеси тут.</p>}
+          {teacherExtra ?? <AddResult />}
         </div>
       </div>
     </div>
