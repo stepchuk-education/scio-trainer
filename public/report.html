@@ -179,6 +179,11 @@ footer a{color:var(--grey);text-decoration:none;font-weight:600}
 .tabs{display:flex;gap:6px;margin:8px 0}
 .tabs button{font-size:12px;font-weight:700;padding:7px 14px;border-radius:999px;background:var(--ink7);color:var(--grey)}
 .tabs button.on{background:var(--paper);color:var(--ink)}
+.tabs{align-items:center}
+.mo{margin-left:auto;display:flex;gap:2px}
+.mo button{font-size:11px;font-weight:700;padding:4px 7px;border-radius:8px;background:none;color:var(--mut)}
+.mo button.on{background:var(--ink7);color:#fff}
+.mo[hidden]{display:none}
 .gh{font-size:10.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--mut);margin:14px 0 2px}
 .row{display:grid;grid-template-columns:48px 1fr auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
 .row:last-child{border-bottom:0}
@@ -210,6 +215,7 @@ table.tt{width:100%;border-collapse:separate;border-spacing:0;font-size:12.5px}
 .st.ok{background:var(--matcha);color:var(--ink)}
 .st.pd{background:var(--ink6);color:var(--grey)}
 .st.due{background:var(--orange);color:var(--ink)}
+.st.pln{background:none;color:var(--mut);font-weight:600;padding-left:0}
 .st.q{background:transparent;border:1px dashed var(--orange);color:var(--orange)}
 .tt tr.tot td{border-bottom:0;color:var(--mut);font-weight:700}
 .week em{line-height:1.05;text-align:center}
@@ -381,7 +387,7 @@ table.tt{width:100%;border-collapse:separate;border-spacing:0;font-size:12.5px}
   <div class="pn" role="dialog" aria-label="Заняття та оплати">
     <div class="grab"></div>
     <div class="sh"><b>Заняття та оплати</b><button class="x" type="button" data-close aria-label="Закрити">✕</button></div>
-    <div class="tabs"><button class="on" data-t="l" type="button">Заняття</button><button data-t="p" type="button">Оплати</button></div>
+    <div class="tabs"><button class="on" data-t="l" type="button">Заняття</button><button data-t="p" type="button">Оплати</button><span class="mo" id="mo"></span></div>
     <div id="listL"></div>
     <div id="listP" hidden></div>
   </div>
@@ -404,7 +410,7 @@ const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;
 const hm = m => { m = Math.round(m); const h = Math.floor(m/60), r = m%60; return h ? `${h}<small>год</small> ${r}<small>хв</small>` : `${r}<small>хв</small>`; };
 const hmT = m => { m = Math.round(Math.abs(m)); const h = Math.floor(m/60), r = m%60; return (h ? h+' год ' : '') + r + ' хв'; };
 
-let state = { R: DATA, live: false, wi: null };
+let state = { R: DATA, live: false, wi: null, mo: undefined };
 const TIPS = {};
 
 function render() {
@@ -424,6 +430,7 @@ function render() {
   const sched = [];
   for (let d = P(S.from); sched.length < 400; d = addDay(d)) {
     const ds = iso(d);
+    if (S.until && ds > S.until) break;  // розклад діє до дати until (зараз: до 1-ї спроби)
     if (S.days.includes(d.getDay()) && !R.skip_dates.includes(ds)) sched.push({ date: ds, hours: S.hours, type: 'lesson', ...(moved.has(ds) ? { tbd: true, note: moved.get(ds) } : {}) });
     if (d > addDay(today, 240)) break;
   }
@@ -632,16 +639,29 @@ function render() {
   // АРКУШ: заняття й оплати таблицею
   const TYPE = { trial: 'Пробне заняття', lesson: '', call: 'Дзвінок' };
   const topicOf = l => R.lesson_topics?.[l.date] || l.note || TYPE[l.type] || '';
-  const shown = fut.slice(0, (firstUnpaid < 0 ? fut.length : firstUnpaid + 1));
+  // місяці: від першого заняття (кінець листопада входить у грудень) до місяця після 1-ї спроби
+  const mk = d => d.slice(0, 7), MONN = ['Січ','Лют','Бер','Кві','Тра','Чер','Лип','Сер','Вер','Жов','Лис','Гру'];
+  const startM = (() => { const d = P(R.start); return iso(d.getDate() >= 20 ? new Date(d.getFullYear(), d.getMonth() + 1, 1) : d).slice(0, 7); })();
+  const monthOf = d => mk(d) < startM ? startM : mk(d);
+  const months = []; { const e1 = R.exams[0] ? P(R.exams[0].date) : today; const end = iso(new Date(e1.getFullYear(), e1.getMonth() + 1, 1)).slice(0, 7);
+    for (let d = P(startM + '-01'); iso(d).slice(0, 7) <= end; d = new Date(d.getFullYear(), d.getMonth() + 1, 1)) months.push(iso(d).slice(0, 7)); }
+  if (state.mo === undefined) state.mo = months.includes(mk(todayIso)) ? mk(todayIso) : 'all';
+  const inMo = d => state.mo === 'all' ? monthOf(d) <= months[months.length - 1] : monthOf(d) === state.mo;
+  $('mo').innerHTML = `<button type="button" data-m="all" class="${state.mo === 'all' ? 'on' : ''}">Усі</button>`
+    + months.map(m => `<button type="button" data-m="${m}" class="${state.mo === m ? 'on' : ''}">${MONN[+m.slice(5) - 1]}</button>`).join('');
+  const shown = fut;
   const trow = (l, cls, st) => { const t = topicOf(l);
     return `<tr class="${cls}"><td class="d">${dm(l.date)}${l.tbd ? '?' : ''}<small>${WD[P(l.date).getDay()]}</small></td>
       <td class="tp${t ? '' : ' e'}">${t ? esc(t).replace(/~~(.+?)~~/g, '<s>$1</s>') : '—'}</td><td class="n">${l.hours ? num(l.hours) : '—'}</td>
       <td class="n">${l.c ? eur(l.c) : '—'}</td><td>${st}</td></tr>`; };
-  const rowsPast = past.map(l => trow(l, '', l.type === 'call' ? '<span class="st pd">безкоштовно</span>' : '<span class="st ok">✓ проведено</span>')).join('');
-  const rowsFut = shown.map((f, i) => trow(f, 'fut' + (i === 0 ? ' now' : ''),
-    f.tbd ? '<span class="st q">? перенос</span>' : f.covered ? '<span class="st pd">оплачено</span>' : '<span class="st due">до оплати</span>')).join('');
-  $('listL').innerHTML = `<div class="tw"><table class="tt"><thead><tr><th>Дата</th><th>Примітка</th><th class="n">Год</th><th class="n">Сума</th><th>Статус</th></tr></thead>
-    <tbody>${rowsPast}${rowsFut}<tr class="tot"><td colspan="2">Проведено ${nLessons} ${pl(nLessons,'заняття','заняття','занять')}</td><td class="n">${num(hrs)}</td><td class="n">${eur(spent)}</td><td></td></tr></tbody></table></div>`;
+  const pastM = past.filter(l => inMo(l.date)), futM = shown.filter(f => inMo(f.date));
+  const rowsPast = pastM.map(l => trow(l, '', l.type === 'call' ? '<span class="st pd">безкоштовно</span>' : '<span class="st ok">✓ проведено</span>')).join('');
+  const rowsFut = futM.map((f, i) => trow(f, 'fut' + (i === 0 && pastM.length ? ' now' : ''),
+    f.tbd ? '<span class="st q">? перенос</span>' : f.covered ? '<span class="st pd">оплачено</span>' : f === unpaid ? '<span class="st due">до оплати</span>' : '<span class="st pln">заплановано</span>')).join('');
+  const nM = pastM.filter(l => l.type !== 'call').length, hM = pastM.reduce((s,l)=>s+l.hours,0), cM = pastM.reduce((s,l)=>s+l.c,0);
+  $('listL').innerHTML = (rowsPast || rowsFut) ? `<div class="tw"><table class="tt"><thead><tr><th>Дата</th><th>Примітка</th><th class="n">Год</th><th class="n">Сума</th><th>Статус</th></tr></thead>
+    <tbody>${rowsPast}${rowsFut}<tr class="tot"><td colspan="2">Проведено ${nM} ${pl(nM,'заняття','заняття','занять')}${futM.length ? ` · заплановано ${futM.filter(f => f.type !== 'call').length}` : ''}</td><td class="n">${num(hM)}</td><td class="n">${eur(cM)}</td><td></td></tr></tbody></table></div>`
+    : '<p class="empty" style="padding:16px 4px">У цьому місяці занять ще немає.</p>';
   $('listP').innerHTML = `<div class="tw"><table class="tt"><thead><tr><th>Дата</th><th class="n">Сума</th><th>Спосіб</th><th>За що</th></tr></thead><tbody>`
     + [...R.payments].sort((a,b)=>a.date.localeCompare(b.date)).map(p => `<tr><td class="d">${dm(p.date)}<small>${WD[P(p.date).getDay()]}</small></td><td class="n">${eur(Number(p.amount))}</td><td class="tp">${esc(p.method)}</td><td class="tp">${esc(p.covers)}</td></tr>`).join('')
     + `<tr class="tot"><td>Усього</td><td class="n">${eur(paid)}</td><td colspan="2">на балансі ${eur(bal)}</td></tr></tbody></table></div>`;
@@ -673,9 +693,10 @@ const sheet = $('sheet');
 $('openSheet').onclick = () => { sheet.classList.add('open'); sheet.setAttribute('aria-hidden','false'); document.body.style.overflow = 'hidden'; };
 sheet.addEventListener('click', e => { if (e.target.closest('[data-close]')) { sheet.classList.remove('open'); sheet.setAttribute('aria-hidden','true'); document.body.style.overflow = ''; } });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && sheet.classList.contains('open')) sheet.querySelector('.x').click(); });
-document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
-  document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x===b));
-  $('listL').hidden = b.dataset.t !== 'l'; $('listP').hidden = b.dataset.t !== 'p'; });
+document.querySelectorAll('.tabs > button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('.tabs > button').forEach(x => x.classList.toggle('on', x===b));
+  $('listL').hidden = b.dataset.t !== 'l'; $('listP').hidden = b.dataset.t !== 'p'; $('mo').hidden = b.dataset.t !== 'l'; });
+$('mo').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; state.mo = b.dataset.m; render(); });
 
 function setLive(cls, txt) { $('live').className = 'live ' + cls; $('live').querySelector('span').textContent = txt; }
 
