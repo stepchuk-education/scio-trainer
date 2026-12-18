@@ -108,7 +108,9 @@ function Workout() {
   const PACKS = usePacks(sid)
   const info = PACKS.find((p) => p.pack === pack)
   // v2 packs are pools: the workout trains the words she met, not the whole reserve
-  const packWords = useMemo(() => (info?.goal ? workoutWords(info, map) : all.filter((w) => w.pack === pack)), [all, pack, info, map])
+  // the teacher's preview (nothing is saved): her own account has no progress, so the pack's first words stand in
+  const preview = profile!.role === 'teacher'
+  const packWords = useMemo(() => { const ws = info?.goal ? workoutWords(info, map) : all.filter((w) => w.pack === pack); return preview && !ws.length && info ? info.words.slice(0, 10) : ws }, [all, pack, info, map, preview])
   const weak = packWords.filter((w) => ['not_yet', 'new'].includes(map.get(w.id)?.status ?? 'new'))
   // “left”: the words of the week's workout she has not passed yet (to finish the last one or two)
   const attemptsRaw = useAttempts(sid)

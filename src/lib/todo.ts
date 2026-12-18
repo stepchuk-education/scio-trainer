@@ -46,7 +46,8 @@ const STRATEGY = [
 export const rowState = (r: { n: number; done: number }): RowState => (r.done >= r.n ? 'done' : r.done > 0 ? 'doing' : 'todo')
 const round5 = (x: number) => Math.max(5, Math.round(x / 5) * 5)
 
-export function buildWeekTodo(w: Week, ctx: { attempts: ItemAttempt[]; marks: Map<string, TheoryMark>; today?: string; packs?: Pack[]; progress?: Map<string, WordProgress>; perDay?: number; results?: TestResult[] }): TodoRow[] {
+/** ctx.preview: the teacher's look at the to-do — every task opens (nothing is saved there), locked ones too */
+export function buildWeekTodo(w: Week, ctx: { attempts: ItemAttempt[]; marks: Map<string, TheoryMark>; today?: string; packs?: Pack[]; progress?: Map<string, WordProgress>; perDay?: number; results?: TestResult[]; preview?: boolean }): TodoRow[] {
   const { attempts, marks } = ctx
   // replaced content keeps the work already done (lib/retired)
   const credited = withRetiredCredit(attempts)
@@ -158,16 +159,18 @@ export function buildWeekTodo(w: Week, ctx: { attempts: ItemAttempt[]; marks: Ma
     const tried = new Set(attempts.filter((a) => a.item_id.startsWith('ww:')).map((a) => a.item_id.slice(3)))
     const ws = ctx.progress ? workoutWords(wpack, ctx.progress) : wpack.words
     const n = wpack.goal ? (ctx.perDay ?? 5) * 7 : ws.length, done = Math.min(n, ws.filter((x) => tried.has(x.id)).length)
-    const open = !ctx.today || ctx.today >= w.end
-    rows.push({ key: 'workout', title: `Words workout · ${n} words`, sub: open ? '5 вправ на кожне слово тижня' : `відкриється ${fmtEn(w.end)} — в останній день тижня`, n, done, to: open ? `/workout?pack=${wpack.pack}&scope=${done > 0 && done < n ? 'left' : 'all'}` : '', min: done >= n ? 0 : NORM.workoutWord * (n - done) })
+    const forHer = !ctx.today || ctx.today >= w.end
+    const open = forHer || !!ctx.preview
+    rows.push({ key: 'workout', title: `Words workout · ${n} words`, sub: forHer ? '5 вправ на кожне слово тижня' : ctx.preview ? `в учня відкриється ${fmtEn(w.end)} · ви бачите заздалегідь` : `відкриється ${fmtEn(w.end)} — в останній день тижня`, n, done, to: open ? `/workout?pack=${wpack.pack}&scope=${done > 0 && done < n ? 'left' : 'all'}` : '', min: done >= n ? 0 : NORM.workoutWord * (n - done) })
   }
   // 8b. the week's review of theory & secrets: every topic of the week once more, each marked ✓ / ↻ / ? —
   // opens on the last day of the week (or earlier, once every other task of the week is done); counts in the plan
   if (topics.length) {
     const done = topics.filter((t) => !!marks.get(t.id)?.status).length
     const others = rows.filter((r) => !r.key.startsWith('mock-') && !r.key.startsWith('pdf-'))
-    const open = !ctx.today || ctx.today >= w.end || others.every((r) => r.done >= r.n) || done >= topics.length
-    rows.push({ key: 'theory-review', title: `Week review · theory & secrets · ${topics.length}`, sub: open ? 'кожна тема ще раз — і чесна позначка ✓ / ↻ / ?' : `відкриється ${fmtEn(w.end)} — в останній день тижня (або коли все інше зроблено)`, n: topics.length, done, to: open ? `/review-week?w=${w.n}` : '', min: (topics.length - done) * 3 })
+    const forHer = !ctx.today || ctx.today >= w.end || others.every((r) => r.done >= r.n) || done >= topics.length
+    const open = forHer || !!ctx.preview
+    rows.push({ key: 'theory-review', title: `Week review · theory & secrets · ${topics.length}`, sub: !forHer && ctx.preview ? `в учня відкриється ${fmtEn(w.end)} · ви бачите заздалегідь` : open ? 'кожна тема ще раз — і чесна позначка ✓ / ↻ / ?' : `відкриється ${fmtEn(w.end)} — в останній день тижня (або коли все інше зроблено)`, n: topics.length, done, to: open ? `/review-week?w=${w.n}` : '', min: (topics.length - done) * 3 })
   }
   // 9. the mock test of the week in the app: a must-do, highlighted (official PDF tests are optional — see optionalTests)
   for (const x of weekTests(w.n)) {

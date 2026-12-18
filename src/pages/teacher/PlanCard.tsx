@@ -32,7 +32,7 @@ export default function PlanCard({ data, today }: { data: StudentData; today: st
   const progress = useMemo(() => new Map(data.progress.map((p) => [p.word_id, p])), [data.progress])
   const w = weeks.find((x) => x.n === n)
   const plans = useMemo(() => readTodoPlan(data.settings), [data.settings])
-  const rows = useMemo(() => (w ? applyTodoPlan(buildWeekTodo(w, { attempts: data.attempts, marks, today, packs, progress, perDay: perDayOf(data.settings), results: data.results }).filter((r) => rowFitsTests(r.key, tests)), plans, w.n) : []), [w, data.attempts, marks, today, tests, plans])
+  const rows = useMemo(() => (w ? applyTodoPlan(buildWeekTodo(w, { attempts: data.attempts, marks, today, packs, progress, perDay: perDayOf(data.settings), results: data.results, preview: true }).filter((r) => rowFitsTests(r.key, tests)), plans, w.n) : []), [w, data.attempts, marks, today, tests, plans])
   const start = startKey(rows)
   const reload = useContext(ReloadStudent)
   const [busy, setBusy] = useState(false)
@@ -76,7 +76,7 @@ export default function PlanCard({ data, today }: { data: StudentData; today: st
       </div>
       <div className="flex gap-1">
         {weeks.map((x) => {
-          const rs = buildWeekTodo(x, { attempts: data.attempts, marks, today, packs, progress, perDay: perDayOf(data.settings), results: data.results }).filter((r) => rowFitsTests(r.key, tests))
+          const rs = buildWeekTodo(x, { attempts: data.attempts, marks, today, packs, progress, perDay: perDayOf(data.settings), results: data.results, preview: true }).filter((r) => rowFitsTests(r.key, tests))
           const full = rs.length > 0 && rs.every((r) => r.done >= r.n)
           const past = x.end < today
           return (
