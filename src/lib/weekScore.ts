@@ -123,7 +123,7 @@ export function weekScore(inp: ProgressInput, logs: ScoreLog[], games: ScoreGame
   const parts: WeekScore['parts'] = [
     { key: 'material', en: 'Material', ua: 'Матеріал тижня', points: pts(material, 40), max: 40, detail: `${row?.done ?? 0}/${row?.target ?? 0} завдань плану; важать за часом` },
     { key: 'quality', en: 'Quality', ua: 'Якість', points: pts(quality, 25), max: 25, detail: n || rev.length ? `з першої спроби ${Math.round(acc * 100)}%${rev.length ? ` · слова на повторенні ${Math.round(ret * 100)}%` : ''}${met.length + marked.length ? ` · засвоєно ${Math.round(mastery * 100)}%` : ''}` : 'ще немає відповідей цього тижня' },
-    { key: 'time', en: 'Practice time', ua: 'Час практики', points: pts(time, 20), max: 20, detail: `${Math.round(minutes)} з ${WEEK_MINUTES} хв (завдання ${Math.round(tasks)} · картки ${Math.round(cards)} · ігри ${Math.round(gameMin)} · теорія ${theory})` },
+    { key: 'time', en: 'Practice time', ua: 'Час практики', points: pts(time, 20), max: 20, detail: `${Math.round(minutes)} з ${WEEK_MINUTES} хв (завдання ${Math.round(tasks)} · картки ${Math.round(cards)} · ігри ${Math.round(gameMin)} · теорія ${Math.round(theory)})` },
     { key: 'days', en: 'Regularity', ua: 'Регулярність', points: pts(regular, 15), max: 15, detail: `${days} ${days === 1 ? 'день' : days < 5 ? 'дні' : 'днів'} із заняттями (повний бал — ${WEEK_DAYS})` },
   ]
   const total = parts.reduce((s, p) => s + p.points, 0)
