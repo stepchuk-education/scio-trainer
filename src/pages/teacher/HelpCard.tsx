@@ -61,6 +61,7 @@ export default function HelpCard({ data, s, today, areas, plan = true, onSaved: 
   const { active: list, done, marks } = useLessonMarks(data, all)
   const top = weakest(list)
   const [busy, setBusy] = useState(false)
+  const [all3, setAll3] = useState(false) // the list is long: the first 6 (most important first), the rest on demand
   // marks are kept only for lines the analysis still shows (old ones drop out by themselves)
   const save = async (id: string, on: boolean) => {
     setBusy(true)
@@ -78,7 +79,10 @@ export default function HelpCard({ data, s, today, areas, plan = true, onSaved: 
       {top && <div className="mt-1.5 rounded-2xl bg-fg px-4 py-3 text-bg"><div className="text-[11px] font-bold uppercase tracking-wider opacity-60">Найслабше зараз</div><div className="font-bold">{top}</div></div>}
       {plan && <div className="mt-3"><HelpFlags s={s} links /></div>}
       {list.length > 0 ? (
-        <ul className="mt-3 flex flex-col gap-1.5">{list.map((x) => <InsightRow key={x.id} x={x} data={data} onDone={onSaved ? () => void save(x.id, true) : undefined} busy={busy} />)}</ul>
+        <>
+          <ul className="mt-3 flex flex-col gap-1.5">{(all3 ? list : list.slice(0, 6)).map((x) => <InsightRow key={x.id} x={x} data={data} onDone={onSaved ? () => void save(x.id, true) : undefined} busy={busy} />)}</ul>
+          {list.length > 6 && <button onClick={() => setAll3(!all3)} className="mt-1.5 text-xs font-bold underline">{all3 ? 'Згорнути' : `Показати ще ${list.length - 6}`}</button>}
+        </>
       ) : <p className="mt-3 text-sm text-muted">{done.length ? 'Усе з аналізу опрацьовано на уроках ✓ Нові помилки з’являться тут самі.' : `За останні 4 тижні особливих труднощів у відповідях не видно${areas ? ' в цій сфері' : ''}.`}</p>}
       {done.length > 0 && (
         <details className="mt-2 rounded-2xl border border-line px-3 py-2 text-sm">

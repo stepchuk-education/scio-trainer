@@ -119,7 +119,8 @@ export function snapshot(data: StudentData, today: string) {
   else if (idle >= 2) flags.push({ id: 'idle', text: `Не займалася ${idle} дн.`, tone: 'alert', go: 'activity' })
   // the one status (the same words the student sees on her bar); the task count is only a detail for the teacher
   const status = studentStatus({ ws: weekScore(pin, data.logs, data.games, data.workout), lastActive: last, today, missed: missed.length })
-  if (status.key === 'help' || status.key === 'slight') flags.push({ id: 'behind', text: `${status.ua}${status.reason ? ` · ${status.reason}` : ''}`, tone: status.key === 'help' ? 'alert' : 'warn', go: 'plan' })
+  // (the “unfinished from past weeks” status has its own pill below — no second one)
+  if ((status.key === 'help' || status.key === 'slight') && !/незаверш/.test(status.ua)) flags.push({ id: 'behind', text: `${status.ua}${status.reason ? ` · ${status.reason}` : ''}`, tone: status.key === 'help' ? 'alert' : 'warn', go: 'plan' })
   if (missed.length) flags.push({ id: 'missed', text: `${missed.length} незавершених з минулих тижнів`, tone: 'warn', go: 'missed' })
   if (flagged.length) flags.push({ id: 'notes', text: `🚩 ${flagged.length} ${flagged.length === 1 ? 'важливе питання' : 'важливих питань'} у нотатках`, tone: 'alert', go: 'notes' })
   if (theory.lost.length) flags.push({ id: 'lost', text: `Не розуміє теорію: ${theory.lost.map((t) => t.title).join(', ')}`, tone: 'alert', go: 'theory' })

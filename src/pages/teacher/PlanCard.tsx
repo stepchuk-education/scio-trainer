@@ -74,7 +74,10 @@ export default function PlanCard({ data, today }: { data: StudentData; today: st
 /** Under a row of the student's to-do: “first”, “move to a day”, a short comment, or back to the programme's order. */
 function PlanControls({ r, today, busy, set }: { r: TodoRow; today: string; busy: boolean; set: (p: Omit<TodoPlan, 'k' | 'w'> | null) => void }) {
   const t = r.teacher
+  const [open, setOpen] = useState(false)
   const chip = 'rounded-full border border-line px-2.5 py-0.5 text-[11px] font-bold hover:border-fg/40 disabled:opacity-50'
+  // folded until needed: one small “⋯ план” per row (open when the row already has the teacher's plan)
+  if (!t && !open) return <div className="-mt-1 flex justify-end pr-2"><button onClick={() => setOpen(true)} className="text-[11px] font-bold text-muted hover:text-fg">⋯ змінити порядок</button></div>
   return (
     <div className="mt-1 flex flex-wrap items-center gap-1.5 pl-12" onClick={(e) => e.stopPropagation()}>
       <button disabled={busy} className={`${chip} ${t?.a === 'first' ? '!border-orange bg-orange/15' : ''}`} onClick={() => set(t?.a === 'first' ? null : { a: 'first', n: t?.n })}>⬆ першим</button>

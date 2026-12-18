@@ -36,6 +36,11 @@ import Accuracy from './Accuracy'
 import { timeSplit } from '../../lib/timeSplit'
 import { fmtMin } from './Activity'
 import { mcqById, statKey, type McqItem } from '../../lib/items'
+import type { ItemAttempt } from '../../lib/types'
+import { latestByItem } from '../../lib/practice'
+import { typeById } from '../../lib/taskTypes'
+import { NORM } from '../../lib/norms'
+import ItemReview from './ItemReview'
 import type { Snapshot } from './snapshot'
 import { useSingleOpen } from '../../ui/singleOpen'
 import type { WordProgress } from '../../lib/types'
@@ -143,10 +148,7 @@ const HeadStat = ({ value, label }: { value: React.ReactNode; label: string }) =
 function Overview({ data, today, onTab, onSaved }: { data: StudentData; today: string; onTab: (t: Tab) => void; onSaved: () => void }) {
   const snap = snapshot(data, today)
   const prepInput = { today, attempt1: data.settings.attempt1, attempt2: data.settings.attempt2, packs: planOf(data.settings).packs, perDay: perDayOf(data.settings), attempts: data.attempts, progress: new Map(data.progress.map((p) => [p.word_id, p])), marks: new Map(data.marks.map((m) => [m.topic, m])), results: data.results }
-  const [actOpen, setActOpen, actBox] = useSingleOpen(false)
   const go = (g: FlagGo) => {
-    // the activity block is folded: open it first, then scroll to it
-    if (g === 'activity' && !document.getElementById(g)) { setActOpen(true); setTimeout(() => go(g), 120); return }
     const el = document.getElementById(g)
     if (!el) return
     el.scrollIntoView({ behavior: 'smooth', block: 'start' })
@@ -160,35 +162,29 @@ function Overview({ data, today, onTab, onSaved }: { data: StudentData; today: s
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
+      {/* as on her Today: on the left her path and her to-do; on the right what to help with, her week in short, her notes.
+          Two independent columns (no gaps between cards). */}
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_24rem]">
         <div className="flex min-w-0 flex-col gap-4">
-          {/* the same path as on her Today */}
           <Card tone="ink" className="scroll-mt-20">
             <div id="plan" className="text-[11px] font-bold uppercase tracking-wider opacity-60">{examPlan(data.settings).dateKnown ? `Path to ${fmtEn(data.settings.attempt1)}` : 'Path to the test'}</div>
             <div className="mt-3"><WeekScoreView s={weekScore(prepInput, data.logs, data.games, data.workout)} tone="dark" teacher status={snap.status} /></div>
             <div className="mt-5 border-t border-bg/15 pt-4"><CoursePath s={snap} prep={preparation(prepInput)} missed={false} scoreOf={(w) => weekScore({ ...prepInput, today: w.end < today ? w.end : today }, data.logs, data.games, data.workout).total} /></div>
-            {/* the same as on her Today: the week's time and accuracy open with a button */}
-            <div className="mt-4 flex flex-wrap gap-2">
-              <button onClick={() => setActOpen(!actOpen)} aria-expanded={actOpen} className={`rounded-full px-4 py-2 text-sm font-bold transition ${actOpen ? 'bg-bg text-fg' : 'border border-bg/30 hover:border-bg/60'}`}>Активність і точність {actOpen ? '▴' : '▾'}</button>
-            </div>
           </Card>
+          <PlanCard data={data} today={today} />
+          <WeekSummary title="Your week in short" s={weekSummary(prepInput, { logs: data.logs, games: data.games, workout: data.workout, customCount: data.custom.length, gap: readInfo(data.settings)?.tests !== 'en' }, snap.plan, 'teacher')} />
         </div>
-        {/* right strip: her week in short, her notes */}
         <div className="flex min-w-0 flex-col gap-4">
-          <WeekSummary stack title="Your week in short" s={weekSummary(prepInput, { logs: data.logs, games: data.games, workout: data.workout, customCount: data.custom.length, gap: readInfo(data.settings)?.tests !== 'en' }, snap.plan, 'teacher')} />
+          <Card className={snap.needsHelp ? 'border-orange' : ''}><HelpCard data={data} s={snap} today={today} /></Card>
+          <PullUpCard s={snap} data={data} />
           <NotesCard data={data} onSaved={onSaved} />
         </div>
       </div>
-      {/* activity right under the path — time and accuracy side by side, opened from the path card (as on her Today) */}
-      {actOpen && <div ref={actBox} className="pop"><Activity data={data} today={today} /></div>}
-      {/* what to help with, next to her to-do: two columns */}
-      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
-        <div className="flex min-w-0 flex-col gap-4">
-          <Card className={snap.needsHelp ? 'border-orange' : ''}><HelpCard data={data} s={snap} today={today} /></Card>
-          <PullUpCard s={snap} />
-        </div>
-        <PlanCard data={data} today={today} />
-      </div>
+      {/* time and accuracy: always open, full width (no hidden button) */}
+      <section id="activity" className="scroll-mt-20">
+        <div className="mb-2 text-[11px] font-black uppercase tracking-wider text-muted">Активність і точність</div>
+        <Activity data={data} today={today} />
+      </section>
       <div className="flex flex-col gap-2">
         <MockScores m={mockAverages(data.results)} who="teacher" />
         <div id="pdfs" className="scroll-mt-20"><OfficialPdfs data={data} /></div>
@@ -198,17 +194,75 @@ function Overview({ data, today, onTab, onSaved }: { data: StudentData; today: s
   )
 }
 
-/** “Підтягнути”: what she worked through but has not mastered — the same list she sees on her page. */
-function PullUpCard({ s }: { s: Snapshot }) {
+/** “Підтягнути”: what the platform has put together for her right now — the same page she sees, as ready exercises
+    with the time each takes. Every group opens: the words, or the tasks themselves (a tap shows her answer and the key). */
+function PullUpCard({ s, data }: { s: Snapshot; data: StudentData }) {
   const { pull, pullWords } = s
-  if (!pullWords.length && !pull.theory.length && !pull.tasks.total) return null
+  const [open, setOpen] = useState<string | null>(null)
+  const [review, setReview] = useState<ItemAttempt | null>(null)
+  const last = useMemo(() => latestByItem(data.attempts), [data.attempts])
+  const weekN = s.week?.n ?? 99
+  // tasks whose last answer was wrong or skipped, of the weeks open so far, by task type
+  const groups = useMemo(() => {
+    const m = new Map<string, Array<{ id: string; a: ItemAttempt }>>()
+    for (const g of s.growth.filter((x) => x.week <= weekN)) { const a = last.get(g.id); if (!a) continue; const k = statKey(g.id); m.set(k, [...(m.get(k) ?? []), { id: g.id, a }]) }
+    // one group per kind of task (all grammar topics together)
+    const by = new Map<string, { k: string; label: string; xs: Array<{ id: string; a: ItemAttempt }>; min: number }>()
+    for (const [k, xs] of m) {
+      const label = k.startsWith('grammar') ? 'Граматика' : typeById(k)?.ua.replace(/\s\d.*$/, '') ?? k
+      const g = by.get(label) ?? { k: label, label, xs: [], min: 0 }
+      g.xs.push(...xs); g.min += xs.length * (k === 'en_word_formation' ? NORM.wfSentence : 1.5)
+      by.set(label, g)
+    }
+    return [...by.values()].map((g) => ({ ...g, min: Math.round(g.min) })).sort((a, b) => b.xs.length - a.xs.length)
+  }, [s.growth, last, weekN])
+  const wordsMin = Math.round(pullWords.length * 0.6)
+  const theoryMin = pull.theory.length * 5
+  const total = wordsMin + theoryMin + groups.reduce((m, g) => m + g.min, 0)
+  if (!pullWords.length && !pull.theory.length && !groups.length) return null
+  const Head = ({ id, title, n, min }: { id: string; title: string; n: number; min: number }) => (
+    <button onClick={() => setOpen(open === id ? null : id)} aria-expanded={open === id} className="flex w-full items-center gap-2 py-2 text-left text-sm">
+      <span className="min-w-0 flex-1 font-bold">{title} <span className="font-semibold text-muted">· {n}</span></span>
+      <span className="shrink-0 text-xs font-semibold text-muted">≈ {Math.max(1, min)} хв</span>
+      <span className="shrink-0 text-muted">{open === id ? '▴' : '▾'}</span>
+    </button>
+  )
   return (
-    <Card tone="card" className="scroll-mt-20 border border-dashed border-matcha" >
-      <div id="pullup" className="text-[11px] font-black uppercase tracking-wider text-muted">Підтягнути · {pullWords.length + pull.theory.length + pull.tasks.total}</div>
-      <p className="mt-1 text-xs text-muted" lang="uk">Опрацьоване, але ще не засвоєне. У неї це одна сторінка «Підтягнути»: слова (картки, воркаут), завдання з помилкою чи пропуском, теорія з ↻ / ?.</p>
-      {pull.tasks.total > 0 && <div className="mt-3 text-xs"><b>Завдання з помилкою чи пропуском · {pull.tasks.total}</b> <span className="text-muted">(словотвір {pull.tasks.wf} · інші {pull.tasks.mcq}) — деталі в «Точність»</span></div>}
-      {pullWords.length > 0 && <div className="mt-3"><div className="text-xs font-bold">Слова · {pullWords.length}</div><div className="mt-1 flex flex-wrap gap-1">{pullWords.slice(0, 40).map((w) => <span key={w.id} className="rounded-full bg-matcha/40 px-2 py-0.5 text-xs font-semibold">{w.en}</span>)}{pullWords.length > 40 && <span className="text-xs text-muted">+{pullWords.length - 40}</span>}</div></div>}
-      {pull.theory.length > 0 && <div className="mt-3"><div className="text-xs font-bold">Теорія · {pull.theory.length}</div><ul className="mt-1 flex flex-col gap-0.5 text-xs">{pull.theory.map((t) => <li key={t.id}><span className={`mr-1.5 inline-grid h-5 w-5 place-items-center rounded-full text-[10px] font-black ${STATUS_UI[t.status].cls}`}>{STATUS_UI[t.status].icon}</span>W{t.week} · {t.title}</li>)}</ul></div>}
+    <Card className="scroll-mt-20 border-2 border-dashed border-matcha">
+      <div id="pullup" className="flex items-baseline justify-between gap-2">
+        <div className="text-[11px] font-black uppercase tracking-wider text-muted">Підтягнути · сформовано для учня</div>
+        <div className="text-sm font-black">≈ {total} хв</div>
+      </div>
+      <p className="mt-1 text-xs text-muted" lang="uk">Що вже пройдено, але не засвоєно. Учень бачить це на сторінці «Підтягнути» як готові вправи; до 5 слів звідси щодня додаються в картки, а після карток — 3 речення словотвору.</p>
+      <ul className="mt-2 divide-y divide-line">
+        {pullWords.length > 0 && (
+          <li>
+            <Head id="words" title="Слова — картки в 3 кола" n={pullWords.length} min={wordsMin} />
+            {open === 'words' && <div className="flex flex-wrap gap-1 pb-2">{pullWords.map((w) => <span key={w.id} className="rounded-full bg-matcha/40 px-2 py-0.5 text-xs font-semibold">{w.en}</span>)}</div>}
+          </li>
+        )}
+        {groups.map((g) => (
+          <li key={g.k}>
+            <Head id={g.k} title={`${g.label} — помилка або пропуск`} n={g.xs.length} min={g.min} />
+            {open === g.k && (
+              <div className="flex flex-wrap gap-1.5 pb-2">
+                {g.xs.map(({ id, a }) => {
+                  const m = mcqById(id)
+                  const label = m ? (m.passage?.title || m.audio?.title || m.stem.replace(/\*\*/g, '').split('\n')[0]).slice(0, 40) : id.replace(/^.*?-/, '')
+                  return <button key={id} onClick={() => setReview(a)} className={`max-w-full truncate rounded-full px-2.5 py-1 text-xs font-semibold ${a.skipped ? 'border border-line' : 'bg-orange/25'}`} title="Відкрити: її відповідь і ключ">{label}</button>
+                })}
+              </div>
+            )}
+          </li>
+        ))}
+        {pull.theory.length > 0 && (
+          <li>
+            <Head id="theory" title="Теорія з ↻ / ?" n={pull.theory.length} min={theoryMin} />
+            {open === 'theory' && <ul className="flex flex-col gap-0.5 pb-2 text-xs">{pull.theory.map((t) => <li key={t.id}><span className={`mr-1.5 inline-grid h-5 w-5 place-items-center rounded-full text-[10px] font-black ${STATUS_UI[t.status].cls}`}>{STATUS_UI[t.status].icon}</span>W{t.week} · {t.title}</li>)}</ul>}
+          </li>
+        )}
+      </ul>
+      {review && <ItemReview attempt={review} onClose={() => setReview(null)} />}
     </Card>
   )
 }
