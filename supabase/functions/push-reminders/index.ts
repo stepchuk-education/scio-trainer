@@ -4,7 +4,7 @@
 //   students — at most 2 a day, never after 21:00:
 //              · daily, at the hour they chose (19:00 by default): exam tomorrow → 7 days to exam → unfinished mock →
 //                this week's mock (Thu, Sun) → this week's official PDF (Fri, Sun) → missed mock (1, 4, 8 days after its week) →
-//                missed official PDF (2, 6 days after) → streak → words at her pace → games;
+//                missed official PDF (2, 6 days after) → streak → words at her pace → games under 10 min today → tasks of the day;
 //              · one event, 2 hours earlier: milestone (100/250/500/1000 words, 14/30 days, first mock) →
 //                Sunday: the week in short + the workout → Wednesday: “pull up” (5+ words not yet);
 //              · Monday 09:00: the new week (+ ★ the mock test of that week); exam day 08:00: good luck.
@@ -138,10 +138,12 @@ Deno.serve(async (req) => {
   const { data: links } = await db.from('teacher_students').select('teacher_id, student_id')
   const { data: settings } = await db.from('student_settings').select('student_id, attempt1, attempt2, rules')
   const since = addDays(today, -31) // 31 days: enough for the 14 / 30 days streak milestones
-  const [{ data: logs }, { data: attempts }, { data: games }] = await Promise.all([
+  const [{ data: logs }, { data: attempts }, { data: games }, { data: todayAtt }] = await Promise.all([
     db.from('review_log').select('student_id, day, action').gte('day', since),
     db.from('item_attempts').select('student_id, day').gte('day', since),
-    db.from('game_sessions').select('student_id, day').gte('day', since).eq('deleted', false),
+    db.from('game_sessions').select('student_id, day, duration_s').gte('day', since).eq('deleted', false),
+    // today's answers apart (a short query: the month-long one can hit the row limit)
+    db.from('item_attempts').select('student_id, item_id').eq('day', today),
   ])
   const byId = new Map((profiles ?? []).map((p) => [p.id as string, p]))
   const setOf = new Map((settings ?? []).map((s) => [s.student_id as string, s]))
@@ -154,7 +156,6 @@ Deno.serve(async (req) => {
     ...(games ?? []).filter((g) => g.student_id === sid).map((g) => g.day as string),
   ])
   const she = (sid: string) => (readTagged<Info>(setOf.get(sid)?.rules, 'info:')[0]?.address ?? 'she') !== 'he'
-  const lastGame = (sid: string) => (games ?? []).filter((g) => g.student_id === sid).map((g) => g.day as string).sort().pop()
 
   /* ───────── students ───────── */
   // the rules: at most one daily reminder (at her hour, never after 21:00) + at most one “event” (2 hours earlier);
@@ -262,8 +263,9 @@ Deno.serve(async (req) => {
       const cardsToday = (logs ?? []).filter((l) => l.student_id === sid && l.day === today).length
       let streak = 0
       for (let d = addDays(today, -1); days.has(d); d = addDays(d, -1)) streak++
-      const lg = lastGame(sid)
-      const noGames = lg ? Math.round((Date.parse(today) - Date.parse(lg)) / DAY) : 99
+      // what she did today: a few cards alone is not a day of practice — games and tasks are reminded too
+      const gameMin = Math.round((games ?? []).filter((g) => g.student_id === sid && g.day === today).reduce((m, g) => m + Math.min(10, ((g.duration_s as number) || 180) / 60), 0))
+      const tasksToday = (todayAtt ?? []).filter((a) => a.student_id === sid && !String(a.item_id).startsWith('ww:')).length
       const tomorrow = addDays(today, 1)
       const due = mockNow.find((m) => !m.started)
       const missed = mockMissed.find((m) => { const after = Math.round((Date.parse(today) - Date.parse(m.end)) / DAY); return (after === 1 || after === 4 || after === 8) })
@@ -292,8 +294,10 @@ Deno.serve(async (req) => {
         p = { title: `SCIO · 🔥 ${streak} days in a row`, body: `Не загуби серію — достатньо ${perDay} слів, це ${perDay === 5 ? 8 : perDay === 10 ? 15 : 20} хвилин.`, url: '/study?set=today', tag: 'daily' }
       } else if (cardsToday < perDay) {
         p = { title: `SCIO · Your ${perDay} words`, body: `${perDay === 5 ? 8 : perDay === 10 ? 15 : 20} хвилин — і день зараховано ✓`, url: '/study?set=today', tag: 'daily' }
-      } else if (noGames >= 2) {
-        p = { title: 'SCIO · Play a game 🎮', body: 'Word Snow чекає. 3 хвилини гри — і слова запам’ятаються легше.', url: '/play', tag: 'daily' }
+      } else if (gameMin < 10) {
+        p = { title: 'SCIO · Play a game 🎮', body: `Слова є ✓ Тепер гра: сьогодні ${gameMin} з 15 хв. Ігри закріплюють слова — без них вони швидко забуваються.`, url: '/play', tag: 'daily' }
+      } else if (tasksToday < 6) {
+        p = { title: 'SCIO · Завдання дня', body: 'Слова й ігри є ✓ Ще ≈ 20 хвилин завдань із to-do — і день повністю зараховано.', url: '/', tag: 'daily' }
       }
       if (p && await sendOnce(sid, 'daily', today, p)) sent.push(`daily ${name}: ${p.title}`)
     }

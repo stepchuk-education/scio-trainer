@@ -6,8 +6,11 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useSession } from '../../app/session'
 import { db } from '../../lib/db'
-import { useAccess, useAttempts, useLogs, useSettings, useToday } from '../../lib/hooks'
-import { fixIds, pullUp } from '../../lib/pullUp'
+import { useAccess, useAttempts, useGames, useLogs, useSettings, useToday } from '../../lib/hooks'
+import { growthPoints } from '../../lib/practice'
+import { reviewWf } from '../../lib/items'
+import { NORM } from '../../lib/norms'
+import { fixIds, pullUp, troubleIds } from '../../lib/pullUp'
 import { buildQueue, type QueueItem, type QueueSet } from '../../lib/queue'
 import { currentWeek } from '../../lib/program'
 import { wordStats, paceInfo, newWordsOn } from '../../lib/stats'
@@ -42,6 +45,7 @@ export default function Study() {
   const nav = useNavigate()
   const access = useAccess(sid, profile!.role === 'teacher')
   const attempts = useAttempts(sid)
+  const games = useGames(sid)
 
   const [deck, setDeck] = useState<QueueItem[] | null>(null)
   const [i, setI] = useState(0)
@@ -64,7 +68,7 @@ export default function Study() {
 
   // build the deck once, after data is loaded
   useEffect(() => {
-    if (deck || !rows || !custom || (set === 'fix' && !attempts)) return
+    if (deck || !rows || !custom || ((set === 'fix' || set === 'today') && !attempts)) return
     const map = new Map(rows.map((r) => [r.word_id, r]))
     progress.current = map
     const { plan, tests, packs } = planOf(settings)
@@ -79,8 +83,15 @@ export default function Study() {
     const sortFirst = plan === 'v2' && (set === 'today' || set === 'pack')
     // v2: every new word goes through “know it?” first, so the portion counts words she really did not know
     const q = buildQueue({ set, words, map, today, pack, ids: set === 'fix' ? fixIds(pullUp({ words, packs, progress: map, attempts: attempts ?? [], marks: new Map(), weekN: week?.n ?? 99 })) : undefined, weekN: week?.n ?? null, newLeftToday: sortFirst ? 1000 : portion.left, isOpen: access.isOpen })
-    // yesterday's words (reviews, “not yet”) first; the new ones are learned in three rounds afterwards
-    setDeck(q.filter((x) => x.kind !== 'new'))
+    // yesterday's words (reviews, “not yet”) first; the new ones are learned in three rounds afterwards.
+    // Every daily session also brings back up to 5 words that keep escaping her (not yet / forgotten / failed in the workout)
+    const inDeck = new Set(q.map((x) => x.word.id))
+    const byId = new Map(words.map((w) => [w.id, w]))
+    const trouble: QueueItem[] = set === 'today'
+      ? troubleIds(pullUp({ words, packs, progress: map, attempts: attempts ?? [], marks: new Map(), weekN: week?.n ?? 99 }), logs, attempts ?? [])
+        .filter((id) => !inDeck.has(id) && byId.has(id) && map.get(id)?.status !== 'known').slice(0, 5).map((id) => ({ word: byId.get(id)!, kind: 'review' as const }))
+      : []
+    setDeck([...q.filter((x) => x.kind !== 'new'), ...trouble])
     const freshQ = q.filter((x) => x.kind === 'new').map((x) => x.word)
     if (sortFirst) {
       if (portion.left > 0) { setDictGoal(portion.left); setDict([...freshQ, ...reserve()].slice(0, portion.left * 10)) }
@@ -177,6 +188,7 @@ export default function Study() {
 
       {finished ? (
         <Summary tally={tally} empty={total === 0 && fresh.length === 0} onUndo={undo.length ? doUndo : undefined} set={set}
+          next={set === 'today' ? <NextSteps wf={growthPoints(reviewWf().filter((x) => access.isOpen(x.week)), attempts ?? []).length} gameMin={Math.round(games.filter((g) => g.day === today).reduce((m, g) => m + Math.min(10, (g.duration_s || 180) / 60), 0))} /> : null}
           more={set !== 'mine' && set !== 'review' && set !== 'weak' && set !== 'fix' && dailyPortion(profile!.id, today, logs, perDayOf(settings)).left === 0 ? <MoreWords sid={profile!.id} day={today} canAddMore={dailyPortion(profile!.id, today, logs, perDayOf(settings)).canAddMore} /> : null} />
       ) : (
         <>
@@ -342,7 +354,25 @@ export function FlipCard({ word, mode, flipped, sound, isReview, onFlip, onSwipe
   )
 }
 
-function Summary({ tally, empty, onUndo, set, more }: { tally: Record<string, number>; empty: boolean; onUndo?: () => void; set: QueueSet; more?: React.ReactNode }) {
+/** After the daily cards: the two short things that make the words stick — a game, and a few word-formation mistakes. */
+function NextSteps({ wf, gameMin }: { wf: number; gameMin: number }) {
+  const left = Math.max(0, NORM.gamesDaily - gameMin)
+  return (
+    <div className="mx-auto mt-6 flex max-w-sm flex-col gap-2 text-left">
+      <div className="text-[11px] font-bold uppercase tracking-wider text-muted">Next · закріпити</div>
+      <Link to="/play" className={`flex items-center justify-between gap-3 rounded-2xl p-3 font-bold ${left ? 'bg-orange text-ink' : 'border border-line'}`}>
+        <span>▶ Play a game{left ? ` · ${left} min` : ' ✓'}<span className="block text-xs font-semibold opacity-80" lang="uk">{left ? `сьогодні ${gameMin} з ${NORM.gamesDaily} хв — ігри закріплюють слова` : `сьогодні вже ${gameMin} хв — норма є`}</span></span><span>→</span>
+      </Link>
+      {wf > 0 && (
+        <Link to="/train/review/go?kind=wf&n=3&back=/" className="flex items-center justify-between gap-3 rounded-2xl border-2 border-orange p-3 font-bold">
+          <span>Word formation · 3 sentences<span className="block text-xs font-semibold text-muted" lang="uk">≈ 2 хв · з твоїх помилок (усього {wf})</span></span><span>→</span>
+        </Link>
+      )}
+    </div>
+  )
+}
+
+function Summary({ tally, empty, onUndo, set, more, next }: { tally: Record<string, number>; empty: boolean; onUndo?: () => void; set: QueueSet; more?: React.ReactNode; next?: React.ReactNode }) {
   const learned = (tally.learned ?? 0) + (tally.review_ok ?? 0)
   const known = tally.know ?? 0
   const again = (tally.not_yet ?? 0) + (tally.review_fail ?? 0)
@@ -352,6 +382,7 @@ function Summary({ tally, empty, onUndo, set, more }: { tally: Record<string, nu
         <div className="h-display text-5xl">All clear<span className="text-orange">.</span></div>
         <p className="mt-3 font-semibold">{more ? 'Today’s new words are done.' : 'No cards here right now.'}</p>
         {more && <div className="mx-auto mt-6 flex max-w-sm justify-center text-left">{more}</div>}
+        {next}
         <div className="mt-8 flex justify-center gap-3"><Link to="/" className="btn btn-dark">Back to Today</Link><Link to="/play" className="btn btn-ghost">Play a game</Link></div>
       </div>
     )
@@ -366,6 +397,7 @@ function Summary({ tally, empty, onUndo, set, more }: { tally: Record<string, nu
         <div className="rounded-3xl bg-orange p-4 text-ink"><div className="h-display text-4xl">{again}</div><div className="text-xs font-bold uppercase">growth points</div></div>
       </div>
       {again > 0 && <p className="mt-4 text-sm"><Ua>«Not yet» — це нормально. Ці слова повернуться завтра.</Ua></p>}
+      {next}
       {more && <div className="mx-auto mt-6 flex max-w-sm justify-center rounded-3xl border border-line p-4 text-left">{more}</div>}
       <div className="mt-8 flex flex-wrap justify-center gap-3">
         <Link to="/" className="btn btn-dark">Back to Today</Link>

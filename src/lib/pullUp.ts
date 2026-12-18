@@ -85,3 +85,22 @@ export function usePullUp(sid: string): PullUp {
   const weekN = currentWeek(today, settings.attempt2)?.n ?? (getWeeks(settings.attempt2).find((w) => w.start > today) ? 0 : 99)
   return useMemo(() => pullUp({ words: withDict(words, map), packs, progress: map, attempts: attempts ?? [], marks, weekN: Math.max(1, weekN), isOpen: acc.isOpen }), [words, map, packs, attempts, marks, weekN, acc])
 }
+
+/** Words that keep escaping her, most recent first: “not yet”, failed in the workout, and “I know it” then forgotten in a review.
+    A few of them go into every daily cards session (she does not have to open “Підтягнути” for them). */
+export function troubleIds(p: PullUp, logs: Array<{ word_id: string; action: string; created_at: string }>, attempts: ItemAttempt[]): string[] {
+  const at = new Map<string, string>()
+  const put = (id: string, ts: string) => { if (!at.has(id) || ts > at.get(id)!) at.set(id, ts) }
+  const knew = new Map<string, string>()
+  for (const l of logs) if (l.action === 'know' && (!knew.has(l.word_id) || l.created_at < knew.get(l.word_id)!)) knew.set(l.word_id, l.created_at)
+  for (const l of logs) {
+    if (l.action === 'review_fail' || l.action === 'not_yet') put(l.word_id, l.created_at)
+    if (l.action === 'review_fail' && knew.has(l.word_id) && l.created_at > knew.get(l.word_id)!) put(l.word_id, l.created_at)
+  }
+  for (const a of attempts) if (a.item_id.startsWith('ww:') && !a.item_id.startsWith('ww:~') && !a.correct) put(a.item_id.slice(3), a.created_at)
+  const fix = fixIds(p)
+  // “not yet” / failed workout words always count; a forgotten review counts until she remembers it again
+  const ok = new Map<string, string>()
+  for (const l of logs) if ((l.action === 'review_ok' || l.action === 'learned') && (!ok.has(l.word_id) || l.created_at > ok.get(l.word_id)!)) ok.set(l.word_id, l.created_at)
+  return [...at.entries()].filter(([id, ts]) => fix.has(id) || !ok.has(id) || ok.get(id)! < ts).sort((a, b) => b[1].localeCompare(a[1])).map(([id]) => id)
+}

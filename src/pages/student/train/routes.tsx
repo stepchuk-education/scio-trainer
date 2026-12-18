@@ -91,12 +91,14 @@ export function ReviewRoute() {
   const acc = useAccess(profile!.id, profile!.role === 'teacher')
   const setKey = p.get('set')
   const type = p.get('type')
-  const set = useFrozen((a) => (kind === 'wf' ? growthPoints(reviewWf().filter((i) => acc.isOpen(i.week)), a).slice(0, 10)
+  const n = Number(p.get('n')) || 10 // ?n=3: a short round (after the daily cards)
+  const back = p.get('back') ?? '/pullup'
+  const set = useFrozen((a) => (kind === 'wf' ? growthPoints(reviewWf().filter((i) => acc.isOpen(i.week)), a).slice(0, n)
     // one text / recording: its growth points all on one page, as on the test (questions visible from the start)
     : kind === 'set' ? growthPoints(reviewMcq().filter((i) => acc.isOpen(i.week) && i.set === setKey), a)
     : growthPoints(reviewMcq().filter((i) => acc.isOpen(i.week) && !i.set && (!type || statKey(i.id) === type)), a).slice(0, 10)))
   if (!set) return null
-  if (kind === 'wf') return <WfTrainer items={set as typeof WF_ITEMS} title="Підтягнути · word formation" backTo="/pullup" context="review" />
+  if (kind === 'wf') return <WfTrainer items={set as typeof WF_ITEMS} title="Підтягнути · word formation" backTo={back} context="review" />
   if (kind === 'set') {
     const items = set as typeof MCQ_ITEMS
     if (!items.length) return <Navigate to="/pullup" replace />
