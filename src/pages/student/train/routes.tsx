@@ -96,7 +96,7 @@ export function ReviewRoute() {
   const set = useFrozen((a) => (kind === 'wf' ? growthPoints(reviewWf().filter((i) => acc.isOpen(i.week)), a).slice(0, n)
     // one text / recording: its growth points all on one page, as on the test (questions visible from the start)
     : kind === 'set' ? growthPoints(reviewMcq().filter((i) => acc.isOpen(i.week) && i.set === setKey), a)
-    : growthPoints(reviewMcq().filter((i) => acc.isOpen(i.week) && !i.set && (!type || statKey(i.id) === type)), a).slice(0, 10)))
+    : growthPoints(reviewMcq().filter((i) => acc.isOpen(i.week) && !i.set && (!type || statKey(i.id) === type || (type === 'grammar' && statKey(i.id).startsWith('grammar')))), a).slice(0, 10)))
   if (!set) return null
   if (kind === 'wf') return <WfTrainer items={set as typeof WF_ITEMS} title="Підтягнути · word formation" backTo={back} context="review" />
   if (kind === 'set') {

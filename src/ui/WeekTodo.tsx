@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useSingleOpen } from './singleOpen'
 import { startKey } from '../lib/teacherPlan'
+import { useAttempts } from '../lib/hooks'
 import { Link, useNavigate } from 'react-router-dom'
 import { rowState, type RowState, type SubRow, type TodoRow, useWeekTodo } from '../lib/todo'
 import { getWeeks, type Week } from '../lib/program'
@@ -12,7 +13,7 @@ import { useGames, useSettings } from '../lib/hooks'
 import { daysSinceGame } from '../lib/summary'
 import { NORM } from '../lib/norms'
 import { readNotes, writeNotes, type Note } from '../lib/notes'
-import { usePullUp, pullUpMinutes } from '../lib/pullUp'
+import { usePullUp, pullUpBlocks } from '../lib/pullUp'
 
 const Ring = ({ st, r = 0 }: { st: RowState; r?: number }) => {
   if (st === 'done') return <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-matcha text-xs font-black text-ink">✓</span>
@@ -74,6 +75,8 @@ const Sub = ({ x }: { x: SubRow }) => (
 export default function WeekTodo({ aside }: { aside?: ReactNode }) {
   const t = useWeekTodo()
   const pu = usePullUp(t.sid)
+  // “Підтягнути” in short blocks (a few minutes each), not one big hour — the page lists them
+  const blocks = pullUpBlocks(pu, useAttempts(t.sid) ?? [], t.isOpen)
   const missedMocks = t.missed.filter((i) => i.key.includes('-mock-'))
   const missedPdf = t.missed.filter((i) => i.key.includes('-pdf-'))
   const restMissed = t.missed.filter((i) => !i.key.includes('-mock-') && !i.key.includes('-pdf-'))
@@ -119,15 +122,14 @@ export default function WeekTodo({ aside }: { aside?: ReactNode }) {
             </Link>
             {wd.done && <div className="px-4 pb-3 pl-12"><MoreWords sid={t.sid} day={t.today} canAddMore={wd.portion.canAddMore} /></div>}
           </li>
-          {pu.total > 0 && (
+          {blocks.length > 0 && (
             <li className="rounded-2xl border border-matcha bg-matcha/20">
               <Link to="/pullup" className="flex items-center gap-3 px-4 py-3" lang="uk">
                 <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-matcha text-sm font-black text-ink">↑</span>
                 <div className="min-w-0 flex-1">
-                  <div className="text-sm font-bold">Підтягнути · {pu.total}</div>
-                  <div className="truncate text-xs font-semibold text-muted">{[(() => { const n = new Set([...pu.words, ...pu.workout.flatMap((x) => x.words)].map((x) => x.id)).size; return n ? `${n} ${n === 1 ? 'слово' : n < 5 ? 'слова' : 'слів'}` : '' })(), pu.tasks.total ? `${pu.tasks.total} завд. з помилкою` : '', pu.theory.length ? `теорія ${pu.theory.length}` : ''].filter(Boolean).join(' · ')} — не борг, а шлях до 100%</div>
+                  <div className="text-sm font-bold">Підтягнути · {blocks.length} {blocks.length === 1 ? 'блок' : blocks.length < 5 ? 'блоки' : 'блоків'}</div>
+                  <div className="truncate text-xs font-semibold text-muted">{[(() => { const n = new Set([...pu.words, ...pu.workout.flatMap((x) => x.words)].map((x) => x.id)).size; return n ? `${n} ${n === 1 ? 'слово' : n < 5 ? 'слова' : 'слів'}` : '' })(), pu.tasks.total ? `${pu.tasks.total} завд. з помилкою` : '', pu.theory.length ? `теорія ${pu.theory.length}` : ''].filter(Boolean).join(' · ')} — по одному блоку, ≈ {Math.min(...blocks.map((b) => b.min))}–{Math.max(...blocks.map((b) => b.min))} хв кожен</div>
                 </div>
-                <span className="shrink-0 text-[11px] font-semibold text-muted">≈ {Math.max(5, pullUpMinutes(pu))} min</span>
                 <span className="text-muted">→</span>
               </Link>
             </li>

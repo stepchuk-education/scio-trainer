@@ -38,7 +38,7 @@ import { fmtMin } from './Activity'
 import { mcqById, statKey, type McqItem } from '../../lib/items'
 import type { ItemAttempt } from '../../lib/types'
 import { latestByItem } from '../../lib/practice'
-import { pullUpMinutes } from '../../lib/pullUp'
+import { pullUpBlocks } from '../../lib/pullUp'
 import { typeById } from '../../lib/taskTypes'
 import { NORM } from '../../lib/norms'
 import ItemReview from './ItemReview'
@@ -219,7 +219,8 @@ function PullUpCard({ s, data }: { s: Snapshot; data: StudentData }) {
   }, [s.growth, last, weekN])
   const wordsMin = Math.round(pullWords.length * 0.6)
   const theoryMin = pull.theory.length * 5
-  const total = pullUpMinutes(pull) // the same formula as on her Today
+  // the same blocks (and minutes) as on her page
+  const total = pullUpBlocks(pull, data.attempts, (w) => w <= weekN).reduce((m, b) => m + b.min, 0)
   if (!pullWords.length && !pull.theory.length && !groups.length) return null
   const Head = ({ id, title, n, min }: { id: string; title: string; n: number; min: number }) => (
     <button onClick={() => setOpen(open === id ? null : id)} aria-expanded={open === id} className="flex w-full items-center gap-2 py-2 text-left text-sm">
