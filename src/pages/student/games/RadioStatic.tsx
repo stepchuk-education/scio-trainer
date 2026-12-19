@@ -103,6 +103,11 @@ function playRecorded(rec: { src: string; gap: [number, number] }, rate: number,
   })
 }
 
+/** Load a recording before it is needed (it stays in the app's cache): true when it is really there. */
+async function preload(src: string): Promise<boolean> {
+  try { const r = await fetch(src); if (!r.ok) return false; await r.blob(); return true } catch { return false }
+}
+
 function stopRecorded() { try { player?.pause() } catch { /* nothing to stop */ } }
 
 function say(text: string, rate: number): Promise<void> {
@@ -147,6 +152,14 @@ function Radio({ initial, sid, onAgain }: { initial: Turn[]; sid: string; onAgai
   const [right, setRight] = useState(0)
   const [missed, setMissed] = useState<Turn[]>([])
   const [startedAt, setStartedAt] = useState('')
+  // all broadcasts are loaded at the start; a sound that cannot load says so (no silent game on a bad connection / VPN)
+  const [loaded, setLoaded] = useState<Record<string, boolean>>({})
+  const [soundError, setSoundError] = useState(false)
+  const loadAll = (ts: Turn[]) => { for (const x of ts) { const r = recorded(x.item.id); if (r) void preload(r.src).then((ok) => setLoaded((m) => ({ ...m, [x.item.id]: ok }))) } }
+  useEffect(() => { loadAll(initial) }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  const total = initial.filter((x) => recorded(x.item.id)).length
+  const ready = initial.filter((x) => loaded[x.item.id]).length
+  const failed = initial.filter((x) => loaded[x.item.id] === false).length
   const combo = useCombo()
   const shown = useScore()
   const run = useRef(0) // id of the broadcast in progress, to stop a stale one
@@ -156,6 +169,7 @@ function Radio({ initial, sid, onAgain }: { initial: Turn[]; sid: string; onAgai
 
   const broadcast = async (k: number) => {
     const id = ++run.current
+    setSoundError(false)
     stopRecorded(); if (canSpeak()) window.speechSynthesis.cancel()
     setPhase((p) => (p === 'answered' ? p : 'playing'))
     const cur = turns[k]
@@ -164,7 +178,10 @@ function Radio({ initial, sid, onAgain }: { initial: Turn[]; sid: string; onAgai
     if (rec) {
       const ok = await playRecorded(rec, PLAY_RATES[lv], setOnAir, () => run.current === id)
       if (run.current !== id) return
-      if (ok) { setOnAir(null); setPhase((p) => (p === 'playing' ? 'waiting' : p)); return }
+      setOnAir(null); setPhase((p) => (p === 'playing' ? 'waiting' : p))
+      // the recording could not play (not loaded): say so — the device voice is often silent on iPhone
+      setSoundError(!ok)
+      return
     }
     if (!canSpeak()) { setOnAir(null); setPhase((p) => (p === 'playing' ? 'waiting' : p)); return }
     const rate = RATES[lv]
@@ -208,6 +225,13 @@ function Radio({ initial, sid, onAgain }: { initial: Turn[]; sid: string; onAgai
   }
 
   const replay = () => { if (phase === 'waiting' || phase === 'answered') { if (phase === 'waiting') setReplays((r) => r + 1); void broadcast(i) } }
+  // after a sound error: load this broadcast again and play it (no half points — it was not her fault)
+  const retry = async () => {
+    setSoundError(false)
+    const r = recorded(t.item.id)
+    if (r) { stopRecorded(); if (player) player.src = ''; const ok = await preload(r.src); setLoaded((m) => ({ ...m, [t.item.id]: ok })) }
+    void broadcast(i)
+  }
 
   useEffect(() => {
     const h = (e: KeyboardEvent) => {
@@ -241,6 +265,14 @@ function Radio({ initial, sid, onAgain }: { initial: Turn[]; sid: string; onAgai
             Звучить речення, одне слово в ньому заглушене шумом. Тексту не видно — тільки слух. Усі варіанти одного типу, тож вирішує зміст речення.
             Відповіла ще до кінця речення — +5. Повторити можна, але за половину балів. Краще в навушниках 🎧
           </p>
+          {total > 0 && ready < total && !failed && <p className="mt-6 text-xs font-semibold text-muted" lang="uk">Завантажую звук… {ready}/{total}</p>}
+          {failed > 0 && (
+            <div className="mx-auto mt-6 max-w-sm rounded-2xl border-2 border-orange p-3 text-sm" lang="uk">
+              <p className="font-bold">Не вдалося завантажити звук ({failed} з {total}).</p>
+              <p className="mt-1 text-xs text-muted">Перевір інтернет або VPN — і спробуй ще раз.</p>
+              <button className="btn btn-ghost mt-2 !min-h-9 text-sm" onClick={() => { setLoaded({}); loadAll(initial) }}>Спробувати ще раз</button>
+            </div>
+          )}
           <button className="btn btn-primary mt-8 !min-h-14 !px-10 text-lg" onClick={begin}>On air</button>
         </div>
       </GameShell>
@@ -261,7 +293,13 @@ function Radio({ initial, sid, onAgain }: { initial: Turn[]; sid: string; onAgai
               {t.before} <b className={`rounded-lg px-1.5 ${pick === t.answer ? 'bg-matcha text-ink' : 'bg-orange text-ink'}`}>{t.answer}</b> {t.after}
             </p>
           ) : (
-            <p className="text-sm text-muted" lang="uk">{phase === 'playing' ? 'Слухай… можна відповідати вже зараз.' : 'Яке слово сховалось у шумі?'}</p>
+            soundError && phase === 'waiting' ? (
+              <div className="pop mx-auto max-w-sm rounded-2xl border-2 border-orange p-3 text-sm" lang="uk">
+                <p className="font-bold">Не вдалося завантажити звук.</p>
+                <p className="mt-1 text-xs text-muted">Перевір інтернет або VPN і гучність телефона.</p>
+                <button className="btn btn-primary mt-2 !min-h-10 text-sm" onClick={() => void retry()}>🔁 Спробувати ще раз</button>
+              </div>
+            ) : <p className="text-sm text-muted" lang="uk">{phase === 'playing' ? 'Слухай… можна відповідати вже зараз.' : 'Яке слово сховалось у шумі?'}</p>
           )}
           {phase === 'answered' && (
             <p className="mt-2 text-sm font-bold">{pick === t.answer ? <span className="text-accent">+{gain}{early ? ' · early catch' : ''}</span> : <span lang="uk">Ти обрала «{pick}». Послухай ще раз і зверни увагу на контекст.</span>}</p>
