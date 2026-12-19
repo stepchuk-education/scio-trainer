@@ -1,3 +1,4 @@
+import Rules from '../pages/student/Rules'
 import { useEffect, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { Link } from 'react-router-dom'
@@ -73,16 +74,17 @@ export function GuideOverview() {
 }
 
 /** The two parts side by side: how it works / what the marks mean. */
-export function GuideTabs({ initial = 'about' }: { initial?: 'about' | 'legend' }) {
-  const [tab, setTab] = useState<'about' | 'legend'>(initial)
+export function GuideTabs({ initial = 'about' }: { initial?: 'about' | 'legend' | 'rules' }) {
+  const [tab, setTab] = useState<'about' | 'legend' | 'rules'>(initial)
   return (
     <div>
       <div className="mb-3 inline-flex rounded-full border border-line p-1 text-sm font-bold">
-        {([['about', 'Наш підхід'], ['legend', 'Позначки']] as const).map(([k, l]) => (
+        {([['about', 'Наш підхід'], ['legend', 'Позначки'], ['rules', 'Правила']] as const).map(([k, l]) => (
           <button key={k} onClick={() => setTab(k)} className={`rounded-full px-4 py-1.5 ${tab === k ? 'bg-fg text-bg' : ''}`}>{l}</button>
         ))}
       </div>
-      {tab === 'about' ? <GuideOverview /> : <div className="rounded-3xl border border-line bg-card px-5 py-1"><GuideList /></div>}
+      {/* the test's official rules (and her own 3 rules) live here too: on a phone there is no separate menu item */}
+      {tab === 'about' ? <GuideOverview /> : tab === 'rules' ? <Rules /> : <div className="rounded-3xl border border-line bg-card px-5 py-1"><GuideList /></div>}
     </div>
   )
 }

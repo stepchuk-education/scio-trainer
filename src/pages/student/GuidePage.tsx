@@ -7,7 +7,7 @@ export default function GuidePage() {
   return (
     <div className="mx-auto max-w-3xl">
       <PageHead title={<>How it works<span className="text-orange">.</span></>} ua="Як влаштована підготовка і що означають кольори й позначки — за хвилину." />
-      <GuideTabs initial={q.get('tab') === 'legend' ? 'legend' : 'about'} />
+      <GuideTabs initial={q.get('tab') === 'legend' ? 'legend' : q.get('tab') === 'rules' ? 'rules' : 'about'} />
     </div>
   )
 }

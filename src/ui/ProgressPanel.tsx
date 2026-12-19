@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom'
 import WeekScoreView from './WeekScore'
 import { useSingleOpen } from './singleOpen'
 import { MyTimeLine, MyActivity, MyAccuracy, StatsSource } from './MyStats'
@@ -382,9 +383,9 @@ function ReadinessDetails({ en, gap, input, teacher }: { en: R; gap: R; input: P
 function PreviousResults({ results, onClose, teacherExtra }: { results: ProgressInput['results']; onClose: () => void; teacherExtra?: ReactNode }) {
   // real attempts and diagnostics (entered by the student or the teacher); mock tests are summarised above them
   const past = results.filter((r) => r.kind !== 'mock' && !r.deleted).sort((a, b) => b.date.localeCompare(a.date))
-  return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-ink/30 p-3 text-fg backdrop-blur-md md:items-center" onClick={(e) => { e.stopPropagation(); onClose() }}>
-      <div className={`pop max-h-[90dvh] w-full ${teacherExtra ? 'max-w-3xl' : 'max-w-lg'} overflow-y-auto rounded-3xl bg-bg shadow-2xl`} onClick={(e) => e.stopPropagation()} role="dialog">
+  return createPortal(
+    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-ink/30 p-3 text-fg backdrop-blur-md" onClick={(e) => { e.stopPropagation(); onClose() }}>
+      <div className={`pop max-h-[88dvh] w-full overscroll-contain ${teacherExtra ? 'max-w-3xl' : 'max-w-lg'} overflow-y-auto rounded-3xl bg-bg shadow-2xl`} onClick={(e) => e.stopPropagation()} role="dialog">
         <div className="sticky top-0 z-10 flex items-center justify-between bg-fg px-5 py-3 text-bg"><div className="h-title text-xl" lang="uk">Результати тестів <span className="text-sm font-semibold opacity-70">· пробні й реальні</span></div><button onClick={onClose} aria-label="Close" className="grid h-9 w-9 place-items-center rounded-full bg-bg/15">✕</button></div>
         <div className="flex flex-col gap-4 px-5 py-4">
           <MockScores m={mockAverages(results)} who="student" />
@@ -403,18 +404,20 @@ function PreviousResults({ results, onClose, teacherExtra }: { results: Progress
           {teacherExtra ?? <AddResult />}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }
 
 /** A window over the page (the same look as “Результати тестів”). */
 function Modal({ title, onClose, children, wide = false }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean }) {
-  return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-ink/30 p-3 text-fg backdrop-blur-md md:items-center" onClick={(e) => { e.stopPropagation(); onClose() }}>
-      <div className={`pop max-h-[90dvh] w-full ${wide ? 'max-w-4xl' : 'max-w-xl'} overflow-y-auto rounded-3xl bg-bg shadow-2xl`} onClick={(e) => e.stopPropagation()} role="dialog">
+  return createPortal(
+    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-ink/30 p-3 text-fg backdrop-blur-md" onClick={(e) => { e.stopPropagation(); onClose() }}>
+      <div className={`pop max-h-[88dvh] w-full overscroll-contain ${wide ? 'max-w-4xl' : 'max-w-xl'} overflow-y-auto rounded-3xl bg-bg shadow-2xl`} onClick={(e) => e.stopPropagation()} role="dialog">
         <div className="sticky top-0 z-10 flex items-center justify-between bg-fg px-5 py-3 text-bg"><div className="h-title text-xl" lang="uk">{title}</div><button onClick={onClose} aria-label="Close" className="grid h-9 w-9 place-items-center rounded-full bg-bg/15">✕</button></div>
         <div className="p-3">{children}</div>
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }
