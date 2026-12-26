@@ -452,9 +452,9 @@ function render() {
   // ОПЛАТА
   $('paidN').innerHTML = covered.length + '<small>' + pl(covered.length,'заняття','заняття','занять') + '</small>';
   $('balTxt').innerHTML = `На балансі ${eur(bal)}<br>1 заняття (${num(S.hours)} год) = ${eur(per)}`;
-  $('dueD').textContent = unpaid ? 'до ' + fmt(unpaid.date) : 'не потрібна';
+  $('dueD').textContent = unpaid ? 'до ' + fmt(unpaid.date) + (unpaid.tbd ? '?' : '') : 'не потрібна';
   $('dots').innerHTML = covered.filter(f => f.type !== 'call').map(f => `<span class="ls${f.tbd ? ' tbd' : ''}"><small>${f.tbd ? 'уточнюємо' : WD[P(f.date).getDay()]}</small><b>${dm(f.date)}</b></span>`).join('')
-    + (unpaid ? `<span class="ls no"><small>оплатити</small><b>${dm(unpaid.date)}</b></span>` : '');
+    + (unpaid ? `<span class="ls no"><small>оплатити</small><b>${dm(unpaid.date)}${unpaid.tbd ? '?' : ''}</b></span>` : '');
   $('dueTxt').textContent = unpaid
     ? (leftover > 0.01 ? `Станом на ${fmt(unpaid.date)} на балансі залишиться ${eur(leftover)}.` : '')
     : 'Усі заплановані заняття оплачені.';
