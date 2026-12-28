@@ -1,3 +1,4 @@
+import { mathsOn } from '../../lib/mathWords'
 import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { planOf } from '../../lib/wordPlan'
@@ -42,13 +43,13 @@ export default function Today() {
   const access = useAccess(sid, profile!.role === 'teacher')
   const marks = useTheoryMarks(sid)
   const results = useLocalResults(sid)
-  const pin = { today, attempt1: settings.attempt1, attempt2: settings.attempt2, packs: planOf(settings).packs, perDay: perDayOf(settings), attempts, progress: map, marks, results }
+  const pin = { today, attempt1: settings.attempt1, attempt2: settings.attempt2, packs: planOf(settings).packs, maths: mathsOn(settings), perDay: perDayOf(settings), attempts, progress: map, marks, results }
   // the same readiness number goes to the parents' report (saved once the local data has settled)
   const prepTotal = preparation(pin).total
   const parentSummary = JSON.stringify(parentSnapshot(pin, { logs, games, workout: workoutMarks, customCount: words.filter((w) => w.pack === 'mine').length, gap: readInfo(settings)?.tests !== 'en' }, readInfo(settings)?.tests ?? 'both'))
   useEffect(() => { const t = setTimeout(() => saveReportSnapshot(sid, prepTotal, JSON.parse(parentSummary)), 4000); return () => clearTimeout(t) }, [sid, prepTotal, parentSummary])
   const acc = useAccess(sid, profile!.role === 'teacher')
-  const ps = planStatus({ today, attempt1: settings.attempt1, attempt2: settings.attempt2, packs: planOf(settings).packs, perDay: perDayOf(settings), attempts, progress: map, marks, results })
+  const ps = planStatus({ today, attempt1: settings.attempt1, attempt2: settings.attempt2, packs: planOf(settings).packs, maths: mathsOn(settings), perDay: perDayOf(settings), attempts, progress: map, marks, results })
   const sec = secretsTotal(marks)
   const todo = useWeekTodo()
 

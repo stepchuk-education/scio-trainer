@@ -1,3 +1,5 @@
+import { everLearned } from './stats'
+import { MATH_WORDS } from './mathWords'
 import { planStatus, type ProgressInput } from './progress'
 import { SEALED_SETS, setUsed } from './mock'
 import { secretsTotal } from './theory'
@@ -20,8 +22,10 @@ export function preparation(inp: ProgressInput): { total: number; parts: PrepPar
   const pDone = plan.rows.reduce((m, r) => m + r.done, 0)
 
   const wp = (inp.packs ?? PACKS).map((p) => packProgress(p, inp.progress, inp.perDay))
-  const words = { length: wp.reduce((m, x) => m + x.target, 0) }
-  const wDone = wp.reduce((m, x) => m + x.done, 0)
+  // + the GAP maths words (their own daily stream) for GAP students
+  const mw = inp.maths ? MATH_WORDS : []
+  const words = { length: wp.reduce((m, x) => m + x.target, 0) + mw.length }
+  const wDone = wp.reduce((m, x) => m + x.done, 0) + mw.filter((d) => everLearned(inp.progress.get(d.id))).length
 
   const sec = secretsTotal(inp.marks)
   const strat = inp.attempts.filter((a) => a.context === 'bet' || a.context === 'clock' || a.context === 'mix').length

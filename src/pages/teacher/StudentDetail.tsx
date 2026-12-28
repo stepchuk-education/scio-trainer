@@ -1,6 +1,6 @@
 import { WordTags } from '../../ui/WordTags'
 import { dictWord } from '../../lib/dictionary'
-import { MATH_WORDS } from '../../lib/mathWords'
+import { MATH_WORDS, mathsOn } from '../../lib/mathWords'
 const MATH_IDS = new Set(MATH_WORDS.map((d) => d.id))
 import { useEffect, useMemo, useState } from 'react'
 import { perDayOf } from '../../lib/dailyWords'
@@ -113,7 +113,7 @@ export default function StudentDetail() {
 }
 
 function Header({ data, today }: { data: StudentData; today: string }) {
-  const words = wordsOf(planOf(data.settings).packs, data.custom)
+  const words = [...wordsOf(planOf(data.settings).packs, data.custom), ...(mathsOn(data.settings) ? MATH_WORDS.map(dictWord) : [])]
   const map = new Map(data.progress.map((p) => [p.word_id, p]))
   const s = wordStats(words, map, today)
   const streak = streakOf(data.logs, data.games, today, data.attempts)
@@ -150,7 +150,7 @@ const HeadStat = ({ value, label }: { value: React.ReactNode; label: string }) =
 
 function Overview({ data, today, onTab, onSaved }: { data: StudentData; today: string; onTab: (t: Tab) => void; onSaved: () => void }) {
   const snap = snapshot(data, today)
-  const prepInput = { today, attempt1: data.settings.attempt1, attempt2: data.settings.attempt2, packs: planOf(data.settings).packs, perDay: perDayOf(data.settings), attempts: data.attempts, progress: new Map(data.progress.map((p) => [p.word_id, p])), marks: new Map(data.marks.map((m) => [m.topic, m])), results: data.results }
+  const prepInput = { today, attempt1: data.settings.attempt1, attempt2: data.settings.attempt2, packs: planOf(data.settings).packs, maths: mathsOn(data.settings), perDay: perDayOf(data.settings), attempts: data.attempts, progress: new Map(data.progress.map((p) => [p.word_id, p])), marks: new Map(data.marks.map((m) => [m.topic, m])), results: data.results }
   const go = (g: FlagGo) => {
     const el = document.getElementById(g) ?? document.getElementById('plan') // activity and tests are inside the path card now
     if (!el) return

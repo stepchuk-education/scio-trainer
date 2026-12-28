@@ -1,3 +1,4 @@
+import { mathsOn } from '../../lib/mathWords'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { perDayOf } from '../../lib/dailyWords'
 import { planOf } from '../../lib/wordPlan'
@@ -167,7 +168,7 @@ function StudentRow({ row, onStatus, hidden, open, onToggle, pinned, onPin, drag
   const today = useToday()
   const { data, loading } = useStudentData(row.id)
   const s = data ? snapshot(data, today) : null
-  const pin = data ? { today, attempt1: data.settings.attempt1, attempt2: data.settings.attempt2, packs: planOf(data.settings).packs, perDay: perDayOf(data.settings), attempts: data.attempts, progress: new Map(data.progress.map((p) => [p.word_id, p])), marks: new Map(data.marks.map((m) => [m.topic, m])), results: data.results } : null
+  const pin = data ? { today, attempt1: data.settings.attempt1, attempt2: data.settings.attempt2, packs: planOf(data.settings).packs, maths: mathsOn(data.settings), perDay: perDayOf(data.settings), attempts: data.attempts, progress: new Map(data.progress.map((p) => [p.word_id, p])), marks: new Map(data.marks.map((m) => [m.topic, m])), results: data.results } : null
   const prep = pin ? preparation(pin).total : 0
   // the parents' report: the same readiness and week in short as on the platform
   useEffect(() => {

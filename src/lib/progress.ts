@@ -26,6 +26,8 @@ export interface ProgressInput {
   packs?: Pack[]
   /** her pace: new words a day */
   perDay?: number
+  /** GAP students: the GAP maths words (a daily stream of their own, lib/mathWords) count in the words total */
+  maths?: boolean
 }
 
 /* ─────────────── Calendar ─────────────── */

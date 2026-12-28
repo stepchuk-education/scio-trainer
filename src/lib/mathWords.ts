@@ -2,7 +2,7 @@ import { DICT, type DictEntry } from './dictionary'
 import { getWeeks } from './program'
 import { daysBetween } from './dates'
 import type { WordProgress } from './types'
-import type { Tests } from './info'
+import { readInfo, type Tests } from './info'
 
 /* GAP maths words: the English of the maths tasks, a little every day from programme week 5 —
    2 new words a day alongside the week's words (the most needed first). Words she already has are skipped. */
@@ -18,6 +18,9 @@ const ORDER = [
 ]
 const byEn = new Map(DICT.map((d) => [d.en.toLowerCase(), d]))
 export const MATH_WORDS: DictEntry[] = ORDER.map((en) => byEn.get(en)).filter((d): d is DictEntry => !!d)
+
+/** Does she get the GAP maths words (every student who takes GAP)? */
+export const mathsOn = (s: { rules?: unknown } | null | undefined) => (s ? readInfo(s as never)?.tests : null) !== 'en'
 
 /** Today's new maths words for her cards (0–2): from week 5, only for students who take GAP. */
 export function mathWordsToday(map: Map<string, WordProgress>, today: string, attempt2: string, tests: Tests | null | undefined): DictEntry[] {

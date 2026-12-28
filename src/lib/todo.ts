@@ -27,7 +27,7 @@ import { workoutWords } from './wordPlan'
 import { fmtEn } from './dates'
 import type { ItemAttempt, TheoryMark } from './types'
 import { applyTodoPlan, readTodoPlan, startKey } from './teacherPlan'
-import { mathWordsToday } from './mathWords'
+import { mathWordsToday, mathsOn } from './mathWords'
 
 /* The week as a to-do list: every task of the week once, in the recommended order
    (theory first, then practice), plus a daily “5 words”. Each row knows how far it is,
@@ -249,7 +249,7 @@ export function useWeekTodo() {
   const next = rows.find((r) => r.key === startKey(rows)) ?? null
 
   // what is left from weeks that are over: shown as one row in the to-do list
-  const missed = week ? planStatus({ today, attempt1: settings.attempt1, attempt2: settings.attempt2, packs: planOf(settings).packs, perDay: perDayOf(settings), attempts, progress: map, marks, results: [] }).missed.filter((i) => i.week < week.n && (tests === 'both' || (tests === 'en' ? !i.key.includes('-gap-') : i.key.includes('-gap-') || i.key.endsWith('-theory')))) : []
+  const missed = week ? planStatus({ today, attempt1: settings.attempt1, attempt2: settings.attempt2, packs: planOf(settings).packs, maths: mathsOn(settings), perDay: perDayOf(settings), attempts, progress: map, marks, results: [] }).missed.filter((i) => i.week < week.n && (tests === 'both' || (tests === 'en' ? !i.key.includes('-gap-') : i.key.includes('-gap-') || i.key.endsWith('-theory')))) : []
   // the mock tests of past weeks she has not done: in the same “from past weeks” list
   if (week) missed.push(...missedMocks(week.n, results, attempts, tests))
   // official PDF tests: optional, suggested (all of them from week 9); the in-app mocks: how many of the programme are done

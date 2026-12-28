@@ -1,3 +1,4 @@
+import { mathsOn } from '../../lib/mathWords'
 import { addDays, daysBetween } from '../../lib/dates'
 import { readInfo } from '../../lib/info'
 import { missedMocks } from '../../lib/mock'
@@ -39,7 +40,7 @@ export function snapshot(data: StudentData, today: string) {
   const map = new Map(data.progress.map((p) => [p.word_id, p]))
   const packs = planOf(data.settings).packs
   const pin = {
-    today, attempt1: data.settings.attempt1, attempt2: data.settings.attempt2, packs: planOf(data.settings).packs, perDay: perDayOf(data.settings), attempts: data.attempts,
+    today, attempt1: data.settings.attempt1, attempt2: data.settings.attempt2, packs: planOf(data.settings).packs, maths: mathsOn(data.settings), perDay: perDayOf(data.settings), attempts: data.attempts,
     progress: map, marks: new Map(data.marks.map((m) => [m.topic, m])), results: data.results,
   }
   const plan = planStatus(pin)
