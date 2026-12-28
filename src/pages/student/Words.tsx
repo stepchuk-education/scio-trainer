@@ -15,6 +15,7 @@ import { useCardMode } from './useCardMode'
 import Donut from '../../ui/Donut'
 import { WordScheme, isPair } from '../../ui/WordScheme'
 import { WordTags } from '../../ui/WordTags'
+import { StudentWordsLinks } from '../teacher/StudentWordsLinks'
 import type { Word, WordProgress } from '../../lib/types'
 
 export default function Words() {
@@ -43,6 +44,8 @@ export default function Words() {
     <div ref={box}>
       <PageHead eyebrow={`${perDay} new words a day · ${PACKS.length} packs`} title={<>Words<span className="text-orange">.</span></>}
         right={<div className="hidden items-center gap-3 md:flex"><Link to="/add" className="btn btn-primary">+ Add a word</Link><ModeSwitch mode={mode} setMode={setMode} /></div>} />
+
+      {access.teacher && profile!.role === 'teacher' && <StudentWordsLinks />}
 
       <div className="mb-6 flex items-center justify-between gap-3 md:hidden"><ModeSwitch mode={mode} setMode={setMode} /><Link to="/add" className="btn btn-primary !min-h-10">+ Add</Link></div>
 

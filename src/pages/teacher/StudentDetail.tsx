@@ -59,7 +59,7 @@ type Tab = (typeof TABS)[number] | (typeof MORE)[number]
 export default function StudentDetail() {
   const { id = '' } = useParams()
   const { data, loading, error, reload } = useStudentData(id)
-  const [tab, setTab] = useState<Tab>(() => (new URLSearchParams(window.location.search).get('tab') === 'mistakes' ? 'Огляд' : 'Огляд'))
+  const [tab, setTab] = useState<Tab>(() => (new URLSearchParams(window.location.search).get('tab') === 'words' ? 'Слова' : 'Огляд'))
   const [more, setMore] = useState(false)
   const [wordFilter, setWordFilter] = useState<WordFilter>('not_yet')
   const openTab = (t: Tab) => { setTab(t); setMore(false); window.scrollTo({ top: 0, behavior: 'smooth' }) }
