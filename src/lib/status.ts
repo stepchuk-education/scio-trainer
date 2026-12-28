@@ -20,7 +20,9 @@ export function studentStatus(o: { ws: WeekScore | null; lastActive: string | nu
   if (!lastActive) return { key: 'new', ua: 'Ще не почав(ла)', en: 'Not started yet' }
   const idle = Math.max(0, Math.round((Date.parse(today) - Date.parse(lastActive.slice(0, 10))) / DAY))
   if (idle >= 7) return { key: 'pause', ua: `Пауза · ${idle} дн. без занять`, en: `Paused · ${idle} days` }
-  const behind = ws ? Math.max(0, (idle === 0 ? ws.expected : ws.expectedYesterday) - ws.total) : 0
+  // behind = what she did (material, time, days) against the plan; quality is not part of it — a week done in full is on track
+  const e = ws?.effort
+  const behind = !ws ? 0 : e ? Math.max(0, (idle === 0 ? e.expected : e.expectedYesterday) - e.got) : Math.max(0, (idle === 0 ? ws.expected : ws.expectedYesterday) - ws.total)
   if (behind > 30) return { key: 'help', ua: 'Сильно відстає — треба надолужити', en: 'Far behind' }
   if (idle >= 3) return { key: 'help', ua: `Не займається ${idle} дні`, en: `${idle} days without practice` }
   if (missed >= 3) return { key: 'help', ua: 'Багато незавершеного з минулих тижнів', en: 'A lot left from past weeks', reason: `${missed} пунктів` }

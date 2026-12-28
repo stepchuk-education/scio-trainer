@@ -237,6 +237,10 @@ describe('student status', () => {
     expect(studentStatus({ ws: ws(40, 40), lastActive: '2026-12-07', today: T, missed: 0 }).key).toBe('help')
     expect(studentStatus({ ws: ws(40, 40), lastActive: '2026-12-08', today: T, missed: 0 }).key).toBe('slight')
   })
+  it('a week done in full is on track even with many mistakes (quality is not “behind”)', () => {
+    const w = { total: 81, expected: 95, expectedYesterday: 90, effort: { got: 75, expected: 75, expectedYesterday: 64 } } as unknown as import('./weekScore').WeekScore
+    expect(studentStatus({ ws: w, lastActive: T, today: T, missed: 0 }).key).toBe('ok')
+  })
   it('not started and paused are grey', () => {
     expect(studentStatus({ ws: null, lastActive: null, today: T, missed: 0 }).key).toBe('new')
     expect(studentStatus({ ws: ws(0, 40), lastActive: '2026-12-01', today: T, missed: 0 }).key).toBe('pause')

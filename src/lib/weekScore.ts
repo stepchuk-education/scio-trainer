@@ -25,6 +25,9 @@ export interface WeekScore {
   expected: number
   /** …and by the end of yesterday: a morning without practice yet is not “behind” */
   expectedYesterday: number
+  /** the same without quality: what she DID (material, time, days) and what the plan expects of it — the status compares these,
+      so a week done in full is never “behind” because of mistakes (mistakes show in «Успішність» and «Підтягнути») */
+  effort?: { got: number; expected: number; expectedYesterday: number }
   parts: Array<{ key: 'material' | 'quality' | 'time' | 'days'; en: string; ua: string; points: number; max: number; detail: string }>
   minutes: { tasks: number; cards: number; games: number; theory: number; total: number }
 }
@@ -132,5 +135,7 @@ export function weekScore(inp: ProgressInput, logs: ScoreLog[], games: ScoreGame
   const expected = exp(passed)
   const daysInWeek = daysBetween(week.start, week.end) + 1
   const passedY = inp.today <= week.start ? 0 : Math.min(1, daysBetween(week.start, inp.today) / daysInWeek)
-  return { week, total, expected, expectedYesterday: exp(passedY), parts, minutes: { tasks, cards, games: gameMin, theory, total: minutes } }
+  const q = parts.find((p) => p.key === 'quality')!.points
+  const effort = { got: total - q, expected: Math.round(passed * 75), expectedYesterday: Math.round(passedY * 75) }
+  return { week, total, expected, expectedYesterday: exp(passedY), effort, parts, minutes: { tasks, cards, games: gameMin, theory, total: minutes } }
 }
