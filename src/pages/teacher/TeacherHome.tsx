@@ -195,6 +195,7 @@ function StudentRow({ row, onStatus, hidden, open, onToggle, pinned, onPin, drag
         {mode && <span className="hidden shrink-0 rounded-full border border-line px-3 py-1 text-xs font-bold xl:inline">{MODE_UA[mode]}</span>}
         {ws && <span className="shrink-0 text-right text-xs font-bold text-muted"><span className="text-base font-black text-fg tabular-nums">{ws.total}</span>/100<span className="hidden sm:inline"> · бали тижня</span></span>}
         {st && <span className={`hidden min-w-0 max-w-[16rem] truncate sm:inline ${STATUS_LABEL[st.key]}`} title={st.reason}>{st.key === 'help' ? st.ua : st.key === 'ok' ? 'Все добре' : st.ua}</span>}
+        {st?.note && <span className="hidden shrink-0 rounded-full border border-line px-2.5 py-0.5 text-xs font-bold text-muted lg:inline" title={st.note}>↻ є що підтягнути</span>}
         <span className="shrink-0 text-muted">{open ? '▴' : '▾'}</span>
       </button>
       {/* pin: list order, not an action for the student — so it lives here, apart from the flags */}

@@ -3,6 +3,7 @@ import { DICT, dictWord, packTwin, type DictEntry, type Level } from './dictiona
 import { readInfo, type Tests } from './info'
 import levels from '../content/packLevels.json'
 import { everLearned } from './stats'
+import { focusPacks } from './wordFocus'
 import type { CustomWord, StudentSettings, Word, WordProgress } from './types'
 
 /* Two word plans.
@@ -75,6 +76,8 @@ export function packsV2(tests: Tests = 'both'): Pack[] {
 }
 
 const cache = new Map<string, Pack[]>()
+const focusCache = new Map<number, Pack[]>()
+const focusCached = (base: Pack[], from: number) => { if (!focusCache.has(from)) focusCache.set(from, focusPacks(base, from)); return focusCache.get(from)! }
 /** The packs of a student's plan. */
 export function packsFor(plan: WordPlan, tests: Tests = 'both'): Pack[] {
   if (plan === 'v1') return PACKS
@@ -86,7 +89,9 @@ export function packsFor(plan: WordPlan, tests: Tests = 'both'): Pack[] {
 export function planOf(s: StudentSettings | null | undefined): { plan: WordPlan; tests: Tests; packs: Pack[] } {
   const plan = wordPlan(s)
   const tests = (s ? readInfo(s)?.tests : null) ?? 'both'
-  return { plan, tests, packs: packsFor(plan, tests) }
+  const focus = (s ? readInfo(s)?.wordFocus : undefined) ?? null
+  const base = packsFor(plan, tests)
+  return { plan, tests, packs: focus && plan === 'v1' ? focusCached(base, focus) : base }
 }
 
 /** All words of a student: her plan's packs + her own words. */

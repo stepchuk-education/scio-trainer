@@ -25,7 +25,8 @@ export function mathWordsToday(map: Map<string, WordProgress>, today: string, at
   const start = getWeeks(attempt2).find((w) => w.n === MATH_FROM_WEEK)?.start
   if (!start || today < start) return []
   const allowed = MATH_PER_DAY * (daysBetween(start, today) + 1)
-  const started = MATH_WORDS.filter((d) => map.has(d.id)).length
+  // words she knew already do not use up the day
+  const started = MATH_WORDS.filter((d) => map.has(d.id) && map.get(d.id)!.status !== 'known').length
   const room = Math.min(MATH_PER_DAY, allowed - started)
   return room > 0 ? MATH_WORDS.filter((d) => !map.has(d.id)).slice(0, room) : []
 }

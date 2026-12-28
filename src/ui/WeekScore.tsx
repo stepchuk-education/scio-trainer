@@ -7,7 +7,6 @@ import { STATUS_LABEL, type Status } from '../lib/status'
 /* The main number of the week: 0–100 with the plan marker; a tap shows what it is made of. */
 export default function WeekScoreView({ s, tone = 'dark', teacher = false, big = true, status, missed = [] }: { s: WeekScore; tone?: 'dark' | 'light'; teacher?: boolean; big?: boolean; /** the one status (lib/status), the same for the student and the teacher */ status: Status; /** unfinished items of past weeks: the status pill opens them */ missed?: Array<{ key: string; week: number; en: string; done: number; target: number; to: string }> }) {
   const [open, setOpen, box] = useSingleOpen<false | 'parts' | 'missed'>(false)
-  void teacher // the same words for the student and the teacher (Ukrainian)
   const onTrack = status.key === 'ok'
   const track = tone === 'dark' ? 'bg-bg/15' : 'bg-grey-200 dark:bg-ink-800'
   const marker = tone === 'dark' ? 'bg-bg' : 'bg-fg'
@@ -22,6 +21,10 @@ export default function WeekScoreView({ s, tone = 'dark', teacher = false, big =
             ? <button onClick={() => setOpen(open === 'missed' ? false : 'missed')} aria-expanded={open === 'missed'} className={`ml-auto ${STATUS_LABEL[status.key]} hover:brightness-95`} lang="uk">⚠ {status.ua}{status.reason ? ` · ${status.reason}` : ''} {open === 'missed' ? '▴' : '▾'}</button>
             : <span className={`ml-auto ${STATUS_LABEL[status.key]}`} lang="uk">{status.key === 'help' || status.key === 'slight' ? '⚠ ' : ''}{status.ua}{status.reason ? ` · ${status.reason}` : ''}</span>}
         </div>
+        {/* many mistakes this week: a calm note, not orange — the place to work on them is «Підтягнути» */}
+        {status.note && (teacher
+          ? <a href="#pullup" className="mt-2 inline-block rounded-full border border-current/30 px-3 py-0.5 text-xs font-bold opacity-90 hover:border-current/60" lang="uk">↻ {status.note}</a>
+          : <Link to="/pull-up" className="mt-2 inline-block rounded-full border border-current/30 px-3 py-0.5 text-xs font-bold opacity-90 hover:border-current/60" lang="uk">↻ {status.note} →</Link>)}
         <div className={`relative mt-3 h-3 rounded-full ${track}`}>
           <div className={`h-full rounded-full ${onTrack ? 'bg-matcha' : status.key === 'help' || status.key === 'slight' ? 'bg-orange' : 'bg-grey-300'}`} style={{ width: `${Math.max(s.total ? 3 : 0, s.total)}%` }} />
           {s.expected > 0 && s.expected < 100 && <div className={`absolute -top-1 h-5 w-1 rounded ${marker}`} style={{ left: `calc(${s.expected}% - 2px)` }} />}

@@ -59,7 +59,9 @@ export default function Words() {
                 <li className="text-muted"><Dot c="var(--fg)" /><span lang="uk">Вже знаю · <b>{g.known}</b> <span className="text-xs">(не в меті)</span></span></li>
               </ul>
             </div>
-            <PaceSwitch perDay={perDay} daysLeft={g.daysLeft} goal={g.goal} onChange={(n) => void savePace(n)} />
+            {(PACES as readonly number[]).includes(perDay)
+              ? <PaceSwitch perDay={perDay} daysLeft={g.daysLeft} goal={g.goal} onChange={(n) => void savePace(n)} />
+              : <p className="border-t border-line pt-3 text-xs text-muted" lang="uk">Зараз фокус на мові тесту: {perDay} нових слова на день + 2 слова математики GAP. Знаєш слово — натисни «I knew it», і прийде інше.</p>}
           </Card>
           <Link to="/words/how" className="group block">
             <Card tone="ink" className="flex h-full flex-col justify-between gap-4 transition group-hover:-translate-y-0.5">

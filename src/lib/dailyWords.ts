@@ -2,7 +2,9 @@ import type { ReviewLog, StudentSettings, WordProgress } from './types'
 import { newWordsOn } from './stats'
 import { readInfo } from './info'
 import { daysBetween } from './dates'
-import { WORDS_DEADLINE } from './program'
+import { WORDS_DEADLINE, currentWeek } from './program'
+import { isoDay } from './dates'
+import { FOCUS_PER_DAY } from './wordFocus'
 
 /* New words come in small daily portions instead of a whole pack at once.
    The student chooses her pace: 5, 10 or 15 new words a day, and may change it any time.
@@ -17,7 +19,10 @@ export const PACES = [5, 10, 15] as const
 export type Pace = (typeof PACES)[number]
 
 /** Her chosen pace (new words a day). */
-export function perDayOf(s: StudentSettings | null | undefined): Pace {
+export function perDayOf(s: StudentSettings | null | undefined, today: string = isoDay()): number {
+  // the test-language focus (lib/wordFocus): 3 new words a day from its week (+ 2 GAP maths words, counted apart)
+  const f = s ? readInfo(s)?.wordFocus : undefined
+  if (f && s && (currentWeek(today, s.attempt2)?.n ?? 0) >= f) return FOCUS_PER_DAY
   const v = s ? readInfo(s)?.wordsPerDay : undefined
   return v === 10 || v === 15 ? v : 5
 }
@@ -39,7 +44,8 @@ export function addExtra(sid: string, day: string, perDay: number = DAILY_NEW): 
 export function dailyPortion(sid: string, day: string, logs: ReviewLog[], perDay: number = DAILY_NEW) {
   const extra = getExtra(sid, day, perDay)
   const allowance = perDay + extra
-  const done = newWordsOn(logs, day)
+  // only the words she learned use up the day: “I knew it” brings another new word
+  const done = new Set(logs.filter((l) => l.day === day && l.action === 'learned').map((l) => l.word_id)).size
   return { allowance, done, left: Math.max(0, allowance - done), canAddMore: allowance < MAX_DAY, extra }
 }
 

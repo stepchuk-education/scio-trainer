@@ -27,7 +27,9 @@ export interface WeekScore {
   expectedYesterday: number
   /** the same without quality: what she DID (material, time, days) and what the plan expects of it — the status compares these,
       so a week done in full is never “behind” because of mistakes (mistakes show in «Успішність» and «Підтягнути») */
-  effort?: { got: number; expected: number; expectedYesterday: number }
+  effort?: { got: number; expected: number; expectedYesterday: number; materialDone: boolean }
+  /** first-try accuracy of this week's answers (n = how many items) — for the “варто підтягнути” note */
+  accuracy?: { acc: number; n: number }
   parts: Array<{ key: 'material' | 'quality' | 'time' | 'days'; en: string; ua: string; points: number; max: number; detail: string }>
   minutes: { tasks: number; cards: number; games: number; theory: number; total: number }
 }
@@ -136,6 +138,6 @@ export function weekScore(inp: ProgressInput, logs: ScoreLog[], games: ScoreGame
   const daysInWeek = daysBetween(week.start, week.end) + 1
   const passedY = inp.today <= week.start ? 0 : Math.min(1, daysBetween(week.start, inp.today) / daysInWeek)
   const q = parts.find((p) => p.key === 'quality')!.points
-  const effort = { got: total - q, expected: Math.round(passed * 75), expectedYesterday: Math.round(passedY * 75) }
-  return { week, total, expected, expectedYesterday: exp(passedY), effort, parts, minutes: { tasks, cards, games: gameMin, theory, total: minutes } }
+  const effort = { got: total - q, expected: Math.round(passed * 75), expectedYesterday: Math.round(passedY * 75), materialDone: need > 0 && got >= need }
+  return { week, total, expected, expectedYesterday: exp(passedY), effort, accuracy: { acc, n }, parts, minutes: { tasks, cards, games: gameMin, theory, total: minutes } }
 }

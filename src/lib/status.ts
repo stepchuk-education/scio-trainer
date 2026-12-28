@@ -11,7 +11,12 @@ import { planStatus, type ProgressInput } from './progress'
      pause   — Пауза (grey): 7+ days without practice */
 
 export type StatusKey = 'ok' | 'slight' | 'help' | 'new' | 'pause'
-export interface Status { key: StatusKey; ua: string; en: string; reason?: string }
+export interface Status { key: StatusKey; ua: string; en: string; reason?: string; /** a calm (not orange) note: many mistakes this week, worth a look in «Підтягнути» */ note?: string }
+
+/* Mistakes are not “behind”. This week's first-try accuracy (with at least MIN_N answers):
+     below 35% (close to guessing)  → orange: Багато помилок — розібрати на занятті
+     35–60%                          → a calm note “Є що підтягнути” next to the status (no orange) */
+export const ACC_BAD = 0.35, ACC_WEAK = 0.6, MIN_N = 30
 
 const DAY = 86_400_000
 
@@ -20,16 +25,20 @@ export function studentStatus(o: { ws: WeekScore | null; lastActive: string | nu
   if (!lastActive) return { key: 'new', ua: 'Ще не почав(ла)', en: 'Not started yet' }
   const idle = Math.max(0, Math.round((Date.parse(today) - Date.parse(lastActive.slice(0, 10))) / DAY))
   if (idle >= 7) return { key: 'pause', ua: `Пауза · ${idle} дн. без занять`, en: `Paused · ${idle} days` }
-  // behind = what she did (material, time, days) against the plan; quality is not part of it — a week done in full is on track
+  // behind = what she did (material, time, days) against the plan; quality is not part of it — and a week whose plan is done is never behind
   const e = ws?.effort
-  const behind = !ws ? 0 : e ? Math.max(0, (idle === 0 ? e.expected : e.expectedYesterday) - e.got) : Math.max(0, (idle === 0 ? ws.expected : ws.expectedYesterday) - ws.total)
+  const behind = !ws || e?.materialDone ? 0 : e ? Math.max(0, (idle === 0 ? e.expected : e.expectedYesterday) - e.got) : Math.max(0, (idle === 0 ? ws.expected : ws.expectedYesterday) - ws.total)
+  const a = ws?.accuracy
+  const pct = a && a.n >= MIN_N ? Math.round(a.acc * 100) : null
+  const note = pct != null && pct < ACC_WEAK * 100 ? `Є що підтягнути · ${pct}% з першої спроби` : undefined
   if (behind > 30) return { key: 'help', ua: 'Сильно відстає — треба надолужити', en: 'Far behind' }
   if (idle >= 3) return { key: 'help', ua: `Не займається ${idle} дні`, en: `${idle} days without practice` }
+  if (pct != null && pct < ACC_BAD * 100) return { key: 'help', ua: 'Багато помилок — розібрати на занятті', en: 'Many mistakes', reason: `${pct}% з першої спроби` }
   if (missed >= 3) return { key: 'help', ua: 'Багато незавершеного з минулих тижнів', en: 'A lot left from past weeks', reason: `${missed} пунктів` }
-  if (behind >= 15) return { key: 'slight', ua: 'Трохи відстає', en: 'A bit behind' }
-  if (idle === 2) return { key: 'slight', ua: '2 дні без занять', en: '2 days without practice' }
-  if (missed > 0) return { key: 'slight', ua: 'Є незавершене з минулих тижнів', en: 'Something left from past weeks', reason: `${missed}` }
-  return { key: 'ok', ua: 'За планом ✓', en: 'On track ✓' }
+  if (behind >= 15) return { key: 'slight', ua: 'Трохи відстає', en: 'A bit behind', note }
+  if (idle === 2) return { key: 'slight', ua: '2 дні без занять', en: '2 days without practice', note }
+  if (missed > 0) return { key: 'slight', ua: 'Є незавершене з минулих тижнів', en: 'Something left from past weeks', reason: `${missed}`, note }
+  return { key: 'ok', ua: 'За планом ✓', en: 'On track ✓', note }
 }
 
 /** How a status looks: dot colour and the label style (only “help” and “ok” get a filled pill). */

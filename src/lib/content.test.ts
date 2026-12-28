@@ -241,6 +241,13 @@ describe('student status', () => {
     const w = { total: 81, expected: 95, expectedYesterday: 90, effort: { got: 75, expected: 75, expectedYesterday: 64 } } as unknown as import('./weekScore').WeekScore
     expect(studentStatus({ ws: w, lastActive: T, today: T, missed: 0 }).key).toBe('ok')
   })
+  it('mistakes: a calm note from 35–60%, orange only below 35% (enough answers)', () => {
+    const w = (acc: number) => ({ total: 60, expected: 95, expectedYesterday: 90, effort: { got: 75, expected: 75, expectedYesterday: 64, materialDone: true }, accuracy: { acc, n: 100 } }) as unknown as import('./weekScore').WeekScore
+    const s = studentStatus({ ws: w(0.4), lastActive: T, today: T, missed: 0 })
+    expect(s.key).toBe('ok'); expect(s.note).toContain('40%')
+    expect(studentStatus({ ws: w(0.3), lastActive: T, today: T, missed: 0 }).key).toBe('help')
+    expect(studentStatus({ ws: w(0.8), lastActive: T, today: T, missed: 0 }).note).toBeUndefined()
+  })
   it('not started and paused are grey', () => {
     expect(studentStatus({ ws: null, lastActive: null, today: T, missed: 0 }).key).toBe('new')
     expect(studentStatus({ ws: ws(0, 40), lastActive: '2026-12-01', today: T, missed: 0 }).key).toBe('pause')

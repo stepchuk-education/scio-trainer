@@ -25,6 +25,8 @@ export interface StudentInfo {
   wordPlan?: 'v1' | 'v2'
   /** new words a day she chose: 5 (default), 10 or 15 */
   wordsPerDay?: 5 | 10 | 15
+  /** the teacher's choice: from this programme week the packs focus on the language of the test, 3 new words a day (lib/wordFocus) */
+  wordFocus?: number
 }
 
 const PREFIX = 'info:'
