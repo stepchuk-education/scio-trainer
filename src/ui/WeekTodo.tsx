@@ -44,12 +44,11 @@ export function Row({ r, attn, pulse = false }: { r: TodoRow; attn: boolean; pul
         <Ring st={st} r={r.n ? r.done / r.n : 0} />
         <div className="min-w-0 flex-1">
           <div className={`text-sm font-bold ${st === 'done' ? 'line-through decoration-2' : ''}`}>{r.title}</div>
-          {attn && <span className="hand mt-0.5 flex -rotate-1 items-center gap-1.5 text-lg leading-none text-accent sm:hidden"><span className="h-1.5 w-1.5 rounded-full bg-orange" />start here</span>}
+          {/* the handwritten “start here” always sits under the title: beside it, it covered the title on narrow cards */}
+          {attn && <span className="hand mt-0.5 flex -rotate-1 items-center gap-1.5 text-lg leading-none text-accent"><span className="h-1.5 w-1.5 rounded-full bg-orange" />start here</span>}
           {sub && <div className="truncate text-xs font-semibold text-muted">{st === 'doing' ? `${r.done} of ${r.n} · ` : ''}{sub}</div>}
           {r.teacher === 'down' && st !== 'done' && <div className="mt-0.5 text-xs font-bold text-muted" lang="uk">👩‍🏫 пізніше — разом з викладачем</div>}
         </div>
-        {/* on a phone the handwritten “start here” sits under the title (beside it, the title had no room) */}
-        {attn && <span className="hand hidden shrink-0 -rotate-2 items-center gap-1.5 text-xl leading-none text-accent sm:flex"><span className="h-1.5 w-1.5 rounded-full bg-orange" />start here</span>}
         {r.today && !attn && st !== 'done' && <TodayPill />}
         {st !== 'done' && r.min > 0 && <span className="shrink-0 text-[11px] font-semibold text-muted">{minLabel(r.min)}</span>}
         <span className="shrink-0 text-muted">{expandable ? (open ? '▴' : '▾') : '→'}</span>

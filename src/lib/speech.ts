@@ -69,11 +69,11 @@ export const wordVoice = (): WordVoice => (typeof localStorage !== 'undefined' &
 export const setWordVoice = (v: WordVoice) => localStorage.setItem(VKEY, v)
 
 let current: HTMLAudioElement | null = null
-/** Programme words play their recorded file in the chosen voice; the student's own words use the device voice. */
+/** Programme words (packs and the dictionary) play their recorded file in the chosen voice; the student's own words use the device voice. */
 export function playWord(w: { id: string; en: string; pack?: number | 'mine' | 'scio' }) {
   if (canSpeak()) window.speechSynthesis.cancel()
   current?.pause()
-  const recorded = w.pack !== 'mine' && /^p\d+-\d+$/.test(w.id)
+  const recorded = w.pack !== 'mine' && /^(p\d+-\d+|d-[a-z-]+)$/.test(w.id) // weekly packs + the SCIO dictionary
   if (!recorded || typeof Audio === 'undefined') { speakParts(spokenParts(w.en)); return }
   const a = new Audio(`/audio/words/${wordVoice()}/${w.id}.mp3`)
   current = a

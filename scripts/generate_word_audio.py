@@ -4,6 +4,7 @@ Generate pronunciation files for the word cards with Kokoro TTS (Apache-2.0 mode
 Usage (needs `pip install kokoro-onnx soundfile`, ffmpeg, and the model files
 kokoro-v1.0.onnx + voices-v1.0.bin from github.com/thewh1teagle/kokoro-onnx releases):
     python scripts/generate_word_audio.py /path/to/model-dir [word-id ...]
+    python scripts/generate_word_audio.py /path/to/model-dir --words dict.json   # [{id, en}] — the SCIO dictionary words
 
 Writes public/audio/words/<voice>/<word-id>.mp3 for every word in src/content/words.json.
 A card with two pieces (“threaten → threatening”, “although / even though”) is read piece by piece
@@ -34,9 +35,13 @@ def parts(en: str) -> list[str]:
 
 def main():
     model = Path(sys.argv[1])
-    only = set(sys.argv[2:])
+    args = sys.argv[2:]
     k = Kokoro(str(model / 'kokoro-v1.0.onnx'), str(model / 'voices-v1.0.bin'))
-    words = [w for p in json.loads((ROOT / 'src/content/words.json').read_text()) for w in p['words']]
+    if args[:1] == ['--words']:
+        words, only = json.loads(Path(args[1]).read_text()), set()
+    else:
+        only = set(args)
+        words = [w for p in json.loads((ROOT / 'src/content/words.json').read_text()) for w in p['words']]
     for folder, (voice, lang) in VOICES.items():
         (OUT / folder).mkdir(parents=True, exist_ok=True)
         for w in words:

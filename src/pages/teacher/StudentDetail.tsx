@@ -1,3 +1,4 @@
+import { WordTags } from '../../ui/WordTags'
 import { useEffect, useMemo, useState } from 'react'
 import { perDayOf } from '../../lib/dailyWords'
 import { planOf, wordPlan, wordsOf, type WordPlan } from '../../lib/wordPlan'
@@ -72,11 +73,12 @@ export default function StudentDetail() {
   return (
     <ReloadStudent.Provider value={() => void reload()}>
     <div>
-      <div className="mb-2 flex items-center justify-between">
+      <div className="mb-2 flex items-center justify-between gap-2 [&>*:first-child]:mb-0">
         <BackLink fallback="/" />
-        <div className="flex flex-wrap gap-2">
-          <Link to={`/s/${id}/view`} className="btn btn-primary !min-h-9 text-sm">👁 Переглянути як учень</Link>
-          <button className="btn btn-ghost !min-h-9 text-sm" onClick={() => void reload()} disabled={loading}>{loading ? 'Оновлюю…' : '↻ Оновити'}</button>
+        {/* one line on a phone too: short labels */}
+        <div className="flex shrink-0 gap-2">
+          <Link to={`/s/${id}/view`} className="btn btn-primary !min-h-9 !px-3 text-sm">👁 <span className="hidden sm:inline">Переглянути </span>як учень</Link>
+          <button className="btn btn-ghost !min-h-9 !px-3 text-sm" title="Оновити дані учня" onClick={() => void reload()} disabled={loading}>{loading ? '…' : '↻'}<span className="hidden sm:inline">{loading ? ' Оновлюю' : ' Оновити'}</span></button>
         </div>
       </div>
       <Header data={data} today={today} />
@@ -397,7 +399,7 @@ function WordList({ data, today, filter, setFilter, pack, setPack }: { data: Stu
         <ul className="mt-3 max-h-[28rem] divide-y divide-line overflow-y-auto text-sm">
           {rows.map((w) => (
             <li key={w.id} className="flex items-baseline justify-between gap-3 py-1.5">
-              <span className="min-w-0"><b>{w.en}</b> — {w.ua}</span>
+              <span className="min-w-0"><b>{w.en}</b> — {w.ua} <WordTags w={w} short className="ml-1 align-middle" /></span>
               <span className="shrink-0 text-xs font-semibold text-muted">{fails.get(w.id) ? <span className="text-accent">забувала ×{fails.get(w.id)} · </span> : ''}{w.pack === 'mine' ? 'власне' : `набір ${w.pack}`}</span>
             </li>
           ))}

@@ -22,11 +22,11 @@ import { ModeSwitch } from './Words'
 import MoreWords from '../../ui/MoreWords'
 import { dailyPortion, perDayOf } from '../../lib/dailyWords'
 import { Ua } from '../../ui/kit'
-import { LevelChip } from '../../ui/LevelChip'
 import DictSort from './DictSort'
 import { dictFor, dictQueue, dictWord, weekFocus, withDict } from '../../lib/dictionary'
 import { planOf, wordsOf } from '../../lib/wordPlan'
 import { mathWordsToday } from '../../lib/mathWords'
+import { WordTags } from '../../ui/WordTags'
 import { readInfo } from '../../lib/info'
 
 interface Snap { token: UndoToken; deck: QueueItem[]; i: number; tally: Record<string, number> }
@@ -335,8 +335,7 @@ export function FlipCard({ word, mode, flipped, sound, isReview, onFlip, onSwipe
         <div className="relative h-full w-full [transform-style:preserve-3d]" style={{ transform: `rotateY(${flipped ? 180 : 0}deg)`, transition: 'transform .55s cubic-bezier(.3,.7,.3,1)' }}>
           {/* front */}
           <div className={face}>
-            {word.seen && <span className="absolute left-5 top-5 rounded-full bg-orange-100 px-2.5 py-0.5 text-[11px] font-bold text-orange-700">seen in a real test</span>}
-            {word.level && <LevelChip level={word.level} className="absolute left-5 top-5" />}
+            <WordTags w={word} className="absolute left-5 right-5 top-5" />
             {enFront && <Speak what="word" />}
             {enFront ? english : ukrainian}
             <span className="absolute bottom-5 text-xs font-semibold text-muted">tap to flip</span>

@@ -14,7 +14,7 @@ import { Bar, Card, PageHead, Pill, Ua } from '../../ui/kit'
 import { useCardMode } from './useCardMode'
 import Donut from '../../ui/Donut'
 import { WordScheme, isPair } from '../../ui/WordScheme'
-import { LevelChip } from '../../ui/LevelChip'
+import { WordTags } from '../../ui/WordTags'
 import type { Word, WordProgress } from '../../lib/types'
 
 export default function Words() {
@@ -84,8 +84,9 @@ export default function Words() {
         {PACKS.map((p) => {
           const all = words.filter((w) => w.pack === p.pack)
           // only the words she really met: learned, still learning, and (if she wants) the ones she already knew
-          const met = all.filter((w) => { const st = map.get(w.id)?.status ?? 'new'; return st === 'learned' || st === 'not_yet' || (showKnown && st === 'known') })
-          const next = all.filter((w) => (map.get(w.id)?.status ?? 'new') === 'new').slice(0, 3)
+          // the teacher sees every word of a theme at any time, nothing blurred
+          const met = access.teacher ? all : all.filter((w) => { const st = map.get(w.id)?.status ?? 'new'; return st === 'learned' || st === 'not_yet' || (showKnown && st === 'known') })
+          const next = access.teacher ? [] : all.filter((w) => (map.get(w.id)?.status ?? 'new') === 'new').slice(0, 3)
           const s = wordStats(all, map, today)
           const pp = packProgress(p, map, perDay)
           const wk = weeks.find((w) => w.n === p.week)
@@ -124,7 +125,7 @@ export default function Words() {
                 <button className="btn" onClick={() => setOpen(open === p.pack ? null : p.pack)}>{open === p.pack ? 'Hide list' : 'List'}</button>
               </div>}
               {locked && <><div className="text-sm font-semibold" lang="uk">Відкриється за програмою{wk ? ` ${fmtEn(wk.start)}` : ''}.</div><Teaser words={next} /></>}
-              {open === p.pack && <WordList words={met} map={map} sid={sid} next={pp.finished ? [] : next} />}
+              {open === p.pack && <WordList words={met} map={map} sid={sid} next={pp.finished ? [] : next} teacher={access.teacher} />}
             </Card>
           )
         })}
@@ -160,7 +161,7 @@ export default function Words() {
   )
 }
 
-function WordList({ words, map, sid, next }: { words: Word[]; map: Map<string, WordProgress>; sid: string; next: Word[] }) {
+function WordList({ words, map, sid, next, teacher = false }: { words: Word[]; map: Map<string, WordProgress>; sid: string; next: Word[]; teacher?: boolean }) {
   const label = { new: '', not_yet: 'learning', learned: 'learned', known: 'knew it' } as const
   return (
     <div className="rounded-2xl bg-card p-3 text-fg">
@@ -170,10 +171,10 @@ function WordList({ words, map, sid, next }: { words: Word[]; map: Map<string, W
           const st = map.get(w.id)?.status ?? 'new'
           return (
             <li key={w.id} className="flex items-center justify-between gap-3 py-2 text-sm">
-              <div className="flex min-w-0 flex-1 items-center gap-2">{w.level && <LevelChip level={w.level} />}{isPair(w) ? <WordScheme w={w} /> : <div><span className="font-bold">{w.en}</span> <Ua>— {w.ua}</Ua></div>}</div>
+              <div className="min-w-0 flex-1">{isPair(w) ? <WordScheme w={w} /> : <div><span className="font-bold">{w.en}</span> <Ua>— {w.ua}</Ua></div>}<WordTags w={w} short className="mt-0.5" /></div>
               <div className="flex shrink-0 items-center gap-2">
                 {label[st] && <Pill tone={st === 'not_yet' ? 'orange' : st === 'learned' ? 'matcha' : 'line'}>{label[st]}</Pill>}
-                <button className="text-xs font-bold underline" title="Put back to new" onClick={() => void resetWord(sid, w.id)}>reset</button>
+                {!teacher && <button className="text-xs font-bold underline" title="Put back to new" onClick={() => void resetWord(sid, w.id)}>reset</button>}
               </div>
             </li>
           )
