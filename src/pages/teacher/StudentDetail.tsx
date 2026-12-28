@@ -64,7 +64,7 @@ export default function StudentDetail() {
   const { data, loading, error, reload } = useStudentData(id)
   const [tab, setTab] = useState<Tab>(() => (new URLSearchParams(window.location.search).get('tab') === 'words' ? 'Слова' : 'Огляд'))
   const [more, setMore] = useState(false)
-  const [wordFilter, setWordFilter] = useState<WordFilter>('not_yet')
+  const [wordFilter, setWordFilter] = useState<WordFilter>('all')
   const openTab = (t: Tab) => { setTab(t); setMore(false); window.scrollTo({ top: 0, behavior: 'smooth' }) }
   const today = useToday()
 
@@ -359,8 +359,9 @@ function NotesCard({ data, onSaved }: { data: StudentData; onSaved: () => void }
   )
 }
 
-export type WordFilter = 'known' | 'learned' | 'not_yet' | 'new'
+export type WordFilter = 'all' | 'known' | 'learned' | 'not_yet' | 'new'
 const WF_UI: Record<WordFilter, { l: string; cls: string }> = {
+  all: { l: 'Усі', cls: 'bg-fg text-bg' },
   not_yet: { l: 'Not yet', cls: 'bg-orange text-ink' },
   learned: { l: 'Got it', cls: 'bg-matcha text-ink' },
   known: { l: 'Knew it', cls: 'bg-fg text-bg' },
@@ -377,8 +378,9 @@ function WordList({ data, today, filter, setFilter, pack, setPack }: { data: Stu
   const fails = new Map<string, number>()
   for (const l of data.logs) if (l.action === 'not_yet' || l.action === 'review_fail') fails.set(l.word_id, (fails.get(l.word_id) ?? 0) + 1)
   const inPack = words.filter((w) => pack === 'all' || (pack === 'maths' ? isMath(w) : !isMath(w) && String(w.pack) === pack))
-  const count = (f: WordFilter) => inPack.filter((w) => (map.get(w.id)?.status ?? 'new') === f).length
-  const rows = inPack.filter((w) => (map.get(w.id)?.status ?? 'new') === filter)
+  const is = (w: { id: string }, f: WordFilter) => f === 'all' || (map.get(w.id)?.status ?? 'new') === f
+  const count = (f: WordFilter) => inPack.filter((w) => is(w, f)).length
+  const rows = inPack.filter((w) => is(w, filter))
     .sort((a, b) => (fails.get(b.id) ?? 0) - (fails.get(a.id) ?? 0))
   const copy = async () => { try { await navigator.clipboard.writeText(rows.map((w) => `${w.en} — ${w.ua}`).join('\n')); setCopied(true); setTimeout(() => setCopied(false), 1500) } catch { /* ignore */ } }
   void today
@@ -388,10 +390,10 @@ function WordList({ data, today, filter, setFilter, pack, setPack }: { data: Stu
         <div className="h-title text-xl">Words · {WF_UI[filter].l} · {rows.length}</div>
         <div className="flex min-w-0 items-center gap-2">
           <select className="field !min-h-9 min-w-0 flex-1 !py-1 text-sm sm:!w-auto sm:flex-none" value={pack} onChange={(e) => {
-            // a set not started yet has only new words: show them at once instead of an empty “Not yet”
+            // a filter that leaves the chosen set empty → show all its words
             const v = e.target.value; setPack(v)
             const ws = words.filter((w) => v === 'all' || (v === 'maths' ? isMath(w) : !isMath(w) && String(w.pack) === v))
-            if (!ws.some((w) => (map.get(w.id)?.status ?? 'new') === filter)) setFilter('new')
+            if (!ws.some((w) => is(w, filter))) setFilter('all')
           }}>
             <option value="all">Усі набори</option>
             {planOf(data.settings).packs.map((p) => <option key={p.pack} value={String(p.pack)}>Набір {p.pack} · {p.title}</option>)}
@@ -412,7 +414,7 @@ function WordList({ data, today, filter, setFilter, pack, setPack }: { data: Stu
           {rows.map((w) => (
             <li key={w.id} className="flex flex-col gap-0.5 py-2 sm:flex-row sm:items-baseline sm:justify-between sm:gap-3 sm:py-1.5">
               <span className="min-w-0"><b>{w.en}</b> — {w.ua} <WordTags w={w} short className="ml-1 align-middle" /></span>
-              <span className="text-xs font-semibold text-muted sm:shrink-0">{fails.get(w.id) ? <span className="text-accent">забувала ×{fails.get(w.id)} · </span> : ''}{w.pack === 'mine' ? 'власне' : isMath(w) ? 'GAP maths' : `набір ${w.pack}`}</span>
+              <span className="text-xs font-semibold text-muted sm:shrink-0">{filter === 'all' && (() => { const st = (map.get(w.id)?.status ?? 'new') as WordFilter; return <span className={`mr-1.5 inline-block rounded-full px-2 py-0.5 text-[10px] font-black ${WF_UI[st].cls}`}>{WF_UI[st].l}</span> })()}{fails.get(w.id) ? <span className="text-accent">забувала ×{fails.get(w.id)} · </span> : ''}{w.pack === 'mine' ? 'власне' : isMath(w) ? 'GAP maths' : `набір ${w.pack}`}</span>
             </li>
           ))}
         </ul>
