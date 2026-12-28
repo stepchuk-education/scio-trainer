@@ -37,7 +37,7 @@ function useLessonMarks(data: StudentData, all: Insight[]) {
     const out = new Map<string, Insight[]>()
     for (const d of new Set(marks.values())) {
       // only what came after the lesson; “I know it” marks stay (a word forgotten later still counts)
-      out.set(d, insights({ attempts: data.attempts.filter((a) => a.day > d), logs: data.logs.filter((l) => l.action === 'know' || l.day > d), progress: data.progress, marks: data.marks.filter((m) => (m.updated_at ?? '').slice(0, 10) > d), custom: data.custom }))
+      out.set(d, insights({ attempts: data.attempts.filter((a) => a.day > d), logs: data.logs.filter((l) => l.action === 'know' || l.day > d), progress: data.progress, marks: data.marks.filter((m) => (m.updated_at ?? '').slice(0, 10) > d), custom: data.custom }, undefined, d))
     }
     return out
   }, [marks, data])

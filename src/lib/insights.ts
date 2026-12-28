@@ -115,7 +115,8 @@ export function trapStats(answered: ItemAttempt[], section: TrapSection['id'] = 
 
 /* ---------- the analysis ---------- */
 
-export function insights(inp: InsightInput, from?: string): Insight[] {
+/** `since` — the day of a lesson: only what went wrong AFTER it counts (the teacher's “worked on in a lesson”). */
+export function insights(inp: InsightInput, from?: string, since?: string): Insight[] {
   const out: Insight[] = []
   const at = inp.attempts.filter((a) => !a.item_id.startsWith('ww:') && (!from || a.day >= from))
   const answered = at.filter((a) => !a.skipped)
@@ -139,7 +140,9 @@ export function insights(inp: InsightInput, from?: string): Insight[] {
     lines: [...failedAfter].map(wname),
   })
   // ── words: keep coming back
-  const sticky = inp.progress.filter((p) => p.lapses >= 2).sort((a, b) => b.lapses - a.lapses)
+  // after a lesson: only the words she forgot again after it (lapses are a total over all time)
+  const slipped = since ? new Set(inp.logs.filter((l) => l.day > since && (l.action === 'review_fail' || l.action === 'not_yet')).map((l) => l.word_id)) : null
+  const sticky = inp.progress.filter((p) => p.lapses >= 2 && (!slipped || slipped.has(p.word_id))).sort((a, b) => b.lapses - a.lapses)
   if (sticky.length) out.push({
     id: 'words-sticky', area: 'words', level: sticky.length >= 4 ? 2 : 1,
     title: `Слова, що не тримаються: ${sticky.length}`,
