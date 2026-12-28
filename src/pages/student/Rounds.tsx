@@ -1,3 +1,4 @@
+import { wordTag } from '../../lib/wordTags'
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { reviewWord } from '../../lib/repo'
@@ -125,6 +126,8 @@ export default function Rounds({ sid, words, progress, sound, toggleSound, onDon
       {intro ? (
         <div className="pop my-auto py-10 text-center">
           <div className="eyebrow">{label ?? 'New words'} · {words.length - known.size}</div>
+          {/* what today's new words are: e.g. 3 · Test language and 2 · GAP · Maths */}
+          {intro === 1 && <div className="mt-3 flex flex-wrap justify-center gap-1.5">{groupsOf(words.filter((w) => !known.has(w.id))).map(([k, n]) => <span key={k} className={`rounded-full px-3 py-1 text-xs font-black ${k.startsWith('GAP') ? 'bg-fg text-bg' : 'border border-line'}`}>{n} · {k}</span>)}</div>}
           <div className="h-display mt-3 text-4xl md:text-5xl">{ROUND[intro].en}<span className="text-orange">.</span></div>
           <p className="mx-auto mt-3 max-w-sm text-muted" lang="uk">{ROUND[intro].ua}</p>
           {intro === 1 && label && <p className="mx-auto mt-2 max-w-sm text-sm font-semibold" lang="uk">Слова, з якими ще невпевнено. Пройдемо їх у три кола — і вони зарахуються.</p>}
@@ -160,4 +163,11 @@ export default function Rounds({ sid, words, progress, sound, toggleSound, onDon
       {info && <CardsInfo review={false} onClose={() => setInfo(false)} />}
     </div>
   )
+}
+
+/** Today's new words by kind (lib/wordTags): “Test language”, “GAP · Maths”, “Power verbs”… */
+function groupsOf(ws: Word[]): Array<[string, number]> {
+  const m = new Map<string, number>()
+  for (const w of ws) { const t = wordTag(w); const k = t.test === 'GAP' ? `GAP · ${t.topic ?? ''}` : t.topic ?? 'My words'; m.set(k, (m.get(k) ?? 0) + 1) }
+  return [...m.entries()].sort((a, b) => b[1] - a[1])
 }

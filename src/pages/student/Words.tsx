@@ -15,6 +15,8 @@ import { useCardMode } from './useCardMode'
 import Donut from '../../ui/Donut'
 import { WordScheme, isPair } from '../../ui/WordScheme'
 import { WordTags } from '../../ui/WordTags'
+import { MATH_WORDS, MATH_FROM_WEEK, MATH_PER_DAY } from '../../lib/mathWords'
+import { dictWord } from '../../lib/dictionary'
 import { StudentWordsLinks } from '../teacher/StudentWordsLinks'
 import type { Word, WordProgress } from '../../lib/types'
 
@@ -28,7 +30,7 @@ export default function Words() {
   const custom = useCustomWords(sid)
   const map = useProgressMap(sid)
   const [mode, setMode] = useCardMode()
-  const [open, setOpen, box] = useSingleOpen<number | 'mine' | null>(null)
+  const [open, setOpen, box] = useSingleOpen<number | 'mine' | 'maths' | null>(null)
   const week = currentWeek(today, settings.attempt2)
   const weeks = getWeeks(settings.attempt2)
   const mine = words.filter((w) => w.pack === 'mine')
@@ -134,6 +136,29 @@ export default function Words() {
             </Card>
           )
         })}
+
+        {/* GAP maths: a separate daily stream (2 a day from week 5), not part of the weekly packs */}
+        {readInfo(settings)?.tests !== 'en' && (() => {
+          const got = MATH_WORDS.filter((d) => map.has(d.id))
+          const started = weeks.find((w) => w.n === MATH_FROM_WEEK)
+          const learned = got.filter((d) => ['learned', 'known'].includes(map.get(d.id)!.status)).length
+          return (
+            <Card className="flex flex-col gap-3 md:col-span-2">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <div className="text-xs font-bold uppercase tracking-wider text-muted">Every day · from Week {MATH_FROM_WEEK}</div>
+                  <div className="h-title mt-1 text-2xl">GAP maths · {MATH_PER_DAY} a day</div>
+                  <div className="text-sm text-muted" lang="uk">Англійська математичних задач GAP: sum, difference, at least, per… Приходять у щоденних картках разом зі словами тижня.</div>
+                </div>
+                <span className="shrink-0 rounded-full bg-fg px-3 py-1 text-xs font-black text-bg">GAP</span>
+              </div>
+              <Bar parts={[{ value: learned, color: 'var(--color-matcha)' }, { value: got.length - learned, color: 'var(--color-orange)' }, { value: MATH_WORDS.length - got.length, color: 'transparent' }]} />
+              <div className="text-sm font-semibold">{learned}/{MATH_WORDS.length} learned{got.length - learned ? ` · ${got.length - learned} learning` : ''}{!got.length && started ? <span lang="uk"> · стартує {fmtEn(started.start)}</span> : null}</div>
+              <div><button className="btn" onClick={() => setOpen(open === 'maths' ? null : 'maths')}>{open === 'maths' ? 'Hide list' : 'List'}</button></div>
+              {open === 'maths' && <WordList words={(access.teacher ? MATH_WORDS : got).map(dictWord)} map={map} sid={sid} next={[]} teacher={access.teacher} />}
+            </Card>
+          )
+        })()}
 
         <Card tone="matcha" className="flex flex-col gap-4 md:col-span-2">
           <div className="flex items-start justify-between">

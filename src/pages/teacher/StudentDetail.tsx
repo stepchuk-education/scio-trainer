@@ -1,4 +1,7 @@
 import { WordTags } from '../../ui/WordTags'
+import { dictWord } from '../../lib/dictionary'
+import { MATH_WORDS } from '../../lib/mathWords'
+const MATH_IDS = new Set(MATH_WORDS.map((d) => d.id))
 import { useEffect, useMemo, useState } from 'react'
 import { perDayOf } from '../../lib/dailyWords'
 import { planOf, wordPlan, wordsOf, type WordPlan } from '../../lib/wordPlan'
@@ -368,10 +371,12 @@ const WF_UI: Record<WordFilter, { l: string; cls: string }> = {
 function WordList({ data, today, filter, setFilter, pack, setPack }: { data: StudentData; today: string; filter: WordFilter; setFilter: (f: WordFilter) => void; pack: string; setPack: (p: string) => void }) {
   const [copied, setCopied] = useState(false)
   const map = new Map(data.progress.map((p) => [p.word_id, p]))
-  const words = wordsOf(planOf(data.settings).packs, data.custom)
+  // the weekly packs, her own words and the GAP maths stream (a set of its own)
+  const words = [...wordsOf(planOf(data.settings).packs, data.custom), ...MATH_WORDS.filter((d) => map.has(d.id)).map(dictWord)]
+  const isMath = (w: { id: string }) => MATH_IDS.has(w.id)
   const fails = new Map<string, number>()
   for (const l of data.logs) if (l.action === 'not_yet' || l.action === 'review_fail') fails.set(l.word_id, (fails.get(l.word_id) ?? 0) + 1)
-  const inPack = words.filter((w) => pack === 'all' || String(w.pack) === pack)
+  const inPack = words.filter((w) => pack === 'all' || (pack === 'maths' ? isMath(w) : !isMath(w) && String(w.pack) === pack))
   const count = (f: WordFilter) => inPack.filter((w) => (map.get(w.id)?.status ?? 'new') === f).length
   const rows = inPack.filter((w) => (map.get(w.id)?.status ?? 'new') === filter)
     .sort((a, b) => (fails.get(b.id) ?? 0) - (fails.get(a.id) ?? 0))
@@ -379,12 +384,13 @@ function WordList({ data, today, filter, setFilter, pack, setPack }: { data: Stu
   void today
   return (
     <Card className="scroll-mt-20 md:col-span-2" >
-      <div id="wordlist" className="flex flex-wrap items-center justify-between gap-3">
+      <div id="wordlist" className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
         <div className="h-title text-xl">Words · {WF_UI[filter].l} · {rows.length}</div>
-        <div className="flex flex-wrap items-center gap-2">
-          <select className="field !min-h-9 !w-auto !py-1 text-sm" value={pack} onChange={(e) => setPack(e.target.value)}>
+        <div className="flex min-w-0 items-center gap-2">
+          <select className="field !min-h-9 min-w-0 flex-1 !py-1 text-sm sm:!w-auto sm:flex-none" value={pack} onChange={(e) => setPack(e.target.value)}>
             <option value="all">Усі набори</option>
             {planOf(data.settings).packs.map((p) => <option key={p.pack} value={String(p.pack)}>Набір {p.pack} · {p.title}</option>)}
+            <option value="maths">GAP maths · 2 на день</option>
             <option value="mine">Власні слова</option>
           </select>
           {rows.length > 0 && <button className="btn btn-dark !min-h-9 !py-1 text-sm" onClick={() => void copy()}>{copied ? 'Скопійовано ✓' : 'Копіювати'}</button>}
@@ -396,11 +402,12 @@ function WordList({ data, today, filter, setFilter, pack, setPack }: { data: Stu
         ))}
       </div>
       {rows.length === 0 ? <p className="mt-3 text-sm text-muted">Порожньо.</p> : (
-        <ul className="mt-3 max-h-[28rem] divide-y divide-line overflow-y-auto text-sm">
+        // a phone scrolls the page itself (a list scrolling inside the page got stuck); a computer keeps the box
+        <ul className="mt-3 divide-y divide-line text-sm md:max-h-[28rem] md:overflow-y-auto">
           {rows.map((w) => (
-            <li key={w.id} className="flex items-baseline justify-between gap-3 py-1.5">
+            <li key={w.id} className="flex flex-col gap-0.5 py-2 sm:flex-row sm:items-baseline sm:justify-between sm:gap-3 sm:py-1.5">
               <span className="min-w-0"><b>{w.en}</b> — {w.ua} <WordTags w={w} short className="ml-1 align-middle" /></span>
-              <span className="shrink-0 text-xs font-semibold text-muted">{fails.get(w.id) ? <span className="text-accent">забувала ×{fails.get(w.id)} · </span> : ''}{w.pack === 'mine' ? 'власне' : `набір ${w.pack}`}</span>
+              <span className="text-xs font-semibold text-muted sm:shrink-0">{fails.get(w.id) ? <span className="text-accent">забувала ×{fails.get(w.id)} · </span> : ''}{w.pack === 'mine' ? 'власне' : isMath(w) ? 'GAP maths' : `набір ${w.pack}`}</span>
             </li>
           ))}
         </ul>
