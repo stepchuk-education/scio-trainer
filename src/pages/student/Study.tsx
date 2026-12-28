@@ -26,6 +26,7 @@ import { LevelChip } from '../../ui/LevelChip'
 import DictSort from './DictSort'
 import { dictFor, dictQueue, dictWord, weekFocus, withDict } from '../../lib/dictionary'
 import { planOf, wordsOf } from '../../lib/wordPlan'
+import { mathWordsToday } from '../../lib/mathWords'
 import { readInfo } from '../../lib/info'
 
 interface Snap { token: UndoToken; deck: QueueItem[]; i: number; tally: Record<string, number> }
@@ -92,12 +93,15 @@ export default function Study() {
         .filter((id) => !inDeck.has(id) && byId.has(id) && map.get(id)?.status !== 'known').slice(0, 5).map((id) => ({ word: byId.get(id)!, kind: 'review' as const }))
       : []
     setDeck([...q.filter((x) => x.kind !== 'new'), ...trouble])
+    // GAP maths: 2 new words of the maths tasks a day (from week 5), learned in the same three rounds
+    const maths = set === 'today' ? mathWordsToday(map, today, settings.attempt2, profile!.role === 'teacher' ? 'both' : tests).filter((d) => !have.has(d.id)).map(dictWord) : []
     const freshQ = q.filter((x) => x.kind === 'new').map((x) => x.word)
     if (sortFirst) {
-      if (portion.left > 0) { setDictGoal(portion.left); setDict([...freshQ, ...reserve()].slice(0, portion.left * 10)) }
+      setFresh(maths)
+      if (portion.left > 0) { setDictGoal(portion.left); setDict([...freshQ, ...reserve()].filter((w) => !maths.some((m) => m.id === w.id)).slice(0, portion.left * 10)) }
       return
     }
-    setFresh(freshQ)
+    setFresh([...freshQ, ...maths])
     // the week's pack has fewer new words than today's portion (she knew many, or the pack is done):
     // the rest comes from the word base, on the week's theme — sorted first (“I know it” is checked), then learned with the others
     const need = set === 'today' ? portion.left - freshQ.length : 0

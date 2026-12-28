@@ -27,6 +27,7 @@ import { workoutWords } from './wordPlan'
 import { fmtEn } from './dates'
 import type { ItemAttempt, TheoryMark } from './types'
 import { applyTodoPlan, readTodoPlan, startKey } from './teacherPlan'
+import { mathWordsToday } from './mathWords'
 
 /* The week as a to-do list: every task of the week once, in the recommended order
    (theory first, then practice), plus a daily “5 words”. Each row knows how far it is,
@@ -220,7 +221,9 @@ export function useWeekTodo() {
   const portion = dailyPortion(sid, today, logs, perDayOf(settings))
   const queue = buildQueue({ set: 'today', words: withDict(words, map), map, today, weekN: week?.n ?? null, newLeftToday: portion.left, isOpen: access.isOpen })
   const reviews = queue.filter((q) => q.kind !== 'new').length
-  const wordsDone = portion.left === 0 && reviews === 0
+  // GAP maths words of the day (from week 5): part of the daily words
+  const maths = mathWordsToday(map, today, settings.attempt2, tests).length
+  const wordsDone = portion.left === 0 && reviews === 0 && maths === 0
 
   // today's suggestion: the rest of the week spread over the days left (what was done today counts)
   const daysLeft = week ? Math.max(1, daysBetween(today > week.start ? today : week.start, week.end) + 1) : 1
@@ -255,7 +258,7 @@ export function useWeekTodo() {
   // any week of the programme, for browsing back (and ahead): the same rows as she would see that week
   const allWeeks = getWeeks(settings.attempt2).filter((x) => x.phase === 1 && x.n >= 1 && x.n <= 8)
   const rowsFor = (wk: Week) => applyTodoPlan(buildWeekTodo(wk, { attempts, marks, today, packs: planOf(settings).packs, perDay: perDayOf(settings), progress: map, results }).filter((r) => rowFitsTests(r.key, tests)), plans, wk.n)
-  return { week, rows, next, missed, optional, mocks, allWeeks, rowsFor, isOpen: access.isOpen, todayRows, gamesLeft, gamesPlayed: Math.floor(playedToday), todayMin: todayRows.length || !wordsDone || gamesLeft ? round5(todayMin) : 0, words: { portion, reviews, done: wordsDone, newLeft: queue.filter((q) => q.kind === 'new').length }, sid, today }
+  return { week, rows, next, missed, optional, mocks, allWeeks, rowsFor, isOpen: access.isOpen, todayRows, gamesLeft, gamesPlayed: Math.floor(playedToday), todayMin: todayRows.length || !wordsDone || gamesLeft ? round5(todayMin) : 0, words: { portion, reviews, maths, done: wordsDone, newLeft: queue.filter((q) => q.kind === 'new').length }, sid, today }
 }
 
 /** Official SCIO tests (PDF): optional. The ones of this week; from week 9 on, all of them not done yet. */

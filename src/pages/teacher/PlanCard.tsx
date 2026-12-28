@@ -94,16 +94,17 @@ export default function PlanCard({ data, today }: { data: StudentData; today: st
           onDragEnd={() => { setDrag(null); setOver(null) }}
           onDragOver={(e) => { if (!drag) return; e.preventDefault(); setOver(i) }}
           onDrop={(e) => { e.preventDefault(); if (drag) void move(drag, i); setDrag(null); setOver(null) }}
-          className={`relative flex items-start gap-1.5 rounded-2xl ${drag === r.key ? 'opacity-40' : ''} ${over === i && drag && drag !== r.key ? 'outline-2 outline-dashed outline-orange' : ''}`}>
+          className={`relative flex flex-col-reverse gap-1 rounded-2xl sm:flex-row sm:items-start sm:gap-1.5 ${drag === r.key ? 'opacity-40' : ''} ${over === i && drag && drag !== r.key ? 'outline-2 outline-dashed outline-orange' : ''}`}>
           {canPlan && (
-            <div className="flex shrink-0 items-center gap-0.5 self-center text-muted">
+            <div className="flex shrink-0 items-center justify-end gap-0.5 text-muted sm:self-center">
               {/* move: ↑ ⠿ ↓ in one column; the teacher's marks 📍 ⤓ in a second one — never taller than the row */}
-              <div className="flex flex-col items-center">
+              {/* phone: one small line under the task (↑ ↓ 📍 ⤓); computer: a column on the left with ⠿ to drag */}
+              <div className="flex items-center sm:flex-col">
                 <button disabled={busy || i === 0} onClick={() => void move(r.key, i - 1)} className="px-1 text-xs leading-none hover:text-fg disabled:opacity-20" aria-label="Вище">↑</button>
-                <span className="cursor-grab select-none px-1 text-base leading-tight active:cursor-grabbing" title="Перетягніть, щоб змінити порядок">⠿</span>
+                <span className="hidden cursor-grab select-none px-1 text-base leading-tight active:cursor-grabbing sm:inline" title="Перетягніть, щоб змінити порядок">⠿</span>
                 <button disabled={busy || i === rows.length - 1} onClick={() => void move(r.key, i + 1)} className="px-1 text-xs leading-none hover:text-fg disabled:opacity-20" aria-label="Нижче">↓</button>
               </div>
-              <div className="flex w-6 flex-col items-center gap-1">{r.done < r.n && <PlanControls r={r} busy={busy} set={(p) => void setPlan(r.key, p)} />}</div>
+              <div className="flex items-center gap-1 sm:w-6 sm:flex-col">{r.done < r.n && <PlanControls r={r} busy={busy} set={(p) => void setPlan(r.key, p)} />}</div>
             </div>
           )}
           <div className="min-w-0 flex-1" onClick={r.key.startsWith('pdf-') ? () => document.getElementById('pdfs')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) : undefined}>

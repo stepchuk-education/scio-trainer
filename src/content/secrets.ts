@@ -259,6 +259,24 @@ export const SECRETS: Secret[] = [
     ],
   },
   {
+    // for students weak in maths: most points are lost on the words of the question, not on the calculation
+    id: 'maths-words', exam: 'gap', types: ['gap_maths', 'gap_word_problems', 'gap_compare', 'gap_sufficiency', 'gap_graphs'], week: 5,
+    title: 'Read the maths English', ua: 'Математика GAP: спершу зрозумій англійську умови',
+    idea: 'Більшість балів у математиці GAP губиться не на рахунку, а на словах умови. Переклади питання — і половина роботи зроблена.',
+    steps: [
+      { h: 'What is asked?', t: 'Підкресли останнє речення: sum, difference, total, average, how many MORE? Відповідай саме на нього.' },
+      { h: 'Small words, big trap', t: '«more than 5» — без 5; «at least 5» — з 5; «at most 5» — 5 і менше. «twice as many» — удвічі більше, «half» — половина.' },
+      { h: '% of what?', t: '«20% of 50» = 10. «increased by 20%» — додай 20%. «increased to 120» — нове число вже 120.' },
+      { h: 'per = за кожен', t: '«3 euros per kilo», «60 km per hour»: ділимо на одиницю. Перевір одиниці до розрахунку.' },
+      { h: 'Can’t solve? Estimate or skip', t: 'Оціни приблизно й викресли неможливі варіанти. Не знаєш взагалі — пропусти: неправильна відповідь коштує −⅓.' },
+    ],
+    example: { label: 'Приклад', lines: [
+      'There are ==twice as many== girls as boys. There are 12 boys.',
+      'How many students are there ==in total==?',
+      '12 × 2 = 24 girls → 24 + 12 = ~~36~~',
+    ] },
+  },
+  {
     id: 'graphs', exam: 'gap', types: ['gap_graphs'], week: 5,
     title: 'Axes and units first', ua: 'Графіки: спершу осі й одиниці',
     idea: 'Перш ніж читати числа, подивись на назву, осі, одиниці й легенду.',

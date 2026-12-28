@@ -3,6 +3,7 @@ import { CORE1 } from '../content/dictionary/core1'
 import { CORE2 } from '../content/dictionary/core2'
 import { CORE3 } from '../content/dictionary/core3'
 import { PHRASAL } from '../content/dictionary/phrasal'
+import { MATH } from '../content/dictionary/math'
 import inTests from '../content/dictionary/inTests.json'
 import type { Word, WordProgress } from './types'
 import type { Tests } from './info'
@@ -13,7 +14,7 @@ import { BASE_WORDS } from './words'
 
 export type Level = 'A2' | 'B1' | 'B2' | 'C1' | 'C2'
 export type Layer = 0 | 1 | 2 | 3
-export type Topic = 'q' | 'sci' | 'hlth' | 'env' | 'nat' | 'psy' | 'soc' | 'hist' | 'econ' | 'tech' | 'cult' | 'gen'
+export type Topic = 'q' | 'math' | 'sci' | 'hlth' | 'env' | 'nat' | 'psy' | 'soc' | 'hist' | 'econ' | 'tech' | 'cult' | 'gen'
 
 export interface DictEntry {
   id: string
@@ -32,7 +33,7 @@ export interface DictEntry {
 }
 
 export const TOPIC_UA: Record<Topic, string> = {
-  q: 'Мова тесту', sci: 'Наука', hlth: 'Здоров’я', env: 'Довкілля', nat: 'Природа', psy: 'Психологія',
+  q: 'Мова тесту', math: 'Математика GAP', sci: 'Наука', hlth: 'Здоров’я', env: 'Довкілля', nat: 'Природа', psy: 'Психологія',
   soc: 'Суспільство', hist: 'Історія', econ: 'Праця і гроші', tech: 'Технології', cult: 'Культура', gen: 'Загальне',
 }
 
@@ -49,7 +50,7 @@ function parse(src: string, layer: Layer): DictEntry[] {
   })
 }
 
-export const DICT: DictEntry[] = [...parse(LAYER0, 0), ...parse(CORE1, 1), ...parse(CORE2, 1), ...parse(CORE3, 1), ...parse(PHRASAL, 1)]
+export const DICT: DictEntry[] = [...parse(LAYER0, 0), ...parse(CORE1, 1), ...parse(CORE2, 1), ...parse(CORE3, 1), ...parse(PHRASAL, 1), ...parse(MATH, 0)]
 export const dictById = new Map(DICT.map((d) => [d.id, d]))
 
 /* Words that are also in the weekly packs: one word, one progress. The pack teaches it; the dictionary shows the pack's status. */

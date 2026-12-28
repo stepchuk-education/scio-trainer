@@ -36,6 +36,9 @@ export default function Layout({ role, children }: { role: 'student' | 'teacher'
   const [guide, setGuide] = useState(() => role === 'student' && !localStorage.getItem('scio.guideSeen'))
   const closeGuide = () => { localStorage.setItem('scio.guideSeen', '1'); setGuide(false) }
   const requests = usePendingCount(role === 'teacher' && profile?.role === 'teacher')
+  // a new page opens at its top (the list of students was left scrolled down — the student's page opened mid-way);
+  // a link to a block (#notes, #missed…) scrolls there itself
+  useEffect(() => { if (!loc.hash) window.scrollTo(0, 0) }, [loc.pathname]) // eslint-disable-line react-hooks/exhaustive-deps
   // the student's active time on learning pages (lib/activeTime) — not in the teacher's “view as student”
   useActiveTimeTracker(role === 'student' && profile?.role === 'student' ? profile.id : null)
   if (role === 'student' && profile?.role === 'student' && (profile.status === 'pending' || profile.status === 'blocked')) {
