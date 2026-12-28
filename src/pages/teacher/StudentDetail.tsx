@@ -372,7 +372,7 @@ function WordList({ data, today, filter, setFilter, pack, setPack }: { data: Stu
   const [copied, setCopied] = useState(false)
   const map = new Map(data.progress.map((p) => [p.word_id, p]))
   // the weekly packs, her own words and the GAP maths stream (a set of its own)
-  const words = [...wordsOf(planOf(data.settings).packs, data.custom), ...MATH_WORDS.filter((d) => map.has(d.id)).map(dictWord)]
+  const words = [...wordsOf(planOf(data.settings).packs, data.custom), ...(readInfo(data.settings)?.tests === 'en' ? [] : MATH_WORDS.map(dictWord))]
   const isMath = (w: { id: string }) => MATH_IDS.has(w.id)
   const fails = new Map<string, number>()
   for (const l of data.logs) if (l.action === 'not_yet' || l.action === 'review_fail') fails.set(l.word_id, (fails.get(l.word_id) ?? 0) + 1)
@@ -387,7 +387,12 @@ function WordList({ data, today, filter, setFilter, pack, setPack }: { data: Stu
       <div id="wordlist" className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
         <div className="h-title text-xl">Words · {WF_UI[filter].l} · {rows.length}</div>
         <div className="flex min-w-0 items-center gap-2">
-          <select className="field !min-h-9 min-w-0 flex-1 !py-1 text-sm sm:!w-auto sm:flex-none" value={pack} onChange={(e) => setPack(e.target.value)}>
+          <select className="field !min-h-9 min-w-0 flex-1 !py-1 text-sm sm:!w-auto sm:flex-none" value={pack} onChange={(e) => {
+            // a set not started yet has only new words: show them at once instead of an empty “Not yet”
+            const v = e.target.value; setPack(v)
+            const ws = words.filter((w) => v === 'all' || (v === 'maths' ? isMath(w) : !isMath(w) && String(w.pack) === v))
+            if (!ws.some((w) => (map.get(w.id)?.status ?? 'new') === filter)) setFilter('new')
+          }}>
             <option value="all">Усі набори</option>
             {planOf(data.settings).packs.map((p) => <option key={p.pack} value={String(p.pack)}>Набір {p.pack} · {p.title}</option>)}
             <option value="maths">GAP maths · 2 на день</option>
